@@ -1,16 +1,18 @@
-// 自選清單 (watchlist)，存在瀏覽器 localStorage。
+// 自選清單 (watchlist)。沒登入存在瀏覽器，登入後存在帳號裡（見 store.js）。
 import { esc } from './screener.js';
-
-const STORE = 'tw-stock-radar.watchlist';
-const DEFAULT = ['2330', '2317', '2454', '2308', '2382', '2881', '0050', '0056', '6488', '8069', '3529', '5274'];
+import { getWatchlist, setWatchlist, DEFAULT_WATCHLIST } from './store.js';
 
 export function getList(byCode) {
-  const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+  const saved = getWatchlist();
   if (saved) return saved.filter(c => byCode.has(c));
-  const list = DEFAULT.filter(c => byCode.has(c));
+  const list = DEFAULT_WATCHLIST.filter(c => byCode.has(c));
   return list.length ? list : [...byCode.keys()].slice(0, 10);  // 示範資料沒有這些代號時
 }
-export function setList(list) { localStorage.setItem(STORE, JSON.stringify(list)); }
+// 存的時候保留目前資料裡暫時沒有的代號（例如下市或示範資料），免得被默默刪掉
+function save(byCode, list) {
+  const hidden = (getWatchlist() || []).filter(c => !byCode.has(c));
+  setWatchlist([...list, ...hidden]).catch(err => alert(`自選清單沒存成功：${err.message}`));
+}
 
 export function renderWatchlist(ul, byCode, current) {
   const list = getList(byCode);
@@ -30,8 +32,7 @@ export function bindWatchlist(ul, addBtn, byCode, getCurrent, rerender) {
     const rm = e.target.closest('[data-rm]');
     if (rm) {
       e.stopPropagation();
-      setList(getList(byCode).filter(c => c !== rm.dataset.rm));
-      rerender();
+      save(byCode, getList(byCode).filter(c => c !== rm.dataset.rm));
       return;
     }
     const li = e.target.closest('li[data-code]');
@@ -40,7 +41,6 @@ export function bindWatchlist(ul, addBtn, byCode, getCurrent, rerender) {
   addBtn.onclick = () => {
     const code = getCurrent();
     const list = getList(byCode);
-    if (code && !list.includes(code)) { list.push(code); setList(list); }
-    rerender();
+    if (code && !list.includes(code)) { list.push(code); save(byCode, list); }
   };
 }

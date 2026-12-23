@@ -66,6 +66,43 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 
 之後每個交易日台北時間 22:30 會自動抓資料、存回 repo，再自動發佈網站。
 
+## 會員帳號（Supabase）
+
+網站可以開會員功能：註冊 / 登入、自選清單和存好的選股條件跟著帳號走（換電腦、換手機都看得到）、管理後台（看會員列表、停用 / 啟用、設管理員、刪除帳號）。
+
+- **沒設定時**網站照常運作，自選清單和條件存在瀏覽器（localStorage）。
+- 後端用 [Supabase](https://supabase.com) 免費方案：GitHub Pages 只能放靜態網頁，帳號和資料庫交給 Supabase。選它是因為資料庫是 PostgreSQL，「每個人只能碰自己的資料、只有管理員能管帳號」可以直接寫成資料庫權限規則（Row Level Security），網頁不需要任何秘密金鑰。
+- 權限規則在 [`supabase/schema.sql`](supabase/schema.sql)，`tests/test_supabase_schema.py` 會用本機 PostgreSQL 實際檢查（有裝 PostgreSQL 才會跑）。
+
+### 設定步驟
+
+1. 到 supabase.com 註冊，按 **New project**，方案選 Free。區域選離台灣近的（例如 Tokyo 或 Singapore）。資料庫密碼自己記好，網站用不到。
+2. 左邊 **SQL Editor** → New query → 把 `supabase/schema.sql` 整份貼上 → **Run**。
+3. **Authentication → URL Configuration**：
+   - Site URL 填 `https://24464894.github.io/tw-stock-radar/`
+   - Redirect URLs 加上同一個網址，本機測試的話再加 `http://localhost:8000/`
+4. **Authentication → Sign In / Providers → Email**：
+   - 密碼最短長度 (Minimum password length) 設成 8。
+   - **Confirm email（註冊確認信）**：Supabase 內建的寄信服務只會寄給專案自己的成員，而且一小時只能寄很少封，一般人註冊會收不到信。二選一：
+     - 先關掉 Confirm email：最簡單、免費，註冊完馬上能用；缺點是有人可以拿別人的信箱註冊。
+     - 或到 **Authentication → Emails → SMTP Settings** 接自己的寄信服務（例如 Resend、Brevo 都有免費額度）。「忘記密碼」的信也要靠它才寄得到一般會員。
+5. **Project Settings → API**（或首頁的 **Connect**）：複製 **Project URL** 和 **anon public key**（新版叫 publishable key，`sb_publishable_` 開頭），貼進 [`site/js/config.js`](site/js/config.js)，推到 `main`。
+   - ⚠️ 絕對不要貼 **service_role** / **secret** key（`sb_secret_` 開頭）。網頁偵測到這種 key 會拒絕使用。
+6. 打開網站，按右上角「登入」→「註冊」建立你自己的帳號。
+7. 回到 SQL Editor 執行（換成你的信箱）：
+   ```sql
+   update public.profiles set role = 'admin' where email = '你的信箱';
+   ```
+   重新整理網站，上方選單會多一個「管理」。
+
+### 要知道的事
+
+- 免費專案一段時間（目前是一週）沒有人使用會被 Supabase 暫停，暫停後網站的登入會失敗，但看盤和選股照常；到 Supabase 後台按 Restore 就會恢復。
+- 第一次登入時，這台裝置上的自選清單（帳號裡還沒存過的話）和存好的條件會自動帶進帳號。
+- 停用帳號：對方會被登出、不能再登入、也讀寫不到自己的資料。管理員看得到會員的 Email、註冊 / 登入時間和自選、條件的數量，看不到內容。
+- 管理員不能在後台停用、降級或刪除自己，避免把自己鎖在外面。
+- `site/vendor/supabase.js` 是 [supabase-js](https://github.com/supabase/supabase-js) 2.121.0（MIT 授權），直接放在 repo 裡，不依賴 CDN。
+
 ## 重要限制：歷史 K 線從開始跑的那天累積
 
 政府資料開放平臺上的行情檔**每天只提供當天**，沒有授權清楚的免費歷史資料可以一次補齊。所以：
@@ -105,10 +142,14 @@ site/               網站（直接發佈這個資料夾）
   index.html
   js/               app.js（路由）、overview.js（市場總覽）、kchart.js（自製 K 線引擎）、
                     chart.js（個股線圖與分窗設定）、watchlist.js（自選清單）、search.js（搜尋）、
-                    screener.js（選股）、indicators.js、fields.js
+                    screener.js（選股）、indicators.js、fields.js、
+                    config.js（Supabase 設定）、account.js（登入與管理員功能）、
+                    accountView.js（我的帳號、管理後台頁面）、store.js（自選與條件：本機 / 雲端）
+  vendor/           supabase-js（MIT 授權）
   img/logo.svg      品牌標誌
   data/             真實資料（由 GitHub Actions 每天更新）
-tests/              單元測試（含 Python 與 JS 指標結果一致的比對）
+supabase/schema.sql 會員資料庫與權限規則（貼到 Supabase SQL Editor 執行）
+tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則）
 .github/workflows/  tests、daily-data、pages
 ```
 

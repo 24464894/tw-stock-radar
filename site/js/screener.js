@@ -1,4 +1,5 @@
 import { FIELDS, FIELD, PRESETS, RESULT_COLUMNS } from './fields.js';
+import * as store from './store.js';
 
 const OPS = ['>', '>=', '<', '<=', '='];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -21,6 +22,20 @@ export function matches(row, c) {
     case '=': return lhs === rhs;
     default: return false;
   }
+}
+
+// 從瀏覽器或雲端讀回來的條件可能是舊版或被改過的，只留下看得懂的
+export function cleanConds(conds) {
+  if (!Array.isArray(conds)) return [];
+  const out = [];
+  for (const c of conds) {
+    if (!c || typeof c !== 'object' || !FIELD[c.field]) continue;
+    if (FIELD[c.field].type === 'bool') { out.push({ field: c.field }); continue; }
+    const op = OPS.includes(c.op) ? c.op : '>';
+    if (c.rhsField && FIELD[c.rhsField]?.type === 'num') out.push({ field: c.field, op, rhsField: c.rhsField });
+    else if (Number.isFinite(Number(c.value))) out.push({ field: c.field, op, value: Number(c.value) });
+  }
+  return out.slice(0, 30);
 }
 
 export function screen(rows, conds, market = 'all') {
@@ -55,7 +70,9 @@ export function renderScreener(root, snapshot, meta) {
   const dayCounts = snapshot.stocks.map(r => r.days).sort((a, b) => a - b);
   const days = dayCounts.length ? dayCounts[Math.floor(dayCounts.length / 2)] : 0;
   const usable = PRESETS.filter(p => p.needs <= days);
-  let conds = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || structuredClone((usable[0] || PRESETS[0]).conds);
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { /* 壞掉就用範例 */ }
+  let conds = draft ? cleanConds(draft) : structuredClone((usable[0] || PRESETS[0]).conds);
   let sortKey = 'chg_pct', sortDir = -1, results = [];
   const twseInstiMissing = meta?.coverage && meta.coverage.twse_insti === false;
 
@@ -77,6 +94,13 @@ export function renderScreener(root, snapshot, meta) {
           <button id="run" class="btn primary">開始選股</button>
           <span id="count" class="count"></span>
         </div>
+        <div class="label" style="margin-top:18px">已存的條件</div>
+        <div class="toolbar saved-bar">
+          <input id="screen-name" maxlength="40" placeholder="幫目前的條件取個名字" style="width:200px">
+          <button id="save-screen" class="btn">儲存條件</button>
+          <span id="save-msg" class="muted small"></span>
+        </div>
+        <div id="saved" class="chips"></div>
         ${days < 60 ? `<div class="note">目前資料只累積了 ${days} 個交易日（官方開放資料每天只給當天）。漲跌幅、成交量、當日籌碼現在就能篩；均線、KD、MACD、RSI 這類條件要等資料累積夠才會有結果。</div>` : ''}
         ${twseInstiMissing ? '<div class="note">上市股票目前沒有三大法人個股資料（找不到合法免費的開放資料來源），用三大法人條件時只會篩到上櫃股票。</div>' : ''}
       </div>
@@ -127,6 +151,36 @@ export function renderScreener(root, snapshot, meta) {
     drawConds(); run();
   });
   root.querySelector('#run').onclick = run;
+
+  // 已存的條件：沒登入存在這台裝置，登入後存在帳號
+  const savedEl = root.querySelector('#saved'), saveMsg = root.querySelector('#save-msg');
+  function drawSaved() {
+    const list = store.getScreens();
+    savedEl.innerHTML = list.map(s => `<span class="saved-chip"><button class="chip-btn" data-load="${esc(s.id)}" title="${esc(s.conds.length)} 個條件">${esc(s.name)}</button><button class="x" data-del="${esc(s.id)}" title="刪除這組條件">✕</button></span>`).join('')
+      || `<span class="muted small">還沒有存過。${store.isCloud() ? '' : '<a href="#/account">登入</a>後條件會存在帳號裡，換電腦也看得到。'}</span>`;
+  }
+  savedEl.addEventListener('click', async e => {
+    const load = e.target.closest('[data-load]'), del = e.target.closest('[data-del]');
+    const item = store.getScreens().find(s => s.id === (load || del)?.dataset[load ? 'load' : 'del']);
+    if (!item) return;
+    if (load) {
+      conds = cleanConds(item.conds);
+      root.querySelector('#market').value = ['all', 'TWSE', 'TPEx'].includes(item.market) ? item.market : 'all';
+      root.querySelector('#screen-name').value = item.name;
+      drawConds(); run();
+    } else if (confirm(`刪除「${item.name}」？`)) {
+      try { await store.deleteScreen(item.id); } catch (err) { saveMsg.textContent = `刪除失敗：${err.message}`; }
+    }
+  });
+  root.querySelector('#save-screen').onclick = async () => {
+    const name = root.querySelector('#screen-name').value;
+    try {
+      const s = await store.saveScreen({ name, conds, market: root.querySelector('#market').value });
+      saveMsg.textContent = `已存「${s.name}」${store.isCloud() ? '到帳號' : '在這台裝置'}`;
+    } catch (err) { saveMsg.textContent = err.message; }
+  };
+  store.onChange(drawSaved);
+  drawSaved();
 
   function drawTable() {
     const cols = ['code', 'name', ...RESULT_COLUMNS];

@@ -3,13 +3,19 @@ import { renderChart, renderDetails, loadStock, INDICATORS, getEnabled, setEnabl
 import { renderWatchlist, bindWatchlist } from './watchlist.js';
 import { bindSearch } from './search.js';
 import { renderOverview } from './overview.js';
+import * as account from './account.js';
+import { onChange as onStoreChange, isCloud } from './store.js';
+import { renderAccount, renderAdmin } from './accountView.js';
 
 // 網址加 ?demo=1 就讀示範資料 (python -m fetcher.demo 產生)
 const BASE = new URLSearchParams(location.search).has('demo') ? 'demo-data/' : 'data/';
 const LAST = 'tw-stock-radar.last-symbol';
 
 const $ = id => document.getElementById(id);
-const views = { overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about') };
+const views = {
+  overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
+  account: $('view-account'), admin: $('view-admin'),
+};
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
 let current = null, currentDoc = null, screenerReady = false, overviewReady = false;
@@ -97,8 +103,23 @@ function renderAbout() {
     </div>`;
 }
 
+// 右上角的帳號按鈕
+function drawAccountLink() {
+  const st = account.getState(), a = $('account-link');
+  if (!st.user) { a.textContent = account.configured() ? '登入' : '帳號'; a.title = ''; }
+  else {
+    const name = st.profile?.display_name || st.user.email.split('@')[0];
+    a.textContent = name.length > 12 ? name.slice(0, 11) + '…' : name;
+    a.title = st.user.email;
+  }
+  $('admin-link').hidden = !account.isAdmin();
+  $('wl-sync').hidden = !isCloud();
+}
+
 function route() {
   const h = location.hash || '#/';
+  if (h.startsWith('#/account')) { show('account'); renderAccount(views.account); return; }
+  if (h.startsWith('#/admin')) { show('admin'); renderAdmin(views.admin); return; }
   const m = h.match(/^#\/(?:chart|stock)\/([^/?]+)/);
   if (m) return openChart(decodeURIComponent(m[1]).toUpperCase());
   if (h.startsWith('#/chart')) return openChart(defaultCode());
@@ -112,8 +133,16 @@ function route() {
   if (!overviewReady) { renderOverview(views.overview, snapshot, meta); overviewReady = true; }
 }
 
+account.onAuthChange(() => {
+  drawAccountLink();
+  const h = location.hash;
+  if (h.startsWith('#/account')) renderAccount(views.account);
+  if (h.startsWith('#/admin')) renderAdmin(views.admin, { reload: true });
+});
+
 async function init() {
   drawToggles();
+  account.init();  // 不等它，帳號服務慢也不影響看盤
   try {
     [meta, snapshot, stocks] = await Promise.all([getJSON('meta.json'), getJSON('snapshot.json'), getJSON('stocks.json')]);
   } catch (err) {
@@ -125,7 +154,9 @@ async function init() {
   $('demo-banner').hidden = !meta.demo;
   $('data-date').textContent = `${meta.latest_trading_date || '—'} 盤後`;
   bindSearch($('search-input'), $('search-results'), stocks);
-  bindWatchlist($('watchlist'), $('wl-add'), byCode, () => current, () => renderWatchlist($('watchlist'), byCode, current));
+  const redrawWatchlist = () => renderWatchlist($('watchlist'), byCode, current);
+  bindWatchlist($('watchlist'), $('wl-add'), byCode, () => current, redrawWatchlist);
+  onStoreChange(() => { redrawWatchlist(); drawAccountLink(); });
   window.addEventListener('hashchange', route);
   route();
 }

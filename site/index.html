@@ -21,6 +21,7 @@
         <a href="#/chart" data-nav="chart">個股</a>
         <a href="#/screener" data-nav="screener">選股</a>
         <a href="#/about" data-nav="about">資料</a>
+        <a href="#/admin" data-nav="admin" id="admin-link" hidden>管理</a>
       </nav>
       <div class="symbol-search">
         <svg class="icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -30,6 +31,7 @@
       </div>
       <span class="spacer"></span>
       <span id="data-date" class="data-date"></span>
+      <a href="#/account" id="account-link" class="account-link" data-nav="account">帳號</a>
     </header>
 
     <div id="demo-banner" class="demo-banner" hidden>示範資料：數字是亂數產生的，不是真實行情。</div>
@@ -48,7 +50,7 @@
         </div>
         <aside class="sidebar">
           <div class="side-section watchlist">
-            <div class="side-head"><span>自選清單</span><button id="wl-add" class="icon-btn" title="把目前這檔加入自選">＋ 加入</button></div>
+            <div class="side-head"><span>自選清單 <small id="wl-sync" class="sync" title="存在你的帳號裡，換裝置也看得到" hidden>☁ 已同步</small></span><button id="wl-add" class="icon-btn" title="把目前這檔加入自選">＋ 加入</button></div>
             <ul id="watchlist"></ul>
           </div>
           <div class="side-section details" id="details"></div>
@@ -56,6 +58,8 @@
       </section>
       <section id="view-screener" class="view page" hidden></section>
       <section id="view-about" class="view page" hidden></section>
+      <section id="view-account" class="view page" hidden></section>
+      <section id="view-admin" class="view page" hidden></section>
     </main>
 
     <footer class="statusbar">

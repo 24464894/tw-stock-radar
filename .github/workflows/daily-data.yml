@@ -39,6 +39,8 @@ jobs:
           if git diff --cached --quiet; then
             echo "沒有新資料"
           else
-            git commit -m "data: $(TZ=Asia/Taipei date +%F)"
-            git push
+            DAY=$(python -c "import json;print(json.load(open('site/data/meta.json'))['latest_trading_date'])")
+            git commit -m "data: ${DAY}"
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi

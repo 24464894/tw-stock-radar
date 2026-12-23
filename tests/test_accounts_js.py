@@ -146,7 +146,7 @@ class AccountsJsTest(unittest.TestCase):
         self.assertTrue(out["service"])
         self.assertTrue(out["secret"])
         self.assertFalse(out["publishable"])
-        self.assertFalse(out["configured"])  # config.js 預設留空
+        self.assertTrue(out["configured"])  # config.js 放的是 publishable key，可以用
         self.assertEqual(out["err1"], "信箱或密碼不對")
         self.assertIn("連不上", out["err2"])
         self.assertEqual(out["err3"], "自訂訊息")

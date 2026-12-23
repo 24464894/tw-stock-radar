@@ -250,6 +250,8 @@ grant execute on function
   public.admin_list_users(), public.admin_set_role(uuid, text), public.admin_set_disabled(uuid, boolean),
   public.admin_delete_user(uuid), public.delete_my_account()
   to authenticated;
+-- 權限規則會用到這兩個（只回答「我自己」是不是管理員 / 沒被停用）
+grant execute on function public.is_admin(), public.is_active() to authenticated;
 -- 觸發器用的函式不需要讓任何人直接呼叫
 revoke execute on function
   public.handle_new_user(), public.handle_user_email_change(), public.limit_saved_screens()

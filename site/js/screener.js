@@ -1,0 +1,150 @@
+import { FIELDS, FIELD, PRESETS, RESULT_COLUMNS } from './fields.js';
+
+const OPS = ['>', '>=', '<', '<=', '='];
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const STORE_KEY = 'tw-stock-radar.conditions';
+
+// 判斷一檔股票是否符合一個條件。資料缺漏 (null) 一律算不符合。
+export function matches(row, c) {
+  const f = FIELD[c.field];
+  if (!f) return false;
+  const lhs = row[c.field];
+  if (f.type === 'bool') return lhs === true;
+  if (lhs === null || lhs === undefined) return false;
+  const rhs = c.rhsField ? row[c.rhsField] : Number(c.value);
+  if (rhs === null || rhs === undefined || Number.isNaN(rhs)) return false;
+  switch (c.op) {
+    case '>': return lhs > rhs;
+    case '>=': return lhs >= rhs;
+    case '<': return lhs < rhs;
+    case '<=': return lhs <= rhs;
+    case '=': return lhs === rhs;
+    default: return false;
+  }
+}
+
+export function screen(rows, conds, market = 'all') {
+  return rows.filter(r => (market === 'all' || r.market === market) && conds.every(c => matches(r, c)));
+}
+
+function fmt(v, key) {
+  if (v === null || v === undefined) return '<span class="muted">—</span>';
+  if (typeof v === 'boolean') return v ? '✓' : '';
+  if (key === 'chg_pct') {
+    const cls = v > 0 ? 'up' : v < 0 ? 'down' : '';
+    return `<span class="${cls}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
+  }
+  if (['volume', 'insti_total', 'trust', 'foreign', 'margin_chg'].includes(key)) {
+    const cls = key === 'volume' ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
+    return `<span class="${cls}">${Math.round(v).toLocaleString()}</span>`;
+  }
+  return Number.isInteger(v) ? v.toLocaleString() : v.toFixed(2);
+}
+
+function fieldOptions(selected, filter = () => true) {
+  let html = '', group = '';
+  for (const f of FIELDS.filter(filter)) {
+    if (f.group !== group) { if (group) html += '</optgroup>'; html += `<optgroup label="${f.group}">`; group = f.group; }
+    html += `<option value="${f.key}" ${f.key === selected ? 'selected' : ''}>${f.label}</option>`;
+  }
+  return html + '</optgroup>';
+}
+
+export function renderScreener(root, snapshot, meta) {
+  let conds = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || structuredClone(PRESETS[0].conds);
+  let sortKey = 'chg_pct', sortDir = -1, results = [];
+  const twseInstiMissing = meta?.coverage && meta.coverage.twse_insti === false;
+
+  root.innerHTML = `
+    <div class="panel">
+      <h2>條件選股 (screener)</h2>
+      <p class="muted">用 ${esc(snapshot.date || '—')} 收盤後的資料篩選。條件之間是「而且 (AND)」。</p>
+      <div class="presets">${PRESETS.map((p, i) => `<button data-preset="${i}">${p.name}</button>`).join('')}</div>
+      <div id="conds"></div>
+      <div class="toolbar">
+        <button id="add">＋ 加條件</button>
+        <label>市場
+          <select id="market"><option value="all">全部</option><option value="TWSE">上市</option><option value="TPEx">上櫃</option></select>
+        </label>
+        <button id="run" class="primary">開始選股</button>
+        <span id="count" class="muted"></span>
+      </div>
+      ${twseInstiMissing ? '<div class="note">上市股票目前沒有三大法人個股資料（找不到合法免費的開放資料來源），用三大法人條件時只會篩到上櫃股票。</div>' : ''}
+    </div>
+    <div class="panel">
+      <div class="table-wrap"><table id="results"></table></div>
+    </div>`;
+
+  const condsEl = root.querySelector('#conds');
+
+  function drawConds() {
+    condsEl.innerHTML = conds.map((c, i) => {
+      const f = FIELD[c.field] || FIELDS[0];
+      const isBool = f.type === 'bool';
+      const rhsMode = c.rhsField ? 'field' : 'value';
+      return `<div class="cond" data-i="${i}">
+        <select data-k="field">${fieldOptions(c.field)}</select>
+        ${isBool ? '<span class="muted">成立</span>' : `
+          <select data-k="op">${OPS.map(o => `<option ${o === (c.op || '>') ? 'selected' : ''}>${o}</option>`).join('')}</select>
+          <select data-k="rhsMode"><option value="value" ${rhsMode === 'value' ? 'selected' : ''}>數值</option><option value="field" ${rhsMode === 'field' ? 'selected' : ''}>欄位</option></select>
+          ${rhsMode === 'field'
+            ? `<select data-k="rhsField">${fieldOptions(c.rhsField, x => x.type === 'num')}</select>`
+            : `<input data-k="value" type="number" step="any" value="${c.value ?? 0}" style="width:110px">`}`}
+        <button class="remove" data-k="remove" title="刪除">✕</button>
+      </div>`;
+    }).join('') || '<p class="muted">沒有條件時會列出全部股票。</p>';
+  }
+
+  condsEl.addEventListener('change', e => {
+    const row = e.target.closest('.cond'); if (!row) return;
+    const c = conds[+row.dataset.i], k = e.target.dataset.k, v = e.target.value;
+    if (k === 'field') { c.field = v; if (FIELD[v].type === 'num' && !c.op) { c.op = '>'; c.value = 0; } }
+    if (k === 'op') c.op = v;
+    if (k === 'value') c.value = Number(v);
+    if (k === 'rhsField') c.rhsField = v;
+    if (k === 'rhsMode') { if (v === 'field') c.rhsField = 'ma20'; else { delete c.rhsField; c.value = c.value ?? 0; } }
+    drawConds();
+  });
+  condsEl.addEventListener('click', e => {
+    if (e.target.dataset.k !== 'remove') return;
+    conds.splice(+e.target.closest('.cond').dataset.i, 1);
+    drawConds();
+  });
+  root.querySelector('#add').onclick = () => { conds.push({ field: 'rsi14', op: '<', value: 30 }); drawConds(); };
+  root.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+    conds = structuredClone(PRESETS[+b.dataset.preset].conds);
+    drawConds(); run();
+  });
+  root.querySelector('#run').onclick = run;
+
+  function drawTable() {
+    const cols = ['code', 'name', ...RESULT_COLUMNS];
+    const label = k => k === 'code' ? '代號' : k === 'name' ? '名稱' : FIELD[k].label;
+    const sorted = [...results].sort((a, b) => {
+      const x = a[sortKey], y = b[sortKey];
+      if (x === y) return 0; if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1;
+      return (x > y ? 1 : -1) * sortDir;
+    });
+    root.querySelector('#results').innerHTML = `
+      <thead><tr>${cols.map(k => `<th data-sort="${k}">${label(k)}${k === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${sorted.slice(0, 500).map(r => `<tr data-code="${esc(r.code)}">
+        <td>${esc(r.code)}</td><td>${esc(r.name)} <span class="muted">${r.market === 'TPEx' ? '櫃' : ''}</span></td>
+        ${RESULT_COLUMNS.map(k => `<td>${fmt(r[k], k)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  }
+  root.querySelector('#results').addEventListener('click', e => {
+    const th = e.target.closest('th');
+    if (th) { const k = th.dataset.sort; sortDir = k === sortKey ? -sortDir : -1; sortKey = k; drawTable(); return; }
+    const tr = e.target.closest('tr[data-code]');
+    if (tr) location.hash = `#/stock/${tr.dataset.code}`;
+  });
+
+  function run() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(conds));
+    results = screen(snapshot.stocks, conds, root.querySelector('#market').value);
+    root.querySelector('#count').textContent = `符合 ${results.length} 檔${results.length > 500 ? '（表格只顯示前 500 檔）' : ''}`;
+    drawTable();
+  }
+
+  drawConds();
+  run();
+}

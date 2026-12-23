@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>台股選股雷達 tw-stock-radar</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- TradingView Lightweight Charts (Apache-2.0) -->
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <div class="disclaimer" role="note">
+    本網站僅提供公開資料整理與技術分析工具，<strong>不構成投資建議</strong>，不推薦任何個股，投資盈虧請自行負責。資料為盤後資料，非即時行情。
+  </div>
+  <div id="demo-banner" class="demo-banner" hidden>
+    目前顯示的是<strong>示範資料 (demo data)</strong>，數字是亂數產生的，不是真實行情。
+  </div>
+  <header class="topbar">
+    <a href="#/" class="brand">台股選股雷達</a>
+    <nav>
+      <a href="#/" data-nav="screener">條件選股</a>
+      <a href="#/about" data-nav="about">資料來源</a>
+    </nav>
+    <form id="search" class="search" autocomplete="off">
+      <input id="search-input" list="stock-list" placeholder="輸入代號或名稱，例如 2330" aria-label="搜尋股票">
+      <datalist id="stock-list"></datalist>
+      <button type="submit">看線圖</button>
+    </form>
+    <span id="updated" class="updated"></span>
+  </header>
+
+  <main>
+    <section id="view-screener" class="view"></section>
+    <section id="view-stock" class="view" hidden></section>
+    <section id="view-about" class="view" hidden></section>
+  </main>
+
+  <footer class="footer">
+    <p>資料來源：臺灣證券交易所、證券櫃檯買賣中心，取自<a href="https://data.gov.tw" target="_blank" rel="noopener">政府資料開放平臺</a>，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款-第1版</a>使用。圖表元件：<a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">TradingView Lightweight Charts</a>。</p>
+    <p>本網站內容不構成投資建議，亦非證券投資顧問服務。</p>
+  </footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

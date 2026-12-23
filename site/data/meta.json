@@ -1,0 +1,68 @@
+{
+ "demo": false,
+ "latest_trading_date": "2026-12-23",
+ "generated_at": "2026-12-24T02:51:05+08:00",
+ "stock_count": 2317,
+ "license": {
+  "name": "政府資料開放授權條款-第1版",
+  "url": "https://data.gov.tw/license"
+ },
+ "sources": [
+  {
+   "key": "twse_quotes",
+   "name": "臺灣證券交易所｜盤後資訊 > 個股日成交資訊",
+   "dataset": "https://data.gov.tw/dataset/11549"
+  },
+  {
+   "key": "twse_margin",
+   "name": "臺灣證券交易所｜融資融券與可借券賣出額度 > 融資融券餘額",
+   "dataset": "https://data.gov.tw/dataset/11680"
+  },
+  {
+   "key": "tpex_quotes",
+   "name": "證券櫃檯買賣中心｜上櫃股票行情",
+   "dataset": "https://data.gov.tw/dataset/11370"
+  },
+  {
+   "key": "tpex_margin",
+   "name": "證券櫃檯買賣中心｜上櫃股票融資融券餘額",
+   "dataset": "https://data.gov.tw/dataset/11387"
+  },
+  {
+   "key": "tpex_insti",
+   "name": "證券櫃檯買賣中心｜上櫃股票三大法人買賣明細資訊",
+   "dataset": "https://data.gov.tw/dataset/11856"
+  }
+ ],
+ "coverage": {
+  "twse_insti": false,
+  "note": "上市股票的三大法人個股資料 (T86) 不在政府資料開放平臺上，第一版沒有抓。"
+ },
+ "last_run": {
+  "twse_quotes": {
+   "ok": true,
+   "rows": 1340,
+   "date": "2026-12-23"
+  },
+  "twse_margin": {
+   "ok": true,
+   "rows": 1317,
+   "date": "2026-12-23"
+  },
+  "tpex_quotes": {
+   "ok": true,
+   "rows": 977,
+   "date": "2026-12-23"
+  },
+  "tpex_margin": {
+   "ok": true,
+   "rows": 931,
+   "date": "2026-12-23"
+  },
+  "tpex_insti": {
+   "ok": true,
+   "rows": 865,
+   "date": "2026-12-23"
+  }
+ }
+}

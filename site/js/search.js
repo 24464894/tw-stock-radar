@@ -35,6 +35,7 @@ export function bindSearch(input, list, stocks) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
     if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return;
-    if (/^[0-9a-zA-Z]$/.test(e.key)) { input.focus(); }
+    if (e.key === '/') { e.preventDefault(); input.focus(); }
+    else if (/^[0-9a-zA-Z]$/.test(e.key)) { input.focus(); }
   });
 }

@@ -20,7 +20,7 @@ export function renderWatchlist(ul, byCode, current) {
     return `<li data-code="${esc(code)}" class="${code === current ? 'active' : ''}">
       <span class="sym"><b>${esc(code)}</b><span>${esc(s.name)}</span></span>
       <span class="num ${c}">${s.close}</span>
-      <span class="num ${c}">${s.chg_pct === null ? '—' : `${s.chg_pct > 0 ? '+' : ''}${s.chg_pct.toFixed(2)}%`}</span>
+      <span class="chip ${c}">${s.chg_pct === null ? '—' : `${s.chg_pct > 0 ? '+' : ''}${s.chg_pct.toFixed(2)}%`}</span>
       <button class="rm" data-rm="${esc(code)}" title="移除">✕</button></li>`;
   }).join('') || '<li class="muted" style="cursor:default">按 ＋ 把目前這檔加進來</li>';
 }

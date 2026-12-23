@@ -7,6 +7,7 @@
 - 日 K 線 + 成交量 + MA5 / MA20 / MA60
 - 技術指標：KD (9)、MACD (12, 26, 9)、RSI (6, 14)
 - 籌碼：融資融券（上市、上櫃）、三大法人（目前只有上櫃，原因見下方）
+- 市場總覽：漲跌家數、漲跌幅 / 成交量 / 上櫃法人 / 融資排行
 - 收盤後條件選股 (screener)：自己組條件（欄位 > 數值、欄位 > 另一個欄位、交叉訊號），也有幾個範例條件
 
 策略上架 / 分潤和主力分點不在第一版。
@@ -17,8 +18,8 @@
 | --- | --- | --- |
 | 抓資料 | Python 3.10+，**只用標準函式庫** | 不用裝套件，GitHub Actions 或任何電腦都能直接跑 |
 | 資料儲存 | 靜態 JSON 檔（`site/data/`） | 盤後資料一天更新一次，不需要資料庫或後端伺服器 |
-| 網頁 | 純 HTML + JavaScript（ES modules），不用打包工具 | 沒有 build 步驟，改了就能看 |
-| 圖表 | [TradingView Lightweight Charts™](https://www.tradingview.com/lightweight-charts/) v4.2（Apache-2.0，檔案放在 `site/vendor/`） | 免費、輕量、K 線體驗接近 TradingView；不依賴外部 CDN |
+| 網頁 | 純 HTML + CSS + JavaScript（ES modules），不用打包工具 | 沒有 build 步驟，改了就能看 |
+| 圖表 | 自己寫的 canvas K 線引擎（`site/js/kchart.js`） | 不依賴任何第三方圖表元件，外觀和互動可以完全自己決定 |
 | 排程與託管 | GitHub Actions（每天抓資料）+ GitHub Pages（放網站） | 公開 repo 免費，不用租主機 |
 
 條件選股在瀏覽器裡跑：每天盤後先把每檔股票的最新指標算好放進 `snapshot.json`，網頁只是篩這個檔，所以很快、也不需要伺服器。
@@ -86,10 +87,6 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 | 上櫃股票融資融券餘額 | 證券櫃檯買賣中心 | [data.gov.tw/dataset/11387](https://data.gov.tw/dataset/11387) |
 | 上櫃股票三大法人買賣明細 | 證券櫃檯買賣中心 | [data.gov.tw/dataset/11856](https://data.gov.tw/dataset/11856) |
 
-### 圖表元件授權
-
-線圖使用 TradingView 的開源元件 TradingView Lightweight Charts™（Apache License 2.0，Copyright © TradingView, Inc.）。依授權要求，網站主圖左下角保留 TradingView 標誌連結，頁尾與「資料來源」頁也標示出處並連到 https://www.tradingview.com/ 。授權全文在 `site/vendor/LIGHTWEIGHT-CHARTS-LICENSE.txt`。本站與 TradingView 無關聯。
-
 ### 為什麼上市股票沒有三大法人？
 
 上市股票的「三大法人買賣超日報」(T86) 只放在證交所自己的網站上，在政府資料開放平臺找不到對應的個股資料集。證交所網站的使用規定要求非開放資料需書面同意才能使用、也不能未經同意大量抓取，所以第一版**沒有抓**，網頁上會註明。要補上這塊，需要向證交所申請授權或改用付費資料源。
@@ -106,9 +103,10 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   demo.py           產生示範資料
 site/               網站（直接發佈這個資料夾）
   index.html
-  js/               app.js（路由）、chart.js（線圖與分窗）、watchlist.js（自選清單）、search.js（搜尋）、
+  js/               app.js（路由）、overview.js（市場總覽）、kchart.js（自製 K 線引擎）、
+                    chart.js（個股線圖與分窗設定）、watchlist.js（自選清單）、search.js（搜尋）、
                     screener.js（選股）、indicators.js、fields.js
-  vendor/           TradingView Lightweight Charts 與其授權
+  img/logo.svg      品牌標誌
   data/             真實資料（由 GitHub Actions 每天更新）
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對）
 .github/workflows/  tests、daily-data、pages

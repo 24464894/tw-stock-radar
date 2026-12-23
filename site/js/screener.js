@@ -60,26 +60,26 @@ export function renderScreener(root, snapshot, meta) {
   const twseInstiMissing = meta?.coverage && meta.coverage.twse_insti === false;
 
   root.innerHTML = `
-    <div class="panel">
-      <h2>條件選股 (screener)</h2>
-      <p class="muted">用 ${esc(snapshot.date || '—')} 收盤後的資料篩選。條件之間是「而且 (AND)」。</p>
-      <div class="presets">${PRESETS.map((p, i) => p.needs <= days
-        ? `<button data-preset="${i}">${p.name}</button>`
-        : `<button data-preset="${i}" class="later" title="要累積 ${p.needs} 個交易日才有意義，目前 ${days} 天">${p.name}（需 ${p.needs} 天）</button>`).join('')}</div>
+    <div class="card">
+      <h2>條件選股</h2>
+      <div class="muted">用 ${esc(snapshot.date || '—')} 收盤後的資料篩選。條件之間是「而且 (AND)」，點結果可以直接看線圖。</div>
+      <div class="chips">${PRESETS.map((p, i) => p.needs <= days
+        ? `<button data-preset="${i}" class="chip">${p.name}</button>`
+        : `<button data-preset="${i}" class="chip later" title="要累積 ${p.needs} 個交易日才有意義，目前 ${days} 天">${p.name}（需 ${p.needs} 天）</button>`).join('')}</div>
       ${days < 60 ? `<div class="note">目前資料只累積了 ${days} 個交易日（官方開放資料每天只給當天）。漲跌幅、成交量、當日籌碼現在就能篩；均線、KD、MACD、RSI 這類條件要等資料累積夠才會有結果，標「需 N 天」的範例之後就能用。</div>` : ''}
       <div id="conds"></div>
       <div class="toolbar">
-        <button id="add">＋ 加條件</button>
+        <button id="add" class="btn">＋ 加條件</button>
         <label>市場
           <select id="market"><option value="all">全部</option><option value="TWSE">上市</option><option value="TPEx">上櫃</option></select>
         </label>
-        <button id="run" class="primary">開始選股</button>
+        <button id="run" class="btn primary">開始選股</button>
         <span id="count" class="muted"></span>
       </div>
       ${twseInstiMissing ? '<div class="note">上市股票目前沒有三大法人個股資料（找不到合法免費的開放資料來源），用三大法人條件時只會篩到上櫃股票。</div>' : ''}
     </div>
-    <div class="panel">
-      <div class="table-wrap"><table id="results"></table></div>
+    <div class="card">
+      <div class="table-wrap"><table id="results" class="grid"></table></div>
     </div>`;
 
   const condsEl = root.querySelector('#conds');
@@ -90,6 +90,7 @@ export function renderScreener(root, snapshot, meta) {
       const isBool = f.type === 'bool';
       const rhsMode = c.rhsField ? 'field' : 'value';
       return `<div class="cond" data-i="${i}">
+        <span class="and">${i === 0 ? '條件' : '而且'}</span>
         <select data-k="field">${fieldOptions(c.field)}</select>
         ${isBool ? '<span class="muted">成立</span>' : `
           <select data-k="op">${OPS.map(o => `<option ${o === (c.op || '>') ? 'selected' : ''}>${o}</option>`).join('')}</select>
@@ -135,14 +136,14 @@ export function renderScreener(root, snapshot, meta) {
     root.querySelector('#results').innerHTML = `
       <thead><tr>${cols.map(k => `<th data-sort="${k}">${label(k)}${k === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
       <tbody>${sorted.slice(0, 500).map(r => `<tr data-code="${esc(r.code)}">
-        <td>${esc(r.code)}</td><td>${esc(r.name)} <span class="muted">${r.market === 'TPEx' ? '櫃' : ''}</span></td>
+        <td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td>
         ${RESULT_COLUMNS.map(k => `<td>${fmt(r[k], k)}</td>`).join('')}</tr>`).join('')}</tbody>`;
   }
   root.querySelector('#results').addEventListener('click', e => {
     const th = e.target.closest('th');
     if (th) { const k = th.dataset.sort; sortDir = k === sortKey ? -sortDir : -1; sortKey = k; drawTable(); return; }
     const tr = e.target.closest('tr[data-code]');
-    if (tr) location.hash = `#/stock/${tr.dataset.code}`;
+    if (tr) location.hash = `#/chart/${tr.dataset.code}`;
   });
 
   function run() {

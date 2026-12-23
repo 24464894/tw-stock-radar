@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-23",
- "generated_at": "2026-12-24T02:51:05+08:00",
+ "generated_at": "2026-12-24T02:57:55+08:00",
  "stock_count": 2317,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -42,7 +42,11 @@
   "twse_quotes": {
    "ok": true,
    "rows": 1340,
-   "date": "2026-12-23"
+   "date": "2026-12-23",
+   "change_up_down": [
+    237,
+    1028
+   ]
   },
   "twse_margin": {
    "ok": true,
@@ -52,7 +56,11 @@
   "tpex_quotes": {
    "ok": true,
    "rows": 977,
-   "date": "2026-12-23"
+   "date": "2026-12-23",
+   "change_up_down": [
+    237,
+    678
+   ]
   },
   "tpex_margin": {
    "ok": true,

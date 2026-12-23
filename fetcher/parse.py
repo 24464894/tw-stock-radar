@@ -96,6 +96,13 @@ NAME_KEYS = ("證券名稱", "股票名稱", "名稱", "Name", "CompanyName")
 DATE_KEYS = ("日期", "資料日期", "Date")
 
 
+def _signed(v: float | None, sign_cell: str | None) -> float | None:
+    """有些表把漲跌的正負號放在另一欄 (漲跌(+/-))。"""
+    if v is None or sign_cell is None:
+        return v
+    return -abs(v) if "-" in sign_cell else abs(v)
+
+
 def _row_date(row: dict[str, str]) -> date | None:
     return parse_date(pick(row, *DATE_KEYS))
 
@@ -119,6 +126,7 @@ def parse_twse_quotes(text: str) -> list[dict]:
                 "high": num(pick(row, "最高價", "HighestPrice")),
                 "low": num(pick(row, "最低價", "LowestPrice")),
                 "close": close,
+                "change": _signed(num(pick(row, "漲跌價差", "Change")), pick(row, "漲跌(+/-)")),
                 "volume": num(pick(row, "成交股數", "TradeVolume")),
             }
         )
@@ -144,6 +152,7 @@ def parse_tpex_quotes(text: str) -> list[dict]:
                 "high": num(pick(row, "最高", "最高價", "High")),
                 "low": num(pick(row, "最低", "最低價", "Low")),
                 "close": close,
+                "change": num(pick(row, "漲跌", "Change")),
                 "volume": num(pick(row, "成交股數", "TradingShares")),
             }
         )

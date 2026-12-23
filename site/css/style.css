@@ -23,6 +23,7 @@ main { padding: 16px; max-width: 1400px; margin: 0 auto; }
 .panel h2, .panel h3 { margin: 0 0 10px; font-size: 16px; }
 .muted { color: var(--muted); }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.presets button.later { opacity: .55; }
 .cond { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
 .cond .remove { color: var(--muted); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }

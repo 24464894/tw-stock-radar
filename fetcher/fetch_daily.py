@@ -87,6 +87,8 @@ def run(data_dir: Path, date_arg: str | None, assume_today: bool) -> dict:
                     continue
                 store.put_bar(q, day, market)
             status[key]["date"] = day
+            chg = [q["change"] for q in parsed[key] if q.get("change")]
+            status[key]["change_up_down"] = [sum(c > 0 for c in chg), sum(c < 0 for c in chg)]
 
     # 3) 融資融券、三大法人 (只存有日 K 的股票)
     for key in ("twse_margin", "tpex_margin"):

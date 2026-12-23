@@ -51,7 +51,11 @@ function fieldOptions(selected, filter = () => true) {
 }
 
 export function renderScreener(root, snapshot, meta) {
-  let conds = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || structuredClone(PRESETS[0].conds);
+  // 大多數股票累積了幾個交易日 (取中位數)
+  const dayCounts = snapshot.stocks.map(r => r.days).sort((a, b) => a - b);
+  const days = dayCounts.length ? dayCounts[Math.floor(dayCounts.length / 2)] : 0;
+  const usable = PRESETS.filter(p => p.needs <= days);
+  let conds = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || structuredClone((usable[0] || PRESETS[0]).conds);
   let sortKey = 'chg_pct', sortDir = -1, results = [];
   const twseInstiMissing = meta?.coverage && meta.coverage.twse_insti === false;
 
@@ -59,7 +63,10 @@ export function renderScreener(root, snapshot, meta) {
     <div class="panel">
       <h2>條件選股 (screener)</h2>
       <p class="muted">用 ${esc(snapshot.date || '—')} 收盤後的資料篩選。條件之間是「而且 (AND)」。</p>
-      <div class="presets">${PRESETS.map((p, i) => `<button data-preset="${i}">${p.name}</button>`).join('')}</div>
+      <div class="presets">${PRESETS.map((p, i) => p.needs <= days
+        ? `<button data-preset="${i}">${p.name}</button>`
+        : `<button data-preset="${i}" class="later" title="要累積 ${p.needs} 個交易日才有意義，目前 ${days} 天">${p.name}（需 ${p.needs} 天）</button>`).join('')}</div>
+      ${days < 60 ? `<div class="note">目前資料只累積了 ${days} 個交易日（官方開放資料每天只給當天）。漲跌幅、成交量、當日籌碼現在就能篩；均線、KD、MACD、RSI 這類條件要等資料累積夠才會有結果，標「需 N 天」的範例之後就能用。</div>` : ''}
       <div id="conds"></div>
       <div class="toolbar">
         <button id="add">＋ 加條件</button>

@@ -46,19 +46,23 @@ export const FIELDS = [
 export const FIELD = Object.fromEntries(FIELDS.map(f => [f.key, f]));
 
 // 預設策略 (presets)。只是常見條件的組合範例，不代表推薦。
+// needs = 至少要累積幾個交易日，條件才有意義。
 export const PRESETS = [
-  { name: 'KD 低檔黃金交叉', conds: [
-    { field: 'kd_golden' }, { field: 'k', op: '<', value: 30 } ] },
-  { name: 'MACD 黃金交叉且站上月線', conds: [
-    { field: 'macd_golden' }, { field: 'above_ma20' } ] },
-  { name: '帶量突破 20 日高', conds: [
-    { field: 'break_high20' }, { field: 'vol_ratio', op: '>=', value: 1.5 } ] },
-  { name: 'RSI 超賣', conds: [ { field: 'rsi14', op: '<', value: 30 } ] },
-  { name: '均線多頭排列', conds: [
-    { field: 'ma5', op: '>', rhsField: 'ma20' }, { field: 'ma20', op: '>', rhsField: 'ma60' }, { field: 'above_ma20' } ] },
-  { name: '投信連買 3 天', conds: [ { field: 'trust_streak', op: '>=', value: 3 } ] },
-  { name: '法人買、融資減', conds: [
+  { name: '強勢上漲 (漲幅 ≥ 5%)', needs: 1, conds: [ { field: 'chg_pct', op: '>=', value: 5 } ] },
+  { name: '上櫃法人買超', needs: 1, conds: [ { field: 'insti_total', op: '>', value: 0 }, { field: 'chg_pct', op: '>', value: 0 } ] },
+  { name: '融資大減', needs: 1, conds: [ { field: 'margin_chg', op: '<=', value: -500 } ] },
+  { name: '投信連買 3 天', needs: 3, conds: [ { field: 'trust_streak', op: '>=', value: 3 } ] },
+  { name: '法人買、融資減 (5 日)', needs: 6, conds: [
     { field: 'insti_5d', op: '>', value: 0 }, { field: 'margin_chg_5d', op: '<', value: 0 } ] },
+  { name: 'KD 低檔黃金交叉', needs: 10, conds: [
+    { field: 'kd_golden' }, { field: 'k', op: '<', value: 30 } ] },
+  { name: 'RSI 超賣', needs: 15, conds: [ { field: 'rsi14', op: '<', value: 30 } ] },
+  { name: '帶量突破 20 日高', needs: 21, conds: [
+    { field: 'break_high20' }, { field: 'vol_ratio', op: '>=', value: 1.5 } ] },
+  { name: 'MACD 黃金交叉且站上月線', needs: 35, conds: [
+    { field: 'macd_golden' }, { field: 'above_ma20' } ] },
+  { name: '均線多頭排列', needs: 60, conds: [
+    { field: 'ma5', op: '>', rhsField: 'ma20' }, { field: 'ma20', op: '>', rhsField: 'ma60' }, { field: 'above_ma20' } ] },
 ];
 
 export const RESULT_COLUMNS = ['close', 'chg_pct', 'volume', 'vol_ratio', 'k', 'd', 'rsi14', 'bias20', 'insti_total', 'trust', 'margin_chg'];

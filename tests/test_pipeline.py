@@ -27,6 +27,11 @@ class ParseTests(unittest.TestCase):
         tsmc = rows[1]
         self.assertEqual((tsmc["open"], tsmc["close"], tsmc["volume"]), (1100.0, 1105.0, 25_000_000))
         self.assertIsNone(tsmc["date"])
+        self.assertEqual(tsmc["change"], 5.0)
+
+    def test_separate_sign_column(self):
+        text = "證券代號,證券名稱,成交股數,開盤價,最高價,最低價,收盤價,漲跌(+/-),漲跌價差\n2330,台積電,1000,10,10,9,9,-,1.00\n"
+        self.assertEqual(parse.parse_twse_quotes(text)[0]["change"], -1.0)
 
     def test_tpex_quotes_with_title_row_and_roc_date(self):
         rows = parse.parse_tpex_quotes(fixture("tpex_quotes.csv"))
@@ -69,7 +74,7 @@ class PipelineTests(unittest.TestCase):
             fetch_daily.main(["--data-dir", tmp])
             fetch_daily.main(["--data-dir", tmp])  # 重跑同一天不應該重複
             tsmc = json.loads((d / "daily" / "2330.json").read_text(encoding="utf-8"))
-            self.assertEqual(tsmc["bars"], [["2026-12-23", 1100.0, 1110.0, 1095.0, 1105.0, 25000]])
+            self.assertEqual(tsmc["bars"], [["2026-12-23", 1100.0, 1110.0, 1095.0, 1105.0, 25000, 5.0]])
             self.assertEqual(tsmc["market"], "TWSE")
             self.assertEqual(tsmc["margin"], [["2026-12-23", 20190, 20000, 1030, 1000]])
             self.assertEqual(tsmc["insti"], [])
@@ -82,6 +87,8 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(by_code["6488"]["trust"], 100)
             self.assertEqual(by_code["6488"]["margin_chg"], 100)
             self.assertIsNone(by_code["2330"]["trust"])
+            self.assertEqual(by_code["2330"]["chg_pct"], 0.45)  # 5 / 1100，第一天就有漲跌幅
+            self.assertEqual(by_code["8069"]["chg_pct"], -0.79)  # 上櫃 -2 / 252
             meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
             self.assertFalse(meta["demo"])
             self.assertTrue(all(s["ok"] for s in meta["last_run"].values()))

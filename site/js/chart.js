@@ -51,8 +51,9 @@ export async function renderStock(root, code, base) {
   const times = bars.map(b => b[0]);
   const highs = bars.map(b => b[2]), lows = bars.map(b => b[3]), closes = bars.map(b => b[4]);
   const last = bars[bars.length - 1], prev = bars[bars.length - 2];
-  const chg = prev ? last[4] - prev[4] : 0;
-  const chgPct = prev ? (chg / prev[4]) * 100 : 0;
+  // 優先用官方漲跌（除權息日也正確），沒有才用前一天收盤算
+  const chg = last.length > 6 && last[6] !== null ? last[6] : prev ? last[4] - prev[4] : null;
+  const chgPct = chg !== null && last[4] - chg > 0 ? (chg / (last[4] - chg)) * 100 : null;
   const isTwse = doc.market === 'TWSE';
 
   root.innerHTML = `
@@ -60,7 +61,7 @@ export async function renderStock(root, code, base) {
       <div class="stock-head">
         <h1>${esc(doc.name)} <span class="muted">${esc(doc.code)} · ${isTwse ? '上市' : '上櫃'}</span></h1>
         <span class="price ${cls(chg)}">${last[4]}</span>
-        <span class="${cls(chg)}">${chg > 0 ? '+' : ''}${chg.toFixed(2)} (${chgPct.toFixed(2)}%)</span>
+        <span class="${cls(chg)}">${chg === null ? '' : `${chg > 0 ? '+' : ''}${chg.toFixed(2)} (${chgPct.toFixed(2)}%)`}</span>
         <span class="muted">${esc(last[0])} 收盤 · 量 ${last[5].toLocaleString()} 張 · 共 ${bars.length} 個交易日</span>
       </div>
       ${bars.length < 60 ? `<div class="note">目前只累積了 ${bars.length} 個交易日。官方開放資料每天只提供當天，歷史會從開始抓的那天慢慢累積，MA60 需要 60 天、MACD 也要一段時間才會穩定。</div>` : ''}
@@ -101,7 +102,7 @@ export async function renderStock(root, code, base) {
   }
   const vol = main.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
   main.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-  vol.setData(bars.map((b, i) => ({ time: b[0], value: b[5], color: (i && b[4] < bars[i - 1][4]) ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' })));
+  vol.setData(bars.map((b, i) => ({ time: b[0], value: b[5], color: (i ? b[4] < bars[i - 1][4] : b[4] < b[1]) ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' })));
   const lg = root.querySelector('#lg-main');
   const showLegend = i => {
     const b = bars[i]; if (!b) return;

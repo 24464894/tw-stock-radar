@@ -70,7 +70,10 @@ class Store:
         h = q["high"] if q["high"] is not None else max(o, q["close"])
         lo = q["low"] if q["low"] is not None else min(o, q["close"])
         vol = round((q["volume"] or 0) / 1000)  # 股 → 張
-        self._upsert(doc["bars"], [day, o, h, lo, q["close"], vol])
+        bar = [day, o, h, lo, q["close"], vol]
+        if q.get("change") is not None:
+            bar.append(q["change"])  # 官方漲跌 (相對參考價，除權息日也正確)
+        self._upsert(doc["bars"], bar)
 
     def put_insti(self, r: dict, day: str) -> None:
         doc = self.load(r["code"])
@@ -154,8 +157,12 @@ def snapshot_for(doc: dict) -> dict | None:
     rsi6 = ind.rsi(closes, 6)
     rsi14 = ind.rsi(closes, 14)
 
-    prev_close = closes[-2] if len(closes) > 1 else None
-    chg_pct = (close / prev_close - 1) * 100 if prev_close else None
+    official_chg = bars[-1][6] if len(bars[-1]) > 6 else None
+    if official_chg is not None and close - official_chg > 0:
+        chg_pct = official_chg / (close - official_chg) * 100
+    else:
+        prev_close = closes[-2] if len(closes) > 1 else None
+        chg_pct = (close / prev_close - 1) * 100 if prev_close else None
     high20_prev = max(highs[-21:-1]) if len(highs) > 20 else None
 
     # 三大法人：只算跟 K 線同一批交易日的資料

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SITE = path.resolve(process.env.SITE_DIR || path.join(here, '../../site')), DATA = path.join(here, '.data');
+const SITE = path.resolve(process.env.SITE_DIR || path.join(here, '../../site')), DATA = path.resolve(process.env.DATA_DIR || path.join(here, '.data'));
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 http.createServer(async (req, res) => {

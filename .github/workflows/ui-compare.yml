@@ -1,0 +1,46 @@
+# 暫時的：比較拆開前後。上線前刪掉。
+name: ui-compare
+on:
+  push:
+    branches: ["claude/project-thread-yebqcx"]
+permissions:
+  contents: read
+concurrency:
+  group: ui-compare
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        data: [fixture, real]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: 拆開前的版本（舊程式＋測試標記），加上這段時間正式站改過的文字
+        run: |
+          git worktree add ../before 97267ed4ffa33e107b9cbc4d084336b2e13f1b5c
+          git diff $(git merge-base 97267ed4 origin/main) origin/main -- site/js | git -C ../before apply
+      - run: |
+          python -m tests.browser.make_data tests/browser/.data
+          if [ "${{ matrix.data }}" = real ]; then python3 -m fetcher.bundle; echo "D=$PWD/site/data" >> $GITHUB_ENV; else echo "D=$PWD/tests/browser/.data" >> $GITHUB_ENV; fi
+      - working-directory: tests/browser
+        run: |
+          npm ci
+          sudo apt-get install -y fonts-noto-cjk >/dev/null
+          npx playwright install --with-deps --only-shell chromium
+          SITE_DIR=../../../before/site DATA_DIR=$D PORT=4101 node server.mjs &
+          DATA_DIR=$D PORT=4102 node server.mjs &
+          sleep 2; node compare.mjs ${{ matrix.data }} $D
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compare-${{ matrix.data }}
+          path: tests/browser/out
+          retention-days: 3

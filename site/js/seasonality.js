@@ -47,7 +47,9 @@ export function monthly(bars, acts) {
     cur.raw *= close / (prev * fs);
   }
   // 最後一個月還沒過完，不放進去
-  return out.map(m => ({ ym: m.ym, adj: m.ok ? (m.adj - 1) * 100 : null, raw: m.ok ? (m.raw - 1) * 100 : null }));
+  // 去掉浮點數的尾巴，不然平盤的月份會變成漲 0.00000000001%
+  const pct = g => Math.round((g - 1) * 1e10) / 1e8 || 0;
+  return out.map(m => ({ ym: m.ym, adj: m.ok ? pct(m.adj) : null, raw: m.ok ? pct(m.raw) : null }));
 }
 
 /** 最近幾年（0 = 全部），從最後一個過完的月往回數 */

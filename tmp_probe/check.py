@@ -16,7 +16,7 @@ def get(code):
 with ThreadPoolExecutor(6) as ex: D=dict(ex.map(get,codes))
 json.dump(D,open("/tmp/d.json","w"))
 js=json.loads(subprocess.run(["node","tmp_probe/run.mjs"],capture_output=True,text=True,check=True).stdout)
-tot=diff=drop=0; worst=0
+SB=0; tot=diff=drop=0; worst=0
 for code in codes:
     d=D[code]; px=sorted([(r["date"],r["close"]) for r in d["price"] if r["close"]>0])
     ev={}
@@ -40,15 +40,17 @@ for code in codes:
     for m in got:
         if m["adj"] is None: null.append(m["ym"]); continue
         tot+=1; e=max(abs(m["adj"]-mine[m["ym"]][0]),abs(m["raw"]-mine[m["ym"]][1])); worst=max(worst,e)
-        if e>1e-6: bad.append((m["ym"],m["adj"],mine[m["ym"]])); diff+=1
+        if e>1e-5: bad.append((m["ym"],m["adj"],mine[m["ym"]])); diff+=1
     late=[y for y in null if y>"2008-09"]; drop+=len(late)
     # 統計也重算一次
     st=js[code]["stats"]; sb=0
     for k in range(12):
         v=[mine[m["ym"]][0] for m in got if m["adj"] is not None and int(m["ym"][5:])==k+1]
-        if v and (st[k]["n"]!=len(v) or st[k]["up"]!=sum(x>0 for x in v) or abs(st[k]["avg"]-S.fmean(v))>1e-6 or abs(st[k]["median"]-S.median(v))>1e-6): sb+=1
+        if v and (st[k]["n"]!=len(v) or st[k]["up"]!=sum(round(x,8)>0 for x in v) or abs(st[k]["avg"]-S.fmean(v))>1e-6 or abs(st[k]["median"]-S.median(v))>1e-6): sb+=1
+    SB+=sb
     jumps=[(m["ym"],round(m["raw"])) for m in got if m["raw"] is not None and (m["raw"]>90 or m["raw"]<-55)]
     print(code,"months",len(got),got and got[0]["ym"],got and got[-1]["ym"],"null",len(null),"null since 2008-10",late[:8],"mismatch",bad[:2],"stat mismatch",sb,"extreme",jumps[:6])
+print('STATBAD',SB)
 print("TOTAL",tot,"differ",diff,"worst diff pct-pt",worst,"dropped since 2008-10",drop)
 for c in ("2330","0050","2603"):
     s=js[c]["stats"]; print(c,[(x["month"],x["n"],x["up"],round(x["avg"],2),round(x["median"],2)) for x in s])

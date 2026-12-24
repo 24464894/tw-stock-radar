@@ -7,7 +7,8 @@ import { esc, cls } from './html.js';
 import { ticks } from './miniChart.js';
 import { askLong } from './longDialog.js';
 
-const st = { key: 'adj', years: 0, month: null };
+// years: 20 年可以避開除權息紀錄不全的早年，每個月的年數也一樣多；0 = 全部
+const st = { key: 'adj', years: 20, month: null };
 const pc = (v, d = 1) => { if (!has(v)) return '—'; const r = Math.round(v * 10 ** d) / 10 ** d || 0; return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(d)}%`; };
 const colored = (v, d) => `<span class="${cls(v)}">${pc(v, d)}</span>`;
 const share = v => (has(v) ? `${Math.round(v)}%` : '—');
@@ -51,24 +52,24 @@ async function load(root, token, x) {
 
 function draw(box, months) {
   const spans = [10, 20].filter(y => months.length > y * 12);
-  if (st.years && !spans.includes(st.years)) st.years = 0;
+  const years = spans.includes(st.years) ? st.years : 0;       // 上市不夠久就用全部，換到別檔再回到原本選的
   st.month ??= Number(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }).slice(5, 7));
-  const list = recent(months, st.years), stats = byMonth(list, st.key), sum = summary(stats);
-  const seg = (k, opts) => `<div class="seg" data-seg="${k}">${opts.map(([v, t]) => `<button data-hook="season-${k}-${v}" data-v="${v}" class="${String(st[k]) === String(v) ? 'active' : ''}" aria-pressed="${String(st[k]) === String(v)}">${t}</button>`).join('')}</div>`;
+  const list = recent(months, years), stats = byMonth(list, st.key), sum = summary(stats);
+  const seg = (k, now, opts) => `<div class="seg" data-seg="${k}">${opts.map(([v, t]) => `<button data-hook="season-${k}-${v}" data-v="${v}" class="${now === v ? 'active' : ''}" aria-pressed="${now === v}">${t}</button>`).join('')}</div>`;
   const say = m => `<b>${m.month} 月</b>：${m.n} 年有 <b>${m.up}</b> 年上漲，中位數 ${colored(m.median)}`;
   const head = sum.best ? `<p class="sn-say" data-hook="season-say" data-best="${sum.best.month}" data-worst="${sum.worst.month}"><span>最常漲的是 ${say(sum.best)}</span><span>最少漲的是 ${say(sum.worst)}</span></p>${sum.years < FEW_YEARS ? `<p class="warn-text" data-hook="season-few">只有 ${sum.years === sum.most ? sum.years : `${sum.years}～${sum.most}`} 年，差一兩年比例就會變很多。</p>` : ''}`
     : `<p class="warn-text" data-hook="season-few">年數太少（有的月份只有 ${sum.years} 年，至少要 ${MIN_YEARS} 年），看不出哪個月常漲。下面的數字先當紀錄看。</p>`;
   box.innerHTML = `
-    <div class="card"><header class="row"><h3>哪幾個月常漲 <small class="muted" data-hook="season-span">${zh(list[0].ym)}到 ${zh(list.at(-1).ym)}</small></h3><div class="seg-row">${seg('key', [['adj', '含股利'], ['raw', '不含股利']])}${spans.length ? seg('years', [...spans.map(y => [y, `${y} 年`]), [0, '全部']]) : ''}</div></header>
+    <div class="card"><header class="row"><h3>哪幾個月常漲 <small class="muted" data-hook="season-span">${zh(list[0].ym)}到 ${zh(list.at(-1).ym)}</small></h3><div class="seg-row">${seg('key', st.key, [['adj', '含股利'], ['raw', '不含股利']])}${spans.length ? seg('years', years, [...spans.map(y => [y, `${y} 年`]), [0, '全部']]) : ''}</div></header>
       ${head}
       <div class="sn-top"><div class="sn-chart"><div class="sn-plot" data-hook="season-chart"><svg role="img" aria-label="每個月過去各年的漲跌分布，數字在下面的表格"></svg><div class="heat-tip" hidden></div></div>
         <div class="sn-months" role="group" aria-label="選一個月份">${stats.map(m => `<button data-hook="season-month" data-m="${m.month}" aria-label="${m.month} 月，${m.n} 年有 ${m.up} 年上漲"><span>${m.month}月</span><b>${share(m.share)}</b></button>`).join('')}</div>
-        <p class="muted small sn-key">每一點是一年，橫線是中位數。月份下面的百分比是上漲的年數占幾成。</p></div>
+        <p class="muted small sn-key">每一點是一年，橫線是中位數，空心的點漲跌太大、畫在邊上。月份下面的百分比是上漲的年數占幾成。</p></div>
         <div class="sn-one" data-hook="season-one"></div></div>
       <p class="muted small">${st.key === 'adj' ? '<b>含股利：</b>除權息、分割、減資都照交易所公布的參考價換算，股利算在漲跌裡。' : '<b>不含股利：</b>照原始股價算，除權息當天的缺口會變成下跌；分割、減資仍然有換算。'}這個月還沒過完，不算進去。這是過去的統計，不代表以後會一樣，也不是買賣建議。</p></div>
     <div class="card"><h3>每個月的統計</h3><div class="table-wrap sn-table"><table class="grid" data-hook="season-stats"><thead><tr><th>月份</th><th>年數</th><th>上漲</th><th>上漲比例</th><th>平均</th><th>中位數</th><th>最好</th><th>最差</th></tr></thead><tbody>${stats.map(m => `<tr data-hook="season-stat" data-m="${m.month}" data-years="${m.n}" data-up="${m.up}" data-avg="${has(m.avg) ? m.avg.toFixed(4) : ''}" data-median="${has(m.median) ? m.median.toFixed(4) : ''}"><td>${m.month} 月</td><td>${m.n}</td><td>${m.up}</td><td>${share(m.share)}</td><td>${colored(m.avg)}</td><td>${colored(m.median)}</td><td>${m.best ? `${colored(m.best.v)} <small>${m.best.year}</small>` : '—'}</td><td>${m.worst ? `${colored(m.worst.v)} <small>${m.worst.year}</small>` : '—'}</td></tr>`).join('')}</tbody></table></div></div>
     <div class="card"><h3>每一年 <small class="muted">單位是 %，左右可以捲動</small></h3><div class="table-wrap sn-table sn-years"><table class="grid" data-hook="season-years"><thead><tr><th>年</th>${stats.map(m => `<th>${m.month}月</th>`).join('')}<th>全年</th></tr></thead><tbody>${byYear(list, st.key).map(r => `<tr data-hook="season-year" data-year="${r.year}"><th scope="row">${r.year}</th>${r.cells.map(heat).join('')}<td class="sn-total">${has(r.total) ? num(r.total) : ''}</td></tr>`).join('')}</tbody></table></div>
-      <p class="muted small">空白是還沒過完、還沒上市，或不在選的期間裡。「—」是那個月股價換過基準，或停牌過，但查不到參考價，所以不算進去。</p></div>
+      <p class="muted small">空白是還沒過完、還沒上市，或不在選的期間裡。「—」是那個月股價換過基準，停牌過，或那時還在興櫃，查不到參考價，所以不算進去。</p></div>
     <p class="muted small">這一頁的資料由 FinMind 提供，原始來源是證交所、櫃買中心，限個人非商業使用。本站的數字從 1994 年 11 月起算。</p>`;
   drawPlot(box.querySelector('.sn-plot'), stats);
   pickMonth(box, stats, st.month);

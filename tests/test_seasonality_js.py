@@ -18,7 +18,10 @@ class SeasonalityJsTest(unittest.TestCase):
     def test_plain_months(self):
         out = self.run_js("""
         const bars = [bar('2024-01-30', 90, 0), bar('2024-01-31', 100, 10), bar('2024-02-01', 105, 5), bar('2024-02-29', 110, 5), bar('2024-03-01', 99, -11), bar('2024-04-01', 120, 21)];
-        out.m = ym(S.monthly(bars, none)); out.empty = S.monthly([], none); out.one = S.monthly(bars.slice(0, 2), none);""")
+        out.m = ym(S.monthly(bars, none)); out.empty = S.monthly([], none); out.one = S.monthly(bars.slice(0, 2), none);
+        const f = S.monthly([bar('2024-01-31', 43.9, 0), bar('2024-02-01', 41.7, -2.2), bar('2024-02-02', 47.3, 5.6), bar('2024-02-29', 43.9, -3.4), bar('2024-03-01', 43.9, 0)], none);
+        out.flat = [f[0].adj, f[0].raw, S.byMonth(f, 'adj')[1].up];""")
+        self.assertEqual(out["flat"], [0, 0, 0])       # 漲回原點就是平盤，不能因為小數誤差算成上漲
         # 從上個月最後一天的收盤算起；第一個月沒有起點、最後一個月還沒過完，都不算
         self.assertEqual(out["m"], [["2024-02", 10, 10], ["2024-03", -10, -10]])
         self.assertEqual([out["empty"], out["one"]], [[], []])

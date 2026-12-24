@@ -41,7 +41,7 @@ let exdivOf = new Map();
 const watchCodes = () => getList(byCode);
 
 function show(name) {
-  for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
+  for (const [k, el] of Object.entries(views)) if (el) el.hidden = k !== name;   // 剛改版時瀏覽器可能還留著舊的 index.html，少一頁不要整站壞掉
   const nav = NAV_OF[name] || name;
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
   if (name !== 'breadth') destroyBreadth();

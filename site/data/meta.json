@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-23",
- "generated_at": "2026-12-24T16:41:45+08:00",
+ "generated_at": "2026-12-24T17:26:24+08:00",
  "stock_count": 2373,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -32,6 +32,76 @@
    "key": "tpex_insti",
    "name": "證券櫃檯買賣中心｜上櫃股票三大法人買賣明細資訊",
    "dataset": "https://data.gov.tw/dataset/11856"
+  },
+  {
+   "key": "twse_val",
+   "name": "臺灣證券交易所｜個股本益比、殖利率及股價淨值比",
+   "dataset": "https://data.gov.tw/dataset/11547"
+  },
+  {
+   "key": "tpex_val",
+   "name": "證券櫃檯買賣中心｜上櫃股票個股本益比、殖利率、股價淨值比",
+   "dataset": "https://data.gov.tw/dataset/11373"
+  },
+  {
+   "key": "profile_twse",
+   "name": "金管會證期局｜上市公司基本資料",
+   "dataset": "https://data.gov.tw/dataset/18419"
+  },
+  {
+   "key": "profile_tpex",
+   "name": "金管會證期局｜上櫃公司基本資料",
+   "dataset": "https://data.gov.tw/dataset/25036"
+  },
+  {
+   "key": "rev_twse",
+   "name": "金管會證期局｜上市公司每月營業收入彙總表",
+   "dataset": "https://data.gov.tw/dataset/18420"
+  },
+  {
+   "key": "rev_tpex",
+   "name": "金管會證期局｜上櫃公司每月營業收入彙總表",
+   "dataset": "https://data.gov.tw/dataset/56510"
+  },
+  {
+   "key": "holders",
+   "name": "臺灣集中保管結算所｜集保戶股權分散表",
+   "dataset": "https://data.gov.tw/dataset/11452"
+  },
+  {
+   "key": "exdiv_twse",
+   "name": "臺灣證券交易所｜上市股票除權除息預告表",
+   "dataset": "https://data.gov.tw/dataset/89748"
+  },
+  {
+   "key": "exdiv_tpex",
+   "name": "證券櫃檯買賣中心｜上櫃股票除權除息預告表",
+   "dataset": "https://data.gov.tw/dataset/11634"
+  },
+  {
+   "key": "punish_twse",
+   "name": "臺灣證券交易所｜集中市場公布處置股票",
+   "dataset": "https://data.gov.tw/dataset/29082"
+  },
+  {
+   "key": "punish_tpex",
+   "name": "證券櫃檯買賣中心｜上櫃處置有價證券資訊",
+   "dataset": "https://data.gov.tw/dataset/11396"
+  },
+  {
+   "key": "brokers",
+   "name": "證券櫃檯買賣中心｜上櫃股票熱門股證券商進出排行",
+   "dataset": "https://data.gov.tw/dataset/11628"
+  },
+  {
+   "key": "sbl_tpex",
+   "name": "證券櫃檯買賣中心｜上櫃股票融券借券賣出餘額",
+   "dataset": "https://data.gov.tw/dataset/11632"
+  },
+  {
+   "key": "index",
+   "name": "臺灣證券交易所｜發行量加權股價指數歷史資料",
+   "dataset": "https://data.gov.tw/dataset/11755"
   }
  ],
  "coverage": {
@@ -71,6 +141,63 @@
    "ok": true,
    "rows": 865,
    "date": "2026-12-23"
+  },
+  "twse_val": {
+   "ok": true,
+   "rows": 1091
+  },
+  "tpex_val": {
+   "ok": true,
+   "rows": 899
+  },
+  "profile_twse": {
+   "ok": true,
+   "rows": 1095
+  },
+  "profile_tpex": {
+   "ok": true,
+   "rows": 903
+  },
+  "rev_twse": {
+   "ok": true,
+   "rows": 1090
+  },
+  "rev_tpex": {
+   "ok": true,
+   "rows": 900
+  },
+  "holders": {
+   "ok": true,
+   "rows": 3375,
+   "date": "2026-12-18"
+  },
+  "sbl_tpex": {
+   "ok": true,
+   "rows": 941
+  },
+  "brokers": {
+   "ok": true,
+   "rows": 30
+  },
+  "exdiv_twse": {
+   "ok": true,
+   "rows": 24
+  },
+  "exdiv_tpex": {
+   "ok": true,
+   "rows": 68
+  },
+  "punish_twse": {
+   "ok": true,
+   "rows": 2
+  },
+  "punish_tpex": {
+   "ok": true,
+   "rows": 10
+  },
+  "index": {
+   "ok": true,
+   "rows": 18
   }
  },
  "backfill": {

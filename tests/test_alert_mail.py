@@ -3,12 +3,14 @@
 import contextlib
 import io
 import json
+import re
 import shutil
 import smtplib
 import socketserver
 import subprocess
 import threading
 import unittest
+import urllib.error
 from datetime import date, datetime, timedelta
 from email import message_from_bytes, policy
 from pathlib import Path
@@ -304,6 +306,22 @@ class EvaluateTest(unittest.TestCase):
 
 
 class SendTest(unittest.TestCase):
+    def test_every_update_has_a_where(self):
+        """Supabase 的 API 連線會載入 safeupdate：函式裡 update / delete 沒有 where 會被擋 (21000)。本機 Postgres 不會。"""
+        for f in sorted((ROOT / "supabase").rglob("*.sql")):
+            sql = re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8"))
+            for body in re.findall(r"\$\$(.*?)\$\$", sql, re.S):
+                for stmt in body.split(";"):
+                    if re.search(r"\b(update\s+[\w.]+(\s+\w+)?\s+set|delete\s+from)\b", stmt, re.I):
+                        self.assertRegex(stmt, r"(?i)\bwhere\b", f.name)
+
+    def test_database_error_prints_code_only(self):
+        err = urllib.error.HTTPError("u", 400, "x", {}, io.BytesIO(b'{"code": "21000", "message": "member@example.com"}'))
+        with mock.patch("urllib.request.urlopen", side_effect=err), self.assertRaises(send.Stop) as c:
+            send.Supabase("k").rpc("mail_due")
+        self.assertIn("21000", str(c.exception))
+        self.assertNotIn("@", str(c.exception))
+
     def test_letters_escape_and_stay_neutral(self):
         a = [{"text": "選股條件「<b>x</b>」出現新的股票", "more": 7, "label": "", "rows": [{"code": "1", "name": "A&B", "d": "2026-12-23", "v": 1.5}]}]
         m = send.digest_mail("x@example.com", "tok", "2026-12-24", a, ("牛牛", "r@example.com"))

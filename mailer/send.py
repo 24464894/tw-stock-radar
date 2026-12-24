@@ -66,8 +66,13 @@ class Supabase:
             with urllib.request.urlopen(req, timeout=60) as res:
                 body = res.read()
         except urllib.error.HTTPError as err:
+            try:     # 只印資料庫的錯誤代碼（五個字），不印訊息內容
+                code = str(json.loads(err.read()).get("code"))
+            except (ValueError, AttributeError, OSError):
+                code = ""
+            code = f"，代碼 {code}" if re.fullmatch(r"[0-9A-Z]{5}|PGRST\d{3}", code) else ""
             hint = {401: "寄信金鑰不對", 403: "寄信金鑰不對", 404: "還沒執行警示寄信的 SQL"}.get(err.code, "請看 Supabase 的狀態")
-            raise Stop(f"資料庫回應 {err.code}：{hint}") from None
+            raise Stop(f"資料庫回應 {err.code}{code}：{hint}") from None
         except (urllib.error.URLError, TimeoutError, OSError):
             raise Stop("連不上資料庫（免費專案太久沒用會暫停，到 Supabase 按 Restore）") from None
         return json.loads(body) if body.strip() else None

@@ -65,7 +65,7 @@ language plpgsql volatile set search_path = '' as $$
 declare
   k text := 'mail_' || replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 begin
-  update mailer.config set key_hash = sha256(convert_to(k, 'UTF8'));
+  update mailer.config set key_hash = sha256(convert_to(k, 'UTF8')) where id;
   return k;
 end $$;
 
@@ -94,7 +94,7 @@ declare
   out jsonb;
 begin
   perform mailer.check_key(p_key);
-  update mailer.config set last_run = now();
+  update mailer.config set last_run = now() where id;   -- Supabase 的 API 不准 update 沒有 where
   select coalesce(jsonb_agg(to_jsonb(q)), '[]') into out from (
     select m.user_id as ref, u.email,
            case when m.confirmed_email = u.email then 'digest' else 'confirm' end as kind,

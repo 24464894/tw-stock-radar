@@ -1,5 +1,5 @@
 // 把台股資料整理成 Pine 看得懂的樣子（在我們自己的背景執行緒跑，不是隔離區）。
-import { pickUniverse, cleanSettings } from '../backtest.js';
+import { COST, taxRate, pickUniverse, cleanSettings } from '../backtest.js';
 
 /** 升降單位：股票看價位，ETF 等 0 開頭的只有兩級 */
 export function tickOf(code, price) {
@@ -30,9 +30,22 @@ export function adjusted(s) {
   };
 }
 
+/**
+ * 把手續費、證交稅、滑價換成 Pine 的「每次成交收百分之幾」，讓程式算下一次買幾股時知道錢已經變少。
+ * 不這樣做的話，交易幾百次以後 Pine 以為的錢會比真的多很多倍。結果頁的成本另外照實算，不用這個數字。
+ */
+export function costPct(code, set) {
+  const fee = COST.fee * set.discount / 100;
+  return ((fee ? Math.max(fee, COST.minFee / set.capital) : 0) + set.slippage / 100 + taxRate(code) / 2) * 100;
+}
+
+/** 蓋掉程式裡 strategy() 寫的本金和成本。twCost：每一檔改用 costPct */
+export const costJob = (settings, indicator) => (indicator || settings.cost === 'script' ? { override: {} }
+  : { override: { initial_capital: settings.capital, slippage: 0, commission_type: 'percent' }, twCost: true });
+
 export function prepare(data, settings) {
   const set = { ...cleanSettings(settings), codes: settings?.codes };
   const stocks = pickUniverse(data, set).filter(s => s.n > 0);
   if (!stocks.length) throw new Error(set.universe === 'single' ? `找不到 ${set.code} 的歷史資料` : set.universe === 'watchlist' ? '自選清單是空的，或清單裡的股票沒有歷史資料' : '沒有歷史資料');
-  return { days: data.dates.map(d => Date.parse(`${d}T00:00:00+08:00`)), stocks: stocks.map(adjusted) };
+  return { days: data.dates.map(d => Date.parse(`${d}T00:00:00+08:00`)), stocks: stocks.map(s => ({ ...adjusted(s), pct: costPct(s.code, set) })) };
 }

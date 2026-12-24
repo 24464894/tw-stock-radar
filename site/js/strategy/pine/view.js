@@ -11,6 +11,7 @@ export function cautions(r) {
   if (r.failed.length) out.push(`有 ${r.failed.length} 檔執行失敗，沒有算進來。例如 ${r.failed[0].code}：${r.failed[0].message}`);
   if (s.limitUp || r.sellBlocked) out.push(`有 ${[s.limitUp && `${s.limitUp} 筆買在整天鎖漲停`, r.sellBlocked && `${r.sellBlocked} 筆賣在整天鎖跌停`].filter(Boolean).join('、')}的日子，實際上很可能成交不了，但 Pine 的規則會當作成交。`);
   if (p.tooBig) out.push(`有 ${p.tooBig.toLocaleString()} 筆超過當天成交量的 10%，實際上很難用這個價格買到。`);
+  if (p.broke) out.push(`${r.settings.universe === 'single' ? '這個策略' : `有 ${p.broke} 檔`}中途賠到超過本金，實際上早就不能再買了，後面的數字不能當真。`);
   if (p.shorts) out.push(`有 ${p.shorts} 筆放空。沒有算融券的保證金、利息和能不能借到券。`);
   if (p.breaks) out.push(`${r.settings.universe === 'single' ? '這檔' : `有 ${p.breaks} 檔`}期間有分割或減資，之前的價格已經換算成現在的基準，買賣價會跟當時看到的不同。`);
   for (const w of r.warnings) out.push(`Pine 引擎：${w}`);
@@ -25,7 +26,7 @@ export function rules(r) {
     ['只有日線', '同一天又碰到停損又碰到停利時，Pine 用開高低收猜哪個先到，不一定跟當天真的走勢一樣。'],
     one ? ['股數', '照程式裡的設定，最小單位是 1 股。'] : ['每檔分開跑', `每一檔都各用 ${fmt(r.settings.capital)} 元自己跑一次，再把結果平均，不是一筆錢同時買很多檔。「對照」也是把同一批股票都抱著的平均。`],
     script ? ['成本', '照程式裡 strategy() 寫的本金、手續費和滑價，沒有算證交稅。適合拿來跟 TradingView 比對。']
-      : ['成本', '不用程式裡寫的手續費和滑價，改用上面的設定：手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、ETF 0.1%；再加滑價。計算買幾股時還沒扣這些成本。'],
+      : ['成本', '不用程式裡寫的手續費和滑價，改用上面的設定：手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、ETF 0.1%；再加滑價。算下一次買幾股時會先扣掉已經付的成本（用平均費率估）。'],
     ['鎖漲跌停、成交量', 'Pine 不管這些，一律當作買得到、賣得掉。上面會列出有幾筆可能成交不了。'],
     ['股價', '分割、減資有換算，除權息沒有，也沒有算進股利，所以報酬偏低。跟 TradingView 的還原設定不同時，結果會不一樣。'],
     ['改到好看為止', '同一段歷史上反覆調整參數，很容易只是剛好符合過去。'],

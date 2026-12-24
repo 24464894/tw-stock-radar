@@ -2,6 +2,7 @@
 import * as runner from '../runner.js';
 import { openSandbox } from './sandbox.js';
 import { lintPine, explain } from './lint.js';
+import { costJob } from './market.js';
 
 let box = null, turn = 0;
 export function cancel() { turn++; box?.stop(); box = null; }
@@ -28,7 +29,7 @@ export async function run(type, { source, settings, base, onProgress = () => {} 
   try {
     await mine.run({
       source, days, stocks, names: check.pine.names, plots: settings.universe === 'single' && type === 'backtest',
-      override: indicator ? {} : settings.cost === 'script' ? {} : { initial_capital: settings.capital, commission_value: 0, slippage: 0 },
+      ...costJob(settings, indicator),
     }, (part, done) => { for (const r of part) if (rows.length < stocks.length) rows.push(r); if (done) onProgress(done, stocks.length); });
   } catch (err) { throw fail(err, source); } finally { mine.stop(); if (box === mine) box = null; }
   if (my !== turn) throw new Error('已停止');

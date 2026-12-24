@@ -332,7 +332,7 @@ class SendTest(unittest.TestCase):
         self.assertIn("還有 7 檔", text)
         self.assertEqual(m["Subject"], "牛牛：12/24 有 1 個警示符合")
         c = send.confirm_mail("x@example.com", "tok", ("牛牛", "r@example.com"))
-        self.assertIn("「牛牛」", c.get_body(("plain",)).get_content())
+        self.assertIn("你在 牛牛 打開了", c.get_body(("plain",)).get_content())
         for word in ("建議買", "該買", "進場", "目標價"):
             self.assertNotIn(word, text)
 
@@ -363,6 +363,18 @@ class SendTest(unittest.TestCase):
             for s in ("@", "2330", "abcd", "mail_key"):
                 self.assertNotIn(s, out)
         self.assertEqual(self.main(env, is_fresh=lambda *a: False, run=boom)[0], 0)
+
+    def test_confirm_mail_reads_like_a_notice(self):
+        token = "00000000-0000-4000-8000-000000000001"
+        msg = send.confirm_mail("m@example.com", token, ("尋牛 <b>", "s@example.com"))
+        text, page = (msg.get_body((k,)).get_content() for k in ("plain", "html"))
+        for body in (text, page):
+            self.assertIn("不用理會", body)
+            self.assertNotIn("有人用這個信箱", body)
+        self.assertEqual(page.count(f"#/mail-on?t={token}"), 2)      # 連到哪裡就顯示哪裡
+        self.assertNotIn("<b>", page)
+        self.assertNotIn("Message-ID", msg)
+        self.assertIn("Message-ID", send.digest_mail("m@example.com", token, "2026-12-24", [], ("a", "s@example.com")))
 
     def test_check_reports_both_sides(self):
         env = {"SMTP_USER": "a@example.com", "SMTP_PASSWORD": "x", "MAIL_DB_KEY": "k"}

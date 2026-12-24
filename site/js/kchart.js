@@ -253,6 +253,17 @@ export class KChart {
           ctx.fillStyle = s.colors[i];
           ctx.fillRect(Math.round(this.xOf(i) - bw / 2), sc.bot - hgt, Math.max(1, Math.round(bw)), hgt);
         }
+        if (s.ma && vmax) {
+          ctx.strokeStyle = 'rgba(200,210,235,.55)'; ctx.lineWidth = 1; ctx.beginPath();
+          let on = false;
+          for (let i = from; i <= to; i++) {
+            const v = s.ma[i]; if (v === null || v === undefined) { on = false; continue; }
+            const y = sc.bot - Math.min(1, v / vmax) * (sc.volBand - 4);
+            if (on) ctx.lineTo(this.xOf(i), y); else ctx.moveTo(this.xOf(i), y);
+            on = true;
+          }
+          ctx.stroke();
+        }
       } else if (s.type === 'candle') {
         const src = s.bars || this.bars, style = s.style || 'candle';
         if (style === 'line' || style === 'area' || style === 'baseline') { this._drawCloseLine(src, style, sc, from, to); continue; }

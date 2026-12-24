@@ -62,6 +62,8 @@ class SupabaseSchemaTest(unittest.TestCase):
         cls.sql_file(ROOT / "supabase/migrations/002_user_docs.sql")
         cls.sql_file(ROOT / "supabase/migrations/004_paper_trading.sql")
         cls.sql_file(ROOT / "supabase/migrations/004_paper_trading.sql")
+        cls.sql_file(ROOT / "supabase/migrations/005_alert_mail.sql")
+        cls.sql_file(ROOT / "supabase/migrations/005_alert_mail.sql")
 
     @classmethod
     def tearDownClass(cls):

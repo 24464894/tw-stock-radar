@@ -1,0 +1,278 @@
+"""每晚把符合的警示寄給有打開寄信的會員。在 GitHub Actions 跑 (.github/workflows/alert-mail.yml)。
+
+環境變數（前三個放 GitHub Secrets，沒設定就什麼都不做）：
+  SMTP_USER      寄信帳號，例如網站專用的 Gmail
+  SMTP_PASSWORD  應用程式密碼 (app password)，不是登入密碼
+  MAIL_DB_KEY    在 Supabase 執行 select mailer.new_key(); 得到的金鑰
+  SMTP_HOST / SMTP_PORT / MAIL_FROM   換寄信服務時才要設（GitHub Variables）
+  MAIL_FROM_NAME / SITE_URL                    網站名字、網址改了才要設（GitHub Variables）
+
+原則：
+  * repo 和執行紀錄都是公開的。絕對不印信箱、名字、警示內容、金鑰，也不印例外訊息的內文。
+  * 每封信先在資料庫登記再寄，所以重跑不會寄第二封。伺服器明確拒收才退回登記；
+    連線斷掉、不知道有沒有寄出去時，寧可少寄一封。
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import re
+import smtplib
+import ssl
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta, timezone
+from email.message import EmailMessage
+from email.utils import formataddr, make_msgid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = os.environ.get("SITE_URL") or "https://24464894.github.io/tw-stock-radar/"
+BRAND = "TradeNiu"     # 信裡和寄件人的名字，用 GitHub Variables 的 MAIL_FROM_NAME 可以換
+TAIPEI = timezone(timedelta(hours=8))
+SOURCE = "資料來源：臺灣證券交易所、證券櫃檯買賣中心等政府開放資料"
+MAX_BAD = 5          # 連續失敗幾封就停，免得一直撞
+PAUSE = 1.0          # 每封之間停一下（秒）
+
+
+class Stop(Exception):
+    """整個停下來。訊息是我們自己寫的，可以印。"""
+
+
+# ---------------------------------------------------------------- 資料庫
+
+
+class Supabase:
+    """只用公開的 publishable key 加上寄信金鑰，呼叫三個 mail_* 函式。"""
+
+    def __init__(self, key: str):
+        cfg = (ROOT / "site/js/config.js").read_text(encoding="utf-8")
+        self.url = re.search(r"^export const SUPABASE_URL = '([^']+)'", cfg, re.M)[1]
+        self.anon = re.search(r"^export const SUPABASE_ANON_KEY = '([^']+)'", cfg, re.M)[1]
+        self.key = key
+
+    def rpc(self, name: str, **args):
+        req = urllib.request.Request(
+            f"{self.url}/rest/v1/rpc/{name}", method="POST",
+            data=json.dumps({"p_key": self.key, **args}).encode(),
+            headers={"apikey": self.anon, "Authorization": f"Bearer {self.anon}", "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as res:
+                body = res.read()
+        except urllib.error.HTTPError as err:
+            hint = {401: "寄信金鑰不對", 403: "寄信金鑰不對", 404: "還沒執行警示寄信的 SQL"}.get(err.code, "請看 Supabase 的狀態")
+            raise Stop(f"資料庫回應 {err.code}：{hint}") from None
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise Stop("連不上資料庫（免費專案太久沒用會暫停，到 Supabase 按 Restore）") from None
+        return json.loads(body) if body.strip() else None
+
+
+# ---------------------------------------------------------------- 信的內容
+
+
+def _link(page: str, token: str) -> str:
+    return f"{SITE}#/{page}?t={token}"    # 代碼放在 # 後面，不會送到任何伺服器的紀錄裡
+
+
+def _num(v: float) -> str:
+    return f"{v:,.2f}".rstrip("0").rstrip(".")
+
+
+def _md(d: str) -> str:
+    return f"{int(d[5:7])}/{int(d[8:10])}"
+
+
+def _html(blocks: list[str]) -> str:
+    body = "".join(blocks)
+    return ('<!doctype html><html lang="zh-Hant"><body style="margin:0;padding:20px;background:#f4f6fa;'
+            "font-family:-apple-system,'Noto Sans TC','Microsoft JhengHei',sans-serif;color:#1b2333;line-height:1.6\">"
+            f'<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:10px;padding:22px 24px">{body}</div></body></html>')
+
+
+def _message(to: str, subject: str, text: str, page: str, sender: tuple[str, str], off: str | None = None) -> EmailMessage:
+    msg = EmailMessage()
+    msg["Subject"], msg["From"], msg["To"] = subject, formataddr(sender), to
+    msg["Message-ID"] = make_msgid(domain=sender[1].rpartition("@")[2] or "localhost")
+    msg["Date"] = datetime.now(TAIPEI)
+    msg["Auto-Submitted"] = "auto-generated"
+    if off:
+        msg["List-Unsubscribe"] = f"<{off}>"
+    msg.set_content(text)
+    msg.add_alternative(page, subtype="html")
+    return msg
+
+
+def confirm_mail(to: str, token: str, sender) -> EmailMessage:
+    brand, url = sender[0], _link("mail-on", token)
+    text = (f"有人用這個信箱在「{brand}」打開了警示寄信。\n\n是你的話，打開下面的連結，按「開始收信」：\n{url}\n\n"
+            "不是你的話不用理會。沒有確認，我們不會寄警示給這個信箱。\n")
+    page = _html(["<h2 style='margin:0 0 12px;font-size:19px'>確認這是你的信箱</h2>",
+                  f"<p>有人用這個信箱在「{html.escape(brand)}」打開了警示寄信。是你的話，按下面的按鈕：</p>",
+                  f"<p><a href='{url}' style='display:inline-block;background:#f5a623;color:#1a1204;padding:10px 18px;"
+                  "border-radius:8px;text-decoration:none;font-weight:700'>前往確認</a></p>",
+                  "<p style='color:#66718a;font-size:13px'>不是你的話不用理會。沒有確認，我們不會寄警示給這個信箱。</p>"])
+    return _message(to, f"{brand}：請確認要收警示信", text, page, sender)
+
+
+def digest_mail(to: str, token: str, day: str, alerts: list[dict], sender) -> EmailMessage:
+    off, more = _link("mail-off", token), f"{SITE}#/alerts"
+    lines, blocks = [f"{_md(day)} 收盤後，你設的警示有 {len(alerts)} 個符合：", ""], []
+    for a in alerts:
+        lines.append(f"■ {a['text']}")
+        items = []
+        for r in a["rows"]:
+            s = f"{r['code']} {r['name']}".strip()
+            if r["v"] is not None:
+                s += f"　{a['label']} {_num(r['v'])}" if a["label"] else f"　{_num(r['v'])}"
+            if r["d"] != day:
+                s += f"（{_md(r['d'])}）"
+            items.append(s)
+        if a["more"]:
+            items.append(f"還有 {a['more']} 檔，請到網站看")
+        lines += [f"  {s}" for s in items] + [""]
+        blocks.append(f"<div style='border-top:1px solid #e4e8f0;padding:12px 0'><b>{html.escape(a['text'])}</b>"
+                      + "".join(f"<div style='color:#3d4964'>{html.escape(s)}</div>" for s in items) + "</div>")
+    note = "這是盤後資料的整理，只說明你設的條件有沒有符合，不是買賣建議。"
+    lines += [f"看全部警示：{more}", "", note, SOURCE, "", f"不想再收到：{off}", ""]
+    page = _html([f"<h2 style='margin:0 0 12px;font-size:19px'>{html.escape(lines[0].rstrip('：'))}</h2>", *blocks,
+                  f"<p><a href='{more}' style='color:#1c62c4'>看全部警示</a></p>",
+                  f"<p style='color:#66718a;font-size:12px;border-top:1px solid #e4e8f0;padding-top:12px'>{note}<br>{SOURCE}<br>"
+                  f"<a href='{off}' style='color:#66718a'>停止寄信</a></p>"])
+    return _message(to, f"{sender[0]}：{_md(day)} 有 {len(alerts)} 個警示符合", "\n".join(lines), page, sender, off)
+
+
+# ---------------------------------------------------------------- 流程
+
+
+def evaluate(day: str, members: list[dict]) -> dict[str, dict]:
+    res = subprocess.run(["node", str(ROOT / "mailer/evaluate.mjs")], input=json.dumps({"date": day, "members": members}),
+                         capture_output=True, text=True, timeout=300)
+    if res.returncode:
+        raise Stop("計算警示時出錯")          # 不印 stderr，裡面可能有會員的警示內容
+    return {r["ref"]: r for r in json.loads(res.stdout)}
+
+
+def connect(host: str, port: int, user: str, password: str) -> smtplib.SMTP:
+    ctx = ssl.create_default_context()
+    try:
+        if port == 465:
+            smtp = smtplib.SMTP_SSL(host, port, timeout=60, context=ctx)
+        else:
+            smtp = smtplib.SMTP(host, port, timeout=60)
+            smtp.starttls(context=ctx)
+    except (smtplib.SMTPException, OSError):
+        raise Stop("連不上寄信伺服器") from None
+    try:
+        smtp.login(user, password)
+    except (smtplib.SMTPException, OSError):
+        raise Stop("寄信帳號或應用程式密碼不對") from None
+    return smtp
+
+
+def run(db, open_smtp, sender: tuple[str, str], day: str, pause: float = PAUSE, evaluate=evaluate) -> dict:
+    """回傳各種數量。只給測試用，不要印出來。"""
+    n = {"sent": 0, "confirm": 0, "quiet": 0, "refused": 0, "unknown": 0, "capped": 0}
+    smtp, tried, bad = open_smtp(), set(), 0       # 先登入，密碼錯的話一封都還沒登記
+    try:
+        while True:
+            batch = [m for m in db.rpc("mail_due", p_date=day, p_limit=100) if m["ref"] not in tried]
+            if not batch:
+                return n
+            tried.update(m["ref"] for m in batch)
+            digests = [m for m in batch if m["kind"] == "digest"]
+            result = evaluate(day, [{k: m[k] for k in ("ref", "items", "codes", "state")} for m in digests]) if digests else {}
+            for m in batch:
+                r = result.get(m["ref"], {"state": {}, "alerts": []})
+                if m["kind"] == "confirm":
+                    kind, msg = "confirm", confirm_mail(m["email"], m["token"], sender)
+                elif r["alerts"]:
+                    kind, msg = "digest", digest_mail(m["email"], m["token"], day, r["alerts"], sender)
+                else:
+                    kind, msg = "quiet", None
+                claim = db.rpc("mail_claim", p_ref=m["ref"], p_date=day, p_kind=kind, p_state=r["state"])
+                if claim == "cap":
+                    n["capped"] = 1
+                    return n
+                if claim != "ok":
+                    continue
+                if msg is None:
+                    n["quiet"] += 1
+                    continue
+                try:
+                    smtp.send_message(msg)
+                    n["confirm" if kind == "confirm" else "sent"] += 1
+                    bad = 0
+                except (smtplib.SMTPRecipientsRefused, smtplib.SMTPSenderRefused, smtplib.SMTPDataError):   # 明確沒收
+                    db.rpc("mail_release", p_ref=m["ref"])
+                    n["refused"] += 1
+                    bad += 1
+                    try:
+                        smtp.rset()
+                    except (smtplib.SMTPException, OSError):
+                        smtp = open_smtp()
+                except (smtplib.SMTPException, OSError):        # 不知道有沒有寄出去：不重寄
+                    n["unknown"] += 1
+                    bad += 1
+                    smtp = open_smtp()
+                if bad >= MAX_BAD:
+                    raise Stop("寄信伺服器連續拒收，先停下來（可能是今天的額度用完了）")
+                time.sleep(pause)
+    finally:
+        try:
+            smtp.quit()
+        except (smtplib.SMTPException, OSError):
+            pass
+
+
+def is_fresh(day: str, today: date) -> bool:
+    """只寄當天的資料（排程晚了、過了午夜也算）。放假那天重跑不會拿舊資料寄信。"""
+    return date.fromisoformat(day) >= today - timedelta(days=1)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true", help="只檢查金鑰和寄信帳號能不能用，不寄信")
+    args = ap.parse_args(argv)
+    env = {k: (os.environ.get(k) or "").strip() for k in (
+        "SMTP_USER", "SMTP_PASSWORD", "MAIL_DB_KEY", "SMTP_HOST", "SMTP_PORT", "MAIL_FROM", "MAIL_FROM_NAME")}
+    missing = [k for k in ("SMTP_USER", "SMTP_PASSWORD", "MAIL_DB_KEY") if not env[k]]
+    if missing:
+        print("還沒設定寄信，略過。缺：" + "、".join(missing))
+        return 1 if args.check else 0
+    sender = (env["MAIL_FROM_NAME"] or BRAND, env["MAIL_FROM"] or env["SMTP_USER"])
+    host = env["SMTP_HOST"] or "smtp.gmail.com"
+    # Google 顯示的應用程式密碼中間有空格，貼上時常會一起貼到
+    password = env["SMTP_PASSWORD"].replace(" ", "") if host == "smtp.gmail.com" else env["SMTP_PASSWORD"]
+    opener = lambda: connect(host, int(env["SMTP_PORT"] or 465), env["SMTP_USER"], password)  # noqa: E731
+    db = Supabase(env["MAIL_DB_KEY"])
+    day = json.loads((ROOT / "site/data/meta.json").read_text(encoding="utf-8"))["latest_trading_date"]
+    try:
+        if args.check:
+            db.rpc("mail_due", p_date=day, p_limit=1)
+            print("資料庫金鑰：可以用")
+            opener().quit()
+            print("寄信帳號：可以用。沒有寄出任何信")
+            return 0
+        if not is_fresh(day, datetime.now(TAIPEI).date()):
+            print("今天沒有新的交易日資料，不寄信")
+            return 0
+        n = run(db, opener, sender, day)
+    except Stop as err:
+        print(f"停止：{err}")
+        return 1
+    except Exception as err:  # noqa: BLE001  只印種類，訊息裡可能有信箱
+        print(f"停止：沒預料到的錯誤 {type(err).__name__}")
+        return 1
+    print("完成" + ("，今天的寄信上限到了，剩下的明天再處理" if n["capped"] else "")
+          + ("，有信沒寄成功" if n["refused"] or n["unknown"] else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

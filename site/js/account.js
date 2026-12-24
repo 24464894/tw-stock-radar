@@ -119,12 +119,13 @@ async function applySession(session) {
   notify();
 }
 
+let initDone; const started = new Promise(resolve => { initDone = resolve; });
 export async function init() {
   if (!configured()) {
     if (SUPABASE_ANON_KEY && isSecretKey(SUPABASE_ANON_KEY)) {
       console.error('config.js 放的是 service_role / secret key，為了安全不會使用。請換成 anon (publishable) key，並到 Supabase 重新產生 secret key。');
     }
-    state.ready = true;
+    state.ready = true; initDone();
     notify();
     return;
   }
@@ -153,7 +154,7 @@ export async function init() {
     url.searchParams.delete('code');
     history.replaceState(null, '', url.pathname + url.search + url.hash);
   }
-  state.ready = true;
+  state.ready = true; initDone();
   notify();
 }
 
@@ -198,6 +199,17 @@ export async function deleteMyAccount() {
   check(await sb.rpc('delete_my_account'));
   await sb.auth.signOut({ scope: 'local' });
 }
+
+// 警示寄信 (supabase/migrations/005_alert_mail.sql)。confirm / off 是信裡的連結用的，不用登入
+async function call(name, args) {
+  await started;
+  if (!sb) throw new Error('連不上會員伺服器，請稍後再試');
+  return check(await sb.rpc(name, args));
+}
+export const mail = {
+  status: () => call('mail_status'), set: on => call('mail_set', { p_on: on }),
+  confirm: token => call('mail_confirm', { p_token: token }), off: token => call('mail_off', { p_token: token }),
+};
 
 export function isAdmin() { return state.profile?.role === 'admin' && !state.profile.disabled; }
 

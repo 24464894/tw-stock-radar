@@ -1,0 +1,50 @@
+# 每晚資料更新完，把符合的警示寄給有打開寄信的會員。沒設定 Secrets 就什麼都不做。
+# 這個 repo 的執行紀錄是公開的：mailer/send.py 不會印信箱、警示內容或金鑰，改的時候請維持。
+name: alert-mail
+on:
+  workflow_run:
+    workflows: [daily-data]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = 只檢查設定，不寄信；send = 現在寄（同一天不會重複寄）"
+        type: choice
+        options: [check, send]
+        default: check
+permissions:
+  contents: read
+concurrency:
+  group: alert-mail
+  cancel-in-progress: false
+jobs:
+  mail:
+    # 手動更新資料不會寄信，只有每晚的排程會；而且只在 main 上跑
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Send
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_DB_KEY: ${{ secrets.MAIL_DB_KEY }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          MAIL_FROM_NAME: ${{ vars.MAIL_FROM_NAME }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          MODE: ${{ github.event.inputs.mode }}
+        run: |
+          if [ "$MODE" = "check" ]; then python -m mailer.send --check; else python -m mailer.send; fi

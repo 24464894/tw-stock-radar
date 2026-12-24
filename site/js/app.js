@@ -8,6 +8,7 @@ import { renderFund, destroyRiver } from './fundamentals.js';
 import { renderPaper, destroyPaper } from './paperView.js';
 import { renderChips } from './chips.js';
 import * as alerts from './alerts.js';
+import { renderMailCard, renderMailPage, isMailPage } from './alertMail.js';
 import { toast } from './ui.js';
 import * as userdata from './userdata.js';
 import { renderOverview } from './overview.js';
@@ -22,14 +23,14 @@ const LAST = 'tw-stock-radar.last-symbol';
 const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
-  chips: $('view-chips'), alerts: $('view-alerts'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
+  chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
   news: $('view-news'), fund: $('view-fund'), paper: $('view-paper'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
 let current = null, screenerReady = false, overviewReady = false, wb = null;
-const NAV_OF = { heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', fund: 'chart' };   // 這幾頁算在「總覽」底下
+const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', fund: 'chart' };   // 這幾頁算在「總覽」底下
 
 async function getJSON(path) {
   const res = await fetch(BASE + path, { cache: 'no-cache' });
@@ -185,6 +186,7 @@ function route() {
   if (h.startsWith('#/paper')) { drawPaper(new URLSearchParams(h.split('?')[1] || '').get('code')); return; }
   if (h.startsWith('#/news')) { show('news'); renderNews(views.news, { ...ctx, news }); return; }
   if (h.startsWith('#/chips')) { show('chips'); renderChips(views.chips, ctx); return; }
+  if (isMailPage(h)) { show('mail'); renderMailPage(views.mail, h); return; }
   if (h.startsWith('#/alerts')) { show('alerts'); delete views.alerts.dataset.read; drawAlerts(); alerts.markRead(); return; }
   if (h.startsWith('#/heatmap')) { show('heatmap'); renderHeatmap(views.heatmap, ctx); return; }
   if (h.startsWith('#/breadth')) { show('breadth'); renderBreadth(views.breadth, ctx); return; }
@@ -198,7 +200,7 @@ function drawPaper(code = null) {
   renderPaper(views.paper, { code, byCode, snapshot, find: q => findStocks(stocks, q), loadStock: c => loadStock(BASE, c), exdiv: async () => (await events()).exdiv })
     .catch(err => { views.paper.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
-function drawAlerts() { renderAlerts(views.alerts, { byCode, snapshot, find: q => findStocks(stocks, q) }); }
+function drawAlerts() { renderAlerts(views.alerts, { byCode, snapshot, find: q => findStocks(stocks, q), mailCard: renderMailCard }); }
 const { renderAlerts } = alerts;
 function drawAlertCount() {
   const n = alerts.unread(), el = $('alert-n');
@@ -224,6 +226,8 @@ account.onAuthChange(() => {
   const h = location.hash;
   if (h.startsWith('#/account')) renderAccount(views.account);
   if (h.startsWith('#/admin')) renderAdmin(views.admin, { reload: true });
+  const mc = document.getElementById('al-mail');
+  if (mc) renderMailCard(mc);      // 只換寄信那一塊，填到一半的表單不要被清掉
 });
 
 async function init() {

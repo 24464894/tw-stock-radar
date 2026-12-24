@@ -1,4 +1,4 @@
-// 警示：打開網站時，用最新的盤後資料檢查。沒有伺服器，所以不會在關掉網頁時主動通知。
+// 警示：打開網站時，用最新的盤後資料檢查。每晚寄信用的也是這裡的 evaluate（見 mailer/evaluate.mjs）。
 //   price  某檔股價碰到某個價位。用每天的最高 / 最低價檢查，沒開網頁的那幾天也會補查。
 //   field  某檔（或自選清單的任何一檔）符合一個條件。只看最新一天。
 //   screen 一組選股條件出現新的股票。只看最新一天。
@@ -93,7 +93,7 @@ export async function priceDialog(code, price, byCode, date) {
   try { add({ kind: 'price', code, op: res.v > s.close ? '>=' : '<=', value: res.v, note: res.note, created: date, last: date }); toast(`已加入：${s.name}${res.v > s.close ? '漲到' : '跌到'} ${res.v}`); } catch (err) { toast(err.message, true); }
 }
 
-export function renderAlerts(root, { byCode, snapshot, find }) {
+export function renderAlerts(root, { byCode, snapshot, find, mailCard }) {
   const all = getAll(), read = root.dataset.read ? Number(root.dataset.read) : readAt();
   root.dataset.read = read;
   const hits = all.flatMap(a => a.hits.map(h => ({ ...h, a }))).sort((x, y) => y.at - x.at || (x.d < y.d ? 1 : -1)).slice(0, 80);
@@ -107,7 +107,7 @@ export function renderAlerts(root, { byCode, snapshot, find }) {
         <div class="card"><h3>觸發紀錄</h3>${hits.length ? `<ul class="hit-list">${hits.map(h => `<li class="${h.at > read ? 'new' : ''}"><a href="#/chart/${esc(h.code)}"><b>${esc(h.code)}</b> ${esc(byCode.get(h.code)?.name || '')}</a><span>${describe(h.a, byCode)}${h.v !== null && h.v !== undefined ? `<small>當天 ${esc(h.v)}</small>` : ''}${h.a.note ? `<small>${esc(h.a.note)}</small>` : ''}</span><time>${esc(h.d)}</time></li>`).join('')}</ul>` : '<p class="muted">還沒有觸發過。</p>'}</div>
         <div class="card"><h3>我的警示 <small class="muted">${all.length} 個</small></h3>${all.length ? `<ul class="alert-list">${all.map(a => `<li><label class="switch"><input type="checkbox" data-on="${esc(a.id)}" ${a.on ? 'checked' : ''} aria-label="開關"><i></i></label><span>${describe(a, byCode)}${a.note ? `<small>${esc(a.note)}</small>` : ''}${!a.on && a.hits.length ? '<small>已觸發，自動關閉</small>' : ''}</span><button class="x" data-del="${esc(a.id)}" title="刪除">✕</button></li>`).join('')}</ul>` : '<p class="muted">在個股頁按「＋ 警示」（電腦也可以在線圖上按右鍵），或用表單新增。</p>'}</div>
       </div>
-      <div class="card"><h3>新增警示</h3>
+      <div><div class="card"><h3>新增警示</h3>
         <form id="al-form" class="form">
           <label>種類<select name="kind"><option value="price">股價碰到某個價位</option><option value="field">符合一個條件</option><option value="screen" ${screens.length ? '' : 'disabled'}>選股條件出現新股票${screens.length ? '' : '（先到選股頁存一組條件）'}</option></select></label>
           <label data-for="price field">股票<input name="code" list="al-codes" placeholder="代號，例如 2330" autocomplete="off"><datalist id="al-codes"></datalist></label>
@@ -119,9 +119,10 @@ export function renderAlerts(root, { byCode, snapshot, find }) {
           <label>備註<input name="note" maxlength="60" placeholder="可以不填"></label>
           <div class="form-msg" role="alert"></div><button class="btn primary">加入</button>
         </form>
-        <div class="note">「價位」會補查你沒開網站的那幾天。「條件」和「選股」只看最新一天，而且只提醒新出現的。目前不會寄信或推播。</div>
-      </div>
+        <div class="note">「價位」會補查你沒開網站的那幾天。「條件」和「選股」只看最新一天，而且只提醒新出現的。</div>
+      </div><div id="al-mail"></div></div>
     </div></div>`;
+  mailCard?.(root.querySelector('#al-mail'));
   const f = root.querySelector('#al-form'), msg = f.querySelector('.form-msg');
   const sync = () => {
     f.querySelectorAll('[data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(f.kind.value); });

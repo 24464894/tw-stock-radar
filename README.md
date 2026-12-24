@@ -10,7 +10,7 @@
 - **財報與估值**：最新季報、跟同產業比較的位置；打開「完整歷史」後有多年季報、月營收、股利和本益比 / 淨值比區間圖
 - **模擬交易**：用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、K 線型態）、產業與自選篩選、換欄位、下載 CSV
-- **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查
+- **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉）
 
 - 策略：會員自己寫買賣規則、用歷史股價回測、挑出今天符合的股票，也可以公開給別人看
 
@@ -108,6 +108,26 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 - 停用帳號：對方會被登出、不能再登入、也讀寫不到自己的資料。管理員看得到會員的 Email、註冊 / 登入時間和自選、條件的數量，看不到內容。
 - 管理員不能在後台停用、降級或刪除自己，避免把自己鎖在外面。
 - `site/vendor/supabase.js` 是 [supabase-js](https://github.com/supabase/supabase-js) 2.121.0（MIT 授權），直接放在 repo 裡，不依賴 CDN。
+
+## 警示寄信
+
+每晚資料更新完，`alert-mail` 會把符合的警示寄給有打開寄信的會員。**沒設定 Secrets 之前什麼都不做**，網站上也不會出現開關。
+
+- **預設關閉**：會員自己在「警示」頁打開，第一次會先收到確認信，按過連結才開始寄（註冊時信箱不一定驗證過，避免有人拿別人的信箱來打開）。每封信都有停止寄信的連結，不用登入。
+- **每人每晚最多一封**，沒有符合就不寄。寄之前先在資料庫登記，重跑不會寄第二封；整站一天最多 300 封（Gmail 個人帳號上限 500）。
+- **判斷用網站同一份程式**：`mailer/evaluate.mjs` 直接用 `site/js/alerts.js`。符合超過 1,000 檔的條件太寬，不寄。
+- **不用 service_role key**：寄信程式只有自己的金鑰，只能呼叫 `mail_due`、`mail_claim`、`mail_release`，看得到的只有打開寄信的會員的信箱、警示和自選清單。資料庫只存金鑰的雜湊。
+- **執行紀錄是公開的**：`mailer/send.py` 不印信箱、名字、警示內容、金鑰，也不印例外訊息的內文。改的時候請維持。
+
+設定：
+
+1. Supabase 的 SQL Editor 執行 [`005_alert_mail.sql`](supabase/migrations/005_alert_mail.sql)，再執行 `select mailer.new_key();`，結果只出現一次。
+2. 寄信用的 Google 帳號打開兩步驟驗證，到 [應用程式密碼](https://myaccount.google.com/apppasswords) 產生一組。改 Google 密碼後要重新產生。
+3. repo 的 Settings → Secrets and variables → Actions 加三個 Secrets：`SMTP_USER`（信箱）、`SMTP_PASSWORD`（應用程式密碼）、`MAIL_DB_KEY`（第 1 步的結果）。
+4. Actions → alert-mail → Run workflow，選 `check`：只檢查設定，不寄信。
+5. 一開始只有管理員能用。要開放給所有會員：`update mailer.config set open = true;`。全部停寄：`update mailer.config set key_hash = null;`。
+
+換寄信服務：在同一頁的 Variables 設 `SMTP_HOST`、`SMTP_PORT`（465 或 587）、`MAIL_FROM`，再換掉 Secrets。網站改名或換網址時，設 `MAIL_FROM_NAME`、`SITE_URL`。
 
 ## 會員自己寫的策略
 
@@ -237,13 +257,14 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   enrich.py         快照的進階欄位、market.json（市場寬度、產業）
   demo.py           產生示範資料
   bundle.py         把全部歷史打包成 history.json 給回測用
+mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）
 site/               網站（直接發佈這個資料夾）
   index.html
   js/               app.js（路由）、overview.js（市場總覽）、kchart.js（自製 K 線引擎）、
                     workbench.js（線圖工作台）、studies.js（指標清單）、drawings.js（畫線）、ta.js（進階指標）、
                     chart.js（個股資訊側欄）、market.js（熱力圖、市場寬度、行事曆）、chips.js（籌碼雷達）、
                     fundamentals.js（財報與估值）、miniChart.js（小圖表）、paper.js（模擬交易的撮合計算）、paperView.js（模擬交易頁）、
-                    alerts.js（警示）、userdata.js（畫線 / 版面 / 警示存檔）、ui.js（選單、對話框）、watchlist.js（自選清單）、search.js（搜尋）、
+                    alerts.js（警示）、alertMail.js（寄信開關和信裡連結的頁面）、userdata.js（畫線 / 版面 / 警示存檔）、ui.js（選單、對話框）、watchlist.js（自選清單）、search.js（搜尋）、
                     screener.js（選股）、indicators.js、fields.js、
                     longHistory.js（完整歷史，瀏覽器直接查 FinMind）、
                     config.js（Supabase 設定）、account.js（登入與管理員功能）、
@@ -259,7 +280,7 @@ site/               網站（直接發佈這個資料夾）
   data/             真實資料（由 GitHub Actions 每天更新）
 supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表），貼到 Supabase SQL Editor 執行
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則）
-.github/workflows/  tests、daily-data、pages
+.github/workflows/  tests、daily-data、alert-mail、pages
 ```
 
 ## 指標公式

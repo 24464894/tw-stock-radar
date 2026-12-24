@@ -134,6 +134,15 @@ def extend(doc: dict, snap: dict, profile: dict, events: dict) -> dict:
     # ---- 基本面 ----
     if doc.get("val"):
         out["pe"], out["yield"], out["pb"] = doc["val"][-1][1:4]
+        # 官方本益比 = 收盤價 ÷ 近四季每股盈餘，所以可以反推；虧損的公司官方不給本益比
+        px = next((b[4] for b in reversed(bars) if b[0] <= doc["val"][-1][0]), None)
+        if out["pe"] and px:
+            out["eps_ttm"] = _r(px / out["pe"])
+            if out["pb"]:
+                out["roe"] = _r(out["pb"] / out["pe"] * 100, 1)
+    if doc.get("fin"):
+        q = doc["fin"][-1]
+        out["fin_q"], out["eps_ytd"], out["gm"], out["om"], out["nm"] = q[0], q[4], q[5], q[6], q[7]
     if doc.get("rev"):
         r = doc["rev"][-1]
         out["rev_ym"], out["rev"], out["rev_mom"], out["rev_yoy"], out["rev_cum_yoy"] = r[0], _r(r[1] / 1e5), r[2], r[3], r[4]

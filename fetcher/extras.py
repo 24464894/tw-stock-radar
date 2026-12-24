@@ -1,13 +1,15 @@
-"""第二批免費開放資料：估值、公司基本資料、月營收、集保大戶、除權息、處置股、券商進出。
+"""第二批免費開放資料：估值、公司基本資料、月營收、季報、集保大戶、除權息、股東會、重大訊息、處置股、券商進出。
 
 全部在政府資料開放平臺上，採「政府資料開放授權條款-第1版」。任何一個抓失敗都不影響其他資料。
 寫進每檔股票 JSON 的新欄位：
   val      [日期, 本益比, 殖利率 %, 股價淨值比]
   holders  [日期, 400 張以上持股 %, 1000 張以上持股 %, 10 張以下持股 %, 股東人數]   (每週)
   rev      ["YYYY-MM", 當月營收 (千元), 月增 %, 年增 %, 累計年增 %]
+  fin      ["YYYYQn", 營收, 營業利益, 稅後淨利 (千元), 每股盈餘, 毛利率 %, 營益率 %, 稅後純益率 %]   (年初累計到這一季)
   sbl      [日期, 借券賣出餘額 (張), 前一日餘額 (張)]                              (只有上櫃)
   brokers  [日期, [[券商, 買 (張), 賣 (張)], ...]]                                 (只有上櫃熱門股)
-另外寫 profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、處置)、index.json (加權指數)。
+另外寫 profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、股東會、處置)、
+news.json (最近幾天的重大訊息標題)、index.json (加權指數)。
 """
 
 from __future__ import annotations
@@ -36,6 +38,14 @@ SOURCES = {
     "profile_tpex": {"name": "金管會證期局｜上櫃公司基本資料", "dataset": f"{_D}/25036", "url": f"{_M}/t187ap03_O.csv"},
     "rev_twse": {"name": "金管會證期局｜上市公司每月營業收入彙總表", "dataset": f"{_D}/18420", "url": f"{_M}/t187ap05_L.csv"},
     "rev_tpex": {"name": "金管會證期局｜上櫃公司每月營業收入彙總表", "dataset": f"{_D}/56510", "url": f"{_M}/t187ap05_O.csv"},
+    "eps_twse": {"name": "金管會證期局｜上市公司各產業 EPS 統計資訊", "dataset": f"{_D}/20756", "url": f"{_M}/t187ap14_L.csv"},
+    "eps_tpex": {"name": "金管會證期局｜上櫃公司各產業 EPS 統計資訊", "dataset": f"{_D}/20757", "url": f"{_M}/t187ap14_O.csv"},
+    "ratio_twse": {"name": "金管會證期局｜上市公司營益分析查詢彙總表", "dataset": f"{_D}/20762", "url": f"{_M}/t187ap17_L.csv"},
+    "ratio_tpex": {"name": "金管會證期局｜上櫃公司營益分析查詢彙總表", "dataset": f"{_D}/20763", "url": f"{_M}/t187ap17_O.csv"},
+    "agm_twse": {"name": "金管會證期局｜上市公司召開股東常 (臨時) 會日期彙總表", "dataset": f"{_D}/33460", "url": f"{_M}/t187ap41_L.csv"},
+    "agm_tpex": {"name": "金管會證期局｜上櫃公司召開股東常 (臨時) 會日期彙總表", "dataset": f"{_D}/163872", "url": f"{_M}/t187ap41_O.csv"},
+    "news_twse": {"name": "金管會證期局｜上市公司每日重大訊息", "dataset": f"{_D}/18415", "url": f"{_M}/t187ap04_L.csv"},
+    "news_tpex": {"name": "金管會證期局｜上櫃公司每日重大訊息", "dataset": f"{_D}/18418", "url": f"{_M}/t187ap04_O.csv"},
     "holders": {"name": "臺灣集中保管結算所｜集保戶股權分散表", "dataset": f"{_D}/11452",
                 "url": "https://opendata.tdcc.com.tw/getOD.ashx?id=1-5"},
     "exdiv_twse": {"name": "臺灣證券交易所｜上市股票除權除息預告表", "dataset": f"{_D}/89748",
@@ -66,6 +76,8 @@ INDUSTRY = {
 }
 ALIAS = {"金融業": "金融保險業", "金融保險": "金融保險業"}  # 同一個產業，上市、上櫃寫法不同
 CODE = ("證券代號", "股票代號", "公司代號")
+KEEP_EXDIV = 400   # 除權息留一年多：線圖標記和模擬交易的股利要用
+KEEP_NEWS = 5      # 重大訊息留幾天
 
 
 def _iso(d: date | None) -> str | None:
@@ -106,6 +118,55 @@ def parse_rev(text: str) -> list[dict]:
         out.append({"code": code, "ym": f"{int(ym[:3]) + 1911}-{ym[3:]}", "ind": ALIAS.get(clean(pick(r, "產業別")), clean(pick(r, "產業別"))), "rev": int(rev),
                     "mom": rnd(num(pick(r, "營業收入-上月比較增減(%)"))), "yoy": rnd(num(pick(r, "營業收入-去年同月增減(%)"))),
                     "cum_yoy": rnd(num(pick(r, "累計營業收入-前期比較增減(%)")))})
+    return out
+
+
+def _quarter(r: dict) -> str | None:
+    y, q = num(pick(r, "年度")), num(pick(r, "季別"))
+    return f"{int(y) + 1911}Q{int(q)}" if y and q in (1, 2, 3, 4) else None
+
+
+def parse_eps(text: str) -> dict[tuple[str, str], dict]:
+    """各季綜合損益表的摘要，從年初累計。金融業沒有營業利益。"""
+    out = {}
+    for r in read_table(text, CODE):
+        code, q, eps = clean(pick(r, *CODE)), _quarter(r), num(pick(r, "基本每股盈餘(元)"))
+        if CODE_RE.match(code) and q and eps is not None:
+            k = lambda name: None if num(pick(r, name)) is None else int(num(pick(r, name)))  # noqa: E731,B023
+            out[(code, q)] = {"rev": k("營業收入"), "op": k("營業利益"), "net": k("稅後淨利"), "eps": eps}
+    return out
+
+
+def parse_ratio(text: str) -> dict[tuple[str, str], list]:
+    """毛利率、營業利益率、稅後純益率 (%)。官方欄名後面還跟著公式，所以比對開頭。"""
+    out = {}
+    for r in read_table(text, CODE):
+        code, q = clean(pick(r, *CODE)), _quarter(r)
+        get = lambda head: next((num(v) for k, v in r.items() if k.startswith(head)), None)  # noqa: E731,B023
+        if CODE_RE.match(code) and q:
+            out[(code, q)] = [get("毛利率"), get("營業利益率"), get("稅後純益率")]
+    return out
+
+
+def parse_agm(text: str) -> list[dict]:
+    out = []
+    for r in read_table(text, CODE):
+        code, day = clean(pick(r, *CODE)), _iso(parse_date(pick(r, "開會日期")))
+        if CODE_RE.match(code) and day:
+            out.append({"code": code, "name": clean(pick(r, "公司名稱")), "date": day,
+                        "type": "臨時會" if "臨時" in clean(pick(r, "股東常(臨時)會")) else "常會",
+                        "elect": clean(pick(r, "是否改選董監")) == "是"})
+    return out
+
+
+def parse_news(text: str) -> list[dict]:
+    out = []
+    for r in read_table(text, CODE):
+        code, day = clean(pick(r, *CODE)), _iso(parse_date(pick(r, "發言日期")))
+        title = re.sub(r"\s+", " ", clean(pick(r, "主旨")))
+        t = clean(pick(r, "發言時間")).zfill(6)
+        if CODE_RE.match(code) and day and title:
+            out.append({"code": code, "name": clean(pick(r, "公司名稱")), "date": day, "time": f"{t[:2]}:{t[2:4]}", "title": title[:160]})
     return out
 
 
@@ -232,6 +293,15 @@ def run(store, download, today: date) -> dict:
     if prof:
         _write(d / "profile.json", dict(sorted(prof.items())))
 
+    for mk in ("twse", "tpex"):
+        ratio = fetch(f"ratio_{mk}", parse_ratio) or {}
+        for (code, q), e in (fetch(f"eps_{mk}", parse_eps) or {}).items():
+            if not known(code):
+                continue
+            old = next((r for r in store.load(code).get("fin", []) if r[0] == q), None)
+            r3 = ratio.get((code, q)) or (old[5:] if old else [None] * 3)   # 比率檔剛好沒抓到就沿用
+            store.put_row(code, "fin", [q, e["rev"], e["op"], e["net"], e["eps"], *r3])
+
     got = fetch("holders", parse_holders)
     if got and got[0]:
         status["holders"]["date"] = got[0]
@@ -251,14 +321,30 @@ def run(store, download, today: date) -> dict:
 
     ev = _read(d / "events.json", {"exdiv": [], "disposal": []})
     keep_from = (today - timedelta(days=30)).isoformat()
-    ex = {(e["code"], e["date"]): e for e in ev["exdiv"] if e["date"] >= keep_from}
+    ex_from = (today - timedelta(days=KEEP_EXDIV)).isoformat()
+    ex = {(e["code"], e["date"]): e for e in ev["exdiv"] if e["date"] >= ex_from}
     for key in ("exdiv_twse", "exdiv_tpex"):
         ex.update({(e["code"], e["date"]): e for e in fetch(key, parse_exdiv) or []})
     pu = {(e["code"], e["from"]): e for e in ev["disposal"] if e["to"] >= keep_from}
     for key in ("punish_twse", "punish_tpex"):
         pu.update({(e["code"], e["from"]): e for e in fetch(key, parse_punish) or []})
+    agm = []
+    for key, mk in (("agm_twse", "TWSE"), ("agm_tpex", "TPEx")):
+        got = fetch(key, parse_agm)
+        # 官方檔案每次都是完整的一份，改期會直接改日期，所以整批換掉；沒抓到才用舊的
+        agm += [{**e, "m": mk} for e in got] if got is not None else [e for e in ev.get("agm", []) if e.get("m") == mk]
+    agm = [e for e in agm if e["date"] >= today.isoformat()]
     _write(d / "events.json", {"exdiv": sorted(ex.values(), key=lambda e: (e["date"], e["code"])),
+                               "agm": sorted(agm, key=lambda e: (e["date"], e["code"])),
                                "disposal": sorted(pu.values(), key=lambda e: (e["to"], e["code"]), reverse=True)})
+
+    news_from = (today - timedelta(days=KEEP_NEWS)).isoformat()
+    news = {(n["code"], n["date"], n["time"], n["title"]): n for n in _read(d / "news.json", [])}
+    for key in ("news_twse", "news_tpex"):
+        news.update({(n["code"], n["date"], n["time"], n["title"]): n for n in fetch(key, parse_news) or []})
+    news = [n for n in news.values() if n["date"] >= news_from]
+    if news:
+        _write(d / "news.json", sorted(news, key=lambda n: (n["date"], n["time"], n["code"]), reverse=True))
 
     idx = {r[0]: r for r in _read(d / "index.json", [])}
     idx.update({r[0]: r for r in fetch("index", parse_index) or []})

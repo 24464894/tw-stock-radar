@@ -5,7 +5,8 @@
 
 const API = 'https://api.finmindtrade.com/api/v4/data';
 const SETS = { price: 'TaiwanStockPrice', insti: 'TaiwanStockInstitutionalInvestorsBuySell', margin: 'TaiwanStockMarginPurchaseShortSale' };
-const START = '1990-01-01', STALE = 6 * 3600e3, KEEP = 60, TIMEOUT = 25000;
+const FUND = { per: 'TaiwanStockPER', fin: 'TaiwanStockFinancialStatements', rev: 'TaiwanStockMonthRevenue', div: 'TaiwanStockDividend' };
+const START = '1990-01-01', FUND_START = '2013-01-01', STALE = 6 * 3600e3, KEEP = 60, TIMEOUT = 25000;
 export const TERMS = 'https://finmind.github.io/Disclaimer/';
 
 // ---------- 整理成本站的格式 ----------
@@ -38,6 +39,40 @@ export function toInsti(rows) {
 }
 
 export const toMargin = rows => rows.map(r => [r.date, r.MarginPurchaseTodayBalance, r.MarginPurchaseYesterdayBalance, r.ShortSaleTodayBalance, r.ShortSaleYesterdayBalance]);
+
+// ---------- 基本面 ----------
+/** 每天的 [日期, 本益比, 股價淨值比, 殖利率 %]。虧損時沒有本益比，記 null */
+export const toPer = rows => rows.map(r => [r.date, r.PER > 0 ? r.PER : null, r.PBR > 0 ? r.PBR : null, r.dividend_yield ?? null]);
+
+/** 單季損益 [季, 營收, 毛利, 營業利益, 歸屬母公司淨利, 每股盈餘]，金額是億元 */
+export function toFin(rows) {
+  const by = new Map(), yi = v => (v === undefined ? null : Math.round(v / 1e6) / 100);
+  for (const r of rows) { if (!by.has(r.date)) by.set(r.date, {}); by.get(r.date)[r.type] = r.value; }
+  return [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1)).filter(([, v]) => v.EPS !== undefined || v.Revenue !== undefined).map(([d, v]) => [
+    `${d.slice(0, 4)}Q${Math.ceil(Number(d.slice(5, 7)) / 3)}`, yi(v.Revenue), yi(v.GrossProfit), yi(v.OperatingIncome),
+    yi(v.EquityAttributableToOwnersOfParent ?? v.IncomeAfterTaxes ?? v.IncomeAfterTax), v.EPS ?? null]);
+}
+
+/** 月營收 [YYYY-MM, 億元, 年增 %] */
+export function toRev(rows) {
+  const m = new Map(rows.map(r => [`${r.revenue_year}-${String(r.revenue_month).padStart(2, '0')}`, r.revenue]));
+  return [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => {
+    const y = m.get(`${Number(k.slice(0, 4)) - 1}${k.slice(4)}`);
+    return [k, Math.round(v / 1e6) / 100, y > 0 ? Math.round((v / y - 1) * 10000) / 100 : null];
+  });
+}
+
+/** 依股利所屬年度加總 [西元年, 現金股利 (元/股), 股票股利 (元/股), 配發次數] */
+export function toDiv(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    const y = Number(String(r.year).match(/^\d+/)?.[0]) + 1911; if (!(y > 1950)) continue;
+    const a = by.get(y) || [y, 0, 0, 0], c = (r.CashEarningsDistribution || 0) + (r.CashStatutorySurplus || 0), s = (r.StockEarningsDistribution || 0) + (r.StockStatutorySurplus || 0);
+    if (!c && !s) continue;
+    a[1] = Math.round((a[1] + c) * 1e4) / 1e4; a[2] = Math.round((a[2] + s) * 1e4) / 1e4; a[3]++; by.set(y, a);
+  }
+  return [...by.values()].sort((a, b) => a[0] - b[0]);
+}
 
 const byDate = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 /** 後面的蓋掉前面同一天的 */
@@ -144,6 +179,31 @@ async function load(code) {
     return rec;
   } catch (err) {
     if (old) return old;      // 查不到新的就先用上次的
+    throw err;
+  }
+}
+/** 一檔股票的基本面歷史 { per, fin, rev, div }。跟 K 線一樣只留在這個瀏覽器。 */
+export function getFund(code) {
+  const key = `${code}#fund`;
+  if (!pending.has(key)) pending.set(key, loadFund(code, key).finally(() => pending.delete(key)));
+  return pending.get(key);
+}
+async function loadFund(code, key) {
+  let old = null;
+  try { old = await tx('stock', 'readonly', s => s.get(key)); } catch { /* 沒有暫存 */ }
+  if (old && Date.now() - old.at < STALE) return old;
+  const miss = err => { if (err instanceof LimitError) throw err; return null; };
+  try {
+    const [per, fin, rev, div] = await Promise.all([
+      query(FUND.per, code, old?.per?.at(-1)?.[0] ?? FUND_START).catch(miss), query(FUND.fin, code, FUND_START).catch(miss),
+      query(FUND.rev, code, FUND_START).catch(miss), query(FUND.div, code, FUND_START).catch(miss)]);
+    if (![per, fin, rev, div].some(Boolean)) throw new Error('FinMind 沒有回應');
+    const rec = { code: key, at: per && fin && rev && div ? Date.now() : 0, per: union(old?.per || [], toPer(per || [])),
+      fin: fin ? toFin(fin) : old?.fin || [], rev: rev ? toRev(rev) : old?.rev || [], div: div ? toDiv(div) : old?.div || [] };
+    remember(rec);
+    return rec;
+  } catch (err) {
+    if (old) return old;
     throw err;
   }
 }

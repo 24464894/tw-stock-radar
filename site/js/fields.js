@@ -83,6 +83,12 @@ export const FIELDS = [
   { key: 'rev_yoy', label: '營收年增 %', type: 'num', group: '基本面' },
   { key: 'rev_mom', label: '營收月增 %', type: 'num', group: '基本面' },
   { key: 'rev_cum_yoy', label: '累計營收年增 %', type: 'num', group: '基本面' },
+  { key: 'eps_ttm', label: '近四季 EPS (由官方本益比反推)', type: 'num', group: '基本面' },
+  { key: 'eps_ytd', label: '今年累計 EPS (最新季報)', type: 'num', group: '基本面' },
+  { key: 'gm', label: '毛利率 % (最新季報，累計)', type: 'num', group: '基本面' },
+  { key: 'om', label: '營業利益率 % (最新季報，累計)', type: 'num', group: '基本面' },
+  { key: 'nm', label: '稅後純益率 % (最新季報，累計)', type: 'num', group: '基本面' },
+  { key: 'roe', label: '近四季 ROE % (淨值比 ÷ 本益比)', type: 'num', group: '基本面' },
   { key: 'kd_golden', label: 'KD 黃金交叉', type: 'bool', group: '訊號' },
   { key: 'kd_death', label: 'KD 死亡交叉', type: 'bool', group: '訊號' },
   { key: 'macd_golden', label: 'MACD 黃金交叉', type: 'bool', group: '訊號' },
@@ -135,6 +141,8 @@ export const PRESETS = [
     { field: 'short_ratio', op: '>=', value: 20 }, { field: 'above_ma20' }, { field: 'value', op: '>=', value: 0.5 } ] },
   { name: '營收年增、股價不貴', needs: 1, conds: [
     { field: 'rev_yoy', op: '>=', value: 20 }, { field: 'rev_cum_yoy', op: '>', value: 0 }, { field: 'pe', op: '<', value: 15 } ] },
+  { name: '高獲利、本益比不高', needs: 1, conds: [
+    { field: 'roe', op: '>=', value: 15 }, { field: 'om', op: '>=', value: 15 }, { field: 'pe', op: '<', value: 20 } ] },
   { name: '高殖利率', needs: 1, conds: [
     { field: 'yield', op: '>=', value: 5 }, { field: 'pb', op: '<', value: 2 }, { field: 'mcap', op: '>=', value: 100 } ] },
   { name: '相對強勢 (RS ≥ 90)', needs: 60, conds: [
@@ -152,4 +160,5 @@ export const COLUMN_SETS = [
   { key: 'tech', name: '技術指標', cols: ['close', 'chg_pct', 'k', 'd', 'osc', 'rsi14', 'adx', 'boll_pos', 'boll_bw', 'mfi14', 'cci20'] },
   { key: 'chip', name: '籌碼', cols: ['close', 'chg_pct', 'big1000', 'big400', 'retail', 'margin_pct_5d', 'margin_cap', 'short_ratio', 'insti_total', 'insti_pct', 'insti_streak'] },
   { key: 'fund', name: '基本面', cols: ['close', 'chg_pct', 'industry', 'mcap', 'pe', 'yield', 'pb', 'rev', 'rev_yoy', 'rev_mom', 'rev_cum_yoy'] },
+  { key: 'profit', name: '獲利能力', cols: ['close', 'chg_pct', 'industry', 'pe', 'eps_ttm', 'eps_ytd', 'gm', 'om', 'nm', 'roe', 'rev_yoy'] },
 ];

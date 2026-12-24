@@ -70,7 +70,7 @@ function fmt(v, key) {
   if (['rev_yoy', 'rev_mom', 'rev_cum_yoy', 'chg5', 'chg20', 'chg60', 'margin_pct_5d', 'margin_pct_20d', 'big1000_chg', 'big400_chg', 'retail_chg', 'insti_pct'].includes(key)) {
     return `<span class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : ''}${v.toFixed(2)}${key.endsWith('_chg') ? '' : '%'}</span>`;
   }
-  if (['yield', 'big1000', 'big400', 'retail', 'margin_cap', 'short_ratio', 'atr_pct', 'from_high60'].includes(key)) return `${v.toFixed(2)}%`;
+  if (['yield', 'big1000', 'big400', 'retail', 'margin_cap', 'short_ratio', 'atr_pct', 'from_high60', 'gm', 'om', 'nm', 'roe'].includes(key)) return `${v.toFixed(2)}%`;
   if (key === 'mcap') return Math.round(v).toLocaleString();
   if (key === 'chg_pct') {
     const cls = v > 0 ? 'up' : v < 0 ? 'down' : '';

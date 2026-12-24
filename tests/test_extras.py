@@ -39,8 +39,26 @@ SBL = ('資料日期,股票代號,股票名稱,融券前日餘額,融券賣出,�
        '"1151223","00679B","元大美債20年","8000","12000","0","0","20000","1407173000","78686000","0","923000","0","77763000","212581",""\n')
 INDEX = '日期,開盤指數,最高指數,最低指數,收盤指數\n"1151223","38658.49","38658.49","37263.14","37271.13"\n"1151224","37460.48","38215.63","37460.48","38040.02"\n'
 
+EPS = """\ufeff出表日期,年度,季別,公司代號,公司名稱,產業別,基本每股盈餘(元),普通股每股面額,營業收入,營業利益,營業外收入及支出,稅後淨利
+"1151224","115","3","2330","台灣積體電路製造股份有限公司","半導體業","78.75","新台幣                 10.0000元","3898726974.00","2302013957.00","159254586.00","2042923054.00"
+"1151224","115","3","2881","富邦金融控股股份有限公司","金融保險業","8.80","新台幣                 10.0000元","243118326.00","--","--","127844919.00"
+"""
+RATIO = """\ufeff出表日期,年度,季別,公司代號,公司名稱,營業收入(百萬元),毛利率(%)(營業毛利)/(營業收入),營業利益率(%)(營業利益)/(營業收入),稅前純益率(%)(稅前純益)/(營業收入),稅後純益率(%)(稅後純益)/(營業收入)
+"1151224","115","3","2330","台積電","3898726.97","66.79","59.05","63.13","52.40"
+"""
+AGM = """\ufeff出表日期,公司代號,公司名稱,公司地址,股東常(臨時)會,開會日期,開會地點,是否改選董監,聯絡電話,股務單位,股務單位電話,是否採電子投票
+"1151223","6488","環球晶","略","臨時會","1151221","略",否,"","","","強制"
+"1151223","1259","安心","略","常會","1160522","略",是,"","","","強制"
+"""
+NEWS = """\ufeff出表日期,發言日期,發言時間,公司代號,公司名稱,主旨 ,符合條款,事實發生日,說明
+"1151224","1151223","63512","6177","達麗","代海外子公司公告
+取得商辦","第20款","1151222","1.標的物:
+第二行"
+"""
+
 FILES = {"twse_val": VAL_TWSE, "tpex_val": VAL_TPEX, "profile_twse": PROFILE, "rev_twse": REV, "holders": TDCC, "exdiv_twse": EXDIV_T,
-         "exdiv_tpex": EXDIV_O, "punish_twse": PUNISH_T, "punish_tpex": PUNISH_O, "brokers": BROKERS, "sbl_tpex": SBL, "index": INDEX}
+         "exdiv_tpex": EXDIV_O, "punish_twse": PUNISH_T, "punish_tpex": PUNISH_O, "brokers": BROKERS, "sbl_tpex": SBL, "index": INDEX,
+         "eps_twse": EPS, "ratio_twse": RATIO, "agm_tpex": AGM, "news_twse": NEWS}
 
 
 def bars(n=70, start=100.0, step=0.5):
@@ -59,7 +77,7 @@ def full_snapshot() -> dict:
     doc = {"code": "6488", "name": "環球晶", "market": "TPEx", "bars": b,
            "insti": [[d, 10, 5, -3, 12] for d in days], "margin": [[d, 1000 + i, 999 + i, 300, 299] for i, d in enumerate(days)],
            "holders": [["2026-11-27", 70.0, 60.0, 16.0, 1000], ["2026-12-04", 71.0, 60.5, 15.5, 990]],
-           "val": [[days[-1], 20.0, 3.0, 2.0]], "rev": [["2026-11", 5035000, 1.0, 6.87, -2.22]], "sbl": [[days[-1], 100, 90]]}
+           "val": [[days[-1], 20.0, 3.0, 2.0]], "fin": [["2026Q3", 44069861, 4351759, 7179871, 15.0, 20.48, 9.87, 16.29]], "rev": [["2026-11", 5035000, 1.0, 6.87, -2.22]], "sbl": [[days[-1], 100, 90]]}
     snap = enrich.extend(doc, snapshot_for(doc), {"6488": {"ind": "半導體業", "shares": 5_000_000}},
                          enrich.index_events({"exdiv": [{"code": "6488", "date": "2026-12-29"}], "disposal": [{"code": "6488", "from": "2026-12-08", "to": "2026-12-20"}]}))
     enrich.rank_strength([snap])
@@ -98,6 +116,19 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(extras.parse_index(INDEX)[-1], ["2026-12-24", 37460.48, 38215.63, 37460.48, 38040.02])
 
 
+    def test_quarterly(self):
+        eps, ratio = extras.parse_eps(EPS), extras.parse_ratio(RATIO)
+        self.assertEqual(eps[("2330", "2026Q3")], {"rev": 3898726974, "op": 2302013957, "net": 2042923054, "eps": 78.75})
+        self.assertEqual(eps[("2881", "2026Q3")]["op"], None)          # 金融業沒有營業利益
+        self.assertEqual(ratio, {("2330", "2026Q3"): [66.79, 59.05, 52.40]})
+
+    def test_meetings_and_news(self):
+        self.assertEqual(extras.parse_agm(AGM), [
+            {"code": "6488", "name": "環球晶", "date": "2026-12-21", "type": "臨時會", "elect": False},
+            {"code": "1259", "name": "安心", "date": "2027-05-22", "type": "常會", "elect": True}])
+        self.assertEqual(extras.parse_news(NEWS), [{"code": "6177", "name": "達麗", "date": "2026-12-23", "time": "06:35", "title": "代海外子公司公告 取得商辦"}])
+
+
 class RunTest(unittest.TestCase):
     def test_run_is_idempotent_and_survives_failures(self):
         urls = {extras.SOURCES[k]["url"]: v for k, v in FILES.items()}
@@ -121,6 +152,9 @@ class RunTest(unittest.TestCase):
             self.assertEqual(read("daily/2330.json")["holders"], [["2026-12-18", 86.81, 84.08, 6.42, 3397562]])
             self.assertFalse((Path(tmp) / "daily/9955.json").exists())   # 沒有日 K 的股票不建檔
             self.assertEqual(len(read("events.json")["exdiv"]), 3)
+            self.assertEqual(read("daily/2330.json")["fin"], [["2026Q3", 3898726974, 2302013957, 2042923054, 78.75, 66.79, 59.05, 52.4]])
+            self.assertEqual([e["code"] for e in read("events.json")["agm"]], ["1259"])   # 開過的不留
+            self.assertEqual(len(read("news.json")), 1)
             self.assertEqual(read("brokers.json")[0]["code"], "1815")
             self.assertEqual(len(read("index.json")), 2)
             snap = {s["code"]: s for s in Store(Path(tmp)).build_snapshot()}
@@ -135,6 +169,7 @@ class EnrichTest(unittest.TestCase):
         self.assertEqual((s["big1000_chg"], s["retail_chg"], s["holders_chg"]), (0.5, -0.5, -1.0))
         self.assertEqual((s["rev"], s["rev_yoy"], s["mcap"], s["pe"]), (50.35, 6.87, 6.7, 20.0))
         self.assertEqual((s["exdiv_date"], s["disposal"]), ("2026-12-29", True))
+        self.assertEqual((s["eps_ttm"], s["roe"], s["eps_ytd"], s["gm"], s["fin_q"]), (6.72, 10.0, 15.0, 20.48, "2026Q3"))   # 134.5 ÷ 20
 
     def test_margin_not_published_yet(self):
         """當天融資還沒公布：用前一個交易日的數字並標日期，隔兩天以上就當沒有。"""

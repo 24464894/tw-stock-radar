@@ -2,6 +2,7 @@
 import { esc } from './screener.js';
 import { fmt, lots, cls } from './studies.js';
 import { chipCheckHtml } from './chips.js';
+import { sma, segmentStarts } from './indicators.js';
 
 const sign = v => (v > 0 ? '+' : '');
 
@@ -26,7 +27,12 @@ function fundamentals(s) {
 export function renderDetails(el, doc, snap) {
   const b = doc.bars[doc.bars.length - 1];
   const ch = b.length > 6 ? b[6] : doc.bars.length > 1 ? b[4] - doc.bars[doc.bars.length - 2][4] : null;
-  const s = snap || {};
+  const s = { ...snap };
+  if (doc.long) {   // 完整歷史補了缺的日子，均線跟線圖用同一份算
+    const c = doc.bars.slice(segmentStarts(doc.bars).at(-1)).map(b => b[4]);
+    s.ma20 = sma(c, 20).at(-1); s.ma60 = sma(c, 60).at(-1);
+    s.bias20 = s.ma20 ? (b[4] / s.ma20 - 1) * 100 : null;
+  }
   const pct = s.chg_pct ?? null;
   const range = b[2] - b[3];
   const pos = range > 0 ? ((b[4] - b[3]) / range) * 100 : 50;
@@ -41,7 +47,7 @@ export function renderDetails(el, doc, snap) {
     <div class="quote">
       <div class="q-name">${esc(doc.name)}<span>${esc(doc.code)} · ${doc.market === 'TWSE' ? '上市' : '上櫃'}</span>${s.disposal ? '<span class="tag warn">處置股票</span>' : ''}</div>
       <div class="q-price ${cls(ch)}">${b[4]}<small>${ch === null ? '' : `${sign(ch)}${fmt(ch)}　${pct === null ? '' : `${sign(ch)}${fmt(pct)}%`}`}</small></div>
-      <div class="q-asof">${esc(b[0])} 收盤 · 已累積 ${doc.bars.length} 個交易日</div>
+      <div class="q-asof">${esc(b[0])} 收盤 · ${esc(doc.bars[0][0].slice(0, 7))} 起 ${doc.bars.length.toLocaleString()} 個交易日</div>
       ${s.since ? `<div class="q-asof">${esc(s.since)} 價格基準改變（分割、減資或大額除權），指標從這天重新算</div>` : ''}
       <div class="range"><span>${b[3]}</span><div class="track"><i style="left:${pos}%"></i></div><span>${b[2]}</span></div>
       <div class="range-label"><span>日低</span><span>日高</span></div>
@@ -55,7 +61,7 @@ export function renderDetails(el, doc, snap) {
     <div class="sec-title">三大法人 <em>張</em></div>
     ${insti.length ? `<table class="mini"><thead><tr><th>日期</th><th>外資</th><th>投信</th><th>自營</th><th>合計</th></tr></thead><tbody>${
       insti.map(r => `<tr><td>${esc(r[0].slice(5).replace('-', '/'))}</td>${r.slice(1).map(v => `<td class="${cls(v)}">${lots(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
-      : `<div class="side-note">${doc.market === 'TWSE' ? '上市股票的三大法人個股資料不在政府資料開放平臺上，目前沒有合法免費的來源。' : '還沒有資料。'}</div>`}
+      : `<div class="side-note">${doc.market === 'TWSE' ? '上市股票的三大法人不在政府開放資料裡。按線圖上方的「完整歷史」就能看。' : '還沒有資料。'}</div>`}
     <div class="sec-title">融資融券 <em>張</em></div>
     ${margin.length ? `<table class="mini"><thead><tr><th>日期</th><th>融資</th><th>增減</th><th>融券</th><th>增減</th></tr></thead><tbody>${
       margin.map(r => {

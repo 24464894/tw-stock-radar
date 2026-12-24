@@ -121,7 +121,7 @@ class WorkbenchJsTest(unittest.TestCase):
 
     def test_heatmap_and_chips(self):
         out = self.run_js("""
-        const { treemap, heatColor } = await import(B + 'market.js'), { chipCheck, QUADS } = await import(B + 'chips.js'), { toCSV } = await import(B + 'ui.js');
+        const { treemap, heatColor } = await import(B + 'market.js'), { chipCheck, marginNote, QUADS } = await import(B + 'chips.js'), { toCSV } = await import(B + 'ui.js');
         const sizes = [50, 20, 10, 9, 5, 3, 2, 1], t = treemap(sizes, x => x, 0, 0, 400, 300);
         out.n = t.length; out.err = Math.max(...t.map(c => Math.abs(c.w * c.h - c.item / 100 * 120000)));
         out.inside = t.every(c => c.x >= -1e-6 && c.y >= -1e-6 && c.x + c.w <= 400.001 && c.y + c.h <= 300.001);
@@ -129,6 +129,8 @@ class WorkbenchJsTest(unittest.TestCase):
         out.empty = chipCheck({ market: 'TWSE' }).map(x => x.good);
         out.full = chipCheck({ market: 'TPEx', volume: 100, vol_ma20: 100, big1000: 50, big1000_chg: .5, retail: 9, retail_chg: .4, margin_pct_5d: -4, margin_cap: 1, short_ratio: 40, insti_5d: -50, insti_streak: -2, sbl: 5, sbl_chg: 10 }).map(x => [x.name, x.good]);
         out.quad = [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([p, m]) => QUADS.filter(q => q.test(p, m)).map(q => q.name));
+        const late = { market: 'TWSE', margin: 1, margin_date: '2026-12-23' }, now = { market: 'TPEx', margin: 1 };
+        out.notes = [[{ ...late, margin_date: undefined }, now], [late, { ...now, margin_date: '2026-12-23' }], [late, now]].map(r => marginNote(r, '2026-12-24'));
         out.csv = toCSV([['a,b', '=1+1', -3, null, 'q"q']]);""")
         self.assertEqual((out["n"], out["inside"]), (8, True))
         self.assertLess(out["err"], 1e-6)
@@ -136,6 +138,7 @@ class WorkbenchJsTest(unittest.TestCase):
         self.assertEqual(out["empty"], [None] * 5)
         self.assertEqual(out["full"], [["大戶", 1], ["散戶", -1], ["融資", 1], ["券資比", 0], ["法人", -1], ["借券賣出", -1]])
         self.assertEqual(out["quad"], [["價漲資減"], ["價漲資增"], ["價跌資增"], ["價跌資減"]])
+        self.assertEqual(out["notes"], ["", "融資融券用 12/23 的，當天的晚上才公布", "融資融券：上市 12/23、上櫃 12/24，當天的晚上才公布"])
         self.assertEqual(out["csv"], "\ufeff\"a,b\",'=1+1,-3,,\"q\"\"q\"\r\n")
 
 

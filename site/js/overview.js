@@ -1,6 +1,7 @@
 // 首頁：市場總覽 (market overview)，全部由 snapshot.json 算出來。
 import { esc, freshRows } from './screener.js';
 import { subnav } from './market.js';
+import { marginNote } from './chips.js';
 
 const pct = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`);
 const lots = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${Math.round(v).toLocaleString()}`);
@@ -42,7 +43,7 @@ export function renderOverview(root, snapshot, meta) {
   const twse = breadth(stocks.filter(r => r.market === 'TWSE'));
   const tpex = breadth(stocks.filter(r => r.market === 'TPEx'));
   const sum = (rows, k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
-  const marginNet = sum(all, 'margin_chg');
+  const hasMargin = all.some(r => r.margin_chg !== null && r.margin_chg !== undefined), marginNet = hasMargin ? sum(all, 'margin_chg') : null;
   const tpexInsti = sum(all.filter(r => r.market === 'TPEx'), 'insti_total');
   const totalVol = sum(all, 'volume');
   const by = (k, dir = -1) => (a, c) => ((a[k] ?? -Infinity) > (c[k] ?? -Infinity) ? dir : (a[k] ?? -Infinity) < (c[k] ?? -Infinity) ? -dir : 0);
@@ -72,7 +73,7 @@ export function renderOverview(root, snapshot, meta) {
 
       <section class="tiles">
         <div class="tile"><em>總成交量</em><b>${(totalVol / 1e4).toFixed(1)}<small> 萬張</small></b><span>上市＋上櫃個股與 ETF</span></div>
-        <div class="tile"><em>融資餘額增減</em><b class="${cls(marginNet)}">${lots(marginNet)}<small> 張</small></b><span>全市場合計</span></div>
+        <div class="tile"><em>融資餘額增減</em><b class="${cls(marginNet)}">${lots(marginNet)}<small> 張</small></b><span>${marginNote(all, snapshot.date) || '全市場合計'}</span></div>
         <div class="tile"><em>上櫃三大法人</em><b class="${cls(tpexInsti)}">${lots(tpexInsti)}<small> 張</small></b><span>${tpexInsti >= 0 ? '合計買超' : '合計賣超'}（上市無開放資料）</span></div>
         <div class="tile"><em>最活躍</em><b>${esc(top(stocks, 'volume', -1, 1)[0]?.name || '—')}</b><span>${(top(stocks, 'volume', -1, 1)[0]?.volume || 0).toLocaleString()} 張</span></div>
       </section>

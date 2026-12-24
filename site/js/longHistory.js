@@ -1,0 +1,150 @@
+// 完整歷史：使用者自己打開後，瀏覽器直接向 FinMind 查「正在看的這一檔」，補上多年的日 K、三大法人、融資融券。
+// 資料只在使用者的瀏覽器裡（IndexedDB 暫存），不經過、也不存在本站：FinMind 的條款不允許再散布原始資料。
+// 不能加自訂標頭（對方只接受簡單的跨網域 GET），也不要在這裡內建任何人的 token。
+// 策略回測的背景執行緒也會用這個檔案，所以不能碰 document 和 localStorage。
+
+const API = 'https://api.finmindtrade.com/api/v4/data';
+const SETS = { price: 'TaiwanStockPrice', insti: 'TaiwanStockInstitutionalInvestorsBuySell', margin: 'TaiwanStockMarginPurchaseShortSale' };
+const START = '1990-01-01', STALE = 6 * 3600e3, KEEP = 60, TIMEOUT = 25000;
+export const TERMS = 'https://finmind.github.io/Disclaimer/';
+
+// ---------- 整理成本站的格式 ----------
+const lots = v => Math.round(v / 1000);
+
+export function toBars(rows) {
+  const out = [];
+  for (const r of rows) {
+    const c = r.close;
+    if (!(c > 0)) continue;                       // 當天沒成交
+    const o = r.open > 0 ? r.open : c;
+    const prev = out.length ? out[out.length - 1][4] : null;
+    // 漲跌 0 但收盤價不同 = 除權息或恢復交易，跟前一天不能直接比
+    const chg = r.spread === 0 && prev !== null && prev !== c ? null : r.spread ?? null;
+    out.push([r.date, o, Math.max(o, c, r.max || 0), Math.min(o, c, r.min > 0 ? r.min : Infinity), c, lots(r.Trading_Volume), chg]);
+  }
+  return out;
+}
+
+const WHO = { Foreign_Investor: 1, Foreign_Dealer_Self: 1, Investment_Trust: 2, Dealer: 3, Dealer_self: 3, Dealer_Hedging: 3 };
+export function toInsti(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    const k = WHO[r.name]; if (!k) continue;
+    if (!by.has(r.date)) by.set(r.date, [0, 0, 0, 0]);
+    const net = r.buy - r.sell, a = by.get(r.date);
+    a[k] += net; a[0] += net;
+  }
+  return [...by].map(([d, a]) => [d, lots(a[1]), lots(a[2]), lots(a[3]), lots(a[0])]);
+}
+
+export const toMargin = rows => rows.map(r => [r.date, r.MarginPurchaseTodayBalance, r.MarginPurchaseYesterdayBalance, r.ShortSaleTodayBalance, r.ShortSaleYesterdayBalance]);
+
+const byDate = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+/** 後面的蓋掉前面同一天的 */
+const union = (...lists) => [...new Map(lists.flat().map(r => [r[0], r])).values()].sort(byDate);
+
+/** 本站的一檔股票 + FinMind 的歷史。同一天以本站的官方資料為準；對不起來就丟錯，不硬接。 */
+export function mergeDoc(doc, long) {
+  const ref = new Map(long.bars.map(b => [b[0], b]));
+  let same = 0, diff = 0;
+  const own = doc.bars.map(b => {
+    const r = ref.get(b[0]);
+    if (!r) return b;
+    const ok = Math.abs(r[4] / b[4] - 1) < 0.001;
+    if (ok) same++; else diff++;
+    return ok && b.length === 6 ? [...b, r[6]] : b;
+  });
+  if (diff > Math.max(1, (same + diff) * 0.02)) throw new Error('兩邊的收盤價對不上，先不顯示');
+  const margin = new Map(long.margin.map(r => [r[0], r]));
+  return {
+    ...doc, long: true, bars: union(long.bars, own), insti: union(long.insti, doc.insti || []),
+    margin: union(long.margin, (doc.margin || []).filter(r => r[2] !== null || !margin.has(r[0]))),
+  };
+}
+
+// ---------- 瀏覽器暫存 ----------
+let dbp = null;
+function db() {
+  dbp ??= new Promise((res, rej) => {
+    const r = indexedDB.open('tw-stock-radar-history', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('stock', { keyPath: 'code' }); r.result.createObjectStore('meta'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }).catch(err => { dbp = null; throw err; });
+  return dbp;
+}
+async function tx(store, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, mode), q = fn(t.objectStore(store));
+    t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error);
+  });
+}
+
+let on = null;   // null = 還沒讀過設定
+export async function isOn(fresh = false) {
+  if (on === null || fresh) { try { on = Boolean(await tx('meta', 'readonly', s => s.get('on'))); } catch { on = false; } }
+  return on;
+}
+export async function setOn(v) {
+  on = v;
+  try {
+    await tx('meta', 'readwrite', s => s.put(v, 'on'));
+    if (!v) await tx('stock', 'readwrite', s => s.clear());
+  } catch { /* 無痕模式：這次開著網頁時有效 */ }
+}
+async function remember(rec) {
+  try {
+    await tx('stock', 'readwrite', s => s.put(rec));
+    const all = await tx('stock', 'readonly', s => s.getAll());
+    if (all.length > KEEP) for (const r of all.sort((a, b) => a.at - b.at).slice(0, all.length - KEEP)) await tx('stock', 'readwrite', s => s.delete(r.code));
+  } catch { /* 空間滿了或無痕模式就不存 */ }
+}
+
+// ---------- 查詢 ----------
+export class LimitError extends Error {}
+async function query(dataset, code, from) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);
+  try {
+    const r = await fetch(`${API}?${new URLSearchParams({ dataset, data_id: code, start_date: from })}`, { signal: ctl.signal, credentials: 'omit' });
+    if (r.status === 402 || r.status === 429) throw new LimitError('這個小時的 FinMind 免費查詢次數用完了');
+    if (!r.ok) throw new Error(`FinMind 沒有回應（${r.status}）`);
+    const j = await r.json();
+    if (j.status === 402) throw new LimitError('這個小時的 FinMind 免費查詢次數用完了');
+    if (!Array.isArray(j.data)) throw new Error('FinMind 回傳的格式不對');
+    return j.data;
+  } catch (err) {
+    throw err.name === 'AbortError' ? new Error('FinMind 太久沒回應') : err;
+  } finally { clearTimeout(timer); }
+}
+
+const pending = new Map();
+/** 一檔股票的完整歷史 { bars, insti, margin }。暫存過的只查最後一天之後的新資料。 */
+export function getLong(code) {
+  if (!pending.has(code)) pending.set(code, load(code).finally(() => pending.delete(code)));
+  return pending.get(code);
+}
+async function load(code) {
+  let old = null;
+  try { old = await tx('stock', 'readonly', s => s.get(code)); } catch { /* 沒有暫存 */ }
+  if (old && Date.now() - old.at < STALE) return old;
+  const from = rows => rows?.at(-1)?.[0] ?? START;
+  try {
+    const [price, insti, margin] = await Promise.all([
+      query(SETS.price, code, from(old?.bars)),
+      // 法人、融資券查不到不影響股價
+      query(SETS.insti, code, from(old?.insti)).catch(() => null),
+      query(SETS.margin, code, from(old?.margin)).catch(() => null),
+    ]);
+    const bars = toBars(price);
+    // 接續查詢的第一天重複，而且算不出跟前一天的關係，保留原本那筆
+    const rec = { code, at: insti && margin ? Date.now() : 0, bars: old ? union(bars, old.bars) : bars,
+      insti: union(old?.insti || [], toInsti(insti || [])), margin: union(old?.margin || [], toMargin(margin || [])) };
+    if (!rec.bars.length) throw new Error('FinMind 沒有這檔的歷史');
+    remember(rec);
+    return rec;
+  } catch (err) {
+    if (old) return old;      // 查不到新的就先用上次的
+    throw err;
+  }
+}
+export const extend = async doc => mergeDoc(doc, await getLong(doc.code));

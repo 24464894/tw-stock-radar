@@ -7,6 +7,7 @@ import { STUDIES, STUDY, PAL, UP, DOWN, fmt, cls, cleanStudies, cleanParams, DEF
 import { esc } from './screener.js';
 import { popover, closePopover, dialog, askText, toast, download, downloadCSV } from './ui.js';
 import * as userdata from './userdata.js';
+import * as longHistory from './longHistory.js';
 
 const STORE = 'tw-stock-radar.workbench';
 const TF = [['D', '日'], ['W', '週'], ['M', '月']];
@@ -148,11 +149,13 @@ export class Workbench {
       <select data-k="scale" aria-label="價格座標">${SCALES.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
       <button class="tb" data-act="alert" title="股價碰到某個價位時提醒">＋ 警示</button>
       <button class="tb" data-act="replay" title="從過去某一天開始，一根一根往後看">回放</button>
+      <button class="tb" data-act="long" title="補上多年的 K 線、三大法人和融資融券">完整歷史</button>
       <span class="spacer"></span>
       <select data-k="grid" aria-label="圖表數量">${GRIDS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
       <button class="tb" data-act="layouts">版面</button>
       <button class="tb" data-act="more" aria-label="更多">匯出</button>`;
     this.syncToolbar();
+    longHistory.isOn().then(() => this.syncToolbar());
   }
   syncToolbar() {
     const tf = this.s.cells[this.active].tf;
@@ -164,6 +167,21 @@ export class Workbench {
     this.toolbar.querySelector('#study-n').textContent = this.s.studies.length || '';
     this.toolbar.querySelector('#cmp-n').textContent = this.s.compare.length || '';
     this.toolbar.querySelector('[data-act=replay]').classList.toggle('on', Boolean(this.replay));
+    longHistory.isOn().then(v => { const b = this.toolbar.querySelector('[data-act=long]'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
+  }
+  // ---------- 完整歷史 ----------
+  async toggleLong() {
+    if (await longHistory.isOn()) { await longHistory.setOn(false); toast('已關閉完整歷史'); } else {
+      const yes = await dialog({ title: '載入完整歷史', ok: '開啟', body: `<p>打開後，你看哪一檔，瀏覽器就直接向 FinMind 查那一檔的多年日 K、三大法人和融資融券。</p>
+        <ul class="muted small"><li>資料只留在你的瀏覽器，不會存到本站。FinMind 會看到你的 IP 和查詢的股票。</li>
+        <li>免費查詢每小時約 300 次，看一檔用 3 次。</li>
+        <li>FinMind 的免費資料只限個人、非商業使用，<a href="${longHistory.TERMS}" target="_blank" rel="noopener">看條款</a>。</li></ul>` });
+      if (!yes) return;
+      await longHistory.setOn(true);
+    }
+    this.stopReplay(false); this.cache.clear(); this.syncToolbar();
+    await Promise.allSettled(this.cells.filter(c => c.code).map(c => c.load(c.code)));
+    const c = this.cell(); if (c.doc) this.ctx.onActive(c.code, c.doc);
   }
   onToolbar(e) {
     const b = e.target.closest('button'), k = e.target.dataset?.k;
@@ -180,6 +198,7 @@ export class Workbench {
     if (act === 'layouts') this.layoutMenu(b);
     if (act === 'more') this.moreMenu(b);
     if (act === 'replay') { if (this.replay) this.stopReplay(); else this.startReplay(); }
+    if (act === 'long') this.toggleLong();
     if (act === 'alert') this.ctx.onAlert(this.cell().code, null);
   }
 
@@ -258,7 +277,7 @@ export class Workbench {
     await Promise.all(this.s.compare.map(async code => {
       try {
         if (code[0] === '@') { this.market ||= await this.ctx.market(); return; }
-        if (!this.cache.has(code)) { const d = await this.ctx.load(code); this.cache.set(code, new Map(d.bars.map(b => [b[0], b[4]]))); }
+        if (!this.cache.has(code)) { let d = await this.ctx.load(code); if (await longHistory.isOn()) d = await longHistory.extend(d).catch(() => d); this.cache.set(code, new Map(d.bars.map(b => [b[0], b[4]]))); }
       } catch { this.s.compare = this.s.compare.filter(c => c !== code); toast(`${code} 讀不到資料`, true); }
     }));
   }
@@ -423,6 +442,24 @@ class Cell {
     this.reloadDrawings();
     this.render({ keepView: !fresh });
     if (this === this.wb.cell()) { this.wb.syncToolbar(); this.wb.syncRail(); }
+    this.loadLong(code);
+  }
+  /** 先畫本站的資料，完整歷史查到了再換上去 */
+  async loadLong(code) {
+    this.el.querySelector('.long-hint')?.remove();
+    if (!await longHistory.isOn()) return;
+    const doc = this.doc, hint = document.createElement('div');
+    hint.className = 'draw-hint long-hint'; hint.textContent = '載入完整歷史…';
+    this.el.appendChild(hint);
+    try {
+      const long = await longHistory.extend(doc);
+      if (this.want !== code || this.doc !== doc) return;
+      this.doc = long;
+      this.render({ keepView: true });
+      if (this === this.wb.cell() && !this.wb.replay) this.wb.ctx.onActive(code, long);
+    } catch (err) {
+      if (this.want === code) toast(`完整歷史沒載入：${err.message}。先顯示本站的資料`, true);
+    } finally { hint.remove(); }
   }
   reloadDrawings() {
     if (!this.code || this.saving) return;
@@ -481,7 +518,7 @@ class Cell {
     panes.unshift({ key: 'main', series: main, fmt: v => fmt(v, 2), lastTag: () => ({ value: x.c[n - 1], color: (x.chg[n - 1] ?? 0) < 0 ? DOWN : UP }),
       legend: i => {
         const b = x.bars[i], g = x.chg[i];
-        return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${multi ? '' : `<span class="pill">${market}</span>`}${wb.replay ? '<span class="pill replay">回放中</span>' : ''}</div>
+        return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${multi ? '' : `<span class="pill">${market}</span>`}${wb.replay ? '<span class="pill replay">回放中</span>' : ''}${doc.long ? '<span class="pill" title="本站沒有的日子由 FinMind 提供">資料來源 FinMind</span>' : ''}</div>
           <div class="lg-ohlc ${cls(g ?? 0)}"><span><em>開</em>${b[1]}</span><span><em>高</em>${b[2]}</span><span><em>低</em>${b[3]}</span><span><em>收</em>${b[4]}</span>
           <span>${g === null ? '' : `${sign(g)}${fmt(g)} (${sign(g)}${fmt(x.pct(i))}%)`}</span><span><em>量</em>${b[5].toLocaleString()} 張</span><span class="date">${esc(b[0])}</span></div>
           ${rows.map(r => r(i)).join('')}`;
@@ -513,6 +550,6 @@ class Cell {
     const head = ['日期', '開盤', '最高', '最低', '收盤', '成交量(張)', '漲跌'].concat(day ? ['融資餘額(張)', '融券餘額(張)', '外資買賣超(張)', '投信買賣超(張)', '自營商買賣超(張)'] : []);
     return [head, ...x.bars.map((b, i) => [b[0], b[1], b[2], b[3], b[4], b[5], x.chg[i] === null ? null : Math.round(x.chg[i] * 100) / 100]
       .concat(day ? [mg(i)?.[1], mg(i)?.[3], ins(i)?.[1], ins(i)?.[2], ins(i)?.[3]] : [])),
-    [], ['資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。價格未還原。']];
+    [], [this.doc.long ? '資料來源：FinMind（原始資料來自臺灣證券交易所、證券櫃檯買賣中心），限個人非商業使用。價格未還原。' : '資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。價格未還原。']];
   }
 }

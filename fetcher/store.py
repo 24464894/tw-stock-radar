@@ -235,10 +235,10 @@ def snapshot_for(doc: dict) -> dict | None:
     foreign_streak = _streak([r[1] if r else None for r in insti_rows]) if today_insti else None
 
     margin_by_day = {r[0]: r for r in doc.get("margin", [])}
-    m_today = margin_by_day.get(day)
-    m_5ago = None
-    if len(dates) > 5:
-        m_5ago = enrich.nearest(margin_by_day, dates, 5)
+    # 融資融券晚上才公布，官方偶爾也會缺一天：當天沒有就用前一個交易日的，並記下日期讓網頁標出來
+    lag = 1 if day not in margin_by_day and len(dates) > 1 and dates[-2] in margin_by_day else 0
+    m_today = margin_by_day.get(dates[-1 - lag])
+    m_5ago = enrich.nearest(margin_by_day, dates, 5 + lag)
 
     def last(series):
         return series[-1] if series else None
@@ -297,4 +297,6 @@ def snapshot_for(doc: dict) -> dict | None:
         "short": m_today[3] if m_today else None,
         "short_chg": (m_today[3] - m_today[4]) if m_today and m_today[3] is not None and m_today[4] is not None else None,
     }
+    if lag:
+        snap["margin_date"] = dates[-2]
     return snap

@@ -136,6 +136,20 @@ class EnrichTest(unittest.TestCase):
         self.assertEqual((s["rev"], s["rev_yoy"], s["mcap"], s["pe"]), (50.35, 6.87, 6.7, 20.0))
         self.assertEqual((s["exdiv_date"], s["disposal"]), ("2026-12-29", True))
 
+    def test_margin_not_published_yet(self):
+        """當天融資還沒公布：用前一個交易日的數字並標日期，隔兩天以上就當沒有。"""
+        b = bars()
+        doc = {"code": "2330", "name": "x", "market": "TWSE", "bars": b, "insti": [],
+               "margin": [[x[0], 1000 + i, 999 + i, 300, 299] for i, x in enumerate(b)]}
+        full = enrich.extend(doc, snapshot_for(doc), {}, {})
+        self.assertNotIn("margin_date", full)
+        doc["margin"].pop()
+        s = enrich.extend(doc, snapshot_for(doc), {}, {})
+        self.assertEqual((s["margin_date"], s["margin"], s["margin_chg"], s["margin_chg_5d"]), (b[-2][0], full["margin"] - 1, 1, 5))
+        self.assertAlmostEqual(s["margin_pct_20d"], round(20 / (s["margin"] - 20) * 100, 2))
+        doc["margin"].pop()
+        self.assertIsNone(snapshot_for(doc)["margin"])
+
     def test_margin_gap(self):
         """缺一天融資檔：有官方前日餘額就補回來，沒有的話 5 日增減改用再前一天。"""
         doc = {"bars": [["d1"], ["d2"], ["d3"]], "margin": [["d1", 10, 9, 1, 1], ["d3", 14, 12, 3, 2]]}

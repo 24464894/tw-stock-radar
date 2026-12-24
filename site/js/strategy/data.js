@@ -1,6 +1,8 @@
 // 歷史資料：把 fetcher/bundle.py 打包的 history.json 還原成每檔一組陣列。
 // 沒有打包檔時（例如本機剛 clone 下來）可以改讀單檔的 daily/<代號>.json。
 
+import { isOn, extend } from '../longHistory.js';
+
 const MAX_SINGLE = 60;   // 沒有打包檔時最多一檔一檔讀這麼多
 
 function column(n, list, f) {
@@ -81,7 +83,21 @@ export function fromDailyDocs(docs) {
  */
 export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
   let bundle = null;
+  const daily = async c => {
+    const r = await get(`${base}daily/${encodeURIComponent(c)}.json`);
+    return r.ok ? r.json() : null;
+  };
+  // 單一股票（加上對照用的 0050）而且使用者打開了「完整歷史」：用多年的資料
+  async function longRun(codes) {
+    if (codes?.length > 2 || !codes?.length || typeof indexedDB === 'undefined' || !await isOn(true)) return null;
+    try {
+      const docs = await Promise.all(codes.map(async c => { const d = await daily(c); return d && extend(d); }));
+      return docs.some(Boolean) ? fromDailyDocs(docs) : null;
+    } catch { return null; }   // 查不到就用本站的資料
+  }
   return async codes => {
+    const long = await longRun(codes);
+    if (long) return long;
     bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await r.json()) : null));
     let all;
     try { all = await bundle; } catch (err) { bundle = null; throw err; }
@@ -91,10 +107,6 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
       return { ...all, stocks: all.stocks.filter(s => want.has(s.code)) };
     }
     if (!codes || codes.length > MAX_SINGLE) throw new Error('全市場的歷史資料還沒準備好，請先選「單一股票」或「自選清單」');
-    const docs = await Promise.all(codes.map(async c => {
-      const r = await get(`${base}daily/${encodeURIComponent(c)}.json`);
-      return r.ok ? r.json() : null;
-    }));
-    return fromDailyDocs(docs);
+    return fromDailyDocs(await Promise.all(codes.map(daily)));
   };
 }

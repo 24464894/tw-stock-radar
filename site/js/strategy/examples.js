@@ -52,6 +52,15 @@ export const EXAMPLES = [
 `,
   },
   {
+    name: '季報選股：賺錢、毛利高、營收成長', note: '用季報和月營收挑公司，再用均線決定進出。適合按「選出今天符合的股票」。',
+    source: `# EPS 和毛利率是今年第 1 季累計到最新一季
+買進: 累計EPS >= 3 而且 毛利率 >= 30 而且 累計營收年增 >= 20 而且 收盤 > 均線(60)
+賣出: 收盤 < 均線(60)
+停損: 10%
+排序: 累計營收年增      # 太多檔成立時，成長快的先買
+`,
+  },
+  {
     name: '布林通道（英文寫法）', note: '同一套語法也可以全部用英文寫。',
     source: `# Bollinger rebound, same language in English
 buy: cross_up(close, boll_low(20, 2)) and volume > 500

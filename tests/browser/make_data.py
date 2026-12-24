@@ -59,7 +59,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
             pe = None if k % 11 == 0 else round(rng.uniform(8, 40), 2)
             doc["val"] = [[days[-1], pe, round(rng.uniform(0, 6), 2), round(rng.uniform(0.7, 6), 2)]]
             doc["rev"] = [["2026-11", rng.randint(200_000, 9_000_000), *(round(rng.uniform(-30, 45), 2) for _ in range(3))]]
-            doc["fin"] = [["2026Q3", rng.randint(10**6, 10**8), rng.randint(10**4, 10**7), rng.randint(10**4, 10**7), round(rng.uniform(-1, 30), 2), *(round(rng.uniform(1, 45), 2) for _ in range(3))]]
+            doc["fin"] = [["2026Q3", rng.randint(10**6, 10**8), rng.randint(10**4, 10**7), rng.randint(10**4, 10**7), round(rng.uniform(-1, 30), 2), *(None if profile[code]["ind"] == "金融保險業" else round(rng.uniform(1, 45), 2) for _ in range(3))]]
         a = round(rng.uniform(10, 80), 2)
         doc["holders"] = [["2026-12-11", round(a + 8, 2), a, 12.0, 50000], ["2026-12-18", round(a + 8.2, 2), round(a + rng.uniform(-1, 1), 2), 11.7, 50200]]
         if market == "TPEx":

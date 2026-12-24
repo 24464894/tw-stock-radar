@@ -305,3 +305,5 @@ table.users td, table.users th { text-align: left; }
 table.users tbody tr:hover { cursor: default; }
 table.users td.actions { display: flex; gap: var(--gap-2); }
 @media (max-width: 760px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+.quick label { display: inline-flex; align-items: center; gap: var(--gap-3); }
+.quick input { width: 84px; }

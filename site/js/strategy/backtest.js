@@ -166,6 +166,10 @@ export function backtest(prog, data, settings) {
     bench: bench && { name: set.universe === 'single' ? `一直抱著${benchStock.name}` : '一直抱著 0050', equity: bench },
     stats: stats(trades, equity, set.capital, costs, exposure / equity.length, bench),
   };
+  if (prog.uses.includes('fin')) {   // 季報和營收最早從哪一天有數字，提醒時要用
+    const first = Math.min(...stocks.map((s, k) => (sig[k].since >= 0 ? s.day[sig[k].since] : Infinity)));
+    out.reports = { since: first === Infinity ? null : dates[first] };
+  }
   if (set.universe === 'single') {
     const s = stocks[0];
     out.price = period.map((_, j) => { const i = at[0][from + j]; return i < 0 ? null : s.close[i]; });

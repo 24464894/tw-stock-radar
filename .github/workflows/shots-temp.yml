@@ -1,0 +1,28 @@
+# 暫時的：在分支上截圖和核對，合併前刪掉
+name: shots-temp
+on:
+  push:
+    branches: ["claude/project-thread-6vcqnu"]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: node tests/browser/temp-check.mjs
+        continue-on-error: true
+      - run: python -m fetcher.bundle && (python -m http.server 8000 --directory site >/dev/null 2>&1 &)
+      - working-directory: tests/browser
+        run: npm ci && npx playwright install --with-deps --only-shell chromium && sudo apt-get install -y -q fonts-noto-cjk >/dev/null && node temp-shots.mjs
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for f in tests/browser/shots/*.png; do
+            base64 -w0 "$f" > /tmp/b64; jq -n --rawfile c /tmp/b64 '{content:$c,encoding:"base64"}' > /tmp/body.json
+            sha=$(gh api repos/${{ github.repository }}/git/blobs --input /tmp/body.json --jq .sha); echo "::notice title=shot::$(basename $f) $sha"
+          done

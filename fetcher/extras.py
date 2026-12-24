@@ -6,6 +6,8 @@
   holders  [日期, 400 張以上持股 %, 1000 張以上持股 %, 10 張以下持股 %, 股東人數]   (每週)
   rev      ["YYYY-MM", 當月營收 (千元), 月增 %, 年增 %, 累計年增 %]
   fin      ["YYYYQn", 營收, 營業利益, 稅後淨利 (千元), 每股盈餘, 毛利率 %, 營益率 %, 稅後純益率 %]   (年初累計到這一季)
+  fin_log  [[第一次看到的日期, "YYYYQn", 營收, 每股盈餘, 毛利率 %, 營益率 %, 稅後純益率 %], ...]   (只增不改，回測用，見 reports.py)
+  rev_log  [[第一次看到的日期, "YYYY-MM", 年增 %, 累計年增 %], ...]
   sbl      [日期, 借券賣出餘額 (張), 前一日餘額 (張)]                              (只有上櫃)
   brokers  [日期, [[券商, 買 (張), 賣 (張)], ...]]                                 (只有上櫃熱門股)
 另外寫 profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、股東會、處置)、
@@ -24,6 +26,7 @@ import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
+from . import reports
 from .parse import CODE_RE, clean, num, parse_date, pick, read_table
 
 _T = "https://www.twse.com.tw"
@@ -296,6 +299,7 @@ def run(store, download, today: date) -> dict:
             if r["ind"] and r["code"] in prof:
                 prof[r["code"]]["ind"] = r["ind"]
             if known(r["code"]):
+                reports.put_rev(store.load(r["code"]), [r["ym"], r["rev"], r["mom"], r["yoy"], r["cum_yoy"]], today.isoformat())
                 store.put_row(r["code"], "rev", [r["ym"], r["rev"], r["mom"], r["yoy"], r["cum_yoy"]])
     if prof:
         _write(d / "profile.json", dict(sorted(prof.items())))
@@ -307,7 +311,9 @@ def run(store, download, today: date) -> dict:
                 continue
             old = next((r for r in store.load(code).get("fin", []) if r[0] == q), None)
             r3 = ratio.get((code, q)) or (old[5:] if old else [None] * 3)   # 比率檔剛好沒抓到就沿用
-            store.put_row(code, "fin", [q, e["rev"], e["op"], e["net"], e["eps"], *r3])
+            row = [q, e["rev"], e["op"], e["net"], e["eps"], *r3]
+            reports.put_fin(store.load(code), row, today.isoformat())
+            store.put_row(code, "fin", row)
 
     got = fetch("holders", parse_holders)
     if got and got[0]:

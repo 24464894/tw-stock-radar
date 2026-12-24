@@ -46,7 +46,7 @@ export const toPer = rows => rows.map(r => [r.date, r.PER > 0 ? r.PER : null, r.
 
 /** 單季損益 [季, 營收, 毛利, 營業利益, 歸屬母公司淨利, 每股盈餘]，金額是億元 */
 export function toFin(rows) {
-  const by = new Map(), yi = v => (v === undefined ? null : Math.round(v / 1e6) / 100);
+  const by = new Map(), yi = v => (v === undefined ? null : Math.round(v / 1e4) / 1e4);
   for (const r of rows) { if (!by.has(r.date)) by.set(r.date, {}); by.get(r.date)[r.type] = r.value; }
   return [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1)).filter(([, v]) => v.EPS !== undefined || v.Revenue !== undefined).map(([d, v]) => [
     `${d.slice(0, 4)}Q${Math.ceil(Number(d.slice(5, 7)) / 3)}`, yi(v.Revenue), yi(v.GrossProfit), yi(v.OperatingIncome),
@@ -58,7 +58,7 @@ export function toRev(rows) {
   const m = new Map(rows.map(r => [`${r.revenue_year}-${String(r.revenue_month).padStart(2, '0')}`, r.revenue]));
   return [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => {
     const y = m.get(`${Number(k.slice(0, 4)) - 1}${k.slice(4)}`);
-    return [k, Math.round(v / 1e6) / 100, y > 0 ? Math.round((v / y - 1) * 10000) / 100 : null];
+    return [k, Math.round(v / 1e4) / 1e4, y > 0 ? Math.round((v / y - 1) * 10000) / 100 : null];
   });
 }
 

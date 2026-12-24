@@ -26,6 +26,16 @@ export const SERIES = {
   margin_chg: { zh: ['融資增減'], doc: '融資當天增減（張）', src: 'margin' },
   short: { zh: ['融券', '融券餘額'], doc: '融券餘額（張）', src: 'margin' },
   short_chg: { zh: ['融券增減'], doc: '融券當天增減（張）', src: 'margin' },
+  // 季報和營收：公開之後才看得到，見 reports.js。later = 後來才加的名字，以前的策略如果已經自己取了同名的變數，照舊用變數
+  eps: { zh: ['累計EPS'], doc: '每股盈餘（元），今年第 1 季加到最新一季。每年第 1 季會重新累計', src: 'fin', later: true },
+  gross_margin: { zh: ['毛利率'], doc: '毛利率 %，年初到最新一季。金融業沒有', src: 'fin', later: true },
+  operating_margin: { zh: ['營業利益率'], doc: '營業利益率 %，年初到最新一季。金融業沒有', src: 'fin', later: true },
+  net_margin: { zh: ['純益率'], doc: '稅後純益率 %，年初到最新一季。金融業沒有', src: 'fin', later: true },
+  rev_yoy: { zh: ['營收年增'], doc: '最新一個月營收比去年同月多幾 %', src: 'fin', later: true },
+  rev_cum_yoy: { zh: ['累計營收年增'], doc: '今年累計營收比去年同期多幾 %', src: 'fin', later: true },
+  eps_quarter: { zh: ['單季EPS'], doc: '最新一季自己的每股盈餘（元）。目前要單一股票＋完整歷史', src: 'past', later: true },
+  gross_margin_quarter: { zh: ['單季毛利率'], doc: '最新一季自己的毛利率 %。目前要單一股票＋完整歷史', src: 'past', later: true },
+  eps_yoy: { zh: ['EPS年增'], doc: '累計 EPS 比去年同期多幾 %，去年虧損就沒有。目前要單一股票＋完整歷史', src: 'past', later: true },
 };
 
 // 參數種類：num = 每天一個數字；bool = 條件；period = 固定天數；const = 固定數字
@@ -224,6 +234,7 @@ class Parser {
   num(v) { return this.node('num', null, { v }, { value: v }); }
   series(name) {
     const src = SERIES[name].src; if (src) this.uses.add(src);
+    if (src === 'past') this.uses.add('fin');
     return this.node('series', null, { name }, { need: name === 'chg_pct' ? 1 : 0 });
   }
 
@@ -433,7 +444,8 @@ class Parser {
     }
     if (after.t === '=') {
       const name = t.v;
-      if (lookup(SERIES_BY, name) || lookup(FUNC_BY, name) || lookup(RULE_BY, name)) this.fail(`「${name}」已經有固定的意思，請換一個名字`, t);
+      const sr = lookup(SERIES_BY, name);
+      if ((sr && !SERIES[sr].later) || lookup(FUNC_BY, name) || lookup(RULE_BY, name)) this.fail(`「${name}」已經有固定的意思，請換一個名字`, t);
       if (this.vars.has(name) || this.poisoned.has(name)) this.fail(`「${name}」前面已經用過了，請換一個名字`, t);
       if (this.vars.size >= LIMITS.vars) this.fail(`最多自訂 ${LIMITS.vars} 個名字`, t);
       this.next(); this.next();
@@ -516,6 +528,12 @@ export function compile(source) {
   }
   if (prog.uses.includes('insti')) {
     warnings.push('外資、投信、自營商、三大法人目前只有上櫃股票有資料。上市股票的這些條件一律當作不成立。');
+  }
+  if (prog.uses.includes('fin')) {
+    warnings.push('季報和營收只從公開之後開始用。本站從 2026-12-24 才開始保存，更早的日子一律當作不成立，所以適合用「選出今天符合的股票」；要回測請選單一股票，並在線圖上方打開「完整歷史」。');
+  }
+  if (prog.uses.includes('past')) {
+    warnings.push('單季EPS、單季毛利率、EPS年增 要跟前一季或去年比才算得出來。全市場的季報剛開始保存，前兩項最快要等 2026 年報（2027 年 3 月底）、EPS年增要等 2027 年第 3 季。');
   }
   return { ok: true, errors, warnings, prog };
 }

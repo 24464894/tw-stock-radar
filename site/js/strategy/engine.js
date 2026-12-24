@@ -2,6 +2,8 @@
 // 沒有資料一律用 NaN 表示，碰到 NaN 的條件算「不知道」，最後當作不成立。
 // 第 i 天的結果只會用到第 0 到 i 天的資料 (no look-ahead)，tests 會檢查這件事。
 
+import { reportColumns, KEYS as REPORT_KEYS } from './reports.js';
+
 const NA = NaN;
 const fill = (n, v) => new Float64Array(n).fill(v);
 
@@ -198,23 +200,24 @@ function evalSegment(prog, s) {
 }
 
 const COLUMNS = ['open', 'high', 'low', 'close', 'volume', 'chg', 'foreign', 'trust', 'dealer', 'insti', 'margin', 'marginPrev', 'short', 'shortPrev'];
-function slice(s, a, b) {
+function slice(s, a, b, more) {
   const out = { n: b - a };
   for (const c of COLUMNS) out[c] = s[c].subarray(a, b);
+  if (more) for (const c of REPORT_KEYS) out[c] = more[c].subarray(a, b);
   return out;
 }
 
 /**
  * 算出一檔股票每天的訊號。
  * 回傳 { buy, sell, rank, seg }：buy / sell 是每天 0 或 1，rank 是每天的排序數字（預設成交金額），
- * seg[i] = 1 代表這天開始是新的價格基準。
+ * seg[i] = 1 代表這天開始是新的價格基準。用到季報或營收時多一個 since：第幾根 K 線才開始有數字（都沒有是 -1）。
  */
 export function signals(prog, s) {
-  const starts = segments(s);
+  const starts = segments(s), more = prog.uses.includes('fin') ? reportColumns(s) : null;
   const buy = new Uint8Array(s.n), sell = new Uint8Array(s.n), rank = fill(s.n, NA), seg = new Uint8Array(s.n);
   starts.forEach((from, j) => {
     if (j > 0) seg[from] = 1;
-    const part = slice(s, from, starts[j + 1] ?? s.n);
+    const part = slice(s, from, starts[j + 1] ?? s.n, more);
     const val = evalSegment(prog, part);
     const r = prog.rank !== null ? val[prog.rank] : SERIES_OF.turnover(part);
     for (let i = 0; i < part.n; i++) {
@@ -223,5 +226,7 @@ export function signals(prog, s) {
       rank[from + i] = r[i];
     }
   });
-  return { buy, sell, rank, seg };
+  if (!more) return { buy, sell, rank, seg };
+  const used = prog.nodes.filter(nd => nd.op === 'series' && Object.hasOwn(more, nd.name)).map(nd => more[nd.name]);
+  return { buy, sell, rank, seg, since: s.close.findIndex((_, i) => used.some(c => !Number.isNaN(c[i]))) };
 }

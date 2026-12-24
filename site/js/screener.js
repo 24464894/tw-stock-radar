@@ -58,20 +58,39 @@ export function freshRows(rows) {
   return rows.filter(r => r.date === latest[r.market]);
 }
 
+/** 選單要列哪些欄位：還沒有任何一檔算得出來的先不列（已經用在條件裡的 keep 除外） */
+export function pickable(rows, keep = '') {
+  return FIELDS.filter(f => !f.wait || f.key === keep || rows.some(r => r[f.key] !== undefined && r[f.key] !== null));
+}
+
+// ---------- 季報 ----------
+const QUARTERS = ['第 1 季', '上半年', '前三季', '全年'];
+export const quarterName = q => `${q.slice(0, 4)} 年${QUARTERS[Number(q[5]) - 1]}`;
+/** 季報和月營收各涵蓋到什麼時候、有幾檔，檔數多的在前：{ fin: [[ '2026Q3', 1993 ]], rev: [[ '2026-11', 1988 ]], gm: 有毛利率的檔數 } */
+export function reportPeriods(rows) {
+  const count = k => { const m = new Map(); for (const r of rows) if (r[k]) m.set(r[k], (m.get(r[k]) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? 1 : -1)); };
+  return { fin: count('fin_q'), rev: count('rev_ym'), gm: rows.filter(r => r.gm !== undefined && r.gm !== null).length };
+}
+/** 快速季報選股：三格都是「至少」，空白就不管 */
+export const QUICK = [
+  { key: 'eps_ytd', name: 'EPS', unit: '元' }, { key: 'gm', name: '毛利率', unit: '%' }, { key: 'rev_cum_yoy', name: '營收成長', unit: '%' }];
+/** v: { eps_ytd: '3', gm: '', … } → 條件 */
+export const quickConds = v => QUICK.filter(q => String(v[q.key] ?? '').trim() !== '' && Number.isFinite(Number(v[q.key]))).map(q => ({ field: q.key, op: '>=', value: Number(v[q.key]) }));
+
 export function screen(rows, conds, market = 'all') {
   return rows.filter(r => (market === 'all' || r.market === market) && conds.every(c => matches(r, c)));
 }
 
 /** 這個欄位的數字是哪一種，畫面依種類決定格式：change 有正負的 %、points 有正負的百分點、percent、money 整數、flow 有正負的張數、count 張數、plain */
 const KIND = Object.fromEntries([
-  ['change', ['chg_pct', 'rev_yoy', 'rev_mom', 'rev_cum_yoy', 'chg5', 'chg20', 'chg60', 'margin_pct_5d', 'margin_pct_20d', 'insti_pct']],
+  ['change', ['chg_pct', 'rev_yoy', 'rev_mom', 'rev_cum_yoy', 'chg5', 'chg20', 'chg60', 'margin_pct_5d', 'margin_pct_20d', 'insti_pct', 'eps_yoy']],
   ['points', ['big1000_chg', 'big400_chg', 'retail_chg']],
-  ['percent', ['yield', 'big1000', 'big400', 'retail', 'margin_cap', 'short_ratio', 'atr_pct', 'from_high60', 'gm', 'om', 'nm', 'roe']],
+  ['percent', ['yield', 'big1000', 'big400', 'retail', 'margin_cap', 'short_ratio', 'atr_pct', 'from_high60', 'gm', 'om', 'nm', 'gm_q', 'roe']],
   ['money', ['mcap']], ['count', ['volume']],
   ['flow', ['insti_total', 'trust', 'foreign', 'dealer', 'margin_chg', 'margin_chg_5d', 'insti_5d', 'insti_20d', 'foreign_5d', 'trust_5d', 'short_chg', 'sbl_chg']],
 ].flatMap(([kind, keys]) => keys.map(k => [k, kind])));
 export const kindOf = key => KIND[key] || 'plain';
-export const fieldLabel = k => ({ code: '代號', name: '名稱', industry: '產業' })[k] || FIELD[k].label;
+export const fieldLabel = k => ({ code: '代號', name: '名稱', industry: '產業', fin_q: '季報累計到' })[k] || FIELD[k].label;
 
 const SOURCE = '資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所、金管會證期局，依政府資料開放授權條款-第1版使用';
 
@@ -115,6 +134,9 @@ export class Screener {
   get industry() { return this.conds.find(c => c.field === INDUSTRY)?.value || ''; }
   set industry(v) { this.conds = this.conds.filter(c => c.field !== INDUSTRY); if (v) this.conds.push({ field: INDUSTRY, value: v }); }
   usePreset(i) { this.conds = structuredClone(PRESETS[i].conds); }
+  /** 季報三格目前的值，讓輸入框跟條件一致 */
+  quick() { return Object.fromEntries(QUICK.map(q => [q.key, this.conds.find(c => c.field === q.key && c.op === '>=' && !c.rhsField)?.value ?? ''])); }
+  useQuick(v) { this.conds = quickConds(v); }
   useSaved(item) { this.conds = cleanConds(item.conds); this.market = ['all', 'TWSE', 'TPEx'].includes(item.market) ? item.market : 'all'; }
   save(name) { return store.saveScreen({ name, conds: this.conds, market: this.market }); }
 
@@ -124,6 +146,8 @@ export class Screener {
   columns() {
     const base = COLUMN_SETS.find(c => c.key === this.colSet).cols;
     const used = this.conds.flatMap(c => [c.field, c.rhsField]).filter(k => FIELD[k]?.type === 'num' && !base.includes(k));
+    // 每檔季報累計到哪一季不一定一樣（公布期間有快有慢），用到季報就把期別也列出來
+    if (used.some(k => FIELD[k].group === '季報') && !base.includes('fin_q')) used.unshift('fin_q');
     return [...base.slice(0, 2), ...new Set(used), ...base.slice(2)];
   }
   sortBy(k) { this.sortDir = k === this.sortKey ? -this.sortDir : -1; this.sortKey = k; }

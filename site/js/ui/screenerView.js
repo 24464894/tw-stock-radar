@@ -1,5 +1,5 @@
 // 選股頁的畫面。條件判斷、排序、存檔都在 screener.js 的 Screener，這裡只畫出來、把按鈕接上去。
-import { Screener, OPS, INDUSTRY, fieldLabel, kindOf } from '../screener.js';
+import { Screener, OPS, INDUSTRY, QUICK, fieldLabel, kindOf, pickable, quarterName, reportPeriods } from '../screener.js';
 import { FIELDS, FIELD, COLUMN_SETS } from '../fields.js';
 import * as store from '../store.js';
 import { esc, cls } from './html.js';
@@ -19,9 +19,18 @@ function fmt(v, key) {
   return Number.isInteger(v) ? v.toLocaleString() : v.toFixed(2);
 }
 
-function fieldOptions(selected, filter = () => true) {
+/** 季報和營收的數字算到什麼時候。公布期間每家公司快慢不同，幾種期別都要寫出來 */
+function periodNote(rows) {
+  const { fin, rev, gm } = reportPeriods(rows), n = v => v.toLocaleString();
+  if (!fin.length) return '';
+  const f = fin.slice(0, 3).map(([q, c]) => `${quarterName(q)}（${n(c)} 檔）`).join('、');
+  const r = rev.slice(0, 2).map(([ym, c]) => `${ym.slice(0, 4)} 年 1 到 ${Number(ym.slice(5))} 月跟去年同期比（${n(c)} 檔）`).join('、');
+  return `EPS 和毛利率是<b>從年初累計</b>，不是單季：${f}。${r ? `營收成長是 ${r}。` : ''}銀行、金控、保險、證券沒有毛利率，填了毛利率就不會出現（有毛利率的 ${n(gm)} 檔）。`;
+}
+
+function fieldOptions(rows, selected, filter = () => true) {
   let html = '', group = '';
-  for (const f of FIELDS.filter(filter)) {
+  for (const f of pickable(rows, selected).filter(filter)) {
     if (f.group !== group) { if (group) html += '</optgroup>'; html += `<optgroup label="${f.group}">`; group = f.group; }
     html += `<option value="${f.key}" ${f.key === selected ? 'selected' : ''}>${f.label}</option>`;
   }
@@ -37,6 +46,12 @@ export function renderScreener(root, snapshot, meta, opts) {
         <div><h2>條件選股</h2><p>用 ${esc(snapshot.date || '—')} 收盤後的資料篩選，條件之間是「而且」。點任何一列就能看線圖。</p></div>
       </div>
       <div class="card">
+        <div class="label">季報選股</div>
+        <form id="quick" data-hook="quick" class="toolbar quick">
+          ${QUICK.map(q => `<label>${q.name} 至少 <input name="${q.key}" data-hook="quick-${q.key}" type="number" step="any" placeholder="不限"> ${q.unit}</label>`).join('')}
+          <button class="btn primary" data-hook="quick-run">找股票</button>
+        </form>
+        <p class="muted small" data-hook="quick-note">${periodNote(s.rows)}</p>
         <div class="label">快速範例</div>
         <div class="chips">${s.presets.map((p, i) => p.ready
           ? `<button data-hook="screen-preset" data-preset="${i}" class="chip-btn">${p.name}</button>`
@@ -71,6 +86,8 @@ export function renderScreener(root, snapshot, meta, opts) {
 
   function drawConds() {
     root.querySelector('#industry').value = s.industry;
+    const now = s.quick(), quick = root.querySelector('#quick');
+    for (const q of QUICK) quick.elements[q.key].value = now[q.key];
     condsEl.innerHTML = s.conds.map((c, i) => {
       if (c.field === INDUSTRY) return `<div class="cond" data-hook="cond" data-i="${i}"><span class="and">${i === 0 ? '條件' : '而且'}</span><span>產業是 <b>${esc(c.value)}</b></span><button data-hook="cond-remove" class="remove" data-k="remove" title="刪除">✕</button></div>`;
       const f = FIELD[c.field] || FIELDS[0];
@@ -78,12 +95,12 @@ export function renderScreener(root, snapshot, meta, opts) {
       const rhsMode = c.rhsField ? 'field' : 'value';
       return `<div class="cond" data-hook="cond" data-i="${i}">
         <span class="and">${i === 0 ? '條件' : '而且'}</span>
-        <select data-hook="cond-field" data-k="field">${fieldOptions(c.field)}</select>
+        <select data-hook="cond-field" data-k="field">${fieldOptions(s.rows, c.field)}</select>
         ${isBool ? '<span class="muted">成立</span>' : `
           <select data-hook="cond-op" data-k="op">${OPS.map(o => `<option ${o === (c.op || '>') ? 'selected' : ''}>${o}</option>`).join('')}</select>
           <select data-hook="cond-rhsMode" data-k="rhsMode"><option value="value" ${rhsMode === 'value' ? 'selected' : ''}>數值</option><option value="field" ${rhsMode === 'field' ? 'selected' : ''}>欄位</option></select>
           ${rhsMode === 'field'
-            ? `<select data-hook="cond-rhsField" data-k="rhsField">${fieldOptions(c.rhsField, x => x.type === 'num')}</select>`
+            ? `<select data-hook="cond-rhsField" data-k="rhsField">${fieldOptions(s.rows, c.rhsField, x => x.type === 'num')}</select>`
             : `<input data-hook="cond-value" data-k="value" type="number" step="any" value="${c.value ?? 0}" style="width:110px">`}`}
         <button data-hook="cond-remove" class="remove" data-k="remove" title="刪除">✕</button>
       </div>`;
@@ -105,6 +122,11 @@ export function renderScreener(root, snapshot, meta, opts) {
     s.usePreset(+b.dataset.preset);
     drawConds(); run();
   });
+  root.querySelector('#quick').onsubmit = e => {
+    e.preventDefault();
+    s.useQuick(Object.fromEntries(QUICK.map(q => [q.key, e.target.elements[q.key].value])));
+    drawConds(); run();
+  };
   root.querySelector('#run').onclick = run;
   root.querySelector('#market').onchange = run;
   root.querySelector('#only-watch').onchange = run;

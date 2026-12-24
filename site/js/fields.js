@@ -79,16 +79,20 @@ export const FIELDS = [
   { key: 'pe', label: '本益比', type: 'num', group: '基本面' },
   { key: 'yield', label: '殖利率 %', type: 'num', group: '基本面' },
   { key: 'pb', label: '股價淨值比', type: 'num', group: '基本面' },
-  { key: 'rev', label: '單月營收 (億)', type: 'num', group: '基本面' },
-  { key: 'rev_yoy', label: '營收年增 %', type: 'num', group: '基本面' },
-  { key: 'rev_mom', label: '營收月增 %', type: 'num', group: '基本面' },
-  { key: 'rev_cum_yoy', label: '累計營收年增 %', type: 'num', group: '基本面' },
   { key: 'eps_ttm', label: '近四季 EPS (由官方本益比反推)', type: 'num', group: '基本面' },
-  { key: 'eps_ytd', label: '今年累計 EPS (最新季報)', type: 'num', group: '基本面' },
-  { key: 'gm', label: '毛利率 % (最新季報，累計)', type: 'num', group: '基本面' },
-  { key: 'om', label: '營業利益率 % (最新季報，累計)', type: 'num', group: '基本面' },
-  { key: 'nm', label: '稅後純益率 % (最新季報，累計)', type: 'num', group: '基本面' },
   { key: 'roe', label: '近四季 ROE % (淨值比 ÷ 本益比)', type: 'num', group: '基本面' },
+  { key: 'rev', label: '單月營收 (億)', type: 'num', group: '月營收' },
+  { key: 'rev_yoy', label: '營收年增 %', type: 'num', group: '月營收' },
+  { key: 'rev_mom', label: '營收月增 %', type: 'num', group: '月營收' },
+  { key: 'rev_cum_yoy', label: '累計營收年增 %', type: 'num', group: '月營收' },
+  // 季報是官方的「年初累計到最新一季」。wait：要有前一季或去年的季報才算得出來，全市場都還沒有值時選單先不列
+  { key: 'eps_ytd', label: '累計 EPS (元，年初到最新一季)', type: 'num', group: '季報' },
+  { key: 'gm', label: '毛利率 % (年初到最新一季)', type: 'num', group: '季報' },
+  { key: 'om', label: '營業利益率 % (年初到最新一季)', type: 'num', group: '季報' },
+  { key: 'nm', label: '稅後純益率 % (年初到最新一季)', type: 'num', group: '季報' },
+  { key: 'eps_q', label: '單季 EPS (元，最新一季)', type: 'num', group: '季報', wait: true },
+  { key: 'gm_q', label: '單季毛利率 % (最新一季)', type: 'num', group: '季報', wait: true },
+  { key: 'eps_yoy', label: '累計 EPS 年增 %', type: 'num', group: '季報', wait: true },
   { key: 'kd_golden', label: 'KD 黃金交叉', type: 'bool', group: '訊號' },
   { key: 'kd_death', label: 'KD 死亡交叉', type: 'bool', group: '訊號' },
   { key: 'macd_golden', label: 'MACD 黃金交叉', type: 'bool', group: '訊號' },
@@ -143,6 +147,10 @@ export const PRESETS = [
     { field: 'rev_yoy', op: '>=', value: 20 }, { field: 'rev_cum_yoy', op: '>', value: 0 }, { field: 'pe', op: '<', value: 15 } ] },
   { name: '高獲利、本益比不高', needs: 1, conds: [
     { field: 'roe', op: '>=', value: 15 }, { field: 'om', op: '>=', value: 15 }, { field: 'pe', op: '<', value: 20 } ] },
+  { name: '季報：賺錢、毛利高、營收成長', needs: 1, conds: [
+    { field: 'eps_ytd', op: '>=', value: 3 }, { field: 'gm', op: '>=', value: 30 }, { field: 'rev_cum_yoy', op: '>=', value: 20 } ] },
+  { name: '本業很賺、營收還在成長', needs: 1, conds: [
+    { field: 'om', op: '>=', value: 20 }, { field: 'rev_cum_yoy', op: '>=', value: 10 }, { field: 'rev_yoy', op: '>', value: 0 } ] },
   { name: '高殖利率', needs: 1, conds: [
     { field: 'yield', op: '>=', value: 5 }, { field: 'pb', op: '<', value: 2 }, { field: 'mcap', op: '>=', value: 100 } ] },
   { name: '相對強勢 (RS ≥ 90)', needs: 60, conds: [
@@ -160,5 +168,5 @@ export const COLUMN_SETS = [
   { key: 'tech', name: '技術指標', cols: ['close', 'chg_pct', 'k', 'd', 'osc', 'rsi14', 'adx', 'boll_pos', 'boll_bw', 'mfi14', 'cci20'] },
   { key: 'chip', name: '籌碼', cols: ['close', 'chg_pct', 'big1000', 'big400', 'retail', 'margin_pct_5d', 'margin_cap', 'short_ratio', 'insti_total', 'insti_pct', 'insti_streak'] },
   { key: 'fund', name: '基本面', cols: ['close', 'chg_pct', 'industry', 'mcap', 'pe', 'yield', 'pb', 'rev', 'rev_yoy', 'rev_mom', 'rev_cum_yoy'] },
-  { key: 'profit', name: '獲利能力', cols: ['close', 'chg_pct', 'industry', 'pe', 'eps_ttm', 'eps_ytd', 'gm', 'om', 'nm', 'roe', 'rev_yoy'] },
+  { key: 'profit', name: '季報', cols: ['close', 'chg_pct', 'industry', 'fin_q', 'eps_ytd', 'gm', 'om', 'nm', 'rev_cum_yoy', 'eps_ttm', 'roe', 'pe'] },
 ];

@@ -1,0 +1,182 @@
+// 選股頁的畫面。條件判斷、排序、存檔都在 screener.js 的 Screener，這裡只畫出來、把按鈕接上去。
+import { Screener, OPS, INDUSTRY, fieldLabel, kindOf } from '../screener.js';
+import { FIELDS, FIELD, COLUMN_SETS } from '../fields.js';
+import * as store from '../store.js';
+import { esc, cls } from './html.js';
+import { downloadCSV } from './widgets.js';
+
+function fmt(v, key) {
+  if (v === null || v === undefined) return '<span class="muted">—</span>';
+  if (typeof v === 'boolean') return v ? '✓' : '';
+  if (typeof v === 'string') return esc(v);
+  const kind = kindOf(key), signed = text => `<span class="${cls(v)}">${text}</span>`;
+  if (kind === 'change') return signed(`${v > 0 ? '+' : ''}${v.toFixed(2)}%`);
+  if (kind === 'points') return signed(`${v > 0 ? '+' : ''}${v.toFixed(2)}`);
+  if (kind === 'percent') return `${v.toFixed(2)}%`;
+  if (kind === 'money') return Math.round(v).toLocaleString();
+  if (kind === 'flow') return signed(Math.round(v).toLocaleString());
+  if (kind === 'count') return `<span class="">${Math.round(v).toLocaleString()}</span>`;
+  return Number.isInteger(v) ? v.toLocaleString() : v.toFixed(2);
+}
+
+function fieldOptions(selected, filter = () => true) {
+  let html = '', group = '';
+  for (const f of FIELDS.filter(filter)) {
+    if (f.group !== group) { if (group) html += '</optgroup>'; html += `<optgroup label="${f.group}">`; group = f.group; }
+    html += `<option value="${f.key}" ${f.key === selected ? 'selected' : ''}>${f.label}</option>`;
+  }
+  return html + '</optgroup>';
+}
+
+export function renderScreener(root, snapshot, meta, opts) {
+  const s = new Screener(snapshot, meta, opts), { days } = s;
+
+  root.innerHTML = `
+    <div class="wrap">
+      <div class="page-head">
+        <div><h2>條件選股</h2><p>用 ${esc(snapshot.date || '—')} 收盤後的資料篩選，條件之間是「而且」。點任何一列就能看線圖。</p></div>
+      </div>
+      <div class="card">
+        <div class="label">快速範例</div>
+        <div class="chips">${s.presets.map((p, i) => p.ready
+          ? `<button data-hook="screen-preset" data-preset="${i}" class="chip-btn">${p.name}</button>`
+          : `<button data-hook="screen-preset" data-preset="${i}" class="chip-btn later" title="要累積 ${p.needs} 個交易日才有意義，目前 ${days} 天">${p.name}<small>需 ${p.needs} 天</small></button>`).join('')}</div>
+        <div class="label">我的條件</div>
+        <div id="conds"></div>
+        <div class="toolbar">
+          <button id="add" data-hook="cond-add" class="btn">＋ 加條件</button>
+          <select id="market" data-hook="screen-market" aria-label="市場"><option value="all">上市＋上櫃</option><option value="TWSE">只看上市</option><option value="TPEx">只看上櫃</option></select>
+          <select id="industry" data-hook="screen-industry" aria-label="產業"><option value="">全部產業</option>${s.industries.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+          <label class="check"><input type="checkbox" id="only-watch" data-hook="screen-only-watch"> 只看自選</label>
+          <button id="run" data-hook="screen-run" class="btn primary">開始選股</button>
+          <span id="count" data-hook="screen-count" class="count"></span>
+        </div>
+        <div class="label" style="margin-top:18px">已存的條件</div>
+        <div class="toolbar saved-bar">
+          <input id="screen-name" data-hook="screen-name" maxlength="40" placeholder="幫目前的條件取個名字" style="width:200px">
+          <button id="save-screen" data-hook="screen-save" class="btn">儲存條件</button>
+          <span id="save-msg" class="muted small"></span>
+        </div>
+        <div id="saved" class="chips"></div>
+        ${days < 60 ? `<div class="note">目前資料只累積了 ${days} 個交易日（官方開放資料每天只給當天）。漲跌幅、成交量、當日籌碼現在就能篩；均線、KD、MACD、RSI 這類條件要等資料累積夠才會有結果。</div>` : ''}
+        ${s.twseInstiMissing ? '<div class="note">上市股票目前沒有三大法人個股資料（找不到合法免費的開放資料來源），用三大法人條件時只會篩到上櫃股票。</div>' : ''}
+      </div>
+      <div class="card" style="padding:0">
+        <div class="toolbar pad"><div class="seg" id="colsets" role="group" aria-label="表格欄位">${COLUMN_SETS.map(c => `<button data-hook="screen-cols-${c.key}" data-cols="${c.key}">${c.name}</button>`).join('')}</div><span class="spacer"></span><button id="export" data-hook="screen-csv" class="btn sm">下載 CSV</button></div>
+        <div class="table-wrap"><table id="results" data-hook="screen-results" class="grid"></table></div>
+      </div>
+    </div>`;
+
+  const condsEl = root.querySelector('#conds');
+
+  function drawConds() {
+    root.querySelector('#industry').value = s.industry;
+    condsEl.innerHTML = s.conds.map((c, i) => {
+      if (c.field === INDUSTRY) return `<div class="cond" data-hook="cond" data-i="${i}"><span class="and">${i === 0 ? '條件' : '而且'}</span><span>產業是 <b>${esc(c.value)}</b></span><button data-hook="cond-remove" class="remove" data-k="remove" title="刪除">✕</button></div>`;
+      const f = FIELD[c.field] || FIELDS[0];
+      const isBool = f.type === 'bool';
+      const rhsMode = c.rhsField ? 'field' : 'value';
+      return `<div class="cond" data-hook="cond" data-i="${i}">
+        <span class="and">${i === 0 ? '條件' : '而且'}</span>
+        <select data-hook="cond-field" data-k="field">${fieldOptions(c.field)}</select>
+        ${isBool ? '<span class="muted">成立</span>' : `
+          <select data-hook="cond-op" data-k="op">${OPS.map(o => `<option ${o === (c.op || '>') ? 'selected' : ''}>${o}</option>`).join('')}</select>
+          <select data-hook="cond-rhsMode" data-k="rhsMode"><option value="value" ${rhsMode === 'value' ? 'selected' : ''}>數值</option><option value="field" ${rhsMode === 'field' ? 'selected' : ''}>欄位</option></select>
+          ${rhsMode === 'field'
+            ? `<select data-hook="cond-rhsField" data-k="rhsField">${fieldOptions(c.rhsField, x => x.type === 'num')}</select>`
+            : `<input data-hook="cond-value" data-k="value" type="number" step="any" value="${c.value ?? 0}" style="width:110px">`}`}
+        <button data-hook="cond-remove" class="remove" data-k="remove" title="刪除">✕</button>
+      </div>`;
+    }).join('') || '<p class="muted">沒有條件時會列出全部股票。</p>';
+  }
+
+  condsEl.addEventListener('change', e => {
+    const row = e.target.closest('.cond'); if (!row) return;
+    s.editCond(+row.dataset.i, e.target.dataset.k, e.target.value);
+    drawConds();
+  });
+  condsEl.addEventListener('click', e => {
+    if (e.target.dataset.k !== 'remove') return;
+    s.removeCond(+e.target.closest('.cond').dataset.i);
+    drawConds();
+  });
+  root.querySelector('#add').onclick = () => { s.addCond(); drawConds(); };
+  root.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+    s.usePreset(+b.dataset.preset);
+    drawConds(); run();
+  });
+  root.querySelector('#run').onclick = run;
+  root.querySelector('#market').onchange = run;
+  root.querySelector('#only-watch').onchange = run;
+  root.querySelector('#industry').onchange = e => {
+    s.industry = e.target.value;
+    drawConds(); run();
+  };
+  root.querySelector('#colsets').onclick = e => {
+    const k = e.target.dataset.cols; if (!k) return;
+    s.setColumns(k); drawTable();
+  };
+  root.querySelector('#export').onclick = () => {
+    const { name, rows } = s.csv();
+    downloadCSV(name, rows);
+  };
+
+  // 已存的條件：沒登入存在這台裝置，登入後存在帳號
+  const savedEl = root.querySelector('#saved'), saveMsg = root.querySelector('#save-msg');
+  function drawSaved() {
+    const list = store.getScreens();
+    savedEl.innerHTML = list.map(s => `<span class="saved-chip"><button class="chip-btn" data-hook="saved-load" data-load="${esc(s.id)}" title="${esc(s.conds.length)} 個條件">${esc(s.name)}</button><button class="x" data-hook="saved-delete" data-del="${esc(s.id)}" title="刪除這組條件">✕</button></span>`).join('')
+      || `<span class="muted small">還沒有存過。${store.isCloud() ? '' : '<a href="#/account">登入</a>後條件會存在帳號裡，換電腦也看得到。'}</span>`;
+  }
+  savedEl.addEventListener('click', async e => {
+    const load = e.target.closest('[data-load]'), del = e.target.closest('[data-del]');
+    const item = store.getScreens().find(s => s.id === (load || del)?.dataset[load ? 'load' : 'del']);
+    if (!item) return;
+    if (load) {
+      s.useSaved(item);
+      root.querySelector('#market').value = s.market;
+      root.querySelector('#screen-name').value = item.name;
+      drawConds(); run();
+    } else if (confirm(`刪除「${item.name}」？`)) {
+      try { await store.deleteScreen(item.id); } catch (err) { saveMsg.textContent = `刪除失敗：${err.message}`; }
+    }
+  });
+  root.querySelector('#save-screen').onclick = async () => {
+    const name = root.querySelector('#screen-name').value;
+    try {
+      s.market = root.querySelector('#market').value;
+      const saved = await s.save(name);
+      saveMsg.textContent = `已存「${saved.name}」${store.isCloud() ? '到帳號' : '在這台裝置'}`;
+    } catch (err) { saveMsg.textContent = err.message; }
+  };
+  store.onChange(drawSaved);
+  drawSaved();
+
+  function drawTable() {
+    const shown = s.columns(), cols = ['code', 'name', ...shown], sorted = s.sorted();
+    root.querySelectorAll('[data-cols]').forEach(b => b.classList.toggle('active', b.dataset.cols === s.colSet));
+    root.querySelector('#results').innerHTML = `
+      <thead><tr>${cols.map(k => `<th data-hook="sort-${k}" data-sort="${k}">${fieldLabel(k)}${k === s.sortKey ? (s.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${sorted.slice(0, 500).map(r => `<tr data-hook="screen-row" data-code="${esc(r.code)}">
+        <td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}${r.disposal ? '<span class="tag warn">處置</span>' : ''}</td>
+        ${shown.map(k => `<td>${fmt(r[k], k)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  }
+  root.querySelector('#results').addEventListener('click', e => {
+    const th = e.target.closest('th');
+    if (th) { s.sortBy(th.dataset.sort); drawTable(); return; }
+    const tr = e.target.closest('tr[data-code]');
+    if (tr) location.hash = `#/chart/${tr.dataset.code}`;
+  });
+
+  function run() {
+    s.market = root.querySelector('#market').value; s.onlyWatch = root.querySelector('#only-watch').checked;
+    s.run();
+    const n = s.results.length;
+    root.querySelector('#count').dataset.n = n;
+    root.querySelector('#count').textContent = `符合 ${n} 檔${n > 500 ? '（表格只顯示前 500 檔）' : ''}`;
+    drawTable();
+  }
+
+  drawConds();
+  run();
+}

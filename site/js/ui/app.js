@@ -1,0 +1,185 @@
+// 網站的骨架：依網址顯示哪一頁，和上方選單、自選清單、帳號按鈕。每一頁的內容在各自的 *View.js。
+import * as data from '../data.js';
+import { parseRoute } from '../route.js';
+import { getList } from '../watchlist.js';
+import { findStocks } from '../search.js';
+import * as alerts from '../alerts.js';
+import * as userdata from '../userdata.js';
+import * as account from '../account.js';
+import { onChange as onStoreChange, isCloud } from '../store.js';
+import { esc } from './html.js';
+import { toast } from './widgets.js';
+import { Workbench } from './workbenchView.js';
+import { renderOverview } from './overviewView.js';
+import { renderScreener } from './screenerView.js';
+import { renderDetails } from './detailsView.js';
+import { renderWatchlist, bindWatchlist } from './watchlistView.js';
+import { bindSearch } from './searchView.js';
+import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadth } from './marketView.js';
+import { renderFund, destroyRiver } from './fundView.js';
+import { renderPaper, destroyPaper } from './paperView.js';
+import { renderChips } from './chipsView.js';
+import { renderAlerts, priceDialog } from './alertsView.js';
+import { renderMailCard, renderMailPage } from './alertMailView.js';
+import { renderAccount, renderAdmin } from './accountView.js';
+import { renderAbout } from './aboutView.js';
+
+const $ = id => document.getElementById(id);
+const views = {
+  overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
+  chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
+  news: $('view-news'), fund: $('view-fund'), paper: $('view-paper'),
+  account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
+};
+
+let meta = null, snapshot = null, stocks = [], byCode = new Map();
+let current = null, screenerReady = false, overviewReady = false, wb = null;
+const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', fund: 'chart' };   // 這幾頁算在「總覽」底下
+
+let exdivOf = new Map();
+const watchCodes = () => getList(byCode);
+
+function show(name) {
+  for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
+  const nav = NAV_OF[name] || name;
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
+  if (name !== 'breadth') destroyBreadth();
+  if (name !== 'fund') destroyRiver();
+  if (name !== 'paper') destroyPaper();
+}
+
+function workbench() {
+  return (wb ||= new Workbench({ toolbar: $('wb-toolbar'), rail: $('wb-rail'), area: $('chart-area') }, {
+    byCode, market: data.market, load: data.stock, find: q => findStocks(stocks, q),
+    exdiv: code => exdivOf.get(code) || [], alertLines: code => alerts.priceLines(code),
+    current: () => current || defaultCode(), others: watchCodes, go: code => { if (location.hash === `#/chart/${code}`) openChart(code); else location.hash = `#/chart/${code}`; },
+    onActive: (code, doc) => { setCurrent(code); history.replaceState(null, '', `#/chart/${code}`); drawSide(doc); },
+    onAlert: (code, price) => priceDialog(code, price, byCode, snapshot.date),
+  }));
+}
+function setCurrent(code) {
+  current = code;
+  data.rememberSymbol(code);
+  document.querySelector('[data-nav="chart"]').href = `#/chart/${code}`;
+  renderWatchlist($('watchlist'), byCode, current);
+}
+function drawSide(doc) {
+  document.title = `${doc.name} ${doc.code} · 尋牛 TradeNiu`;
+  renderDetails($('details'), doc, byCode.get(doc.code));
+}
+
+const defaultCode = () => data.defaultSymbol(byCode, stocks);
+
+async function openChart(code) {
+  show('chart');
+  if (!byCode.has(code)) { toast(`找不到 ${code}，請用上方搜尋框輸入代號或名稱`, true); if (current) return; code = defaultCode(); }
+  setCurrent(code);
+  let doc;
+  try { doc = await workbench().open(code, watchCodes()); } catch { return; }   // 錯誤訊息畫在線圖上
+  if (doc && current === code) drawSide(doc);
+}
+
+// 右上角的帳號按鈕
+function drawAccountLink() {
+  const st = account.getState(), a = $('account-link');
+  if (!st.user) { a.textContent = account.configured() ? '登入' : '帳號'; a.title = ''; }
+  else {
+    const name = st.profile?.display_name || st.user.email.split('@')[0];
+    a.textContent = name.length > 12 ? name.slice(0, 11) + '…' : name;
+    a.title = st.user.email;
+  }
+  $('admin-link').hidden = !account.isAdmin();
+  $('wl-sync').hidden = !isCloud();
+}
+
+// 策略頁比較大，第一次打開才載入
+async function openStrategy() {
+  try {
+    const { renderStrategy } = await import('./strategy/page.js');
+    renderStrategy(views.strategy, { base: new URL(data.BASE, document.baseURI).href, byCode, days: Math.max(0, ...snapshot.stocks.map(s => s.days)) });
+  } catch (err) {
+    views.strategy.innerHTML = `<div class="wrap"><div class="card"><h3>策略頁載入失敗</h3><p class="muted">請重新整理再試一次。${esc(err.message)}</p></div></div>`;
+  }
+}
+
+function route() {
+  const { page, code } = parseRoute(location.hash);
+  document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
+  if (page === 'chart') { openChart(code || defaultCode()); return; }
+  if (page === 'paper') { drawPaper(code); return; }
+  show(page);
+  const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
+  ({
+    overview() { if (!overviewReady) { renderOverview(root, snapshot); overviewReady = true; } },
+    screener() { if (!screenerReady) { renderScreener(root, snapshot, meta, { watchCodes }); screenerReady = true; } },
+    fund() {
+      let c = code || current || defaultCode();
+      if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
+      renderFund(root, { code: c, byCode, snapshot, loadStock: data.stock, news: data.news, others: watchCodes() });
+    },
+    alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
+    account() { renderAccount(root); }, admin() { renderAdmin(root); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },
+    mail() { renderMailPage(root, location.hash); }, chips() { renderChips(root, ctx); }, news() { renderNews(root, ctx); },
+    heatmap() { renderHeatmap(root, ctx); }, breadth() { renderBreadth(root, ctx); }, calendar() { renderCalendar(root, ctx); },
+  })[page]();
+}
+
+function drawPaper(code = null) {
+  show('paper');
+  renderPaper(views.paper, { code, byCode, snapshot, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv })
+    .catch(err => { views.paper.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
+}
+function drawAlerts() { renderAlerts(views.alerts, { byCode, snapshot, find: q => findStocks(stocks, q), mailCard: renderMailCard }); }
+function drawAlertCount() {
+  const n = alerts.unread(), el = $('alert-n');
+  el.textContent = n > 99 ? '99+' : n; el.hidden = !n;
+}
+// 檢查警示：開網站時一次，登入後雲端的警示載進來再一次
+let checking = Promise.resolve();
+function checkAlerts() {
+  if (!snapshot) return;
+  checking = checking.then(async () => {
+    const n = await alerts.checkAll({ snapshot, byCode, loadStock: data.stock });
+    drawAlertCount();
+    if (n) toast(`有 ${n} 個警示觸發了，在「警示」頁`);
+  }).catch(err => console.error(err));
+}
+alerts.onChange(() => { drawAlertCount(); if (!views.alerts.hidden) drawAlerts(); if (!views.chart.hidden) wb?.refresh(); });
+userdata.onChange(kind => { if (kind === 'paper' && snapshot && !views.paper.hidden) drawPaper(); });
+userdata.onChange(kind => { if (kind === 'status') { drawAlertCount(); checkAlerts(); if (snapshot && !views.alerts.hidden) drawAlerts(); wb?.refresh(); } });
+window.addEventListener('pagehide', () => { userdata.flush(); });
+
+account.onAuthChange(() => {
+  drawAccountLink();
+  const h = location.hash;
+  if (h.startsWith('#/account')) renderAccount(views.account);
+  if (h.startsWith('#/admin')) renderAdmin(views.admin, { reload: true });
+  const mc = document.getElementById('al-mail');
+  if (mc) renderMailCard(mc);      // 只換寄信那一塊，填到一半的表單不要被清掉
+});
+
+async function init() {
+  account.init();  // 不等它，帳號服務慢也不影響看盤
+  try {
+    ({ meta, snapshot, stocks, byCode } = await data.loadCore());
+  } catch (err) {
+    show('overview');
+    views.overview.innerHTML = `<div class="wrap"><div class="card"><h3>還沒有資料</h3><p class="muted">請先執行 python -m fetcher.fetch_daily，或用 python -m fetcher.demo 產生示範資料後在網址加上 ?demo=1。</p><p class="muted">${esc(err.message)}</p></div></div>`;
+    return;
+  }
+  $('demo-banner').hidden = !meta.demo;
+  $('data-date').textContent = `${meta.latest_trading_date || '—'} 盤後`;
+  bindSearch($('search-input'), $('search-results'), stocks);
+  const redrawWatchlist = () => renderWatchlist($('watchlist'), byCode, current);
+  bindWatchlist($('watchlist'), $('wl-add'), byCode, () => current, redrawWatchlist);
+  onStoreChange(() => { redrawWatchlist(); drawAccountLink(); });
+  window.addEventListener('hashchange', route);
+  data.events().then(ev => {
+    exdivOf = data.exdivDates(ev);
+    if (!views.chart.hidden) wb?.refresh();
+  });
+  route();
+  checkAlerts();
+}
+
+init();

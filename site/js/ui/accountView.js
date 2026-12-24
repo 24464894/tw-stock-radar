@@ -1,7 +1,8 @@
-// 「我的帳號」和「管理後台」兩個頁面。
-import * as account from './account.js';
-import { getWatchlist, getScreens } from './store.js';
-import { esc } from './screener.js';
+// 「我的帳號」和「管理後台」兩個頁面。登入、改密碼、刪帳號的動作在 account.js，會員管理在 admin.js。
+import * as account from '../account.js';
+import { adminStats, filterUsers, changeUser } from '../admin.js';
+import { getWatchlist, getScreens } from '../store.js';
+import { esc } from './html.js';
 
 const fmtTime = t => t ? new Date(t).toLocaleString('zh-TW', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 
@@ -139,11 +140,6 @@ function profilePage(st) {
 function bindAccount(root, st) {
   const $ = sel => root.querySelector(sel);
   root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { authTab = b.dataset.tab; renderAccount(root); });
-  const pwPair = f => {
-    if (f.password.value !== f.password2.value) throw new Error('兩次輸入的密碼不一樣');
-    if (f.password.value.length < 8) throw new Error('密碼至少要 8 個字');
-  };
-
   const login = $('#f-login');
   if (login) login.onsubmit = e => {
     e.preventDefault();
@@ -153,7 +149,7 @@ function bindAccount(root, st) {
   if (signup) signup.onsubmit = e => {
     e.preventDefault();
     busy(signup, async () => {
-      pwPair(signup);
+      account.checkNewPassword(signup.password.value, signup.password2.value);
       const loggedIn = await account.signUp(signup.email.value.trim(), signup.password.value, signup.name.value.trim());
       if (!loggedIn) msg(signup.querySelector('.form-msg'), '註冊成功！請到信箱點確認信裡的連結，完成後就能登入。（沒收到的話看一下垃圾郵件）');
     });
@@ -170,7 +166,7 @@ function bindAccount(root, st) {
   if (newpass) newpass.onsubmit = e => {
     e.preventDefault();
     busy(newpass, async () => {
-      pwPair(newpass);
+      account.checkNewPassword(newpass.password.value, newpass.password2.value);
       await account.updatePassword(newpass.password.value);
       newpass.reset();
       msg(newpass.querySelector('.form-msg'), '密碼已更新。');
@@ -185,8 +181,7 @@ function bindAccount(root, st) {
   if (del) del.onsubmit = e => {
     e.preventDefault();
     busy(del, async () => {
-      if (del.confirm.value.trim() !== '刪除') throw new Error('請在確認欄輸入「刪除」兩個字');
-      await account.deleteMyAccount();
+      await account.deleteMyAccount(del.confirm.value);
       location.hash = '#/';
     });
   };
@@ -210,23 +205,6 @@ export async function renderAdmin(root, { reload = false } = {}) {
     try { users = await account.admin.listUsers(); loadError = null; } catch (err) { loadError = account.friendlyError(err); users = []; }
   }
   drawAdmin(root);
-}
-
-export function adminStats(list, now = Date.now()) {
-  const week = 7 * 24 * 3600 * 1000;
-  return {
-    total: list.length,
-    admins: list.filter(u => u.role === 'admin').length,
-    disabled: list.filter(u => u.disabled).length,
-    newWeek: list.filter(u => now - new Date(u.created_at).getTime() < week).length,
-    activeWeek: list.filter(u => u.last_sign_in_at && now - new Date(u.last_sign_in_at).getTime() < week).length,
-  };
-}
-
-export function filterUsers(list, q) {
-  q = q.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter(u => (u.email || '').toLowerCase().includes(q) || (u.display_name || '').toLowerCase().includes(q));
 }
 
 function drawAdmin(root) {
@@ -281,9 +259,7 @@ function drawAdmin(root) {
     if (!confirm(ask)) return;
     b.disabled = true;
     try {
-      if (act === 'role') await account.admin.setRole(u.id, u.role === 'admin' ? 'user' : 'admin');
-      if (act === 'disable') await account.admin.setDisabled(u.id, !u.disabled);
-      if (act === 'delete') await account.admin.deleteUser(u.id);
+      await changeUser(u, act);
       await renderAdmin(root, { reload: true });
     } catch (err) {
       b.disabled = false;

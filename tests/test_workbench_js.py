@@ -35,7 +35,7 @@ class WorkbenchJsTest(unittest.TestCase):
         out.errors = [];
         for (const tf of ['D', 'W', 'M']) for (const len of [1, 3, 80]) {
           const x = W.makeContext({ ...doc, bars: bars.slice(0, len) }, tf);
-          for (const s of STUDIES) { try { const r = s.build(x, cleanParams(s.key)); const html = r.legend ? r.legend(x.bars.length - 1) : ''; if (/undefined|NaN/.test(html)) out.errors.push([s.key, tf, len, html]); for (const q of r.series) if (q.values && q.values.length < x.bars.length) out.errors.push([s.key, tf, len, 'short']); } catch (e) { out.errors.push([s.key, tf, len, e.message]); } }
+          for (const s of STUDIES) { try { const r = s.build(x, cleanParams(s.key)); const html = (r.legend ? r.legend(x.bars.length - 1) : []).flatMap(q => Object.values(q)).join('|'); if (/undefined|NaN|object Object/.test(html)) out.errors.push([s.key, tf, len, html]); for (const q of r.series) if (q.values && q.values.length < x.bars.length) out.errors.push([s.key, tf, len, 'short']); } catch (e) { out.errors.push([s.key, tf, len, e.message]); } }
         }
         const w = W.makeContext(doc, 'W'), S = Object.fromEntries(STUDIES.map(s => [s.key, s]));
         out.weekSum = S.insti.build(w, {}).series[0].values.reduce((a, b) => a + b, 0);         // 週線的買賣超是加總
@@ -121,11 +121,12 @@ class WorkbenchJsTest(unittest.TestCase):
 
     def test_heatmap_and_chips(self):
         out = self.run_js("""
-        const { treemap, heatColor } = await import(B + 'market.js'), { chipCheck, marginNote, QUADS } = await import(B + 'chips.js'), { toCSV } = await import(B + 'ui.js');
+        const { treemap, heatColor } = await import(B + 'market.js'), { chipCheck, marginNote, QUADS } = await import(B + 'chips.js'), { toCSV } = await import(B + 'format.js');
         const sizes = [50, 20, 10, 9, 5, 3, 2, 1], t = treemap(sizes, x => x, 0, 0, 400, 300);
         out.n = t.length; out.err = Math.max(...t.map(c => Math.abs(c.w * c.h - c.item / 100 * 120000)));
         out.inside = t.every(c => c.x >= -1e-6 && c.y >= -1e-6 && c.x + c.w <= 400.001 && c.y + c.h <= 300.001);
-        out.colors = [heatColor(null, 5), heatColor(5, 5), heatColor(-50, 5)];
+        const tone = { up: [214, 48, 66], mid: [42, 51, 73], down: [14, 142, 110], none: [30, 38, 56] };
+        out.colors = [heatColor(null, 5, tone), heatColor(5, 5, tone), heatColor(-50, 5, tone)];
         out.empty = chipCheck({ market: 'TWSE' }).map(x => x.good);
         out.full = chipCheck({ market: 'TPEx', volume: 100, vol_ma20: 100, big1000: 50, big1000_chg: .5, retail: 9, retail_chg: .4, margin_pct_5d: -4, margin_cap: 1, short_ratio: 40, insti_5d: -50, insti_streak: -2, sbl: 5, sbl_chg: 10 }).map(x => [x.name, x.good]);
         out.quad = [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([p, m]) => QUADS.filter(q => q.test(p, m)).map(q => q.name));

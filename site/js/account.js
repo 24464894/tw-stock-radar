@@ -182,6 +182,11 @@ export async function sendPasswordReset(email) {
   check(await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectTo() }));
 }
 
+export function checkNewPassword(a, b) {
+  if (a !== b) throw new Error('兩次輸入的密碼不一樣');
+  if (a.length < 8) throw new Error('密碼至少要 8 個字');
+}
+
 export async function updatePassword(password) {
   check(await sb.auth.updateUser({ password }));
   state.recovering = false;
@@ -195,7 +200,9 @@ export async function updateDisplayName(name) {
   notify();
 }
 
-export async function deleteMyAccount() {
+/** typed：使用者在確認欄打的字，要是「刪除」才會動手 */
+export async function deleteMyAccount(typed) {
+  if (String(typed).trim() !== '刪除') throw new Error('請在確認欄輸入「刪除」兩個字');
   check(await sb.rpc('delete_my_account'));
   await sb.auth.signOut({ scope: 'local' });
 }

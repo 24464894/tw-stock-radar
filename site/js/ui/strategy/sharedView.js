@@ -1,11 +1,11 @@
 // 公開策略的畫面：清單、單一策略、作者的「公開」面板、管理員處理檢舉。
 // 名稱、說明、作者、策略內容都是別人寫的，放進網頁前一律用 esc() 處理，網址也不會變成可以點的連結。
-import { esc } from '../screener.js';
-import * as account from '../account.js';
+import { esc } from '../html.js';
+import * as account from '../../account.js';
 import { highlight } from './editor.js';
 import { createRunPanel } from './runPanel.js';
-import { isPine } from './compileAny.js';
-import * as api from './shared.js';
+import { isPine } from '../../strategy/compileAny.js';
+import * as api from '../../strategy/shared.js';
 
 const day = t => new Date(t).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
 const DISCLAIMER = '公開策略是會員自己寫的規則，沒有經過審核，也不是買賣建議。過去的回測結果不保證未來。';
@@ -80,8 +80,7 @@ export async function renderDetail(root, env, id, onCopy) {
     <div id="sh-result"></div>`;
   const $ = q => root.querySelector(q), say = t => { $('#sh-msg').textContent = t; };
   if (c.ok) { const p = createRunPanel($('#sh-panel'), $('#sh-result'), { getEnv: () => env, getSource: () => s.source }); p.setKind(Boolean(c.pine)); p.set(s.settings); }
-  const { capital, ...settings } = s.settings;   // 本金用自己的
-  $('#sh-copy').onclick = () => onCopy({ name: s.name, source: s.source, settings });
+  $('#sh-copy').onclick = () => onCopy(api.copyOf(s));
   $('#sh-link').onclick = async () => {
     try { await navigator.clipboard.writeText(api.linkOf(s.id)); say('網址已複製'); } catch { say(`網址：${api.linkOf(s.id)}`); }
   };
@@ -128,8 +127,7 @@ export function sharePanel(btn, box, { getRow, isDirty, isValid }) {
   }
   function draw(msg = '') {
     const row = getRow(); if (!row) { box.hidden = true; return; }
-    const s = shared.get(row.id), name = account.getState().profile?.display_name;
-    const shown = !name || /[@＠]/.test(name) ? '匿名會員' : name;
+    const s = shared.get(row.id), shown = api.authorName(account.getState().profile?.display_name);
     box.hidden = false;
     box.innerHTML = `<div data-hook="share-box" data-state="${s ? s.status : 'private'}" class="st-row"><div class="label">公開這個策略</div><button class="icon-btn" data-x>關閉</button></div>
       ${s?.status === 'removed' ? `<div class="msg err">這個策略已被管理員下架${s.removed_reason ? `，原因：${esc(s.removed_reason)}` : ''}。你自己的這份還在，只是不能公開。</div>` : `

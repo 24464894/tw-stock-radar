@@ -16,7 +16,7 @@ const { EXAMPLES, BLANK } = await load('examples.js');
 const { backtest, cleanSettings } = await load('backtest.js');
 const { compile } = await load('lang.js');
 const { decode, fromDailyDocs } = await load('data.js');
-const { highlight } = await load('editor.js');
+const { highlight } = await load('../ui/strategy/editor.js');
 
 const date = i => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
 const make = (bars, code = '1101') => fromDailyDocs([{ code, name: '測試股', market: 'TWSE', insti: [], margin: [], bars: bars.map((b, i) => [date(i), ...b]) }]);

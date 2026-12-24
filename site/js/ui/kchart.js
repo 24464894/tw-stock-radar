@@ -12,14 +12,16 @@
 //   compare 比較用的另一檔：values (收盤價)。主圖會強制用百分比座標
 //   hline   水平線：value, color, label
 // 主圖座標 scaleMode：'linear' | 'log' | 'pct'。overlay 是畫線工具 (drawings.js)。
+import { paint, token } from './theme.js';
 
-const THEME = {
-  bg: '#070b14', grid: 'rgba(120,140,180,0.07)', axis: '#56627a', axisText: '#7d8aa3', sep: '#1a2334',
-  cross: 'rgba(200,210,235,0.45)', tagBg: '#26324a', tagText: '#e6ebf5',
-  up: '#ff4d5e', down: '#19c39b', level: 'rgba(160,175,205,0.22)',
-};
+// 顏色和字型都在 css/theme.css
+const THEME = Object.fromEntries(Object.entries({
+  bg: '--bg', grid: '--chart-grid', axisText: '--chart-text', sep: '--chart-sep', cross: '--chart-cross', tagBg: '--chart-tag', tagText: '--chart-tag-text',
+  up: '--up', down: '--down', level: '--chart-level', accent: '--accent', volMa: '--chart-vol-ma',
+}).map(([k, name]) => [k, token(name)]));
 const AXIS_W = 66, TIME_H = 24, PAD_TOP = 8;
-const FONT = '11px -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif';
+const FONT = `11px ${token('--chart-font')}`;
+const soft = (name, a) => paint(`var(${name})/${a}`);
 
 function niceStep(range, target) {
   const raw = range / Math.max(target, 1);
@@ -46,7 +48,8 @@ export class KChart {
     this.onPaneResize = onPaneResize;
     this.scaleMode = 'linear';
     this.yZoom = 1;          // 拖曳價格軸：>1 壓扁、<1 拉高
-    this.overlay = null;     // 畫線工具
+    this.overlay = null;     // 畫線工具：接手滑鼠和觸控 (drawings.js)
+    this.drawOverlay = null; // 把畫線工具的圖形畫出來 (drawingsView.js)
     this.syncTime = null;    // 其他圖的十字線停在哪一天
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'kchart-canvas'; this.canvas.dataset.hook = 'chart-canvas';
@@ -148,7 +151,7 @@ export class KChart {
 
     for (const p of this.panes) this._drawPane(p, from, to);
     this._drawTimeAxis(from, to);
-    if (this.overlay) this.overlay.render(this);
+    this.drawOverlay?.(this);
     this._drawCrosshair();
     this._updateLegends();
     if (this.onView && (from !== this._vf || to !== this._vt)) { this._vf = from; this._vt = to; this.onView(from, to); }
@@ -250,11 +253,11 @@ export class KChart {
         for (let i = from; i <= to; i++) {
           const v = s.values[i]; if (!v || !vmax) continue;
           const hgt = v / vmax * (sc.volBand - 4);
-          ctx.fillStyle = s.colors[i];
+          ctx.fillStyle = paint(s.colors[i]);
           ctx.fillRect(Math.round(this.xOf(i) - bw / 2), sc.bot - hgt, Math.max(1, Math.round(bw)), hgt);
         }
         if (s.ma && vmax) {
-          ctx.strokeStyle = 'rgba(200,210,235,.55)'; ctx.lineWidth = 1; ctx.beginPath();
+          ctx.strokeStyle = THEME.volMa; ctx.lineWidth = 1; ctx.beginPath();
           let on = false;
           for (let i = from; i <= to; i++) {
             const v = s.ma[i]; if (v === null || v === undefined) { on = false; continue; }
@@ -288,12 +291,12 @@ export class KChart {
         const y0 = sc.y(0);
         for (let i = from; i <= to; i++) {
           const v = s.values[i]; if (v === null || v === undefined) continue;
-          ctx.fillStyle = s.colors ? s.colors[i] : (v >= 0 ? THEME.up : THEME.down);
+          ctx.fillStyle = s.colors ? paint(s.colors[i]) : (v >= 0 ? THEME.up : THEME.down);
           const y1 = sc.y(v);
           ctx.fillRect(Math.round(this.xOf(i) - bw / 2), Math.min(y0, y1), Math.max(1, Math.round(bw)), Math.max(1, Math.abs(y1 - y0)));
         }
       } else if (s.type === 'line' || s.type === 'area') {
-        ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 1.25; ctx.lineJoin = 'round';
+        ctx.strokeStyle = paint(s.color); ctx.lineWidth = s.width || 1.25; ctx.lineJoin = 'round';
         if (s.dash) ctx.setLineDash(s.dash);
         ctx.beginPath();
         let started = false, firstX = 0, lastX = 0;
@@ -309,12 +312,12 @@ export class KChart {
         if (s.type === 'area' && started) {
           ctx.lineTo(lastX, sc.priceBot); ctx.lineTo(firstX, sc.priceBot); ctx.closePath();
           const g = ctx.createLinearGradient(0, sc.top, 0, sc.priceBot);
-          g.addColorStop(0, s.fill || 'rgba(255,176,32,0.18)'); g.addColorStop(1, 'rgba(255,176,32,0)');
+          g.addColorStop(0, s.fill ? paint(s.fill) : soft('--accent', 0.18)); g.addColorStop(1, soft('--accent', 0));
           ctx.fillStyle = g; ctx.fill();
         }
         // 單點資料畫成圓點，否則看不到
         const pts = []; for (let i = from; i <= to; i++) if (s.values[i] !== null && s.values[i] !== undefined) pts.push(i);
-        if (pts.length === 1) { ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(this.xOf(pts[0]), sc.y(s.values[pts[0]]), 2.5, 0, Math.PI * 2); ctx.fill(); }
+        if (pts.length === 1) { ctx.fillStyle = paint(s.color); ctx.beginPath(); ctx.arc(this.xOf(pts[0]), sc.y(s.values[pts[0]]), 2.5, 0, Math.PI * 2); ctx.fill(); }
       }
     }
     ctx.restore();
@@ -324,10 +327,10 @@ export class KChart {
       const { value, color } = p.lastTag();
       if (value !== null && value !== undefined) {
         const yy = Math.max(sc.top, Math.min(sc.priceBot, sc.y(value)));
-        ctx.strokeStyle = color; ctx.globalAlpha = 0.5; ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = paint(color); ctx.globalAlpha = 0.5; ctx.setLineDash([2, 3]);
         ctx.beginPath(); ctx.moveTo(0, Math.round(yy) + 0.5); ctx.lineTo(R, Math.round(yy) + 0.5); ctx.stroke();
         ctx.setLineDash([]); ctx.globalAlpha = 1;
-        this._tag(R + 1, yy, sc.base ? pctText(value, sc.base) : p.fmt ? p.fmt(value) : String(value), color, '#fff');
+        this._tag(R + 1, yy, sc.base ? pctText(value, sc.base) : p.fmt ? p.fmt(value) : String(value), paint(color), token('--chart-tag-strong'));
       }
     }
   }
@@ -339,7 +342,7 @@ export class KChart {
     ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
     if (style === 'baseline') {
       const y0 = sc.y(this._base(from, to) || src[a][4]);
-      for (const [top, h, col, fill] of [[0, y0, THEME.up, 'rgba(255,77,94,.14)'], [y0, this.h - y0, THEME.down, 'rgba(25,195,155,.14)']]) {
+      for (const [top, h, col, fill] of [[0, y0, THEME.up, soft('--up', .14)], [y0, this.h - y0, THEME.down, soft('--down', .14)]]) {
         ctx.save(); ctx.beginPath(); ctx.rect(0, top, this.plotRight, Math.max(0, h)); ctx.clip();
         path(); ctx.strokeStyle = col; ctx.stroke();
         ctx.lineTo(this.xOf(z), y0); ctx.lineTo(this.xOf(a), y0); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
@@ -349,11 +352,11 @@ export class KChart {
       ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(this.plotRight, y0); ctx.stroke(); ctx.setLineDash([]);
       return;
     }
-    path(); ctx.strokeStyle = '#ffb020'; ctx.stroke();
+    path(); ctx.strokeStyle = THEME.accent; ctx.stroke();
     if (style === 'area') {
       ctx.lineTo(this.xOf(z), sc.priceBot); ctx.lineTo(this.xOf(a), sc.priceBot); ctx.closePath();
       const g = ctx.createLinearGradient(0, sc.top, 0, sc.priceBot);
-      g.addColorStop(0, 'rgba(255,176,32,.28)'); g.addColorStop(1, 'rgba(255,176,32,0)');
+      g.addColorStop(0, soft('--accent', .28)); g.addColorStop(1, soft('--accent', 0));
       ctx.fillStyle = g; ctx.fill();
     }
   }
@@ -364,7 +367,7 @@ export class KChart {
     if (s.type === 'dots') {
       for (let i = from; i <= to; i++) {
         const v = s.values[i]; if (v === null || v === undefined) continue;
-        ctx.fillStyle = s.colors ? s.colors[i] : s.color;
+        ctx.fillStyle = paint(s.colors ? s.colors[i] : s.color);
         ctx.beginPath(); ctx.arc(this.xOf(i), sc.y(v), Math.min(2.2, Math.max(1.2, this.spacing / 5)), 0, Math.PI * 2); ctx.fill();
       }
       return true;
@@ -375,14 +378,14 @@ export class KChart {
         const a0 = s.a[i - 1], a1 = s.a[i], b0 = s.b[i - 1], b1 = s.b[i];
         if ([a0, a1, b0, b1].some(v => v === null || v === undefined)) continue;
         const x0 = this.xOf(i - 1), x1 = this.xOf(i);
-        ctx.fillStyle = a1 >= b1 ? s.colorUp : (s.colorDown || s.colorUp);
+        ctx.fillStyle = paint(a1 >= b1 ? s.colorUp : (s.colorDown || s.colorUp));
         ctx.beginPath(); ctx.moveTo(x0, sc.y(a0)); ctx.lineTo(x1, sc.y(a1)); ctx.lineTo(x1, sc.y(b1)); ctx.lineTo(x0, sc.y(b0)); ctx.closePath(); ctx.fill();
       }
       return true;
     }
     if (s.type === 'compare') {
       if (!s.k) return true;
-      ctx.strokeStyle = s.color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath();
+      ctx.strokeStyle = paint(s.color); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath();
       let on = false, lastV = null;
       for (let i = Math.max(0, from - 1); i <= Math.min(this.bars.length - 1, to + 1); i++) {
         const v = s.values[i]; if (v === null || v === undefined) continue;   // 缺的日子直接連過去
@@ -401,7 +404,7 @@ export class KChart {
         if (m.i < from || m.i > to) continue;
         const b = this.bars[m.i], key = `${m.i}${m.below}`, k = seen[key] = (seen[key] || 0) + 1;
         const y = m.below ? sc.y(b[3]) + 12 * k : sc.y(b[2]) - 12 * k, x = this.xOf(m.i);
-        ctx.font = 'bold 10px "Noto Sans TC", "PingFang TC", sans-serif'; ctx.fillStyle = m.color;
+        ctx.font = `bold 10px ${token('--chart-font-cjk')}`; ctx.fillStyle = paint(m.color);
         ctx.fillText(m.text, x, y);
       }
       ctx.font = FONT;
@@ -409,9 +412,9 @@ export class KChart {
     }
     if (s.type === 'hline') {
       const y = Math.round(sc.y(s.value)) + 0.5;
-      ctx.strokeStyle = s.color; ctx.lineWidth = 1; ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = paint(s.color); ctx.lineWidth = 1; ctx.setLineDash([6, 4]);
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.plotRight, y); ctx.stroke(); ctx.setLineDash([]);
-      if (s.label) { ctx.fillStyle = s.color; ctx.textAlign = 'right'; ctx.fillText(s.label, this.plotRight - 6, y - 8); }
+      if (s.label) { ctx.fillStyle = paint(s.color); ctx.textAlign = 'right'; ctx.fillText(s.label, this.plotRight - 6, y - 8); }
       return true;
     }
     if (s.type === 'profile') {
@@ -420,8 +423,8 @@ export class KChart {
       for (let r = 0; r < p.total.length; r++) {
         const y1 = sc.y(p.lo + p.step * (r + 1)), y0 = sc.y(p.lo + p.step * r), hgt = Math.max(1, y0 - y1 - 1);
         const wu = p.up[r] / max * W, wd = p.down[r] / max * W, dim = r === p.poc ? .42 : .2;
-        ctx.fillStyle = `rgba(255,77,94,${dim})`; ctx.fillRect(this.plotRight - wu, y1, wu, hgt);
-        ctx.fillStyle = `rgba(25,195,155,${dim})`; ctx.fillRect(this.plotRight - wu - wd, y1, wd, hgt);
+        ctx.fillStyle = soft('--up', dim); ctx.fillRect(this.plotRight - wu, y1, wu, hgt);
+        ctx.fillStyle = soft('--down', dim); ctx.fillRect(this.plotRight - wu - wd, y1, wd, hgt);
       }
       return true;
     }

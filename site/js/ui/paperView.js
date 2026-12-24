@@ -1,32 +1,18 @@
-// 模擬交易頁。計算在 paper.js，這裡只管讀資料、存檔和畫面。
-import { esc } from './screener.js';
-import { PAL, cls, fmt } from './studies.js';
+// 模擬交易頁的畫面。帳本在 paperBook.js，撮合規則在 paper.js。
+import * as P from '../paper.js';
+import * as B from '../paperBook.js';
+import * as userdata from '../userdata.js';
+import { PAL } from '../colors.js';
+import { fmt } from '../format.js';
+import { esc, cls } from './html.js';
 import { KChart } from './kchart.js';
-import { dialog, toast, downloadCSV } from './ui.js';
-import * as P from './paper.js';
-import * as userdata from './userdata.js';
+import { dialog, toast, downloadCSV } from './widgets.js';
 
-const KEY = 'main', BENCH = '0050';
 const n0 = v => (v === null || v === undefined ? '—' : Math.round(v).toLocaleString());
 const sg = v => `${v > 0 ? '+' : ''}${n0(v)}`, pc = v => (v === null || v === undefined || !Number.isFinite(v) ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`);
 const shares = q => (q % P.LOT === 0 ? `${(q / P.LOT).toLocaleString()} 張` : `${q.toLocaleString()} 股`);
 let chart = null, form = { side: 'buy', type: 'open', code: '', qty: 1000, limit: '' }, drawing = 0;
 export const destroyPaper = () => { chart?.destroy(); chart = null; };
-
-export const load = () => { const s = userdata.get('paper', KEY); return s ? P.clean(s) : null; };
-function save(s) {
-  const slim = { ...s, orders: s.orders.map(({ pl, plPct, ...o }) => o) };
-  userdata.set('paper', KEY, slim, { silent: true });
-}
-
-/** 讀需要的個股資料，把該成交的成交、存檔 */
-async function run(s, { loadStock, exdiv }) {
-  const codes = [...new Set([BENCH, ...s.orders.filter(o => o.st === 'done' || o.st === 'wait').map(o => o.code)])], docs = new Map(), bad = [];
-  for (let i = 0; i < codes.length; i += 8) await Promise.all(codes.slice(i, i + 8).map(async c => { try { docs.set(c, await loadStock(c)); } catch { bad.push(c); } }));
-  const r = P.settle(s, docs, await exdiv());
-  if (r.changed && !bad.length) save(r.state);     // 有資料讀不到時先不存，免得把沒算到的當成事實
-  return { ...r, docs, bad };
-}
 
 const wizard = root => {
   root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>模擬交易</h2><p>用假錢練習買賣，成交價是真實的盤後行情。</p></div></div>
@@ -38,28 +24,24 @@ export async function renderPaper(root, ctx) {
   const { byCode, find, snapshot, code } = ctx, my = ++drawing;
   if (code && byCode.has(code)) form = { ...form, code, side: 'buy' };
   const again = () => { if (!root.hidden) renderPaper(root, { ...ctx, code: null }); };
-  const s0 = load();
+  const s0 = B.load();
   if (!s0) {
     destroyPaper(); wizard(root);
-    root.querySelector('form').onsubmit = e => { e.preventDefault(); const f = e.target; try { save(P.fresh(Number(f.cash.value), Number(f.disc.value))); again(); } catch (err) { toast(err.message, true); } };
+    root.querySelector('form').onsubmit = e => { e.preventDefault(); const f = e.target; try { B.start(f.cash.value, f.disc.value); again(); } catch (err) { toast(err.message, true); } };
     return;
   }
   if (!root.querySelector('.paper')) root.innerHTML = '<div class="wrap"><p class="muted">計算中…</p></div>';
-  const r = await run(s0, ctx);
+  const r = await B.run(s0, ctx);
   if (my !== drawing) return;
   destroyPaper();
-  const { state: s, book, curve, equity } = r, wait = s.orders.filter(o => o.st === 'wait'), name = c => byCode.get(c)?.name || c;
-  const ret = (equity / s.cash - 1) * 100, trades = book.wins + book.losses, dd = P.drawdown(curve);
-  const pos = [...book.pos].map(([c, p]) => { const px = r.prices.get(c) ?? p.cost / p.qty, mv = px * p.qty, pl = mv - p.cost; return { c, p, px, mv, pl, pct: (pl / p.cost) * 100, stale: r.docs.get(c)?.bars.at(-1)[0] < snapshot.date }; }).sort((a, b) => b.mv - a.mv);
-  const float = pos.reduce((a, x) => a + x.pl, 0);
-  const bench = r.docs.get(BENCH), bm = bench && new Map(bench.bars.map(b => [b[0], b[4]])), b0 = curve.length && bm ? bm.get(curve[0][0]) : null, bLine = curve.map(c => (b0 && bm.has(c[0]) ? bm.get(c[0]) / b0 * s.cash : null)), bLast = bLine.at(-1);
-  const hist = [...s.orders.filter(o => o.st !== 'wait').map(o => ({ d: o.d || new Date(o.at + 8 * 3600e3).toISOString().slice(0, 10), o })), ...s.divs.map(v => ({ d: v.d, v }))].sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  const { state: s, book, curve, equity } = r, name = c => byCode.get(c)?.name || c;
+  const { pos, wait, hist, ret, trades, float, benchLine: bLine, benchReturn, winRate, drawdown: dd } = B.summary(r, snapshot.date);
   const tile = (k, v, sub, c = '') => `<div class="tile"><em>${k}</em><b class="${c}">${v}</b><span>${sub}</span></div>`;
   const sync = userdata.syncStatus('paper');
-  root.innerHTML = `<div class="wrap paper" data-hook="paper-book" data-equity="${Math.round(equity)}" data-cash="${Math.round(book.cash)}"><div class="page-head"><div><h2>模擬交易</h2><p>${esc(new Date(s.at + 8 * 3600e3).toISOString().slice(0, 10))} 開始，本金 ${n0(s.cash)} 元，算到 ${esc(snapshot.date)} 收盤。${sync === 'cloud' ? '存在你的帳號。' : '存在這台裝置。'}</p></div>
+  root.innerHTML = `<div class="wrap paper" data-hook="paper-book" data-equity="${Math.round(equity)}" data-cash="${Math.round(book.cash)}"><div class="page-head"><div><h2>模擬交易</h2><p>${esc(B.taipeiDay(s.at))} 開始，本金 ${n0(s.cash)} 元，算到 ${esc(snapshot.date)} 收盤。${sync === 'cloud' ? '存在你的帳號。' : '存在這台裝置。'}</p></div>
       <div class="head-act"><button class="btn" data-a="csv" data-hook="paper-csv">匯出紀錄</button><button class="btn" data-a="reset" data-hook="paper-reset">重新開始</button></div></div>
     ${r.bad.length ? `<div class="note">這些股票讀不到資料，損益可能不準：${r.bad.map(esc).join('、')}</div>` : ''}
-    <section class="tiles">${tile('總資產', `${n0(equity)}<small> 元</small>`, `現金 ${n0(book.cash)}`)}${tile('報酬率', pc(ret), bLast ? `同期 0050 ${pc((bLast / s.cash - 1) * 100)}（不含息）` : '含手續費、稅和股利', cls(ret))}${tile('未實現損益', sg(float), `已實現 ${sg(book.realized)}　股利 ${n0(book.dividends)}`, cls(float))}${tile('勝率', trades ? `${Math.round(book.wins / trades * 100)}%` : '—', `賣出 ${trades} 次　最大跌幅 ${dd.toFixed(1)}%`)}</section>
+    <section class="tiles">${tile('總資產', `${n0(equity)}<small> 元</small>`, `現金 ${n0(book.cash)}`)}${tile('報酬率', pc(ret), benchReturn !== null ? `同期 0050 ${pc(benchReturn)}（不含息）` : '含手續費、稅和股利', cls(ret))}${tile('未實現損益', sg(float), `已實現 ${sg(book.realized)}　股利 ${n0(book.dividends)}`, cls(float))}${tile('勝率', winRate !== null ? `${winRate}%` : '—', `賣出 ${trades} 次　最大跌幅 ${dd.toFixed(1)}%`)}</section>
     <div class="paper-grid"><div>
       <div class="card"><h3>總資產走勢</h3>${curve.length > 1 ? '<div class="equity"></div>' : '<p class="muted">下一個交易日收盤後就會開始畫。</p>'}</div>
       <div class="card flush"><header><h3>庫存 <small class="muted">${pos.length} 檔</small></h3></header>${pos.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>股票</th><th></th><th>數量</th><th>成本均價</th><th>現價</th><th>市值</th><th>損益</th><th>報酬</th><th></th></tr></thead><tbody>${pos.map(x => `<tr data-hook="paper-pos" data-code="${esc(x.c)}"><td><b>${esc(x.c)}</b></td><td>${esc(name(x.c))}${x.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td><td>${shares(x.p.qty)}</td><td>${fmt(x.p.cost / x.p.qty)}</td><td>${fmt(x.px)}</td><td>${n0(x.mv)}</td><td class="${cls(x.pl)}">${sg(x.pl)}</td><td class="${cls(x.pl)}">${pc(x.pct)}</td><td><button class="btn sm" data-hook="paper-sell" data-sell="${esc(x.c)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">還沒有庫存。</p>'}</div>
@@ -80,7 +62,7 @@ export async function renderPaper(root, ctx) {
   if (curve.length > 1) {
     const el = root.querySelector('.equity'), n = curve.length, eq = curve.map(c => c[1]), it = (c, t, v) => `<span class="lg-item"><i style="background:${c}"></i>${t}<b>${v}</b></span>`;
     chart = new KChart(el);
-    chart.setData(curve.map(([d, v]) => [d, v, v, v, v, 0]), [{ key: 'main', series: [{ type: 'line', values: bLine, color: PAL[0], width: 1.5, connect: true }, { type: 'line', values: eq, color: PAL[3], width: 2.2 }], lastTag: () => ({ value: eq[n - 1], color: '#8a6310' }), fmt: v => `${(v / 1e4).toFixed(1)}萬`,
+    chart.setData(curve.map(([d, v]) => [d, v, v, v, v, 0]), [{ key: 'main', series: [{ type: 'line', values: bLine, color: PAL[0], width: 1.5, connect: true }, { type: 'line', values: eq, color: PAL[3], width: 2.2 }], lastTag: () => ({ value: eq[n - 1], color: 'var(--accent-tag)' }), fmt: v => `${(v / 1e4).toFixed(1)}萬`,
       legend: i => `<div class="lg-row">${it(PAL[3], '我的總資產', n0(eq[i]))}${it(PAL[0], '全部買 0050', n0(bLine[i]))}<span class="lg-muted">${esc(curve[i][0])}</span></div>` }]);
   }
   bind(root, { s, book, r, byCode, find, again });
@@ -92,15 +74,10 @@ function bind(root, { s, book, byCode, find, again }) {
     Object.assign(form, { code: f.code.value.trim().toUpperCase(), type: f.type.value, qty: f.qty.value, limit: f.limit.value });
     f.querySelectorAll('[data-side]').forEach(b => b.classList.toggle('active', b.dataset.side === form.side));
     f.querySelector('[data-limit]').hidden = form.type !== 'limit';
-    const x = byCode.get(form.code), have = book.pos.get(form.code)?.qty || 0;
+    const x = byCode.get(form.code), { have, quick, est } = B.estimate(s, book, form, x);
     q('#pp-quote').textContent = x ? `${x.name}　最新收盤 ${x.close}${have ? `　庫存 ${shares(have)}` : ''}` : '';
-    const px = form.type === 'limit' && Number(form.limit) > 0 ? Number(form.limit) : x?.close, qty = Math.floor(Number(form.qty));
-    const max = px ? Math.floor(book.cash / (px * (1 + P.FEE * s.discount / 100))) : 0, quick = form.side === 'buy' ? [[1000, '1 張'], [5000, '5 張'], [Math.floor(max * 0.25), '現金 1/4'], [max, '全部現金']] : [[Math.floor(have / 2), '一半'], [have, '全部']];
-    q('#pp-quick').innerHTML = x ? quick.filter(([v]) => v > 0).map(([v, t]) => `<button type="button" class="chip-btn" data-q="${v}">${t}</button>`).join('') : '';
-    if (x && qty > 0) {
-      const c = P.costs(form.side, form.code, qty, px, s.discount), amt = qty * px, vol = x.volume * 1000;
-      q('#pp-est').innerHTML = `用 ${px} 元估算：${form.side === 'buy' ? `約付 ${n0(amt + c.fee)} 元（手續費 ${n0(c.fee)}）` : `約拿 ${n0(amt - c.fee - c.tax)} 元（手續費 ${n0(c.fee)}、稅 ${n0(c.tax)}）`}${vol && qty > vol * 0.1 ? '<br><span class="warn-text">超過當天成交量的一成，真實市場很難用這個價格成交。</span>' : ''}${form.side === 'buy' && amt + c.fee > book.cash ? '<br><span class="warn-text">現金可能不夠，輪到成交時不夠就會取消。</span>' : ''}`;
-    } else q('#pp-est').textContent = '';
+    q('#pp-quick').innerHTML = quick.map(([v, t]) => `<button type="button" class="chip-btn" data-q="${v}">${t}</button>`).join('');
+    q('#pp-est').innerHTML = est ? `用 ${est.px} 元估算：${est.buy ? `約付 ${n0(est.total)} 元（手續費 ${n0(est.fee)}）` : `約拿 ${n0(est.total)} 元（手續費 ${n0(est.fee)}、稅 ${n0(est.tax)}）`}${est.tooBig ? '<br><span class="warn-text">超過當天成交量的一成，真實市場很難用這個價格成交。</span>' : ''}${est.short ? '<br><span class="warn-text">現金可能不夠，輪到成交時不夠就會取消。</span>' : ''}` : '';
   };
   sync();
   f.addEventListener('input', () => { sync(); q('#pp-codes').innerHTML = find(f.code.value).slice(0, 12).map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join(''); });
@@ -112,22 +89,19 @@ function bind(root, { s, book, byCode, find, again }) {
   f.onsubmit = e => {
     e.preventDefault(); msg.innerHTML = '';
     try {
-      const o = P.makeOrder(s, book, form, byCode);
-      save({ ...s, orders: [...s.orders, o] });
+      const o = B.placeOrder(s, book, form, byCode);
       toast(`已送出：${o.side === 'buy' ? '買進' : '賣出'} ${byCode.get(o.code).name} ${shares(o.qty)}`); again();
     } catch (err) { msg.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
   };
   root.onclick = async e => {
     const b = e.target.closest('button'), row = e.target.closest('tr[data-code]');
-    if (b?.dataset.cancel) { save({ ...s, orders: s.orders.map(o => (o.id === b.dataset.cancel ? { ...o, st: 'cancel' } : o)) }); again(); } else if (b?.dataset.sell) {
+    if (b?.dataset.cancel) { B.cancelOrder(s, b.dataset.cancel); again(); } else if (b?.dataset.sell) {
       form = { ...form, side: 'sell', code: b.dataset.sell, qty: book.pos.get(b.dataset.sell).qty }; f.code.value = form.code; f.qty.value = form.qty; sync(); f.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } else if (b?.dataset.a === 'csv') {
-      downloadCSV('模擬交易.csv', [['日期', '代號', '名稱', '內容', '股數', '成交價', '手續費', '證交稅', '損益', '備註'],
-        ...s.orders.map(o => [o.d || '', o.code, byCode.get(o.code)?.name || '', `${o.side === 'buy' ? '買進' : '賣出'}${{ wait: '（等待中）', cancel: '（取消）', miss: '（沒成交）' }[o.st] || ''}`, o.qty, o.px ?? null, o.fee ?? null, o.tax ?? null, o.pl ?? null, o.note || '']),
-        ...s.divs.map(d => [d.d, d.code, byCode.get(d.code)?.name || '', '除權息', d.shares || null, null, null, null, d.cash, ''])]);
+      downloadCSV('模擬交易.csv', B.csvRows(s, byCode));
     } else if (b?.dataset.a === 'reset') {
-      const v = await dialog({ title: '重新開始', ok: '清掉重來', body: `<p>目前的 ${s.orders.length} 筆委託和損益都會清掉，不能復原。要留的話先匯出紀錄。</p><label class="dlg-row">本金 <input name="cash" type="number" min="${P.LIMITS.cash[0]}" max="${P.LIMITS.cash[1]}" step="1000" value="${s.cash}" required></label><label class="dlg-row">手續費幾折 <input name="disc" type="number" min="0" max="100" value="${s.discount}" required></label>`, collect: x => ({ cash: Number(x.cash.value), disc: Number(x.disc.value) }) });
-      if (v) { save(P.fresh(v.cash, v.disc)); again(); }
+      const v = await dialog({ title: '重新開始', ok: '清掉重來', body: `<p>目前的 ${s.orders.length} 筆委託和損益都會清掉，不能復原。要留的話先匯出紀錄。</p><label class="dlg-row">本金 <input name="cash" type="number" min="${P.LIMITS.cash[0]}" max="${P.LIMITS.cash[1]}" step="1000" value="${s.cash}" required></label><label class="dlg-row">手續費幾折 <input name="disc" type="number" min="0" max="100" value="${s.discount}" required></label>`, collect: x => ({ cash: x.cash.value, disc: x.disc.value }) });
+      if (v) { B.start(v.cash, v.disc); again(); }
     } else if (row && !b) location.hash = `#/chart/${row.dataset.code}`;
   };
 }

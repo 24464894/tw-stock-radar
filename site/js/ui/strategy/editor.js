@@ -1,7 +1,7 @@
 // 策略編輯器：透明的 textarea 疊在上色過的文字上，加上行號和錯誤底線。
-import { esc } from '../screener.js';
-import { tokenize, SERIES, FUNCS, RULES } from './lang.js';
-import { isPine, paint as paintPine } from './pine/lint.js';
+import { esc } from '../html.js';
+import { tokenize, SERIES, FUNCS, RULES } from '../../strategy/lang.js';
+import { isPine, paint as paintPine } from '../../strategy/pine/lint.js';
 
 const names = t => new Set(Object.entries(t).flatMap(([k, d]) => [k, ...d.zh.map(z => z.toLowerCase())]));
 const RULE = names(RULES), DATA = names(SERIES), FN = names(FUNCS);

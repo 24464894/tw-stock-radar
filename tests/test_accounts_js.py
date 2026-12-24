@@ -153,7 +153,7 @@ class AccountsJsTest(unittest.TestCase):
 
     def test_admin_stats_and_filter(self):
         out = self.run_js(f"""
-        const v = await import('{(JS / 'accountView.js').as_uri()}');
+        const v = await import('{(JS / 'admin.js').as_uri()}');
         const now = Date.parse('2026-12-24T00:00:00Z');
         const users = [
           {{ email: 'a@x.com', display_name: '小明', role: 'admin', disabled: false, created_at: '2026-12-20T00:00:00Z', last_sign_in_at: '2026-12-23T00:00:00Z' }},

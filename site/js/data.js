@@ -1,0 +1,41 @@
+// 讀每日資料檔（snapshot.json、market.json…），和「上次看的股票」。畫面不直接讀檔案，都從這裡拿。
+import { loadStock } from './chart.js';
+
+// 網址加 ?demo=1 就讀示範資料 (python -m fetcher.demo 產生)
+export const BASE = new URLSearchParams(location.search).has('demo') ? 'demo-data/' : 'data/';
+const LAST = 'tw-stock-radar.last-symbol';
+
+async function getJSON(path) {
+  const res = await fetch(BASE + path, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  return res.json();
+}
+
+// 只有用到才下載的檔案，下載一次就記著。還沒產生（剛改版、還沒跑過每日更新）時由各頁自己說明。
+const lazy = {};
+const once = path => (lazy[path] ||= getJSON(path).catch(err => { delete lazy[path]; throw err; }));
+export const market = () => once('market.json');
+export const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [], agm: [] }));
+export const news = () => once('news.json').catch(() => []);
+export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
+export const stock = code => loadStock(BASE, code);
+
+/** 開網站一定要有的三個檔案 */
+export async function loadCore() {
+  const [meta, snapshot, stocks] = await Promise.all([getJSON('meta.json'), getJSON('snapshot.json'), getJSON('stocks.json')]);
+  return { meta, snapshot, stocks, byCode: new Map(snapshot.stocks.map(s => [s.code, s])) };
+}
+/** 代號 → 除權息日期 */
+export function exdivDates(ev) {
+  const of = new Map();
+  for (const e of ev.exdiv) of.set(e.code, [...(of.get(e.code) || []), e.date]);
+  return of;
+}
+
+export const rememberSymbol = code => localStorage.setItem(LAST, code);
+/** 沒指定股票時要開哪一檔：上次看的，沒有就台積電 */
+export function defaultSymbol(byCode, stocks) {
+  const last = localStorage.getItem(LAST);
+  if (last && byCode.has(last)) return last;
+  return byCode.has('2330') ? '2330' : stocks[0]?.code;
+}

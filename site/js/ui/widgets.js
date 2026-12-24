@@ -1,5 +1,6 @@
 // 小型共用介面：彈出選單、對話框、提示訊息、下載檔案。
-import { esc } from './screener.js';
+import { toCSV } from '../format.js';
+import { esc } from './html.js';
 
 let openPop = null;
 export function closePopover() { openPop?.remove(); openPop = null; }
@@ -63,12 +64,4 @@ export function download(name, blob) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-const cell = v => {
-  if (v === null || v === undefined) return '';
-  const s = String(v);
-  const safe = typeof v === 'string' && /^[=+\-@\t]/.test(s) ? `'${s}` : s;   // 避免 Excel 把文字當公式執行
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-/** BOM 開頭，Excel 打開中文才不會亂碼 */
-export const toCSV = rows => `\ufeff${rows.map(r => r.map(cell).join(',')).join('\r\n')}\r\n`;
 export const downloadCSV = (name, rows) => download(name, new Blob([toCSV(rows)], { type: 'text/csv;charset=utf-8' }));

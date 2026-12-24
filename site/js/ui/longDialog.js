@@ -1,6 +1,6 @@
 // 打開「完整歷史」之前要使用者同意的對話框。線圖和財報頁共用。
-import { dialog } from './ui.js';
-import * as longHistory from './longHistory.js';
+import { dialog } from './widgets.js';
+import * as longHistory from '../longHistory.js';
 
 export async function askLong() {
   const yes = await dialog({ title: '載入完整歷史', ok: '開啟', body: `<p>打開後，你看哪一檔，瀏覽器就直接向 FinMind 查那一檔的多年日 K、三大法人和融資融券。打開財報頁時，再查季報、月營收、股利和每天的本益比。</p>

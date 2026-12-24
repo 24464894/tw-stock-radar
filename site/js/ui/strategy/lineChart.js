@@ -1,5 +1,5 @@
 // 回測結果用的折線圖 (SVG)。滑鼠移上去會顯示當天的數字；線太多點也不會慢，因為一天只有一個點。
-import { esc } from '../screener.js';
+import { esc } from '../html.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}, text) => {

@@ -44,3 +44,7 @@ export async function get(id) {
   return { ...row, source, settings: cleanSettings(row.settings), checked: compileAny(source) };
 }
 export const linkOf = id => `${location.origin}${location.pathname}#/strategy/public/${id}`;
+/** 公開頁顯示的作者名字。沒填名字，或名字看起來像 Email，就不顯示 */
+export const authorName = name => (!name || /[@＠]/.test(name) ? '匿名會員' : name);
+/** 複製別人的策略時帶走什麼：本金用自己的 */
+export function copyOf(s) { const { capital, ...settings } = s.settings; return { name: s.name, source: s.source, settings }; }

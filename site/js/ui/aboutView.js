@@ -1,0 +1,52 @@
+// 「資料」頁：資料來源、指標說明、免責聲明、聯絡方式。
+import { esc } from './html.js';
+
+function backfill(meta) {
+  const b = meta?.backfill;
+  if (!b) return '';
+  const market = { TWSE: '上市', TPEx: '上櫃' };
+  const gaps = Object.entries(b.gaps || {}).filter(([, d]) => d.length).map(([m, d]) => `${market[m] || esc(m)} ${d.map(esc).join('、')}`);
+  return `<div class="card">
+    <h3>歷史資料</h3>
+    <p class="muted">官方開放資料每天只提供當天。${esc(b.first_date)} 到本站開始抓資料之前的部分，來自其他人每天保存、同樣以政府資料開放授權條款釋出的官方檔案：</p>
+    <ul>${(b.archives || []).map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
+    <p class="muted">更早的歷史和上市股票的三大法人，可以在線圖上方打開「完整歷史」：由你的瀏覽器直接向 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> 查詢，資料不會經過或存在本站，限個人非商業使用。</p>
+    ${gaps.length ? `<div class="note">這幾天沒有存檔，所以線圖少一根 K 線：${gaps.join('；')}。</div>` : ''}
+  </div>`;
+}
+
+export function renderAbout(root, meta) {
+  const runs = meta?.last_run ? Object.entries(meta.last_run).map(([k, s]) =>
+    `<li>${esc(k)}：${s.ok ? (s.skipped ? `略過（${esc(s.skipped)}）` : `成功 ${s.rows} 筆`) : `失敗（${esc(s.error)}）`}</li>`).join('') : '';
+  root.innerHTML = `
+    <div class="wrap">
+      <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div></div>
+      <div class="about-grid">
+        <div>
+          <div class="card">
+            <h3>開放資料</h3>
+            <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(meta?.license?.name || '政府資料開放授權條款-第1版')}</a>」使用：</p>
+            <ul>${(meta?.sources || []).map(s => `<li>${esc(s.name)}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
+            <div class="note">${esc(meta?.coverage?.note || '')}</div>
+          </div>
+          ${backfill(meta)}
+          <div class="card">
+            <h3>技術指標怎麼算</h3>
+            <p class="muted">全部指標都由本站用每日資料自行計算，線圖也是本站自己繪製，公式可能與其他看盤軟體略有差異。分價量、成交量加權均價和成交值是用日資料估算的。</p>
+            <p class="muted">K 線是<b>未還原</b>的原始股價，除息、除權當天會有缺口，均線和 KD、MACD 也會受影響。遇到分割、減資或大額除權，指標會從那一天重新算。</p>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>免責聲明</h3>
+            <p class="muted">本網站僅為公開資訊整理與技術分析工具，所有內容<strong style="color:var(--accent)">不構成投資建議</strong>，亦非證券投資顧問服務；不保證資料正確、完整或即時。投資前請自行判斷並承擔風險。</p>
+          </div>
+          <div class="card">
+            <h3>聯絡我們</h3>
+            <p class="muted">資料有錯、帳號問題或其他建議，請寄到 <a href="mailto:tradeniu@gmail.com">tradeniu@gmail.com</a>。</p>
+          </div>
+          ${runs ? `<div class="card"><h3>最近一次抓資料</h3><ul>${runs}</ul></div>` : ''}
+        </div>
+      </div>
+    </div>`;
+}

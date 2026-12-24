@@ -1,5 +1,5 @@
 // 財報頁用的小圖 (SVG)：一張圖只有一個座標軸；滑過或用鍵盤移動會顯示那一期的數字。
-import { esc } from './screener.js';
+import { esc } from './html.js';
 
 const nice = (lo, hi, n = 4) => {
   const raw = (hi - lo) / n || 1, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].find(m => m * mag >= raw) * mag;

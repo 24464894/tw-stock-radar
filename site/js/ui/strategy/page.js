@@ -1,12 +1,8 @@
-// 「策略」頁的外框：我寫的 / 公開策略 兩個分頁，用網址切換。
-//   #/strategy               我寫的
-//   #/strategy/public        公開策略清單
-//   #/strategy/public/<編號>  看一個公開策略
-//   #/strategy/review        管理員處理檢舉
-import { renderEditor, openCopy } from './view.js';
+// 「策略」頁的外框：我寫的 / 公開策略 兩個分頁，用網址切換（規則在 route.js）。
+import { parseStrategyRoute } from '../../route.js';
+import { renderEditor, openCopy } from './editorView.js';
 import { renderBrowse, renderDetail, renderReview } from './sharedView.js';
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 let mine = null, pub = null;
 
 export function renderStrategy(root, env) {
@@ -17,14 +13,13 @@ export function renderStrategy(root, env) {
       <div id="st-mine-page"></div><div id="st-public-page"></div></div>`;
     mine = root.querySelector('#st-mine-page'); pub = root.querySelector('#st-public-page');
   }
-  const [, , sub, id] = location.hash.split('/');
-  const isMine = !['public', 'review'].includes(sub);
+  const { tab, id } = parseStrategyRoute(location.hash), isMine = tab === 'mine';
   mine.hidden = !isMine; pub.hidden = isMine;
   root.querySelectorAll('[data-sub]').forEach(a => a.classList.toggle('active', (a.dataset.sub === 'mine') === isMine));
   if (isMine) return renderEditor(mine, env);
   root.scrollTop = 0;
-  if (sub === 'review') return renderReview(pub);
-  if (id && UUID.test(id)) {
+  if (tab === 'review') return renderReview(pub);
+  if (id) {
     return renderDetail(pub, env, id, item => {
       renderEditor(mine, env);
       if (openCopy(item)) location.hash = '#/strategy';

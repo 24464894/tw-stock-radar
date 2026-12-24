@@ -10,7 +10,7 @@ const { signals } = await load('engine.js');
 const { backtest, screenLatest, cleanSettings, DEFAULTS } = await load('backtest.js');
 const { decode, fromDailyDocs, makeLoader } = await load('data.js');
 const { EXAMPLES, BLANK } = await load('examples.js');
-const { highlight } = await load('editor.js');
+const { highlight } = await load('../ui/strategy/editor.js');
 
 const prog = src => { const c = compile(src); assert.ok(c.ok, JSON.stringify(c.errors)); return c.prog; };
 const err = src => { const c = compile(src); assert.equal(c.ok, false, `應該要有錯：${src}`); return c.errors[0]; };

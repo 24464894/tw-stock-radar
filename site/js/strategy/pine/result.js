@@ -45,7 +45,7 @@ export function summarize(data, settings, rows, mode) {
 
   const seen = new Set(), trades = [], open = [], perStock = [], failed = [], warnings = new Set();
   const sum = new Float64Array(D), hold = new Float64Array(D);
-  let used = 0, holdUsed = 0, costs = 0, exposure = 0, limitUp = 0, limitDown = 0, tooBig = 0, shorts = 0, breaks = 0, capital = set.capital, plots = null, price = null;
+  let used = 0, holdUsed = 0, costs = 0, exposure = 0, limitUp = 0, limitDown = 0, tooBig = 0, shorts = 0, breaks = 0, broke = 0, capital = set.capital, plots = null, price = null;
 
   for (const row of Array.isArray(rows) ? rows : []) {
     const s = row && byCode.get(row.c);
@@ -91,12 +91,12 @@ export function summarize(data, settings, rows, mode) {
     }
 
     // 換成「每天剩幾成」再平均：每一檔都用同樣的本金各自跑
-    let run = 0, i = 0, eq = 1, h = 1;
+    let run = 0, i = 0, eq = 1, h = 1, low = 1;
     for (let d = 0; d < D; d++) {
-      if (i < s.n && s.day[i] === d) { run += cash[i]; eq = (cap + run + value[i]) / cap; h = a.close[i] / a.close[0]; exposure += eq > 0 ? gross[i] / (eq * cap) : 0; i++; }
+      if (i < s.n && s.day[i] === d) { run += cash[i]; eq = (cap + run + value[i]) / cap; h = a.close[i] / a.close[0]; exposure += eq > 0 ? gross[i] / (eq * cap) : 0; low = Math.min(low, eq); i++; }
       sum[d] += eq; hold[d] += h;
     }
-    used++; holdUsed++;
+    used++; holdUsed++; if (low <= 0) broke++;
     perStock.push({ code: s.code, name: s.name, ret: (eq - 1) * 100, hold: (h - 1) * 100, trades: closed.length, open: held.length, wins });
     if (set.universe === 'single') {
       price = dates.map(() => null); s.day.forEach((d, k) => { price[d] = a.close[k]; });
@@ -114,7 +114,7 @@ export function summarize(data, settings, rows, mode) {
     skipped: { slots: 0, limitUp, noTrade: 0, cash: 0 }, sellBlocked: limitDown,
     bench: { name: single ? `一直抱著${name}` : '一直抱著這些股票（平均）', equity: bench },
     failed, warnings: [...warnings],
-    pine: { plots, perStock: perStock.sort((x, y) => y.ret - x.ret || (x.code < y.code ? -1 : 1)), tooBig, shorts, breaks, script },
+    pine: { plots, perStock: perStock.sort((x, y) => y.ret - x.ret || (x.code < y.code ? -1 : 1)), tooBig, shorts, breaks, broke, script },
   };
 }
 

@@ -9,7 +9,7 @@ const root = new URL('../../site/', import.meta.url);
 const load = f => import(new URL(`js/strategy/${f}`, root));
 const { lintPine, explain, isPine, paint } = await load('pine/lint.js');
 const { compileAny } = await load('compileAny.js');
-const { prepare, adjusted, tickOf } = await load('pine/market.js');
+const { prepare, adjusted, tickOf, costJob } = await load('pine/market.js');
 const { summarize } = await load('pine/result.js');
 const { PINE_EXAMPLES, PINE_BLANK, PINE_REF } = await load('pine/examples.js');
 const { EXAMPLES, BLANK } = await load('examples.js');
@@ -247,4 +247,19 @@ test('股價漲了很多倍之後，早年的停損停利還是照程式寫的�
   const { out } = await run(data, src);
   assert.equal(out.trades.length, 1);
   assert.ok(Math.abs(out.trades[0].exitPrice - 13.16) < 0.011, String(out.trades[0].exitPrice));
+});
+
+test('交易很多次以後，Pine 以為的錢要跟結果頁的錢一致，不會越買越多', async () => {
+  // 每兩天進出一次、來回 300 次，股價不動：錢只會被成本慢慢吃掉
+  const data = make(Array.from({ length: 600 }, () => [50, 50.5, 49.5, 50, 90000, 0]).map((b, i) => (i ? b : b.slice(0, 5))));
+  const src = `${head(', default_qty_type=strategy.percent_of_equity, default_qty_value=90')}if strategy.position_size == 0\n    strategy.entry("L", strategy.long)\nelse\n    strategy.close("L")\nplot(strategy.equity, "eq")`;
+  for (const code of ['1101', '0050']) {
+    const set = { universe: 'single', code, capital: 1000000, discount: 60, slippage: 0.1 };
+    const d = { ...data, stocks: [{ ...data.stocks[0], code }] };
+    const r = await guest.run({ source: src, ...prepare(d, set), names: [], plots: true, ...costJob(set, false) });
+    const out = summarize(d, set, r.rows, 'backtest'), eq = out.pine.plots.list[0].values.findLast(v => v !== null);
+    assert.ok(out.trades.length > 290 && out.stats.final > 0 && out.pine.broke === 0, `${code} ${out.stats.final}`);
+    assert.ok(Math.abs(Math.log(out.stats.final / eq)) < 0.1, `${code} 結果 ${out.stats.final} Pine ${eq}`);
+    assert.ok(out.stats.exposure < 100, String(out.stats.exposure));
+  }
 });

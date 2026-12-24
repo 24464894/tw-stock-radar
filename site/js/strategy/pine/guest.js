@@ -79,6 +79,7 @@
   }
 
   async function runStock(ind, s, job) {
+    if (job.twCost) ind.prop.commission_value = s.pct;   // 每一檔的證交稅不同
     const p = provider(s, job.days);
     const pt = new Lib.PineTS(p.source, p.id, 'D');
     pt.setMaxLoops(LOOPS);

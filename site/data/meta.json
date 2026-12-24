@@ -1,7 +1,7 @@
 {
  "demo": false,
- "latest_trading_date": "2026-12-23",
- "generated_at": "2026-12-24T17:42:37+08:00",
+ "latest_trading_date": "2026-12-24",
+ "generated_at": "2026-12-24T17:55:03+08:00",
  "stock_count": 2373,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -111,36 +111,31 @@
  "last_run": {
   "twse_quotes": {
    "ok": true,
-   "rows": 1340,
-   "date": "2026-12-23",
+   "rows": 1339,
+   "date": "2026-12-24",
    "change_up_down": [
-    237,
-    1028
+    862,
+    356
    ]
   },
   "twse_margin": {
    "ok": true,
    "rows": 1317,
-   "date": "2026-12-23"
+   "skipped": "看起來官方還沒更新 (跟上一個交易日相同)"
   },
   "tpex_quotes": {
-   "ok": true,
-   "rows": 977,
-   "date": "2026-12-23",
-   "change_up_down": [
-    237,
-    678
-   ]
+   "ok": false,
+   "error": "IncompleteRead(940554 bytes read)"
   },
   "tpex_margin": {
    "ok": true,
    "rows": 931,
-   "date": "2026-12-23"
+   "skipped": "檔案日期 2026-12-23 不是 2026-12-24"
   },
   "tpex_insti": {
    "ok": true,
-   "rows": 865,
-   "date": "2026-12-23"
+   "rows": 871,
+   "date": "2026-12-24"
   },
   "twse_val": {
    "ok": true,
@@ -152,7 +147,7 @@
   },
   "profile_twse": {
    "ok": true,
-   "rows": 1095
+   "rows": 1096
   },
   "profile_tpex": {
    "ok": true,

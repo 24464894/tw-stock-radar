@@ -138,12 +138,12 @@ async function drawLong(root, token, x) {
     const mon = f.rev.slice(-Math.min(60, st.q * 3));
     miniChart(c('mon'), { title: '月營收', sub: '億元', labels: mon.map(r => r[0].slice(2).replace('-', '/')), series: [{ name: '營收', values: mon.map(r => r[1]), color: PAL[0] }], tipExtra: i => (has(mon[i][2]) ? `<dt>年增</dt><dd class="${cls(mon[i][2])}">${mon[i][2] > 0 ? '+' : ''}${mon[i][2].toFixed(1)}%</dd>` : '') });
     const n2 = v => (has(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—'), rev = [...q.keys()].reverse();
-    box.querySelector('.fin-table').innerHTML = `<table class="grid"><thead><tr><th>季</th><th>營收</th><th>年增</th><th>毛利率</th><th>營業利益率</th><th>淨利率</th><th>稅後淨利</th><th>EPS</th></tr></thead><tbody>${rev.map(i => { const r = q[i], y = yoy(i, 1), p = v => (has(v) ? pc(v) : '—'); return `<tr><td>${esc(r[0])}</td><td>${n2(r[1])}</td><td class="${cls(y)}">${has(y) ? `${y > 0 ? '+' : ''}${y.toFixed(1)}%` : '—'}</td><td>${p(m(2)[i])}</td><td>${p(m(3)[i])}</td><td>${p(m(4)[i])}</td><td>${n2(r[4])}</td><td class="${r[5] < 0 ? 'down' : ''}">${n2(r[5])}</td></tr>`; }).join('')}</tbody></table>`;
+    box.querySelector('.fin-table').innerHTML = `<table class="grid"><thead><tr><th>季</th><th>營收</th><th>年增</th><th>毛利率</th><th>營業利益率</th><th>淨利率</th><th>稅後淨利</th><th>EPS</th></tr></thead><tbody>${rev.map(i => { const r = q[i], y = yoy(i, 1), p = v => (has(v) ? pc(v) : '—'); return `<tr><td>${esc(r[0])}</td><td>${n2(r[1])}</td><td class="${cls(y)}">${has(y) ? `${y > 0 ? '+' : ''}${(Math.round(y * 10) / 10 || 0).toFixed(1)}%` : '—'}</td><td>${p(m(2)[i])}</td><td>${p(m(3)[i])}</td><td>${p(m(4)[i])}</td><td>${n2(r[4])}</td><td class="${r[5] < 0 ? 'down' : ''}">${n2(r[5])}</td></tr>`; }).join('')}</tbody></table>`;
   };
   if (f.per.length) drawRiver();
   if (f.fin.length) drawQ(); else box.querySelector('.mc-grid').innerHTML = '<p class="muted">FinMind 沒有這檔的季報。</p>';
   const dv = f.div.slice(-12), dc = box.querySelector('[data-c=div]');
-  if (dv.length) miniChart(dc, { title: '每年現金股利', sub: '元 / 股，按獲利年度', height: 170, labels: dv.map(r => String(r[0])), series: [{ name: '現金股利', values: dv.map(r => r[1]), color: PAL[2] }], tipExtra: i => `${dv[i][2] ? `<dt>股票股利</dt><dd>${fmt(dv[i][2])}</dd>` : ''}<dt>發放次數</dt><dd>${dv[i][3]}</dd>` });
+  if (dv.length) miniChart(dc, { title: '每年現金股利', sub: '元 / 股，按獲利年度，最近一年可能還沒發完', height: 170, labels: dv.map(r => String(r[0])), series: [{ name: '現金股利', values: dv.map(r => r[1]), color: PAL[2] }], tipExtra: i => `${dv[i][2] ? `<dt>股票股利</dt><dd>${fmt(dv[i][2])}</dd>` : ''}<dt>發放次數</dt><dd>${dv[i][3]}</dd>` });
   else dc.innerHTML = '<p class="muted">沒有查到股利紀錄。</p>';
   box.onclick = e => {
     const b = e.target.closest('[data-seg] button'); if (!b) return;

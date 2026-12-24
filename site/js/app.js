@@ -161,6 +161,7 @@ async function openStrategy() {
 
 function route() {
   const h = location.hash || '#/';
+  document.title = '台股選股雷達';   // 個股頁讀完資料會再換成股票名稱
   if (h.startsWith('#/account')) { show('account'); renderAccount(views.account); return; }
   if (h.startsWith('#/admin')) { show('admin'); renderAdmin(views.admin); return; }
   const m = h.match(/^#\/(?:chart|stock)\/([^/?]+)/);

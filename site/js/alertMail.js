@@ -20,8 +20,8 @@ export async function load(force = false) {
 export function mailText(s) {
   if (!s.on) return '每個交易日晚上最多一封，列出當天符合的警示。沒有符合就不寄。';
   if (s.confirmed) return `寄到 ${s.email}。每個交易日晚上最多一封，沒有符合就不寄。`;
-  if (s.confirm_sent) return `確認信已經寄到 ${s.email}，按過信裡的連結才會開始寄。找不到的話，看看垃圾郵件。`;
-  return `下一次寄信時，會先寄一封確認信到 ${s.email}。按過信裡的連結，才會開始寄警示。`;
+  if (s.confirm_sent) return `確認信已經寄到 ${s.email}，打開信裡的網址、按「開始收信」，才會開始寄警示。收件匣找不到的話，看看垃圾信匣，並回報為非垃圾郵件。`;
+  return `下一次寄信時，會先寄一封確認信到 ${s.email}。打開信裡的網址、按「開始收信」，才會開始寄警示。收件匣找不到的話，看看垃圾信匣。`;
 }
 /** 手上有的狀態；沒讀過就是 undefined */
 export const known = () => (cache?.uid === uid() ? cache.status : undefined);

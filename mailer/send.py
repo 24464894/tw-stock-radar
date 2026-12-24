@@ -103,7 +103,8 @@ def _html(blocks: list[str]) -> str:
 def _message(to: str, subject: str, text: str, page: str, sender: tuple[str, str], off: str | None = None) -> EmailMessage:
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = subject, formataddr(sender), to
-    msg["Message-ID"] = make_msgid(domain=sender[1].rpartition("@")[2] or "localhost")
+    if off:              # 確認信不自己編號，讓 Gmail 產生：外面編的 @gmail.com 編號看起來像假的
+        msg["Message-ID"] = make_msgid(domain=sender[1].rpartition("@")[2] or "localhost")
     msg["Date"] = datetime.now(TAIPEI)
     msg["Auto-Submitted"] = "auto-generated"
     if off:
@@ -114,15 +115,14 @@ def _message(to: str, subject: str, text: str, page: str, sender: tuple[str, str
 
 
 def confirm_mail(to: str, token: str, sender) -> EmailMessage:
+    """會員收到的第一封信，最容易被當成垃圾信：寫法像一般通知，網址直接看得到，不放按鈕。"""
     brand, url = sender[0], _link("mail-on", token)
-    text = (f"有人用這個信箱在「{brand}」打開了警示寄信。\n\n是你的話，打開下面的連結，按「開始收信」：\n{url}\n\n"
-            "不是你的話不用理會。沒有確認，我們不會寄警示給這個信箱。\n")
-    page = _html(["<h2 style='margin:0 0 12px;font-size:19px'>確認這是你的信箱</h2>",
-                  f"<p>有人用這個信箱在「{html.escape(brand)}」打開了警示寄信。是你的話，按下面的按鈕：</p>",
-                  f"<p><a href='{url}' style='display:inline-block;background:#f5a623;color:#1a1204;padding:10px 18px;"
-                  "border-radius:8px;text-decoration:none;font-weight:700'>前往確認</a></p>",
-                  "<p style='color:#66718a;font-size:13px'>不是你的話不用理會。沒有確認，我們不會寄警示給這個信箱。</p>"])
-    return _message(to, f"{brand}：請確認要收警示信", text, page, sender)
+    lines = [f"你在 {brand} 打開了「每晚寄信給我」。", "請打開下面的網址，在網頁上按「開始收信」：", url,
+             "按過以後，有警示符合的晚上才會寄信給你，一晚最多一封。",
+             "如果你沒有打開過這個功能，不用理會這封信。沒有按「開始收信」，我們就不會寄警示給你。"]
+    page = _html([f"<p>{html.escape(x)}</p>" if x != url else
+                  f"<p style='word-break:break-all'><a href='{url}' style='color:#1c62c4'>{url}</a></p>" for x in lines])
+    return _message(to, f"{brand}：請確認要收警示信", "\n\n".join(lines) + "\n", page, sender)
 
 
 def digest_mail(to: str, token: str, day: str, alerts: list[dict], sender) -> EmailMessage:

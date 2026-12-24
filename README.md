@@ -70,7 +70,7 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 2. 到 repo 的 **Settings → Pages**，把 Source 設成 **GitHub Actions**。
 3. 到 **Actions → daily-data**，按 **Run workflow** 手動跑第一次。
 
-之後每個交易日台北時間 22:30 會自動抓資料、存回 repo，再自動發佈網站。
+之後每個交易日台北時間 22:37 會自動抓資料、存回 repo，再自動發佈網站；23:43 會再跑一次當備用，因為 GitHub 忙的時候排程可能延遲或漏跑。
 
 ## 會員帳號（Supabase）
 

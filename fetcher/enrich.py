@@ -106,7 +106,7 @@ def extend(doc: dict, snap: dict, profile: dict, events: dict) -> dict:
             out["short_ratio"] = _r(snap["short"] / snap["margin"] * 100)
         if snap.get("margin_chg_5d") is not None and snap["margin"] - snap["margin_chg_5d"] >= 100:
             out["margin_pct_5d"] = _r(snap["margin_chg_5d"] / (snap["margin"] - snap["margin_chg_5d"]) * 100)
-        ago = nearest(m, dates, 20) if len(dates) > 20 else None
+        ago = nearest(m, dates, 21 if snap.get("margin_date") else 20)
         if ago and ago[1] and ago[1] >= 100:
             out["margin_pct_20d"] = _r((snap["margin"] / ago[1] - 1) * 100)
         if shares:

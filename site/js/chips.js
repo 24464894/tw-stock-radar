@@ -16,6 +16,14 @@ export const QUADS = [
   { key: 'dnless', name: '價跌資減', sub: '股價跌，融資在砍', test: (p, m) => p < 0 && m < 0 },
 ];
 
+/** 融資融券晚上才公布：還在用前一天的數字時，回傳要標在畫面上的說明；都是最新的就回傳空字串 */
+export function marginNote(rows, date) {
+  const day = mk => rows.filter(r => r.market === mk && r.margin !== null && r.margin !== undefined).reduce((m, r) => { const d = r.margin_date || date; return d > m ? d : m; }, '');
+  const a = day('TWSE'), b = day('TPEx'), md = d => (d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '沒有資料');
+  if ((!a || a === date) && (!b || b === date)) return '';
+  return a === b || !a || !b ? `融資融券用 ${md(a || b)} 的，當天的晚上才公布` : `融資融券：上市 ${md(a)}、上櫃 ${md(b)}，當天的晚上才公布`;
+}
+
 /** 個股籌碼健檢：每一項都列出實際數字和判斷標準。good: 1 偏多、−1 偏空、0 中性、null 沒資料 */
 export function chipCheck(s) {
   const has = k => s[k] !== undefined && s[k] !== null, out = [];
@@ -24,7 +32,7 @@ export function chipCheck(s) {
   if (out[0].good === null && has('big1000')) Object.assign(out[0], { text: `千張大戶 ${s.big1000.toFixed(2)}%，下週起可比較增減` });
   add('散戶', has('retail_chg'), () => -Math.sign(Math.abs(s.retail_chg) >= 0.1 ? s.retail_chg : 0), () => `10 張以下 ${s.retail.toFixed(2)}%，比上週 ${s.retail_chg > 0 ? '+' : ''}${s.retail_chg.toFixed(2)}`, '10 張以下持股比上週少 0.1 個百分點以上');
   if (out[1].good === null && has('retail')) Object.assign(out[1], { text: `10 張以下 ${s.retail.toFixed(2)}%，下週起可比較增減` });
-  add('融資', has('margin_pct_5d'), () => (s.margin_pct_5d <= -3 ? 1 : s.margin_pct_5d >= 5 ? -1 : 0), () => `5 日 ${pct(s.margin_pct_5d)}${has('margin_cap') ? `，佔股本 ${s.margin_cap.toFixed(2)}%` : ''}`, '5 日減少 3% 以上算偏多，增加 5% 以上算偏空');
+  add('融資', has('margin_pct_5d'), () => (s.margin_pct_5d <= -3 ? 1 : s.margin_pct_5d >= 5 ? -1 : 0), () => `${s.margin_date ? `到 ${+s.margin_date.slice(5, 7)}/${+s.margin_date.slice(8, 10)}，` : ''}5 日 ${pct(s.margin_pct_5d)}${has('margin_cap') ? `，佔股本 ${s.margin_cap.toFixed(2)}%` : ''}`, '5 日減少 3% 以上算偏多，增加 5% 以上算偏空');
   add('券資比', has('short_ratio'), () => 0, () => `${s.short_ratio.toFixed(2)}%${s.short_ratio >= 30 ? '，偏高' : ''}`, '只提示高低，不計分');
   add('法人', has('insti_5d') && s.volume > 0, () => { const q = s.insti_5d / (s.vol_ma20 || s.volume) / 5 * 100; return q >= 5 ? 1 : q <= -5 ? -1 : 0; }, () => `5 日合計 ${sg(s.insti_5d)} 張${s.insti_streak ? `，連${s.insti_streak > 0 ? '買' : '賣'} ${Math.abs(s.insti_streak)} 天` : ''}`, '5 日買賣超佔均量 5% 以上');
   if (s.market === 'TPEx') add('借券賣出', has('sbl_chg') && s.volume > 0, () => { const q = s.sbl_chg / s.volume * 100; return q >= 3 ? -1 : q <= -3 ? 1 : 0; }, () => `${n0(s.sbl)} 張，當天 ${sg(s.sbl_chg)}`, '當天增減佔成交量 3% 以上');
@@ -43,7 +51,8 @@ const P = (k, name, sign = 0, tip = '') => ({ k, name, sign, tip, f: v => (sign 
 
 export async function renderChips(root, ctx) {
   const all = freshRows(ctx.snapshot.stocks).filter(common), inds = [...new Set(all.map(r => r.industry).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-  root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>籌碼雷達</h2><p>${esc(ctx.snapshot.date)} 盤後。誰在買、誰在退，用官方公開的籌碼資料排出來。</p></div></div>
+  const note = marginNote(all, ctx.snapshot.date);
+  root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>籌碼雷達</h2><p>${esc(ctx.snapshot.date)} 盤後。誰在買、誰在退，用官方公開的籌碼資料排出來。${note ? `<br>${note}。` : ''}</p></div></div>
     <div class="toolbar"><div class="seg" role="group" aria-label="籌碼類別">${TABS.map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join('')}</div><span class="spacer"></span>
       <label>產業 <select id="ch-ind"><option value="">全部</option>${inds.map(i => `<option ${i === st.ind ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select></label>
       <label title="成交太少的股票，籌碼數字容易失真">成交值 <select id="ch-min">${[[0, '不限'], [0.1, '1 千萬以上'], [0.5, '5 千萬以上'], [2, '2 億以上'], [10, '10 億以上']].map(([v, t]) => `<option value="${v}" ${v === st.min ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><div id="ch-body"></div></div>`;

@@ -190,6 +190,30 @@ class AlertMailDbTest(unittest.TestCase):
         self.go()
         self.assertEqual(len(self.smtp.box), 2)
 
+    def test_late_run_and_backup_run_send_one_mail(self):
+        """22:37 那次晚了，跟 23:43 的備用撞在一起：兩邊都拿到同一批名單之後才開始登記，還是一人一封。"""
+        self.join(self.a), self.join(self.b)
+        both, sent, errs = threading.Barrier(2, timeout=30), [], []
+
+        def ev(_, members):
+            both.wait()
+            return {m["ref"]: {"ref": m["ref"], "state": {}, "alerts": [{"text": "x", "more": 0, "label": "", "rows": []}]} for m in members}
+
+        def one():
+            try:
+                sent.append(send.run(self, self.smtp.open, ("尋牛", "radar@example.com"), DAY, pause=0, evaluate=ev)["sent"])
+            except Exception as err:  # noqa: BLE001
+                errs.append(err)
+        runs = [threading.Thread(target=one) for _ in range(2)]
+        for t in runs:
+            t.start()
+        for t in runs:
+            t.join()
+        self.assertEqual((errs, sum(sent), len(sent)), ([], 2, 2))
+        self.assertEqual(self.to(), ["a@example.com", "b@example.com"])
+        self.assertEqual(self.admin_sql("select sent from mailer.days"), "2")
+        self.assertEqual(self.go()["sent"], 0)                                            # 之後備用才跑也一樣
+
     def test_new_address_needs_new_confirmation(self):
         self.join(self.a)
         self.admin_sql(f"update auth.users set email = 'stranger@example.com' where id = '{self.a}'")

@@ -74,3 +74,18 @@ test('登出後看不到帳號裡的策略', async () => {
   await store.connect(null);
   assert.deepEqual([store.getState().mode, store.getState().list], ['local', []]);
 });
+
+test('太長的 Pine：留在這台裝置，不擋其他策略同步', async () => {
+  await store.connect(null); mem.clear(); await store.connect(null);
+  const long = `//@version=6\nstrategy("x")\n${'// 註解\n'.repeat(1500)}`;
+  const kept = await store.save(null, { name: '長', source: long });
+  assert.equal(kept.lang_version, 2);
+  assert.equal((await store.save(null, { name: '短', source: '買進: 收盤 > 5' })).lang_version, 1);
+  await assert.rejects(store.save(null, { name: '超長', source: `//@version=6\n${'x'.repeat(20000)}` }), /20000/);
+  const be = cloud(), insert = be.insert;
+  be.insert = async d => { if (d.source.length > 6000) throw new Error('new row for relation "strategies" violates check constraint "strategies_source_check"'); return insert(d); };
+  await store.connect(be);
+  assert.equal(store.getState().mode, 'cloud'); assert.deepEqual(be.rows.map(r => r.name), ['短']);
+  assert.match(store.getState().reason, /太長/); assert.deepEqual(local().map(s => s.name), ['長']);
+  await assert.rejects(store.save(null, { name: '長2', source: long }).catch(e => { throw new Error(store.friendly(e)); }), /6000/);
+});

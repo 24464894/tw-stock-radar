@@ -9,8 +9,8 @@ const fmt = v => v.toLocaleString('zh-TW', { maximumFractionDigits: Math.abs(v) 
 export function cautions(r) {
   const p = r.pine, s = r.skipped, out = [];
   if (r.failed.length) out.push(`有 ${r.failed.length} 檔執行失敗，沒有算進來。例如 ${r.failed[0].code}：${r.failed[0].message}`);
-  if (s.limitUp || r.sellBlocked) out.push(`有 ${s.limitUp} 筆買在整天鎖漲停、${r.sellBlocked} 筆賣在整天鎖跌停的日子，實際上很可能成交不了，但 Pine 的規則會當作成交。`);
-  if (p.tooBig) out.push(`有 ${p.tooBig} 筆超過當天成交量的 10%，實際上很難用這個價格買到。`);
+  if (s.limitUp || r.sellBlocked) out.push(`有 ${[s.limitUp && `${s.limitUp} 筆買在整天鎖漲停`, r.sellBlocked && `${r.sellBlocked} 筆賣在整天鎖跌停`].filter(Boolean).join('、')}的日子，實際上很可能成交不了，但 Pine 的規則會當作成交。`);
+  if (p.tooBig) out.push(`有 ${p.tooBig.toLocaleString()} 筆超過當天成交量的 10%，實際上很難用這個價格買到。`);
   if (p.shorts) out.push(`有 ${p.shorts} 筆放空。沒有算融券的保證金、利息和能不能借到券。`);
   if (p.breaks) out.push(`${r.settings.universe === 'single' ? '這檔' : `有 ${p.breaks} 檔`}期間有分割或減資，之前的價格已經換算成現在的基準，買賣價會跟當時看到的不同。`);
   for (const w of r.warnings) out.push(`Pine 引擎：${w}`);

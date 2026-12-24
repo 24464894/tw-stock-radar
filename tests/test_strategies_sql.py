@@ -77,6 +77,21 @@ class StrategiesSqlTest(Base):
                 self.b, f"insert into public.strategies (name, source, settings) values ({name}, {source}, {settings})"))
         self.ok(self.b, "insert into public.strategies (name, source) values ('a', repeat('字', 6000))")
 
+    def test_longer_pine_after_migration(self):
+        """003 放寬長度後可以存長的 Pine；可以重複執行，既有的策略不變。"""
+        sid = self.add(self.a)
+        for _ in range(2):
+            self.sql_file(ROOT / "supabase/migrations/003_pine_length.sql")
+        try:
+            self.assertEqual(self.ok(self.a, f"select source from public.strategies where id = '{sid}'"), "買進: 收盤 > 均線(20)")
+            self.ok(self.a, "insert into public.strategies (name, source, lang_version) values ('長', repeat('x', 20000), 2)")
+            for bad in ("repeat('x', 20001)", "repeat('字', 14000)", "''"):   # 錯誤訊息要含這個名字，網頁靠它判斷
+                self.assertIn("strategies_source_check", self.fails(self.a, f"insert into public.strategies (name, source) values ('b', {bad})"))
+        finally:
+            self.admin_sql("delete from public.strategies where char_length(source) > 6000")
+            self.admin_sql("alter table public.strategies drop constraint strategies_source_check")
+            self.admin_sql("alter table public.strategies add constraint strategies_source_check check (char_length(source) between 1 and 6000)")
+
     def test_disabled_and_deleted_accounts(self):
         sid = self.add(self.a)
         pub = self.share(self.a, sid)

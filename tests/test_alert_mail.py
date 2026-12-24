@@ -356,7 +356,7 @@ class SendTest(unittest.TestCase):
 
         def boom(*a, **k):
             raise ValueError("member@example.com 2330")
-        for patch, want in (({"run": boom}, 1), ({"run": lambda *a, **k: {"capped": 0, "refused": 1, "unknown": 0}}, 0),
+        for patch, want in (({"run": boom}, 1), ({"run": lambda *a, **k: {"sent": 1, "confirm": 0, "capped": 0, "refused": 1, "unknown": 0}}, 0),
                             ({"run": mock.Mock(side_effect=send.Stop("寄信帳號或應用程式密碼不對"))}, 1)):
             code, out = self.main(env, is_fresh=lambda *a: True, **patch)
             self.assertEqual(code, want)

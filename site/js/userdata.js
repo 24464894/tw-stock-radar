@@ -1,7 +1,7 @@
 // 使用者自己做的東西：畫線 (drawings)、線圖版面 (layout)、警示 (alerts)、模擬交易 (paper)。
 // 沒登入存在這台裝置；登入後存在帳號的 user_docs 資料表。
 // 資料表還沒建立（站長還沒跑 supabase/migrations/002_user_docs.sql）時，自動退回存在這台裝置。
-// 模擬交易要再跑 003_paper_trading.sql；只跑過 002 的話，模擬交易留在這台裝置，其他照常同步。
+// 模擬交易要再跑 004_paper_trading.sql；只跑過 002 的話，模擬交易留在這台裝置，其他照常同步。
 // 每份文件是 (kind, key) → JSON。這個檔案不認識 Supabase，方便測試。
 
 const PREFIX = 'tw-stock-radar.doc.';

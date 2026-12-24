@@ -60,8 +60,8 @@ class SupabaseSchemaTest(unittest.TestCase):
         cls.sql_file(ROOT / "supabase/schema.sql")  # 要能重複執行
         cls.sql_file(ROOT / "supabase/migrations/002_user_docs.sql")
         cls.sql_file(ROOT / "supabase/migrations/002_user_docs.sql")
-        cls.sql_file(ROOT / "supabase/migrations/003_paper_trading.sql")
-        cls.sql_file(ROOT / "supabase/migrations/003_paper_trading.sql")
+        cls.sql_file(ROOT / "supabase/migrations/004_paper_trading.sql")
+        cls.sql_file(ROOT / "supabase/migrations/004_paper_trading.sql")
 
     @classmethod
     def tearDownClass(cls):

@@ -78,7 +78,7 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 - 後端用 [Supabase](https://supabase.com) 免費方案：GitHub Pages 只能放靜態網頁，帳號和資料庫交給 Supabase。選它是因為資料庫是 PostgreSQL，「每個人只能碰自己的資料、只有管理員能管帳號」可以直接寫成資料庫權限規則（Row Level Security），網頁不需要任何秘密金鑰。
 - 權限規則在 [`supabase/schema.sql`](supabase/schema.sql)，`tests/test_supabase_schema.py` 會用本機 PostgreSQL 實際檢查（有裝 PostgreSQL 才會跑）。
 
-- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`003_paper_trading.sql`](supabase/migrations/003_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。
+- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`004_paper_trading.sql`](supabase/migrations/004_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。
 
 ### 設定步驟
 

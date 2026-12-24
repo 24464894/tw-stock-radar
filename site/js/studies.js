@@ -129,17 +129,17 @@ export const STUDIES = [
   { key: 'obv', label: '能量潮 OBV', group: '量價', pane: true, params: [],
     build(x) { const v = each(x, (c, q) => ta.obv(c, q), x.c, x.v); return { series: [line(v, PAL[2], 1.5)], legend: i => item('OBV', lots(v[i]), PAL[2]) }; } },
   // ---------------- 籌碼 ----------------
-  { key: 'insti', label: '三大法人', group: '籌碼', desc: '只有上櫃股票有免費資料', pane: true, params: [],
+  { key: 'insti', label: '三大法人', group: '籌碼', desc: '上市股票要先打開「完整歷史」', pane: true, params: [],
     build(x) {
       const r = x.doc.insti || [];
-      if (!r.length) return { series: [{ type: 'hist', values: x.c.map(() => null) }], legend: () => muted(x.doc.market === 'TWSE' ? '上市股票沒有合法免費的個股資料來源' : '還沒有資料') };
+      if (!r.length) return { series: [{ type: 'hist', values: x.c.map(() => null) }], legend: () => muted(x.doc.market === 'TWSE' ? '上市股票要按上方「完整歷史」才有' : '還沒有資料') };
       const [f, t, d, a] = [1, 2, 3, 4].map(k => sums(x, r, k));
       return { levels: [0], series: [{ type: 'hist', values: a, colors: a.map(v => (v >= 0 ? UP_A : DOWN_A)) }], legend: i => word('外資', f[i]) + word('投信', t[i]) + word('自營', d[i]) + word('合計', a[i]) };
     } },
-  { key: 'insticum', label: '法人累計買賣超', group: '籌碼', desc: '從資料第一天開始累加，只有上櫃股票', pane: true, params: [],
+  { key: 'insticum', label: '法人累計買賣超', group: '籌碼', desc: '從資料第一天開始累加，上市股票要先打開「完整歷史」', pane: true, params: [],
     build(x) {
       const r = x.doc.insti || [];
-      if (!r.length) return { series: [{ type: 'hist', values: x.c.map(() => null) }], legend: () => muted('只有上櫃股票有資料') };
+      if (!r.length) return { series: [{ type: 'hist', values: x.c.map(() => null) }], legend: () => muted('上市股票要按上方「完整歷史」才有') };
       const cum = k => { let s = 0; return sums(x, r, k).map(v => (s += v ?? 0)); };
       const f = cum(1), t = cum(2), d = cum(3);
       return { levels: [0], series: [line(f, PAL[0], 1.6), line(t, PAL[1], 1.6), line(d, PAL[2], 1.6)], legend: i => item('外資', signed(f[i]), PAL[0]) + item('投信', signed(t[i]), PAL[1]) + item('自營', signed(d[i]), PAL[2]) };

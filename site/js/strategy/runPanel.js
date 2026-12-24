@@ -86,7 +86,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     trades = all;
     const tile = (label, value, sub = '', cls = '') => `<div class="stat"><span>${label}</span><b class="${cls}">${value}</b><small>${sub}</small></div>`;
     const cautions = [
-      `歷史只有 ${r.dates[0]} 到 ${r.dates.at(-1)} 共 ${r.dates.length} 個交易日，遠遠不夠判斷一個策略好不好。`,
+      r.dates.length < 500 ? `歷史只有 ${r.dates[0]} 到 ${r.dates.at(-1)} 共 ${r.dates.length} 個交易日，遠遠不夠判斷一個策略好不好。${single ? '在個股線圖上方打開「完整歷史」，就能用多年資料回測這一檔。' : ''}` : '',
       s.trades < 30 ? `只有 ${s.trades} 筆賣掉的交易，太少了，結果很可能是運氣。` : '',
       r.skipped.slots ? `有 ${r.skipped.slots.toLocaleString()} 次訊號因為名額滿了沒買到。改「排序」或持有檔數，結果可能差很多。` : '',
     ].filter(Boolean);

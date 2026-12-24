@@ -67,7 +67,8 @@ async function shoot(port, name, [hash, { store, act, file } = {}], phone) {
   const vals = await page.evaluate(() => JSON.stringify([...document.querySelectorAll('.view:not([hidden]) [data-hook]')].map(e => [e.dataset, e.value ?? null])));
   const saved = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('sb-')).sort()));
   await ctx.close();
-  return { png, text, vals, saved, extra, errors, fail };
+  const id = t => t.replace(/00000000-0000-4000-8000-\d{12}/g, 'uuid').replace(/\\"id\\":\\"[^"\\]+\\"/g, 'id');
+  return { png, text, vals: id(vals), saved: id(saved), extra, errors, fail };
 }
 const judge = await (await browser.newContext()).newPage();
 const pixels = (a, b) => judge.evaluate(async ([a, b]) => {
@@ -81,10 +82,10 @@ mkdirSync(OUT, { recursive: true });
 const jobs = Object.entries(scenes).flatMap(([n, s]) => [[n, s, false], ...(+n.slice(0, 2) < 20 ? [[n, s, true]] : [])]), rows = [];
 await Promise.all([0, 1, 2].map(async () => { while (jobs.length) {
   const [n, s, phone] = jobs.shift(), name = phone ? `${n}-phone` : n;
-  const [a, b] = await Promise.all([shoot(4101, n, s, phone), shoot(4102, n, s, phone)]);
+  const [a, b, a2] = await Promise.all([shoot(4101, n, s, phone), shoot(4102, n, s, phone), shoot(4101, n, s, phone)]), self = await pixels(a.png, a2.png);
   writeFileSync(`${OUT}/${name}-before.png`, a.png); writeFileSync(`${OUT}/${name}-after.png`, b.png);
   const p = await pixels(a.png, b.png), same = k => a[k] === b[k];
-  const r = { name, px: p.n, big: p.big, box: p.box, text: same('text'), vals: same('vals'), saved: same('saved'), file: same('extra'), fileLen: a.extra.length, textLen: a.text.length, err: [...a.errors.map(e => `before ${e}`), ...b.errors], fail: [a.fail, b.fail].filter(Boolean) };
+  const r = { name, px: p.n, big: p.big, box: p.box, selfPx: self.n, selfBig: self.big, savedLen: a.saved.length, shapes: (a.saved.match(/\\"t\\":/g) || []).length, text: same('text'), vals: same('vals'), saved: same('saved'), file: same('extra'), fileLen: a.extra.length, textLen: a.text.length, err: [...a.errors.map(e => `before ${e}`), ...b.errors], fail: [a.fail, b.fail].filter(Boolean) };
   for (const k of ['text', 'vals', 'saved', 'extra']) if (!same(k)) { writeFileSync(`${OUT}/${name}-${k}-before.txt`, a[k]); writeFileSync(`${OUT}/${name}-${k}-after.txt`, b[k]); }
   rows.push(r); console.log(JSON.stringify(r));
 } }));

@@ -25,7 +25,7 @@
 | 抓資料 | Python 3.10+，**只用標準函式庫** | 不用裝套件，GitHub Actions 或任何電腦都能直接跑 |
 | 資料儲存 | 靜態 JSON 檔（`site/data/`） | 盤後資料一天更新一次，不需要資料庫或後端伺服器 |
 | 網頁 | 純 HTML + CSS + JavaScript（ES modules），不用打包工具 | 沒有 build 步驟，改了就能看 |
-| 圖表 | 自己寫的 canvas K 線引擎（`site/js/kchart.js`） | 不依賴任何第三方圖表元件，外觀和互動可以完全自己決定 |
+| 圖表 | 自己寫的 canvas K 線引擎（`site/js/ui/kchart.js`） | 不依賴任何第三方圖表元件，外觀和互動可以完全自己決定 |
 | 排程與託管 | GitHub Actions（每天抓資料）+ GitHub Pages（放網站） | 公開 repo 免費，不用租主機 |
 
 條件選股在瀏覽器裡跑：每天盤後先把每檔股票的最新指標算好放進 `snapshot.json`，網頁只是篩這個檔，所以很快、也不需要伺服器。
@@ -246,6 +246,8 @@ K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD �
 
 ## 專案結構
 
+畫面和功能分開放：`site/js/ui/`、`site/css/`、`site/index.html` 是畫面，`site/js/` 其他檔案是功能。要改外觀先看 [改 UI 指南](docs/改UI指南.md)。
+
 ```
 fetcher/            Python：下載、解析、累積資料、計算指標
   sources.py        資料來源網址與授權
@@ -262,27 +264,27 @@ fetcher/            Python：下載、解析、累積資料、計算指標
 mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）
 site/               網站（直接發佈這個資料夾）
   index.html
-  js/               app.js（路由）、overview.js（市場總覽）、kchart.js（自製 K 線引擎）、
-                    workbench.js（線圖工作台）、studies.js（指標清單）、drawings.js（畫線）、ta.js（進階指標）、
-                    chart.js（個股資訊側欄）、market.js（熱力圖、市場寬度、行事曆）、chips.js（籌碼雷達）、
-                    fundamentals.js（財報與估值）、miniChart.js（小圖表）、paper.js（模擬交易的撮合計算）、paperView.js（模擬交易頁）、
-                    alerts.js（警示）、alertMail.js（寄信開關和信裡連結的頁面）、userdata.js（畫線 / 版面 / 警示存檔）、ui.js（選單、對話框）、watchlist.js（自選清單）、search.js（搜尋）、
-                    screener.js（選股）、indicators.js、fields.js、
-                    longHistory.js（完整歷史，瀏覽器直接查 FinMind）、
-                    config.js（Supabase 設定）、account.js（登入與管理員功能）、
-                    accountView.js（我的帳號、管理後台頁面）、store.js（自選與條件：本機 / 雲端）
-  js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、
-                    data.js（歷史資料）、worker.js / runner.js（背景執行與時間限制）、
-                    view.js / editor.js / runPanel.js / lineChart.js（編輯和結果畫面）、
-                    store.js（存檔）、shared.js / sharedView.js（公開策略、檢舉）、page.js（分頁）
+  css/theme.css     全部的顏色、字級、間距、圓角；其他 css 只用變數
+  js/               功能：計算、存檔、連線，不碰網頁
+                    route.js（網址）、data.js（讀資料）、overview.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
+                    workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
+                    alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、watchlist.js、search.js、
+                    longHistory.js（完整歷史，瀏覽器直接查 FinMind）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
+                    config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
+  js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、
+                    worker.js / runner.js（背景執行與時間限制）、editing.js（編輯中的策略）、report.js（執行和結果整理）、
+                    reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
   js/strategy/pine/ Pine Script：lint.js（檢查與錯誤說明）、sandbox.js（隔離區）、guest.js（隔離區裡執行 PineTS）、
-                    market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、view.js、examples.js
+                    market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、examples.js
+  js/ui/            畫面：每一頁一個 *View.js，加上 kchart.js（自製 K 線引擎）、widgets.js（選單、對話框）、theme.js（canvas 讀顏色）
   vendor/           supabase-js（MIT）、pinets/（PineTS，AGPL-3.0，見裡面的 NOTICE.md）
   img/              品牌標誌「尋牛鏡」：logo.svg（大圖）、icon.svg（網站上方和瀏覽器分頁的小圖示）
   data/             真實資料（由 GitHub Actions 每天更新）
 supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表），貼到 Supabase SQL Editor 執行
-tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則）
-.github/workflows/  tests、daily-data、alert-mail、pages
+tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則、畫面和功能有沒有分開）
+tests/browser/      用真的瀏覽器操作每一頁（Playwright，資料和會員伺服器都是假的）
+docs/改UI指南.md     改外觀時哪些檔案可以動、要留著什麼
+.github/workflows/  tests（全部測試）、daily-data、alert-mail、pages（測試過了才發佈）
 ```
 
 ## 指標公式

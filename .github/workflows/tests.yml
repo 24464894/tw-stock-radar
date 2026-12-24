@@ -15,24 +15,16 @@ on:
         description: "要測哪一版"
         type: string
         default: ""
-    outputs:
-      sha:
-        description: "測過的那一版，發佈就用這一版"
-        value: ${{ jobs.unit.outputs.sha }}
 permissions:
   contents: read
 jobs:
   unit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
-      - id: sha
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

@@ -16,8 +16,26 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  deploy:
+  # 先記下要上線的是哪一版，測試和發佈都用同一版
+  pick:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  # 全部測試沒過就不上線，網站停在上一版
+  test:
+    needs: pick
+    uses: ./.github/workflows/tests.yml
+    with:
+      ref: ${{ needs.pick.outputs.sha }}
+  deploy:
+    needs: [pick, test]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -25,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ needs.pick.outputs.sha }}
       # 策略回測用的歷史資料打包檔，每次發佈前重新產生，不存進 git
       - run: python3 -m fetcher.bundle
       - uses: actions/configure-pages@v5

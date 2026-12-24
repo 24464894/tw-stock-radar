@@ -51,7 +51,7 @@ export function renderScreener(root, snapshot, meta, opts) {
           <button id="run" data-hook="screen-run" class="btn primary">開始選股</button>
           <span id="count" data-hook="screen-count" class="count"></span>
         </div>
-        <div class="label" style="margin-top:18px">已存的條件</div>
+        <div class="label" style="margin-top:var(--gap-8)">已存的條件</div>
         <div class="toolbar saved-bar">
           <input id="screen-name" data-hook="screen-name" maxlength="40" placeholder="幫目前的條件取個名字" style="width:200px">
           <button id="save-screen" data-hook="screen-save" class="btn">儲存條件</button>

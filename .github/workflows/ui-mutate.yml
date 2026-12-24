@@ -1,0 +1,32 @@
+# 暫時的：故意改壞畫面，確認測試抓得到；大改外觀，確認測試不會誤報。上線前刪掉。
+name: ui-mutate
+on:
+  push:
+    branches: ["claude/project-thread-yebqcx"]
+permissions:
+  contents: read
+concurrency:
+  group: ui-mutate
+  cancel-in-progress: true
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [restyle, alert-field-name, drawing-not-saved, order-button-dead, screener-run-dead, backtest-wrong-setting, hidden-tools-on-phone]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: python tests/browser/mutate.py ${{ matrix.m }} && python -m tests.browser.make_data tests/browser/.data && git diff --stat
+      - working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          if npx playwright test --retries=1 --reporter=list; then R=pass; else R=fail; fi
+          echo "RESULT ${{ matrix.m }} $R"
+          if [ "${{ matrix.m }}" = restyle ]; then [ $R = pass ]; else [ $R = fail ]; fi

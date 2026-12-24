@@ -34,7 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = os.environ.get("SITE_URL") or "https://24464894.github.io/tw-stock-radar/"
-BRAND = "TradeNiu"     # 信裡和寄件人的名字，用 GitHub Variables 的 MAIL_FROM_NAME 可以換
+BRAND = "尋牛 TradeNiu"     # 信裡和寄件人的名字，用 GitHub Variables 的 MAIL_FROM_NAME 可以換
 TAIPEI = timezone(timedelta(hours=8))
 SOURCE = "資料來源：臺灣證券交易所、證券櫃檯買賣中心等政府開放資料"
 MAX_BAD = 5          # 連續失敗幾封就停，免得一直撞

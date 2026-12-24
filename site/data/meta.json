@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-24",
- "generated_at": "2026-12-24T19:06:33+08:00",
+ "generated_at": "2026-12-24T20:28:39+08:00",
  "stock_count": 2373,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -62,6 +62,46 @@
    "key": "rev_tpex",
    "name": "金管會證期局｜上櫃公司每月營業收入彙總表",
    "dataset": "https://data.gov.tw/dataset/56510"
+  },
+  {
+   "key": "eps_twse",
+   "name": "金管會證期局｜上市公司各產業 EPS 統計資訊",
+   "dataset": "https://data.gov.tw/dataset/20756"
+  },
+  {
+   "key": "eps_tpex",
+   "name": "金管會證期局｜上櫃公司各產業 EPS 統計資訊",
+   "dataset": "https://data.gov.tw/dataset/20757"
+  },
+  {
+   "key": "ratio_twse",
+   "name": "金管會證期局｜上市公司營益分析查詢彙總表",
+   "dataset": "https://data.gov.tw/dataset/20762"
+  },
+  {
+   "key": "ratio_tpex",
+   "name": "金管會證期局｜上櫃公司營益分析查詢彙總表",
+   "dataset": "https://data.gov.tw/dataset/20763"
+  },
+  {
+   "key": "agm_twse",
+   "name": "金管會證期局｜上市公司召開股東常 (臨時) 會日期彙總表",
+   "dataset": "https://data.gov.tw/dataset/33460"
+  },
+  {
+   "key": "agm_tpex",
+   "name": "金管會證期局｜上櫃公司召開股東常 (臨時) 會日期彙總表",
+   "dataset": "https://data.gov.tw/dataset/163872"
+  },
+  {
+   "key": "news_twse",
+   "name": "金管會證期局｜上市公司每日重大訊息",
+   "dataset": "https://data.gov.tw/dataset/18415"
+  },
+  {
+   "key": "news_tpex",
+   "name": "金管會證期局｜上櫃公司每日重大訊息",
+   "dataset": "https://data.gov.tw/dataset/18418"
   },
   {
    "key": "holders",
@@ -198,6 +238,38 @@
   "index": {
    "ok": true,
    "rows": 18
+  },
+  "ratio_twse": {
+   "ok": true,
+   "rows": 1062
+  },
+  "eps_twse": {
+   "ok": true,
+   "rows": 1092
+  },
+  "ratio_tpex": {
+   "ok": true,
+   "rows": 896
+  },
+  "eps_tpex": {
+   "ok": true,
+   "rows": 903
+  },
+  "agm_twse": {
+   "ok": true,
+   "rows": 1157
+  },
+  "agm_tpex": {
+   "ok": true,
+   "rows": 973
+  },
+  "news_twse": {
+   "ok": true,
+   "rows": 146
+  },
+  "news_tpex": {
+   "ok": true,
+   "rows": 75
   }
  },
  "backfill": {

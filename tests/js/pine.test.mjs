@@ -201,9 +201,9 @@ test('不偷看未來：砍掉後面的資料，前面的交易不會變', { ski
   const short = { dates: days, trading: Object.fromEntries(Object.entries(real.trading).map(([m, c]) => [m, c.slice(0, cut)])), stocks: some.map(s => { const n = s.day.findIndex(d => d >= cut), k = n < 0 ? s.n : n, o = { ...s, n: k }; for (const [key, v] of Object.entries(s)) if (ArrayBuffer.isView(v)) o[key] = v.subarray(0, k); return o; }) };
   for (const e of [...PINE_EXAMPLES.filter(x => lintPine(x.source).pine.kind === 'strategy').map(x => x.source), CROSS]) for (const s of some) {
     const pick = o => o.trades.filter(t => t.exit < days.at(-1)).map(t => `${t.entry} ${t.entryPrice} ${t.exit} ${t.exitPrice} ${t.shares}`);
-    // 升降單位照最後一天的股價，砍掉資料可能會變，固定成一樣才比得出來
+    // 升降單位照期間最低價，砍掉資料可能會變，固定成一樣才比得出來
     const a = await run({ ...real, stocks: [s] }, e, { code: s.code }), b = await run({ ...short, stocks: short.stocks.filter(x => x.code === s.code) }, e, { code: s.code });
-    if (tickOf(s.code, s.close.at(-1)) !== tickOf(s.code, s.close[short.stocks.find(x => x.code === s.code).n - 1])) continue;
+    if (adjusted(s).tick !== adjusted(short.stocks.find(x => x.code === s.code)).tick) continue;
     assert.deepEqual(pick(a.out), pick(b.out), `${s.code}\n${e.slice(0, 60)}`);
   }
 });
@@ -237,4 +237,14 @@ test('用滿資金時，隔天開盤變貴的買單會被取消（TradingView �
   assert.equal((await run(make(bars), src(90))).out.open.length, 1);
   assert.ok(lintPine(src(100)).warnings.some(w => w.includes('90%')));
   for (const s of [src(90), PINE_BLANK, ...PINE_EXAMPLES.map(e => e.source)]) assert.ok(!lintPine(s).warnings.some(w => w.includes('90%')), s);
+});
+
+test('股價漲了很多倍之後，早年的停損停利還是照程式寫的價格成交', async () => {
+  // 14 元買、停損 13.16；後來漲到 2,000 元（升降單位 5 元）
+  const px = [14, 14, 14, 13, 13, 13, 40, 160, 640, 2000], bars = px.map((c, i) => [i === 3 ? 14 : c, Math.max(c, i === 3 ? 14 : c), c, c, 5000, 0.01]);
+  const data = make(bars.map((b, i) => (i < 6 ? [...b.slice(0, 5), i ? px[i] - px[i - 1] : 0] : [...b.slice(0, 5), px[i] - px[i - 1]])));
+  const src = `${head(', default_qty_value=1000')}if bar_index == 0\n    strategy.entry("L", strategy.long)\nstrategy.exit("X", "L", stop=strategy.position_avg_price * 0.94)`;
+  const { out } = await run(data, src);
+  assert.equal(out.trades.length, 1);
+  assert.ok(Math.abs(out.trades[0].exitPrice - 13.16) < 0.011, String(out.trades[0].exitPrice));
 });

@@ -25,7 +25,8 @@ export function adjusted(s) {
     code: s.code, name: s.name, market: s.market, day: Array.from(s.day), breaks: count,
     open: px(s.open), high: px(s.high), low: px(s.low), close: px(s.close),
     volume: Array.from(s.volume, (v, i) => (Number.isNaN(v) ? 0 : Math.round(v * 1000 / f[i]))),
-    tick: tickOf(s.code, s.close[s.n - 1]),
+    // Pine 整段歷史只有一個升降單位，而且會把停損停利價湊上去。用這段期間最低價的單位：如果用現在的（台積電是 5 元），二十年前 14 元買、13.2 元停損會變成 10 元才賣
+    tick: tickOf(s.code, s.close.reduce((m, v, i) => Math.min(m, v * f[i]), Infinity)),
   };
 }
 

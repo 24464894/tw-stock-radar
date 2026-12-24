@@ -108,7 +108,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
       ...(r.pine ? pineCautions(r) : []),
     ].filter(Boolean);
     out.innerHTML = `<div class="card st-res">
-      <h3>回測結果 <span class="muted small">${esc(UNIVERSES[r.settings.universe])}${single ? ` ${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')}` : `，${r.stocks.toLocaleString()} 檔`}</span></h3>
+      <h3>回測結果 <span class="muted small">${esc(UNIVERSES[r.settings.universe])}${single ? ` ${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')}` : `，${r.stocks.toLocaleString()} 檔`}，${r.dates[0]} 到 ${r.dates.at(-1)}</span></h3>
       <div class="note st-caution"><b>先看這裡</b><ul>${cautions.map(c => `<li>${esc(c)}</li>`).join('')}<li>過去的結果不保證未來，也不是投資建議。</li></ul></div>
       <div class="st-tiles">
         ${tile(many ? '平均總報酬' : '總報酬', pct(s.totalReturn), many ? `每檔各用 ${num(r.settings.capital, 0)} 元` : `${num(s.final, 0)} 元`, tone(s.totalReturn))}

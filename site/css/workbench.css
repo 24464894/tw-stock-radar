@@ -140,7 +140,10 @@
 
 @media (max-width: 1180px) { .tabs a { padding: 5px 9px; } .topbar { gap: 10px; } .symbol-search input { width: 170px; } }
 @media (max-width: 1000px) { .quad-grid, .two-col, .alert-grid, .cal-grid { grid-template-columns: 1fr; } .data-date { display: none; } }
+.tag { white-space: nowrap; }
 @media (max-width: 760px) {
+  .topbar > .spacer { display: none; } .topbar .account-link { margin-left: 0; } .brand-name { font-size: 14px; }
+  .symbol-search { min-width: 0; }
   .tabs { overflow-x: auto; } .tabs a { flex: 1 0 auto; padding: 6px 10px; }
   .draw-rail { width: 38px; } .chart-toolbar { flex-wrap: nowrap; overflow-x: auto; } .chart-toolbar > * { flex: none; } .chart-toolbar .spacer { display: none; }
   .wrap.wide, .page-fill { padding: 12px 10px; height: auto; } .heat { height: 65vh; flex: none; } .breadth-chart { height: 70vh; flex: none; min-height: 560px; }

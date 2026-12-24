@@ -4,11 +4,11 @@
 
 第一版 (v1)：只用政府資料開放平臺上的**免費盤後資料**，做出
 
-- 日 K 線 + 成交量 + MA5 / MA20 / MA60
-- 技術指標：KD (9)、MACD (12, 26, 9)、RSI (6, 14)
-- 籌碼：融資融券（上市、上櫃）、三大法人（目前只有上櫃，原因見下方）
-- 市場總覽：漲跌家數、漲跌幅 / 成交量 / 上櫃法人 / 融資排行
-- 收盤後條件選股 (screener)：自己組條件（欄位 > 數值、欄位 > 另一個欄位、交叉訊號），也有幾個範例條件
+- **線圖工作台**：日 / 週 / 月線、7 種線圖類型、30 多種可調參數的指標、14 種會自動存檔的畫線工具、跟其他股票或大盤比較、對數 / 百分比座標、1 到 4 張圖、歷史回放、版面存檔、匯出 PNG / CSV
+- **籌碼雷達**：集保大戶持股（上市、上櫃）、價資四象限、券資比、借券賣出、上櫃法人、產業資金移動、上櫃熱門股券商進出、個股籌碼健檢
+- **市場**：漲跌家數與排行、產業熱力圖、市場寬度（等權指數、站上均線比例、新高新低）、除權息與處置股行事曆
+- **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、K 線型態）、產業與自選篩選、換欄位、下載 CSV
+- **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查
 
 策略上架 / 分潤和主力分點不在第一版。
 
@@ -74,6 +74,8 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 - 後端用 [Supabase](https://supabase.com) 免費方案：GitHub Pages 只能放靜態網頁，帳號和資料庫交給 Supabase。選它是因為資料庫是 PostgreSQL，「每個人只能碰自己的資料、只有管理員能管帳號」可以直接寫成資料庫權限規則（Row Level Security），網頁不需要任何秘密金鑰。
 - 權限規則在 [`supabase/schema.sql`](supabase/schema.sql)，`tests/test_supabase_schema.py` 會用本機 PostgreSQL 實際檢查（有裝 PostgreSQL 才會跑）。
 
+- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。
+
 ### 設定步驟
 
 1. 到 supabase.com 註冊，按 **New project**，方案選 Free。區域選離台灣近的（例如 Tokyo 或 Singapore）。資料庫密碼自己記好，網站用不到。
@@ -137,6 +139,22 @@ K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD �
 | 上櫃股票融資融券餘額 | 證券櫃檯買賣中心 | [data.gov.tw/dataset/11387](https://data.gov.tw/dataset/11387) |
 | 上櫃股票三大法人買賣明細 | 證券櫃檯買賣中心 | [data.gov.tw/dataset/11856](https://data.gov.tw/dataset/11856) |
 
+第二批（`fetcher/extras.py`，同一個授權條款，任何一個抓失敗都不影響其他資料）：
+
+| 資料 | 資料集 | 更新 |
+| --- | --- | --- |
+| 集保戶股權分散表（大戶、散戶持股） | [11452](https://data.gov.tw/dataset/11452) | 每週，官方只留最新一週，歷史從本站開始抓那天累積 |
+| 本益比、殖利率、淨值比 | [11547](https://data.gov.tw/dataset/11547)、[11373](https://data.gov.tw/dataset/11373) | 每日 |
+| 公司基本資料（產業、股數） | [18419](https://data.gov.tw/dataset/18419)、[25036](https://data.gov.tw/dataset/25036) | 每日 |
+| 每月營業收入 | [18420](https://data.gov.tw/dataset/18420)、[56510](https://data.gov.tw/dataset/56510) | 每月 |
+| 除權除息預告 | [89748](https://data.gov.tw/dataset/89748)、[11634](https://data.gov.tw/dataset/11634) | 不定期 |
+| 處置股票 | [29082](https://data.gov.tw/dataset/29082)、[11396](https://data.gov.tw/dataset/11396) | 不定期 |
+| 上櫃熱門股券商進出（前 30 檔） | [11628](https://data.gov.tw/dataset/11628) | 每日 |
+| 上櫃借券賣出餘額 | [11632](https://data.gov.tw/dataset/11632) | 每日 |
+| 加權指數 | [11755](https://data.gov.tw/dataset/11755) | 每日，官方只給當月 |
+
+估算值：成交值 = 收盤價 × 張數；分價量、成交量加權均價是把日資料平均分配算出來的。融資檔少數日子沒有存檔，5 日、20 日增減遇到缺檔時改用再前一、兩天。
+
 ### 為什麼上市股票沒有三大法人？
 
 上市股票的「三大法人買賣超日報」(T86) 只放在證交所自己的網站上，在政府資料開放平臺找不到對應的個股資料集。證交所網站的使用規定要求非開放資料需書面同意才能使用、也不能未經同意大量抓取，所以第一版**沒有抓**，網頁上會註明。要補上這塊，需要向證交所申請授權或改用付費資料源。
@@ -151,11 +169,16 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   store.py          每檔一個 JSON、產生 snapshot.json
   fetch_daily.py    每日抓資料主程式
   backfill.py       用官方開放資料的每日存檔補歷史
+  extras.py         第二批開放資料（估值、集保、營收、除權息、處置、券商）
+  ta.py             進階指標與 K 線型態（跟 site/js/ta.js 同一套）
+  enrich.py         快照的進階欄位、market.json（市場寬度、產業）
   demo.py           產生示範資料
 site/               網站（直接發佈這個資料夾）
   index.html
   js/               app.js（路由）、overview.js（市場總覽）、kchart.js（自製 K 線引擎）、
-                    chart.js（個股線圖與分窗設定）、watchlist.js（自選清單）、search.js（搜尋）、
+                    workbench.js（線圖工作台）、studies.js（指標清單）、drawings.js（畫線）、ta.js（進階指標）、
+                    chart.js（個股資訊側欄）、market.js（熱力圖、市場寬度、行事曆）、chips.js（籌碼雷達）、
+                    alerts.js（警示）、userdata.js（畫線 / 版面 / 警示存檔）、ui.js（選單、對話框）、watchlist.js（自選清單）、search.js（搜尋）、
                     screener.js（選股）、indicators.js、fields.js、
                     config.js（Supabase 設定）、account.js（登入與管理員功能）、
                     accountView.js（我的帳號、管理後台頁面）、store.js（自選與條件：本機 / 雲端）

@@ -58,6 +58,8 @@ class SupabaseSchemaTest(unittest.TestCase):
         cls.sql_file(ROOT / "tests/supabase_stub.sql")
         cls.sql_file(ROOT / "supabase/schema.sql")
         cls.sql_file(ROOT / "supabase/schema.sql")  # 要能重複執行
+        cls.sql_file(ROOT / "supabase/migrations/002_user_docs.sql")
+        cls.sql_file(ROOT / "supabase/migrations/002_user_docs.sql")
 
     @classmethod
     def tearDownClass(cls):
@@ -146,6 +148,29 @@ class SupabaseSchemaTest(unittest.TestCase):
         self.assertIn("check", self.fails(self.a, "update public.watchlists set codes = '{\"<script>\"}'"))
         self.assertIn("check", self.fails(self.a, "update public.watchlists set codes = "
                                                   "(select array_agg(lpad(i::text, 4, '0')) from generate_series(1, 201) i)"))
+
+    # ------------------------------------------------------------ 畫線、版面、警示 (migrations/002)
+
+    def test_user_docs_only_own_rows(self):
+        put = ("insert into public.user_docs (user_id, kind, key, data) values (auth.uid(), '{}', '{}', '{}') "
+               "on conflict (user_id, kind, key) do update set data = excluded.data")
+        self.ok(self.a, put.format("drawings", "2330", '{"v":1}'))
+        self.ok(self.a, put.format("drawings", "2330", '{"v":2}'))
+        self.assertEqual(self.ok(self.a, "select data ->> 'v' from public.user_docs"), "2")
+        self.assertEqual(self.ok(self.b, "select count(*) from public.user_docs"), "0")
+        self.ok(self.b, "delete from public.user_docs")
+        self.assertEqual(self.admin_sql("select count(*) from public.user_docs"), "1")
+        self.assertIn("row-level security", self.fails(self.b, f"insert into public.user_docs (user_id, kind, key, data) values ('{self.a}', 'layout', 'x', '{{}}')"))
+        self.assertIn("permission denied", self.fails(None, "select * from public.user_docs", role="anon"))
+        self.assertIn("check", self.fails(self.a, put.format("evil", "x", "{}")))
+        self.assertIn("check", self.fails(self.a, "insert into public.user_docs (kind, key, data) values ('layout', 'big', to_jsonb(repeat('x', 100001)))"))
+        self.ok(self.a, put.format("alerts", "all", "{}"))
+        self.assertIn("存滿", self.fails(self.a, put.format("alerts", "two", "{}")))
+        self.ok(self.a, put.format("alerts", "all", '{"items":[]}'))     # 滿了還是可以改既有的
+        self.admin_sql(f"update public.profiles set disabled = true where id = '{self.a}'")
+        self.assertEqual(self.ok(self.a, "select count(*) from public.user_docs"), "0")   # 停用後讀不到
+        self.admin_sql(f"delete from auth.users where id = '{self.a}'")
+        self.assertEqual(self.admin_sql("select count(*) from public.user_docs"), "0")
 
     # ------------------------------------------------------------ 個人資料
 

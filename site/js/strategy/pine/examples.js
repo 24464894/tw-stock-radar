@@ -1,7 +1,7 @@
 // Pine Script 範例，都是為這個網站自己寫的。只示範語法，不代表推薦，也不保證賺錢。
 export const PINE_EXAMPLES = [
   {
-    name: 'Pine：均線交叉', note: '最基本的寫法：短均線往上穿過長均線就買，往下穿就賣。',
+    name: '均線交叉', note: '最基本的寫法：短均線往上穿過長均線就買，往下穿就賣。',
     source: `//@version=6
 strategy("均線交叉", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=100)
 
@@ -22,7 +22,7 @@ plot(longMa, "長均線", color.blue)
 `,
   },
   {
-    name: 'Pine：RSI 反彈＋停損停利', note: 'RSI 從低檔回升就買，跌 6% 停損、漲 10% 停利。停損停利在盤中碰到價格就成交。',
+    name: 'RSI 反彈＋停損停利', note: 'RSI 從低檔回升就買，跌 6% 停損、漲 10% 停利。停損停利在盤中碰到價格就成交。',
     source: `//@version=6
 strategy("RSI 反彈", default_qty_type=strategy.percent_of_equity, default_qty_value=100)
 
@@ -41,7 +41,7 @@ hline(70, "70")
 `,
   },
   {
-    name: 'Pine：突破 20 日高', note: '先掛單在前 20 天最高價，漲到才買；收盤跌破 10 日低就賣。',
+    name: '突破 20 日高', note: '先掛單在前 20 天最高價，漲到才買；收盤跌破 10 日低就賣。',
     source: `//@version=6
 strategy("突破 20 日高", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=100)
 
@@ -51,8 +51,6 @@ lower = ta.lowest(low, 10)
 // 指標還沒算出來之前不要掛單
 if not na(upper) and strategy.position_size == 0
     strategy.entry("突破", strategy.long, stop=upper)
-if strategy.position_size > 0
-    strategy.cancel("突破")
 if close < lower[1]
     strategy.close("突破", comment="跌破 10 日低")
 
@@ -61,7 +59,7 @@ plot(lower, "10 日低", color.green)
 `,
   },
   {
-    name: 'Pine：MACD＋週線趨勢', note: 'MACD 黃金交叉，而且收盤在 5 週均線上面才買。示範怎麼拿週線。',
+    name: 'MACD＋週線趨勢', note: 'MACD 黃金交叉，而且收盤在 5 週均線上面才買。示範怎麼拿週線。',
     source: `//@version=6
 strategy("MACD＋週線", default_qty_type=strategy.percent_of_equity, default_qty_value=100)
 
@@ -78,7 +76,7 @@ plot(signalLine, "Signal", color.orange)
 `,
   },
   {
-    name: 'Pine：布林通道（只畫線）', note: '這是指標 indicator()，沒有買賣，選「單一股票」看它畫的線。',
+    name: '布林通道（只畫線）', note: '這是指標 indicator()，沒有買賣，選「單一股票」看它畫的線。',
     source: `//@version=6
 indicator("布林通道", overlay=true)
 

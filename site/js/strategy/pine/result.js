@@ -149,9 +149,10 @@ function screen(data, byCode, rows) {
     const ref = s.close[i] - s.chg[i];
     out.push({
       code: s.code, name: s.name, market: s.market, close: s.close[i], chg_pct: ref > 0 ? s.chg[i] / ref * 100 : null, volume: s.volume[i], rank: s.close[i] * s.volume[i] / 10,
+      now: !wait || (limit === null && stop === null),
       order: !wait ? '今天成交' : limit === null && stop === null ? '下個交易日開盤買' : [stop !== null ? `漲到 ${stop} 才買` : '', limit !== null ? `${limit} 以下才買` : ''].filter(Boolean).join('，'),
     });
   }
-  out.sort((a, b) => b.rank - a.rank || (a.code < b.code ? -1 : 1));
-  return { rows: out, checked, failed, date: data.dates[Math.max(...Object.values(latest))], days: data.dates.length, pine: true };
+  out.sort((a, b) => b.now - a.now || b.rank - a.rank || (a.code < b.code ? -1 : 1));
+  return { rows: out, now: out.filter(r => r.now).length, checked, failed, date: data.dates[Math.max(...Object.values(latest))], days: data.dates.length, pine: true };
 }

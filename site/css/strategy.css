@@ -12,6 +12,7 @@
 .st-list li button:hover { background: var(--surface-3); color: var(--text); }
 .st-list li.active button { background: var(--surface-3); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
 .st-list li small { display: block; color: var(--muted); font-size: 11px; }
+.st-list summary { cursor: pointer; color: var(--text-2); font-size: 13px; margin-bottom: 8px; }
 .st-list li.empty { color: var(--muted); padding: 6px 9px; }
 
 .st-title { margin-bottom: 10px; }

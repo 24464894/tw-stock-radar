@@ -15,7 +15,7 @@ import * as store from './store.js';
 const DRAFT = 'tw-stock-radar.strategy-draft';   // 放 sessionStorage：重新整理不會不見，關掉分頁就清掉
 const time = t => new Date(t).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-const ALL = [...EXAMPLES, ...PINE_EXAMPLES];
+const ALL = [...PINE_EXAMPLES, ...EXAMPLES];
 let ui = null;
 
 export function renderEditor(root, env) {
@@ -35,10 +35,14 @@ function build(root, env) {
     <div id="st-sync"></div>
     <div class="st-grid">
       <aside class="card st-list">
-        <div class="st-row"><div class="label">我的策略</div><span><button class="icon-btn" id="st-new" title="用中文或英文寫規則">＋ 新增</button> <button class="icon-btn" id="st-new-pine" title="貼上或自己寫 Pine Script">＋ Pine</button></span></div>
+        <div class="st-row"><div class="label">我的策略</div><span><button class="icon-btn" id="st-new-pine" title="貼上或自己寫 Pine Script">＋ 新增</button></span></div>
         <ul id="st-mine"></ul>
-        <div class="label st-gap">範例（點了可以改）</div>
-        <ul id="st-ex">${ALL.map((e, i) => `<li><button data-ex="${i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
+        <div class="label st-gap">Pine Script 範例</div>
+        <ul class="st-ex">${PINE_EXAMPLES.map((e, i) => `<li><button data-ex="${i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
+        <details class="st-gap" id="st-zh"><summary>不會 Pine？用中文寫</summary>
+          <button class="icon-btn" id="st-new">＋ 用中文新增</button>
+          <ul class="st-ex">${EXAMPLES.map((e, i) => `<li><button data-ex="${PINE_EXAMPLES.length + i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
+        </details>
       </aside>
       <section class="card st-main">
         <div class="st-row st-title">
@@ -177,7 +181,7 @@ function build(root, env) {
     const id = e.target.closest('[data-id]')?.dataset.id, s = store.getState().list.find(x => x.id === id);
     if (s && okToLeave()) open(s, { row: s });
   });
-  $('#st-ex').addEventListener('click', e => {
+  root.querySelector('.st-list').addEventListener('click', e => {
     const b = e.target.closest('[data-ex]'); if (!b || !okToLeave()) return;
     const ex = ALL[+b.dataset.ex];
     open({ name: ex.name, source: ex.source, settings: PINE_EXAMPLES.includes(ex) ? { ...settings, universe: 'single' } : settings });
@@ -299,7 +303,7 @@ function build(root, env) {
 
   try { self.draft = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch { self.draft = null; }
   if (self.draft?.source) open(self.draft, { clean: false, keep: false });
-  else open({ name: EXAMPLES[0].name, source: EXAMPLES[0].source, settings });
+  else open({ name: PINE_EXAMPLES[0].name, source: PINE_EXAMPLES[0].source, settings: { ...settings, universe: 'single' } });
   drawRef();
   store.start();
   relink();

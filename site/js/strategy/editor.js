@@ -1,6 +1,7 @@
 // 策略編輯器：透明的 textarea 疊在上色過的文字上，加上行號和錯誤底線。
 import { esc } from '../screener.js';
 import { tokenize, SERIES, FUNCS, RULES } from './lang.js';
+import { isPine, paint as paintPine } from './pine/lint.js';
 
 const names = t => new Set(Object.entries(t).flatMap(([k, d]) => [k, ...d.zh.map(z => z.toLowerCase())]));
 const RULE = names(RULES), DATA = names(SERIES), FN = names(FUNCS);
@@ -18,8 +19,9 @@ const classOf = t => {
 export function highlight(source, errors = []) {
   // 先把每個字的顏色和錯誤底線記下來，再合併成一段一段的 span
   const cls = new Array(source.length).fill('');
-  for (const t of tokenize(source, { comments: true })) {
-    const c = classOf(t);
+  const words = isPine(source) ? paintPine(source) : tokenize(source, { comments: true });
+  for (const t of words) {
+    const c = t.cls ?? classOf(t);
     if (c) for (let i = t.pos; i < Math.min(t.end, source.length); i++) cls[i] = c;
   }
   let atEnd = false;

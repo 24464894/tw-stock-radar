@@ -26,13 +26,14 @@ export function cleanSettings(s) {
     positions: Math.round(clamp(s.positions, 1, 50, DEFAULTS.positions)),
     discount: clamp(s.discount, 0, 100, DEFAULTS.discount),
     slippage: clamp(s.slippage, 0, 5, DEFAULTS.slippage),
+    ...(s.cost === 'script' && { cost: 'script' }),   // 只有 Pine 用：本金和成本照程式碼裡寫的
   };
 }
 
 // ETF、ETN、REITs 這類 0 開頭的代號證交稅算 0.1%，一般股票 0.3%
-const taxRate = code => (/^0[0-2]/.test(code) ? COST.taxFund : COST.taxStock);
+export const taxRate = code => (/^0[0-2]/.test(code) ? COST.taxFund : COST.taxStock);
 
-function pickUniverse(data, set) {
+export function pickUniverse(data, set) {
   if (set.universe === 'TWSE' || set.universe === 'TPEx') return data.stocks.filter(s => s.market === set.universe);
   if (set.universe === 'single') return data.stocks.filter(s => s.code === set.code);
   if (set.universe === 'watchlist') { const w = new Set(set.codes || []); return data.stocks.filter(s => w.has(s.code)); }
@@ -43,8 +44,8 @@ function pickUniverse(data, set) {
 function refPrice(s, i) {
   return Number.isNaN(s.chg[i]) ? s.close[i - 1] : s.close[i] - s.chg[i];
 }
-const lockedUp = (s, i) => i > 0 && s.high[i] === s.low[i] && s.open[i] >= refPrice(s, i) * 1.09;
-const lockedDown = (s, i) => i > 0 && s.high[i] === s.low[i] && s.open[i] <= refPrice(s, i) * 0.91;
+export const lockedUp = (s, i) => i > 0 && s.high[i] === s.low[i] && s.open[i] >= refPrice(s, i) * 1.09;
+export const lockedDown = (s, i) => i > 0 && s.high[i] === s.low[i] && s.open[i] <= refPrice(s, i) * 0.91;
 
 export const REASON = { sell: '賣出條件', stop: '停損', take: '停利', trail: '移動停損', hold: '持有期滿', rebase: '價格基準改變', open: '還沒賣' };
 
@@ -197,7 +198,7 @@ export function drawdown(equity, start) {
   return { worst, series };
 }
 
-function stats(trades, equity, capital, costs, exposure, bench) {
+export function stats(trades, equity, capital, costs, exposure, bench) {
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
   const wins = trades.filter(t => t.pnl > 0), losses = trades.filter(t => t.pnl <= 0);
   const gain = sum(wins, t => t.pnl), loss = -sum(losses, t => t.pnl);

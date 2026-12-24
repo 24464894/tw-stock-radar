@@ -33,7 +33,7 @@
 .ed-ta:focus { box-shadow: none; }
 .ed-ta::selection { background: rgba(91, 140, 255, .35); }
 .t-c { color: var(--muted); } .t-n { color: #ff9f7a; } .t-k { color: #b38cff; } .t-r { color: var(--accent); }
-.t-f { color: #6fb4ff; } .t-d { color: #7fdcc4; } .t-v { color: var(--text); }
+.t-s { color: #9ece6a; } .t-f { color: #6fb4ff; } .t-d { color: #7fdcc4; } .t-v { color: var(--text); }
 .t-bad, .t-err { text-decoration: underline wavy var(--up); text-underline-offset: 4px; }
 
 .st-check { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }

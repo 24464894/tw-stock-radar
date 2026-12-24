@@ -1,9 +1,12 @@
 // 「我寫的策略」：左邊是我的策略和範例，中間寫策略，右邊是語法速查，下面是回測或選股結果。
 import { esc } from '../screener.js';
 import * as account from '../account.js';
-import { compile, SERIES, FUNCS, RULES, LIMITS } from './lang.js';
+import { SERIES, FUNCS, RULES } from './lang.js';
+import { compileAny, isPine, MAX_SOURCE } from './compileAny.js';
 import { cleanSettings, DEFAULTS } from './backtest.js';
 import { EXAMPLES, BLANK } from './examples.js';
+import { PINE_EXAMPLES, PINE_BLANK, PINE_REF, PINE_NOTE } from './pine/examples.js';
+import { tryCompile } from './pine/runner.js';
 import { createEditor } from './editor.js';
 import { createRunPanel } from './runPanel.js';
 import { sharePanel } from './sharedView.js';
@@ -12,6 +15,7 @@ import * as store from './store.js';
 const DRAFT = 'tw-stock-radar.strategy-draft';   // 放 sessionStorage：重新整理不會不見，關掉分頁就清掉
 const time = t => new Date(t).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
+const ALL = [...EXAMPLES, ...PINE_EXAMPLES];
 let ui = null;
 
 export function renderEditor(root, env) {
@@ -25,16 +29,16 @@ function build(root, env) {
   let current = null;                     // 正在編輯的那一筆（還沒存過就是 null）
   let saved = { name: '', source: '', settings: '' };   // 上次存好的樣子，用來判斷有沒有改過
   let settings = { ...DEFAULTS };
-  let checked = null, timer = 0, mode = 'local', signedInAs = null;
+  let checked = null, timer = 0, deep = 0, mode = 'local', signedInAs = null, wasPine = null;
 
   root.innerHTML = `
     <div id="st-sync"></div>
     <div class="st-grid">
       <aside class="card st-list">
-        <div class="st-row"><div class="label">我的策略</div><button class="icon-btn" id="st-new">＋ 新增</button></div>
+        <div class="st-row"><div class="label">我的策略</div><span><button class="icon-btn" id="st-new" title="用中文或英文寫規則">＋ 新增</button> <button class="icon-btn" id="st-new-pine" title="貼上或自己寫 Pine Script">＋ Pine</button></span></div>
         <ul id="st-mine"></ul>
         <div class="label st-gap">範例（點了可以改）</div>
-        <ul id="st-ex">${EXAMPLES.map((e, i) => `<li><button data-ex="${i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
+        <ul id="st-ex">${ALL.map((e, i) => `<li><button data-ex="${i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
       </aside>
       <section class="card st-main">
         <div class="st-row st-title">
@@ -61,7 +65,7 @@ function build(root, env) {
   const $ = s => root.querySelector(s);
 
   const editor = createEditor($('#st-editor'), {
-    maxLength: LIMITS.source,
+    maxLength: MAX_SOURCE,
     onInput: () => { clearTimeout(timer); timer = setTimeout(check, 250); keepDraft(); drawTitle(); },
     onRun: () => panel.run('backtest'), onSave: save,
   });
@@ -107,18 +111,38 @@ function build(root, env) {
   const okToLeave = () => !dirty() || !editor.value.trim() || confirm('目前的修改還沒儲存，要放棄嗎？');
 
   function check() {
-    checked = compile(editor.value);
+    checked = compileAny(editor.value);
+    const pine = isPine(editor.value);
+    if (pine !== wasPine) {   // 換了一種寫法：右邊的速查和回測設定跟著換
+      // 剛貼上 Pine 時先用單一股票跑，跟 TradingView 一樣一次看一檔
+      if (pine && wasPine === false && !current && settings.universe === 'all') { settings = { ...settings, universe: 'single' }; panel.set(settings); }
+      wasPine = pine; panel.setKind(pine); $('#ref-q').value = ''; drawRef();
+    }
+    clearTimeout(deep);
+    if (pine && checked.ok) deep = setTimeout(checkDeep, 600);
+    showCheck();
+    return checked.ok;
+  }
+  // Pine 還要真的試編譯一次才知道有沒有錯，在隔離區做，晚一點才會有結果
+  async function checkDeep() {
+    const source = editor.value, mine = checked;
+    let err;
+    try { err = await tryCompile(source); } catch { return; }
+    if (err === undefined || mine !== checked || source !== editor.value) return;
+    checked = err ? { ...checked, ok: false, prog: null, errors: [{ line: 1, pos: 0, len: 1, ...err }] } : { ...checked, deep: true };
+    showCheck();
+  }
+  function showCheck() {
     editor.setErrors(checked.errors);
     const days = self.env.days;
     if (!checked.ok) {
       $('#st-check').innerHTML = checked.errors.map((e, i) => `<button class="st-err" data-err="${i}"><b>第 ${e.line} 行</b>${esc(e.message)}</button>`).join('');
     } else {
       const need = checked.prog.need, tooLong = days && need >= days;
-      $('#st-check').innerHTML = `<div class="st-ok">✓ 語法正確${need > 1 ? `，每檔要先有 ${need} 天資料才有訊號${tooLong ? `，目前歷史只有 ${days} 天，還不夠` : ''}` : ''}</div>`
+      $('#st-check').innerHTML = `<div class="st-ok">✓ ${checked.pine ? `Pine v${checked.pine.version}${checked.deep ? '，試跑過沒有問題' : '，檢查中…'}` : '語法正確'}${need > 1 ? `，每檔要先有 ${need} 天資料才有訊號${tooLong ? `，目前歷史只有 ${days} 天，還不夠` : ''}` : ''}</div>`
         + checked.warnings.map(w => `<div class="st-warn">⚠ ${esc(w)}</div>`).join('');
     }
     share.sync();
-    return checked.ok;
   }
   $('#st-check').addEventListener('click', e => { const b = e.target.closest('[data-err]'); if (b) editor.jump(checked.errors[+b.dataset.err]); });
 
@@ -126,7 +150,7 @@ function build(root, env) {
 
   function drawList() {
     const list = store.getState().list;
-    $('#st-mine').innerHTML = list.map(s => `<li class="${s.id === current?.id ? 'active' : ''}"><button data-id="${esc(s.id)}">${esc(s.name)}<small>v${esc(s.version)} · ${esc(time(s.updated_at))}</small></button></li>`).join('')
+    $('#st-mine').innerHTML = list.map(s => `<li class="${s.id === current?.id ? 'active' : ''}"><button data-id="${esc(s.id)}">${esc(s.name)}<small>${isPine(s.source) ? 'Pine · ' : ''}v${esc(s.version)} · ${esc(time(s.updated_at))}</small></button></li>`).join('')
       || `<li class="empty">${store.getState().loading ? '讀取中…' : '還沒有存過策略'}</li>`;
   }
   function drawTitle() {
@@ -155,11 +179,12 @@ function build(root, env) {
   });
   $('#st-ex').addEventListener('click', e => {
     const b = e.target.closest('[data-ex]'); if (!b || !okToLeave()) return;
-    const ex = EXAMPLES[+b.dataset.ex];
-    open({ name: ex.name, source: ex.source, settings });
+    const ex = ALL[+b.dataset.ex];
+    open({ name: ex.name, source: ex.source, settings: PINE_EXAMPLES.includes(ex) ? { ...settings, universe: 'single' } : settings });
     message(`${ex.note} 這是語法範例，不是推薦。`, 'info');
   });
   $('#st-new').onclick = () => { if (okToLeave()) { open({ name: '', source: BLANK, settings }); $('#st-name').focus(); } };
+  $('#st-new-pine').onclick = () => { if (okToLeave()) { open({ name: '', source: PINE_BLANK, settings: { ...settings, universe: 'single' } }); message('把 TradingView 的 Pine Script 整份貼上來取代這段範例就可以了。', 'info'); $('#st-name').focus(); } };
   $('#st-name').addEventListener('input', () => { keepDraft(); drawTitle(); });
 
   async function save() {
@@ -223,6 +248,12 @@ function build(root, env) {
     const row = (use, name, doc) => `<li><button data-ins="${esc(use)}" title="點一下放進策略">${esc(name)}</button><span>${esc(doc)}</span></li>`;
     const part = (title, rows) => (rows.length ? `<h4>${title}</h4><ul>${rows.join('')}</ul>` : '');
     const entries = t => Object.entries(t).filter(([k, d]) => hit(k, d));
+    if (wasPine) {
+      const list = PINE_REF.map(([title, rows]) => [title, rows.filter(r => !q || r.some(x => x.toLowerCase().includes(q)))]);
+      $('#ref').innerHTML = (q ? '' : `<p class="muted small">${PINE_NOTE}</p>`) + (list.map(([title, rows]) => part(title, rows.map(r => row(...r)))).join('') || '<p class="muted">沒有找到</p>')
+        + '<p class="muted small">用開源的 <a href="https://github.com/LuxAlgo/PineTS" target="_blank" rel="noopener">PineTS</a> 執行。Pine Script 和 TradingView 是 TradingView, Inc. 的商標，本站與 TradingView 沒有關係。</p>';
+      return;
+    }
     const both = (k, d) => (d.zh[0] ? `${d.zh[0]}  ${k}` : k);
     $('#ref').innerHTML =
       part('每行開頭的規則', entries(RULES).map(([k, d]) => row(`${d.zh[0]}: `, `${d.zh[0]}  ${k}`, d.doc)))

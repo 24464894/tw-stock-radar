@@ -5,6 +5,7 @@
 import * as account from '../account.js';
 import { cleanSettings } from './backtest.js';
 import { LANG_VERSION, LIMITS } from './lang.js';
+import { isPine, PINE_LIMIT, PINE_VERSION } from './pine/lint.js';
 
 const LOCAL = 'tw-stock-radar.strategies';
 export const MAX = 30;
@@ -30,9 +31,10 @@ export function isMissingTable(err) {
   return ['PGRST205', 'PGRST204', '42P01'].includes(err?.code) || /could not find the table|relation .* does not exist/i.test(err?.message || '');
 }
 
+const tooLong = err => /strategies_source_check/.test(err?.message || '');
 export function friendly(err) {
   const msg = String(err?.message || '');
-  if (/strategies_source_check/.test(msg)) return `策略太長了，最多 ${LIMITS.source} 個字`;
+  if (tooLong(err)) return `這份策略太長，帳號裡存不下（目前一份最多 ${LIMITS.source} 個字）。可以刪掉一些註解，或請站長放寬上限`;
   if (/strategies_name_check/.test(msg)) return '名稱要 1 到 40 個字';
   return account.friendlyError(err);
 }
@@ -57,8 +59,9 @@ function record({ name, source, settings }) {
   if (name.length > 40) throw new Error('名稱最多 40 個字');
   source = String(source || '');
   if (!source.trim()) throw new Error('策略是空的');
-  if (source.length > LIMITS.source) throw new Error(`策略太長了，最多 ${LIMITS.source} 個字`);
-  return { name, source, settings: cleanSettings(settings), lang_version: LANG_VERSION };
+  const pine = isPine(source), max = pine ? PINE_LIMIT : LIMITS.source;
+  if (source.length > max) throw new Error(`策略太長了，最多 ${max} 個字`);
+  return { name, source, settings: cleanSettings(settings), lang_version: pine ? PINE_VERSION : LANG_VERSION };
 }
 
 export function uniqueName(name, taken) {
@@ -69,18 +72,19 @@ export function uniqueName(name, taken) {
 // 登入後把這台裝置的策略帶進帳號。成功一個就從這台裝置移掉一個，中途斷線也不會重複或遺失。
 async function importLocal(be, cloud) {
   const local = readLocal();
-  let list = cloud, count = 0;
+  let list = cloud, count = 0, long = 0;
   for (const s of [...local].reverse()) {
     if (list.length >= MAX) break;
     if (!list.some(c => c.source === s.source && c.name === s.name)) {
       let d;
       try { d = record({ ...s, name: uniqueName(s.name.trim().slice(0, 40) || '未命名', new Set(list.map(c => c.name))) }); } catch { continue; }
-      list = [await be.insert(d), ...list];
+      try { list = [await be.insert(d), ...list]; } catch (err) { if (tooLong(err)) { long++; continue; } throw err; }   // 太長的留在這台裝置，不擋其他的
       count++;
     }
     writeLocal(readLocal().filter(x => x.id !== s.id));
   }
-  return { list, count, left: readLocal().length };
+  const left = readLocal().length;
+  return { list, count, reason: long ? `有 ${long} 個策略太長，帳號裡存不下，先留在這台裝置` : left ? `帳號已經存滿 ${MAX} 個策略，還有 ${left} 個留在這台裝置` : null };
 }
 
 function useLocal(reason = null) {
@@ -96,7 +100,7 @@ export async function connect(be) {
   try {
     const r = await importLocal(be, await be.list());
     backend = be;
-    Object.assign(state, { mode: 'cloud', reason: r.left ? `帳號已經存滿 ${MAX} 個策略，還有 ${r.left} 個留在這台裝置` : null, list: r.list, imported: r.count, loading: false });
+    Object.assign(state, { mode: 'cloud', reason: r.reason, list: r.list, imported: r.count, loading: false });
   } catch (err) {
     useLocal(isMissingTable(err) ? '雲端策略還沒開放，先存在這台裝置，開放後會自動帶進你的帳號' : `連不上你的雲端策略（${friendly(err)}），先存在這台裝置，下次連上會自動帶進帳號`);
   }

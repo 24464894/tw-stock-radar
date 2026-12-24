@@ -159,6 +159,11 @@ def parse_tpex_quotes(text: str) -> list[dict]:
     return out
 
 
+def _blank_is_zero(cell: str | None) -> float | None:
+    """證交所的融資融券表用空白表示 0；整個欄位不存在才是 None。"""
+    return None if cell is None else 0.0 if clean(cell) == "" else num(cell)
+
+
 def parse_twse_margin(text: str) -> list[dict]:
     """集中市場融資融券餘額 (MI_MARGN)。單位：張 (交易單位)。"""
     out = []
@@ -170,10 +175,10 @@ def parse_twse_margin(text: str) -> list[dict]:
             {
                 "code": code,
                 "date": _row_date(row),
-                "margin_prev": num(pick(row, "融資前日餘額")),
-                "margin": num(pick(row, "融資今日餘額")),
-                "short_prev": num(pick(row, "融券前日餘額")),
-                "short": num(pick(row, "融券今日餘額")),
+                "margin_prev": _blank_is_zero(pick(row, "融資前日餘額")),
+                "margin": _blank_is_zero(pick(row, "融資今日餘額")),
+                "short_prev": _blank_is_zero(pick(row, "融券前日餘額")),
+                "short": _blank_is_zero(pick(row, "融券今日餘額")),
             }
         )
     return out

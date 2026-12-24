@@ -1,5 +1,5 @@
 // 個股線圖：把資料整理成分窗交給自製的 KChart 引擎，並畫右側個股資訊。
-import { sma, kd, macd, rsi } from './indicators.js';
+import { sma, kd, macd, rsi, segmentStarts, bySegment } from './indicators.js';
 import { esc } from './screener.js';
 import { KChart } from './kchart.js';
 
@@ -34,9 +34,12 @@ export function renderChart(area, doc, enabled) {
   const bars = doc.bars, n = bars.length;
   const times = bars.map(b => b[0]);
   const highs = bars.map(b => b[2]), lows = bars.map(b => b[3]), closes = bars.map(b => b[4]), vols = bars.map(b => b[5]);
-  const chg = bars.map((b, i) => (b.length > 6 && b[6] !== null ? b[6] : i > 0 ? b[4] - bars[i - 1][4] : null));
+  // 官方漲跌；null = 除權息或恢復交易當天，跟前一天不能直接比；沒有這個欄位才用收盤價相減
+  const chg = bars.map((b, i) => (b.length > 6 ? b[6] : i > 0 ? b[4] - bars[i - 1][4] : null));
+  const seg = segmentStarts(bars);
   const pctAt = i => (chg[i] !== null && bars[i][4] - chg[i] > 0 ? (chg[i] / (bars[i][4] - chg[i])) * 100 : null);
-  const mas = { 5: sma(closes, 5), 20: sma(closes, 20), 60: sma(closes, 60) };
+  const ma = p => bySegment(seg, c => sma(c, p), closes);
+  const mas = { 5: ma(5), 20: ma(20), 60: ma(60) };
   const market = doc.market === 'TWSE' ? '上市' : doc.market === 'TPEx' ? '上櫃' : '';
 
   // ---------- 主圖 ----------
@@ -62,17 +65,17 @@ export function renderChart(area, doc, enabled) {
   const subH = Math.max(78, Math.min(140, Math.round(area.clientHeight * (subs.length > 2 ? 0.15 : 0.19))));
   for (const key of subs) {
     if (key === 'kd') {
-      const [k, d] = kd(highs, lows, closes);
+      const [k, d] = bySegment(seg, (h, l, c) => kd(h, l, c), highs, lows, closes);
       panes.push({ key, height: subH, fixed: [0, 100], levels: [20, 80], series: [{ type: 'line', values: k, color: C.k }, { type: 'line', values: d, color: C.d }],
         legend: i => `<span class="lg-name">KD 9</span>${item('K', fmt(k[i]), C.k)}${item('D', fmt(d[i]), C.d)}` });
     } else if (key === 'macd') {
-      const [dif, dea, osc] = macd(closes);
+      const [dif, dea, osc] = bySegment(seg, c => macd(c), closes);
       panes.push({ key, height: subH, levels: [0], series: [
         { type: 'hist', values: osc, colors: osc.map(v => (v >= 0 ? UP_A : DOWN_A)) },
         { type: 'line', values: dif, color: C.dif }, { type: 'line', values: dea, color: C.dea }],
         legend: i => `<span class="lg-name">MACD 12·26·9</span>${item('DIF', fmt(dif[i], 3), C.dif)}${item('DEA', fmt(dea[i], 3), C.dea)}<span class="lg-item ${cls(osc[i])}">OSC <b>${fmt(osc[i], 3)}</b></span>` });
     } else if (key === 'rsi') {
-      const r6 = rsi(closes, 6), r14 = rsi(closes, 14);
+      const r6 = bySegment(seg, c => rsi(c, 6), closes), r14 = bySegment(seg, c => rsi(c, 14), closes);
       panes.push({ key, height: subH, fixed: [0, 100], levels: [30, 70], series: [{ type: 'line', values: r6, color: C.rsi6 }, { type: 'line', values: r14, color: C.rsi14 }],
         legend: i => `<span class="lg-name">RSI</span>${item('RSI6', fmt(r6[i]), C.rsi6)}${item('RSI14', fmt(r14[i]), C.rsi14)}` });
     } else if (key === 'insti') {
@@ -119,7 +122,7 @@ export async function loadStock(base, code) {
 // ---------- 右側個股資訊 ----------
 export function renderDetails(el, doc, snap) {
   const b = doc.bars[doc.bars.length - 1];
-  const ch = b.length > 6 && b[6] !== null ? b[6] : doc.bars.length > 1 ? b[4] - doc.bars[doc.bars.length - 2][4] : null;
+  const ch = b.length > 6 ? b[6] : doc.bars.length > 1 ? b[4] - doc.bars[doc.bars.length - 2][4] : null;
   const s = snap || {};
   const pct = s.chg_pct ?? null;
   const range = b[2] - b[3];
@@ -134,8 +137,9 @@ export function renderDetails(el, doc, snap) {
   el.innerHTML = `
     <div class="quote">
       <div class="q-name">${esc(doc.name)}<span>${esc(doc.code)} · ${doc.market === 'TWSE' ? '上市' : '上櫃'}</span></div>
-      <div class="q-price ${cls(ch)}">${b[4]}<small>${ch === null ? '' : `${sign(ch)}${fmt(ch)}　${sign(ch)}${fmt(pct)}%`}</small></div>
+      <div class="q-price ${cls(ch)}">${b[4]}<small>${ch === null ? '' : `${sign(ch)}${fmt(ch)}　${pct === null ? '' : `${sign(ch)}${fmt(pct)}%`}`}</small></div>
       <div class="q-asof">${esc(b[0])} 收盤 · 已累積 ${doc.bars.length} 個交易日</div>
+      ${s.since ? `<div class="q-asof">${esc(s.since)} 價格基準改變（分割、減資或大額除權），指標從這天重新算</div>` : ''}
       <div class="range"><span>${b[3]}</span><div class="track"><i style="left:${pos}%"></i></div><span>${b[2]}</span></div>
       <div class="range-label"><span>日低</span><span>日高</span></div>
     </div>

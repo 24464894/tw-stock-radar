@@ -38,6 +38,13 @@ export function cleanConds(conds) {
   return out.slice(0, 30);
 }
 
+// 只留下「該市場最新交易日」的股票。停牌或當天沒成交的股票停在舊的日期，不該混進當天的排行和選股。
+export function freshRows(rows) {
+  const latest = {};
+  for (const r of rows) if (!latest[r.market] || r.date > latest[r.market]) latest[r.market] = r.date;
+  return rows.filter(r => r.date === latest[r.market]);
+}
+
 export function screen(rows, conds, market = 'all') {
   return rows.filter(r => (market === 'all' || r.market === market) && conds.every(c => matches(r, c)));
 }
@@ -66,8 +73,9 @@ function fieldOptions(selected, filter = () => true) {
 }
 
 export function renderScreener(root, snapshot, meta) {
+  const rows = freshRows(snapshot.stocks);
   // 大多數股票累積了幾個交易日 (取中位數)
-  const dayCounts = snapshot.stocks.map(r => r.days).sort((a, b) => a - b);
+  const dayCounts = rows.map(r => r.days).sort((a, b) => a - b);
   const days = dayCounts.length ? dayCounts[Math.floor(dayCounts.length / 2)] : 0;
   const usable = PRESETS.filter(p => p.needs <= days);
   let draft = null;
@@ -205,7 +213,7 @@ export function renderScreener(root, snapshot, meta) {
 
   function run() {
     localStorage.setItem(STORE_KEY, JSON.stringify(conds));
-    results = screen(snapshot.stocks, conds, root.querySelector('#market').value);
+    results = screen(rows, conds, root.querySelector('#market').value);
     root.querySelector('#count').textContent = `符合 ${results.length} 檔${results.length > 500 ? '（表格只顯示前 500 檔）' : ''}`;
     drawTable();
   }

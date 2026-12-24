@@ -1,6 +1,24 @@
 // 技術指標 (technical indicators) — 與 fetcher/indicators.py 同一套公式。
 // tests/test_indicators_js.py 會比對兩邊結果一致。
 
+// 「價格基準改變」的位置 (股票分割、減資、大額除權)：前後價格不能直接比，指標要分段算。
+// 回傳每一段的起點，第一段一定是 0。規則跟 fetcher/indicators.py 的 last_break 一樣。
+export function segmentStarts(bars) {
+  const starts = [0];
+  for (let i = 1; i < bars.length; i++) {
+    const ratio = (bars[i][4] - (bars[i][6] ?? 0)) / bars[i - 1][4];
+    if (ratio < 0.8 || ratio > 1.25) starts.push(i);
+  }
+  return starts;
+}
+
+// 每一段各自算指標再接起來。fn 收到切好的陣列，回傳一條或多條線。
+export function bySegment(starts, fn, ...series) {
+  const parts = starts.map((s, i) => fn(...series.map(x => x.slice(s, starts[i + 1]))));
+  if (!Array.isArray(parts[0][0])) return parts.flat();
+  return parts[0].map((_, j) => parts.flatMap(p => p[j]));
+}
+
 export function sma(values, n) {
   const out = [];
   let s = 0;

@@ -25,6 +25,12 @@ class Store:
         self.daily = self.dir / "daily"
         self.daily.mkdir(parents=True, exist_ok=True)
         self._cache: dict[str, dict] = {}
+        self.gaps: dict[str, list[str]] = self._load_gaps()
+
+    def _load_gaps(self) -> dict[str, list[str]]:
+        """歷史資料裡整個市場都缺的日子 (backfill 時記在 meta.json)。"""
+        p = self.dir / "meta.json"
+        return json.loads(p.read_text(encoding="utf-8")).get("backfill", {}).get("gaps", {}) if p.exists() else {}
 
     # ---------- 讀寫單檔 ----------
     def load(self, code: str) -> dict:
@@ -42,6 +48,7 @@ class Store:
 
     def save_all(self) -> None:
         for code, doc in self._cache.items():
+            _mark_not_comparable(doc["bars"], self.gaps.get(doc["market"], []))
             p = self.daily / f"{code}.json"
             p.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -127,6 +134,16 @@ class Store:
         return out
 
 
+def _mark_not_comparable(bars: list, gap_days: list[str]) -> None:
+    """除權息或恢復交易當天，證交所的漲跌欄位是 0，意思是「不跟前一天比」，不是平盤。
+    這種日子改記成 None，網頁會顯示「—」而不是 0%。"""
+    for prev, bar in zip(bars, bars[1:]):
+        if len(bar) > 6 and bar[6] == 0 and prev[4] != bar[4]:
+            missing_day = any(prev[0] < g < bar[0] for g in gap_days)
+            if not (missing_day and 0.8 < bar[4] / prev[4] < 1.25):  # 只是我們少一天資料，官方說平盤就是平盤
+                bar[6] = None
+
+
 def _streak(values: list) -> int:
     """從最後一天往回數，連續大於 0 的天數 (例如投信連買天數)。"""
     n = 0
@@ -143,10 +160,13 @@ def snapshot_for(doc: dict) -> dict | None:
     if not bars:
         return None
     dates = [b[0] for b in bars]
-    highs = [b[2] for b in bars]
-    lows = [b[3] for b in bars]
-    closes = [b[4] for b in bars]
-    vols = [b[5] for b in bars]
+    # 分割、減資之後，指標只用新基準的 K 線算
+    start = ind.last_break(bars)
+    seg = bars[start:]
+    highs = [b[2] for b in seg]
+    lows = [b[3] for b in seg]
+    closes = [b[4] for b in seg]
+    vols = [b[5] for b in seg]
     day = dates[-1]
     close = closes[-1]
 
@@ -158,8 +178,9 @@ def snapshot_for(doc: dict) -> dict | None:
     rsi14 = ind.rsi(closes, 14)
 
     official_chg = bars[-1][6] if len(bars[-1]) > 6 else None
-    if official_chg is not None and close - official_chg > 0:
-        chg_pct = official_chg / (close - official_chg) * 100
+    if len(bars[-1]) > 6:
+        # None = 除權息或恢復交易當天，沒有可比的漲跌幅
+        chg_pct = official_chg / (close - official_chg) * 100 if official_chg is not None and close - official_chg > 0 else None
     else:
         prev_close = closes[-2] if len(closes) > 1 else None
         chg_pct = (close / prev_close - 1) * 100 if prev_close else None
@@ -196,6 +217,7 @@ def snapshot_for(doc: dict) -> dict | None:
         "market": doc["market"],
         "date": day,
         "days": len(bars),
+        "since": dates[start] if start else None,
         "close": close,
         "chg_pct": _r(chg_pct),
         "volume": vols[-1],

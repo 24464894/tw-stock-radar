@@ -79,14 +79,17 @@ def run(data_dir: Path, date_arg: str | None, assume_today: bool) -> dict:
             return False
         return True
 
-    # 2) 行情
+    # 2) 行情：檔案有日期就用檔案自己的日期。兩個市場更新時間不同，
+    #    其中一邊比較慢時，仍要把它前一天的資料存起來，不然那天就永遠補不回來。
     for key, market in (("twse_quotes", "TWSE"), ("tpex_quotes", "TPEx")):
-        if usable(key, store.looks_stale_quotes):
+        own_dates = _dates_in(parsed.get(key, []))
+        if own_dates or usable(key, store.looks_stale_quotes):
+            own_day = max(own_dates) if own_dates else day
             for q in parsed[key]:
-                if q.get("date") and q["date"].isoformat() != day:
+                if q.get("date") and q["date"].isoformat() != own_day:
                     continue
-                store.put_bar(q, day, market)
-            status[key]["date"] = day
+                store.put_bar(q, own_day, market)
+            status[key]["date"] = own_day
             chg = [q["change"] for q in parsed[key] if q.get("change")]
             status[key]["change_up_down"] = [sum(c > 0 for c in chg), sum(c < 0 for c in chg)]
 

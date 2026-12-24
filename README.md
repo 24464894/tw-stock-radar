@@ -103,14 +103,27 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 - 管理員不能在後台停用、降級或刪除自己，避免把自己鎖在外面。
 - `site/vendor/supabase.js` 是 [supabase-js](https://github.com/supabase/supabase-js) 2.121.0（MIT 授權），直接放在 repo 裡，不依賴 CDN。
 
-## 重要限制：歷史 K 線從開始跑的那天累積
+## 歷史資料 (backfill)
 
-政府資料開放平臺上的行情檔**每天只提供當天**，沒有授權清楚的免費歷史資料可以一次補齊。所以：
+政府資料開放平臺上的行情檔**每天只提供當天**，官方沒有可以一次下載、又能公開展示的免費歷史檔。這裡用的方法是：別人每天把官方開放資料檔存下來，這些檔案同樣適用「政府資料開放授權條款-第1版」（不限目的、不可撤回、可再轉授權，需標示出處），所以可以拿來補。
 
-- 第一天只有 1 根 K 線，之後每個交易日多 1 根。
-- MA20 要 20 天、MA60 要 60 天才有值；MACD、RSI 前面幾十天比較不穩。
+- 期間：2026-07-27 起，上市、上櫃股票與 ETF 的日 K、融資融券，以及上櫃三大法人。
+- 存檔來源：[88jiayu/tw-chip-open-data](https://github.com/88jiayu/tw-chip-open-data)（主要）、[johnsophia-hub/tw-market-opendata-daily](https://github.com/johnsophia-hub/tw-market-opendata-daily) 和 [isdnhinet/twse-data](https://github.com/isdnhinet/twse-data)（補漏、官方漲跌）。每個檔案讀進來前都會驗 checksum 或日期。
+- 缺的日子：上市 2026-08-26、2026-11-06；上櫃 2026-08-06。沒有開放授權的存檔就留空，不推算。
+- 更早的歷史：證交所網站查得到，但網站使用條款要求書面同意才能重製、散布，也禁止未經同意的自動下載，所以沒有用。要更長的歷史需要取得授權或付費來源。
 
-如果要補歷史，可行的方向：向證交所申請網站資料使用授權、或用付費資料源（例如 FinMind 商業方案）。這需要另外決定。
+重跑一次（已經有的日子不會被覆蓋，所以重複跑沒關係）：
+
+```bash
+git clone --depth 1 https://github.com/88jiayu/tw-chip-open-data /tmp/a
+git clone --depth 1 https://github.com/johnsophia-hub/tw-market-opendata-daily /tmp/b
+git clone --depth 1 https://github.com/isdnhinet/twse-data /tmp/c
+python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c
+```
+
+### 價格沒有還原
+
+K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD 也會受影響。股票分割、減資、大額除權（參考價跟前一天收盤差超過 20～25%）時，前後價格不能直接比，指標會從那一天重新算。
 
 ## 資料來源 (attribution)
 
@@ -134,9 +147,10 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 fetcher/            Python：下載、解析、累積資料、計算指標
   sources.py        資料來源網址與授權
   parse.py          解析官方 CSV（自動找表頭、處理民國年日期）
-  indicators.py     MA / KD / MACD / RSI
+  indicators.py     MA / KD / MACD / RSI、價格基準改變的判斷
   store.py          每檔一個 JSON、產生 snapshot.json
   fetch_daily.py    每日抓資料主程式
+  backfill.py       用官方開放資料的每日存檔補歷史
   demo.py           產生示範資料
 site/               網站（直接發佈這個資料夾）
   index.html

@@ -11,6 +11,21 @@ from typing import Sequence
 Num = float | None
 
 
+def last_break(bars: Sequence[Sequence]) -> int:
+    """最後一次「價格基準改變」的位置 (股票分割、減資、大額除權)，沒有就回 0。
+
+    前後價格不能直接比，均線、KD、MACD 要從那一天重新算。判斷方式：官方參考價
+    (收盤 − 漲跌) 跟前一根收盤差超過 20～25%；沒有官方漲跌時用收盤價比。一般漲跌停是 10%。
+    """
+    for i in range(len(bars) - 1, 0, -1):
+        b, prev = bars[i], bars[i - 1][4]
+        change = b[6] if len(b) > 6 else None
+        ratio = (b[4] - (change or 0)) / prev
+        if ratio < 0.8 or ratio > 1.25:
+            return i
+    return 0
+
+
 def sma(values: Sequence[float], n: int) -> list[Num]:
     out: list[Num] = []
     s = 0.0

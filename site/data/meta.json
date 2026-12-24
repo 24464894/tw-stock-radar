@@ -1,8 +1,8 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-23",
- "generated_at": "2026-12-24T02:57:55+08:00",
- "stock_count": 2317,
+ "generated_at": "2026-12-24T16:41:45+08:00",
+ "stock_count": 2373,
  "license": {
   "name": "政府資料開放授權條款-第1版",
   "url": "https://data.gov.tw/license"
@@ -72,5 +72,43 @@
    "rows": 865,
    "date": "2026-12-23"
   }
+ },
+ "backfill": {
+  "first_date": "2026-07-27",
+  "last_date": "2026-12-23",
+  "bars_added": 231846,
+  "codes_skipped": [
+   "00625K",
+   "00643K",
+   "00793B",
+   "00847B",
+   "2867",
+   "5371",
+   "8084",
+   "8183"
+  ],
+  "gaps": {
+   "TWSE": [
+    "2026-08-26",
+    "2026-11-06"
+   ],
+   "TPEx": [
+    "2026-08-06"
+   ]
+  },
+  "archives": [
+   {
+    "name": "88jiayu/tw-chip-open-data",
+    "url": "https://github.com/88jiayu/tw-chip-open-data"
+   },
+   {
+    "name": "johnsophia-hub/tw-market-opendata-daily",
+    "url": "https://github.com/johnsophia-hub/tw-market-opendata-daily"
+   },
+   {
+    "name": "isdnhinet/twse-data",
+    "url": "https://github.com/isdnhinet/twse-data"
+   }
+  ]
  }
 }

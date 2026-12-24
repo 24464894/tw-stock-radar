@@ -1,5 +1,5 @@
 // 首頁：市場總覽 (market overview)，全部由 snapshot.json 算出來。
-import { esc } from './screener.js';
+import { esc, freshRows } from './screener.js';
 
 const pct = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`);
 const lots = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${Math.round(v).toLocaleString()}`);
@@ -34,7 +34,7 @@ function list(title, sub, rows, valueOf, valueFmt, barMax) {
 }
 
 export function renderOverview(root, snapshot, meta) {
-  const all = snapshot.stocks;
+  const all = freshRows(snapshot.stocks);
   const stocks = all.filter(isStock);
   const liquid = stocks.filter(r => r.volume >= 500 && r.chg_pct !== null);
   const b = breadth(stocks);

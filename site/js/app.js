@@ -73,6 +73,19 @@ async function openChart(code) {
   renderDetails($('details'), currentDoc, byCode.get(code));
 }
 
+function renderBackfill() {
+  const b = meta?.backfill;
+  if (!b) return '';
+  const market = { TWSE: '上市', TPEx: '上櫃' };
+  const gaps = Object.entries(b.gaps || {}).filter(([, d]) => d.length).map(([m, d]) => `${market[m] || esc(m)} ${d.map(esc).join('、')}`);
+  return `<div class="card">
+    <h3>歷史資料</h3>
+    <p class="muted">官方開放資料每天只提供當天。${esc(b.first_date)} 到本站開始抓資料之前的部分，來自其他人每天保存、同樣以政府資料開放授權條款釋出的官方檔案：</p>
+    <ul>${(b.archives || []).map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
+    ${gaps.length ? `<div class="note">這幾天沒有存檔，所以線圖少一根 K 線：${gaps.join('；')}。</div>` : ''}
+  </div>`;
+}
+
 function renderAbout() {
   const runs = meta?.last_run ? Object.entries(meta.last_run).map(([k, s]) =>
     `<li>${esc(k)}：${s.ok ? (s.skipped ? `略過（${esc(s.skipped)}）` : `成功 ${s.rows} 筆`) : `失敗（${esc(s.error)}）`}</li>`).join('') : '';
@@ -87,9 +100,11 @@ function renderAbout() {
             <ul>${(meta?.sources || []).map(s => `<li>${esc(s.name)}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
             <div class="note">${esc(meta?.coverage?.note || '')}</div>
           </div>
+          ${renderBackfill()}
           <div class="card">
             <h3>技術指標怎麼算</h3>
             <p class="muted">MA、KD (9)、MACD (12, 26, 9)、RSI (6, 14) 都由本站用每日收盤資料自行計算，線圖也是本站自己繪製。公式可能與其他看盤軟體略有差異。</p>
+            <p class="muted">K 線是<b>未還原</b>的原始股價，除息、除權當天會有缺口，均線和 KD、MACD 也會受影響。遇到分割、減資或大額除權，指標會從那一天重新算。</p>
           </div>
         </div>
         <div>

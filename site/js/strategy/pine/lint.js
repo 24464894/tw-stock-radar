@@ -175,7 +175,7 @@ export function lintPine(source) {
     if (/percent_of_equity$/.test(val('default_qty_type') ?? '') && Number(val('default_qty_value')) > 90) warnings.push('每次用超過 90% 的資金買：隔天開盤比今天收盤高時，錢可能不夠，Pine 會直接取消這筆買單，不會出現在交易明細（TradingView 也這樣）。台股一天最多漲 10%，設成 90 以下就不會漏掉。');
     if (flag('process_orders_on_close')) warnings.push('process_orders_on_close=true：用當天收盤價成交，但訊號也是收盤才確定，實際上很難買到這個價。');
     if (flag('calc_on_every_tick') || flag('calc_on_order_fills') || flag('use_bar_magnifier')) warnings.push('這裡只有日線，盤中逐筆計算 (calc_on_every_tick、calc_on_order_fills、use_bar_magnifier) 的結果會跟 TradingView 不同。');
-    if (code.some((t, i) => ['profit', 'loss', 'trail_points', 'trail_offset'].includes(t.v) && code[i + 1]?.v === '=')) warnings.push('profit、loss、trail_points、trail_offset 的單位是「檔」(tick)。這裡用台股現在的升降單位換算，可能跟 TradingView 不同；用 stop、limit 直接寫價格最準。');
+    if (code.some((t, i) => ['profit', 'loss', 'trail_points', 'trail_offset'].includes(t.v) && code[i + 1]?.v === '=')) warnings.push('profit、loss、trail_points、trail_offset 的單位是「檔」(tick)。這裡用這段期間最低股價的升降單位換算，可能跟 TradingView 不同；用 stop、limit 直接寫價格最準。');
   }
   if (code.some(t => t.v === 'lookahead_on' || t.v === 'barmerge.lookahead_on')) warnings.push('用了 lookahead_on，會偷看到還沒發生的價格，回測結果會好得不真實。');
   return done();

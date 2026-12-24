@@ -31,6 +31,7 @@ export function lineChart(root, { dates, series, height = 240, axis, tip = axis,
   const tipEl = document.createElement('div'); tipEl.className = 'lc-tip'; tipEl.hidden = true;
   root.append(box); box.append(tipEl);
   const n = dates.length, L = 6, R = 62, T = 10, B = 24;
+  const years = n > 1 && Date.parse(dates[n - 1]) - Date.parse(dates[0]) > 400 * 864e5;   // 超過一年就標年份
   let svg = null, X, Y, cross, dots;
 
   function draw() {
@@ -52,7 +53,7 @@ export function lineChart(root, { dates, series, height = 240, axis, tip = axis,
     const step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - R) / 90))));
     for (let i = 0; i < n; i += step) {
       if (n - 1 - i < step * 0.6 && i !== n - 1 && i > 0) continue;
-      svg.append(el('text', { x: X(i), y: height - 6, class: 'lc-tick', 'text-anchor': i === 0 ? 'start' : 'middle' }, dates[i].slice(5).replace('-', '/')));
+      svg.append(el('text', { x: X(i), y: height - 6, class: 'lc-tick', 'text-anchor': i === 0 ? 'start' : 'middle' }, years ? dates[i].slice(0, 7).replace('-', '/') : dates[i].slice(5).replace('-', '/')));
     }
     for (const s of [...series].reverse()) {   // 第一條畫在最上面
       let d = '', pen = false;

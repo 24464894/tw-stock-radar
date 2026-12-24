@@ -3,7 +3,7 @@ import { esc, freshRows } from './screener.js';
 import { KChart } from './kchart.js';
 import { PAL, UP, DOWN, cls } from './studies.js';
 
-export const SUBNAV = [['', '今日'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆']];
+export const SUBNAV = [['', '今日'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆'], ['news', '公告']];
 export const subnav = on => `<nav class="subnav" aria-label="市場">${SUBNAV.map(([k, t]) => `<a href="#/${k}" class="${k === on ? 'active' : ''}">${t}</a>`).join('')}</nav>`;
 const pct = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`);
 const has = v => v !== null && v !== undefined;
@@ -132,7 +132,42 @@ export async function renderBreadth(root, { market }) {
 }
 export const destroyBreadth = () => { breadthChart?.destroy(); breadthChart = null; };
 
+// ---------- 公告 ----------
+const nf = { q: '', watch: false, n: 120 };
+export async function renderNews(root, { news, byCode, watchCodes }) {
+  root.innerHTML = `<div class="wrap">${subnav('news')}<div class="page-head"><div><h2>公司公告</h2><p>上市、上櫃公司最近幾天的重大訊息標題，每個交易日晚上更新。全文請到<a href="https://mops.twse.com.tw/" target="_blank" rel="noopener">公開資訊觀測站</a>查。</p></div></div>
+    <div class="toolbar"><input id="nw-q" type="search" placeholder="找代號、名稱或關鍵字，例如 股利" value="${esc(nf.q)}" aria-label="搜尋公告"><label class="check"><input type="checkbox" id="nw-w" ${nf.watch ? 'checked' : ''}> 只看自選</label><span class="spacer"></span><span class="muted" id="nw-n"></span></div><div class="card" id="nw-list"><p class="muted">讀取中…</p></div></div>`;
+  const all = (await news()).filter(n => byCode.has(n.code)), box = root.querySelector('#nw-list');
+  const draw = () => {
+    const q = nf.q.trim().toLowerCase(), w = new Set(watchCodes()), l = all.filter(n => (!nf.watch || w.has(n.code)) && (!q || `${n.code} ${byCode.get(n.code).name} ${n.title}`.toLowerCase().includes(q)));
+    root.querySelector('#nw-n').textContent = `${l.length.toLocaleString()} 則`;
+    box.innerHTML = l.length ? `<ul class="news wide">${l.slice(0, nf.n).map((n, i) => `${i && l[i - 1].date === n.date ? '' : `<li class="day">${esc(n.date)}</li>`}<li><time>${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.code)}</b> ${esc(byCode.get(n.code).name)}</a><span>${esc(n.title)}</span></li>`).join('')}</ul>${l.length > nf.n ? '<button class="btn" id="nw-more">看更多</button>' : ''}` : `<p class="muted">${all.length ? '沒有符合的公告。' : '還沒有公告資料，等下一次每日更新後就會出現。'}</p>`;
+    const m = box.querySelector('#nw-more'); if (m) m.onclick = () => { nf.n += 200; draw(); };
+  };
+  root.querySelector('#nw-q').oninput = e => { nf.q = e.target.value; nf.n = 120; draw(); };
+  root.querySelector('#nw-w').onchange = e => { nf.watch = e.target.checked; nf.n = 120; draw(); };
+  draw();
+}
+
 // ---------- 行事曆 ----------
+/** 法定公告期限。季報、年報依證交所公布的 2026 年期限；遇週末順延（國定假日沒有算） */
+export function deadlines(today, days = 130) {
+  const y = Number(today.slice(0, 4)), out = [];
+  const add = (date, what, who) => {
+    const d = new Date(`${date}T00:00:00Z`), w = d.getUTCDay(); if (w === 6 || w === 0) d.setUTCDate(d.getUTCDate() + (w === 6 ? 2 : 1));
+    const iso = d.toISOString().slice(0, 10), left = Math.round((d - new Date(`${today}T00:00:00Z`)) / 864e5);
+    if (left >= 0 && left <= days) out.push({ date: iso, what, who, left });
+  };
+  for (const k of [y, y + 1]) {
+    for (let m = 1; m <= 12; m++) add(`${k}-${String(m).padStart(2, '0')}-10`, `${m === 1 ? 12 : m - 1} 月營收`, '全部公司');
+    add(`${k}-03-16`, `${k - 1} 年報`, '股本 100 億以上、金融保險業'); add(`${k}-03-31`, `${k - 1} 年報`, '其他公司');
+    add(`${k}-05-15`, '第 1 季財報', '金控以外'); add(`${k}-05-30`, '第 1 季財報', '金控');
+    add(`${k}-08-14`, '第 2 季財報', '一般公司'); add(`${k}-08-31`, '第 2 季財報', '金融保險業、KY 股');
+    add(`${k}-11-14`, '第 3 季財報', '金控以外'); add(`${k}-11-29`, '第 3 季財報', '金控');
+  }
+  return out.sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
 export async function renderCalendar(root, { snapshot, events, byCode, watchCodes }) {
   const ev = await events(), today = snapshot.date;
   const revRows = freshRows(snapshot.stocks).filter(r => common(r) && has(r.rev_yoy) && r.rev >= 1 && r.rev / (1 + r.rev_yoy / 100) >= 1);
@@ -140,16 +175,19 @@ export async function renderCalendar(root, { snapshot, events, byCode, watchCode
   const top = dir => revRows.filter(r => r.rev_ym === ym).sort((a, b) => (b.rev_yoy - a.rev_yoy) * dir).slice(0, 10);
   const draw = () => {
     const only = root.querySelector('#cal-watch')?.checked, w = new Set(watchCodes()), ok = e => !only || w.has(e.code);
+    const ag = (ev.agm || []).filter(e => e.date >= today && ok(e)), agBy = {}; for (const e of ag) (agBy[e.date] ||= []).push(e);
     const ex = ev.exdiv.filter(e => e.date >= today && ok(e)), pu = ev.disposal.filter(e => e.to >= today && ok(e));
     const by = {}; for (const e of ex) (by[e.date] ||= []).push(e);
     const link = e => `<a href="#/chart/${esc(e.code)}"><b>${esc(e.code)}</b> ${esc(byCode.get(e.code)?.name || e.name)}</a>`;
     const week = d => '日一二三四五六'[new Date(`${d}T00:00:00Z`).getUTCDay()];
     root.innerHTML = `<div class="wrap">${subnav('calendar')}
       <div class="page-head"><div><h2>行事曆</h2><p>從 ${esc(today)} 起。除權息日是證交所、櫃買中心公布的預告，可能再調整。</p></div><label class="check"><input type="checkbox" id="cal-watch" ${only ? 'checked' : ''}> 只看自選</label></div>
-      <div class="cal-grid"><div class="card"><h3>除權息預告 <small class="muted">${ex.length} 檔</small></h3>
+      <div class="cal-grid"><div><div class="card"><h3>除權息預告 <small class="muted">${ex.length} 檔</small></h3>
         ${Object.keys(by).sort().map(d => `<div class="cal-day"><time>${Number(d.slice(5, 7))}/${Number(d.slice(8))}<small>週${week(d)}</small></time><ul>${by[d].map(e => { const c = byCode.get(e.code)?.close; return `<li>${link(e)}<span class="tag">除${e.type}</span><span>${e.cash ? `現金 ${+e.cash.toFixed(4)} 元${c ? `<small>約 ${(e.cash / c * 100).toFixed(2)}%</small>` : ''}` : e.type === '息' ? '<small>金額未公告</small>' : ''}${e.stock ? ` 配股率 ${+e.stock.toFixed(4)}` : ''}</span></li>`; }).join('')}</ul></div>`).join('') || '<p class="muted">沒有資料。</p>'}</div>
-      <div><div class="card"><h3>處置股票 <small class="muted">${pu.length} 檔</small></h3><p class="muted small">短期漲跌或週轉異常，交易所改成分盤撮合的股票，買賣會比較慢。</p>${pu.length ? `<ul class="plain">${pu.map(e => `<li>${link(e)}<span><small>${esc(e.reason)}</small>${esc(e.from.slice(5).replace('-', '/'))} 到 ${esc(e.to.slice(5).replace('-', '/'))}</span></li>`).join('')}</ul>` : '<p class="muted">目前沒有。</p>'}</div>
-      ${ym ? `<div class="card"><h3>${Number(ym.slice(5))} 月營收年增最多</h3><p class="muted small">今年和去年同月都有 1 億以上的公司</p><ul class="plain">${top(1).map(e => `<li>${link(e)}<span class="up">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div><div class="card"><h3>${Number(ym.slice(5))} 月營收年減最多</h3><ul class="plain">${top(-1).map(e => `<li>${link(e)}<span class="down">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div>` : ''}</div></div></div>`;
+      ${ym ? `<div class="card"><h3>${Number(ym.slice(5))} 月營收年增最多</h3><p class="muted small">今年和去年同月都有 1 億以上的公司</p><ul class="plain">${top(1).map(e => `<li>${link(e)}<span class="up">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div><div class="card"><h3>${Number(ym.slice(5))} 月營收年減最多</h3><ul class="plain">${top(-1).map(e => `<li>${link(e)}<span class="down">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div>` : ''}</div>
+      <div><div class="card"><h3>財報和營收公布期限</h3><p class="muted small">公司最晚要在這天公告，通常會更早。遇到假日順延到下一個上班日，實際以公告為準。</p><ul class="plain">${deadlines(today).map(d => `<li><span class="dl"><b>${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8))}</b> ${d.what}</span><span><small>${d.who}</small>${d.left ? `${d.left} 天後` : '今天'}</span></li>`).join('')}</ul></div>
+      <div class="card"><h3>股東會 <small class="muted">${ag.length} 場</small></h3>${Object.keys(agBy).sort().slice(0, 40).map(d => `<div class="cal-day"><time>${Number(d.slice(5, 7))}/${Number(d.slice(8))}<small>週${week(d)}</small></time><ul>${agBy[d].map(e => `<li>${link(e)}<span class="tag">${e.type}</span><span>${e.elect ? '<small>改選董監</small>' : ''}</span></li>`).join('')}</ul></div>`).join('') || '<p class="muted">目前沒有已公告的股東會。股東常會大多在 5、6 月，公司從 3 月起陸續公告。</p>'}</div>
+      <div class="card"><h3>處置股票 <small class="muted">${pu.length} 檔</small></h3><p class="muted small">短期漲跌或週轉異常，交易所改成分盤撮合的股票，買賣會比較慢。</p>${pu.length ? `<ul class="plain">${pu.map(e => `<li>${link(e)}<span><small>${esc(e.reason)}</small>${esc(e.from.slice(5).replace('-', '/'))} 到 ${esc(e.to.slice(5).replace('-', '/'))}</span></li>`).join('')}</ul>` : '<p class="muted">目前沒有。</p>'}</div></div></div></div>`;
     root.querySelector('#cal-watch').onchange = draw;
   };
   draw();

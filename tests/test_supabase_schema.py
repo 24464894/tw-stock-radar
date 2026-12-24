@@ -60,6 +60,8 @@ class SupabaseSchemaTest(unittest.TestCase):
         cls.sql_file(ROOT / "supabase/schema.sql")  # 要能重複執行
         cls.sql_file(ROOT / "supabase/migrations/002_user_docs.sql")
         cls.sql_file(ROOT / "supabase/migrations/002_user_docs.sql")
+        cls.sql_file(ROOT / "supabase/migrations/003_paper_trading.sql")
+        cls.sql_file(ROOT / "supabase/migrations/003_paper_trading.sql")
 
     @classmethod
     def tearDownClass(cls):
@@ -163,6 +165,9 @@ class SupabaseSchemaTest(unittest.TestCase):
         self.assertIn("row-level security", self.fails(self.b, f"insert into public.user_docs (user_id, kind, key, data) values ('{self.a}', 'layout', 'x', '{{}}')"))
         self.assertIn("permission denied", self.fails(None, "select * from public.user_docs", role="anon"))
         self.assertIn("check", self.fails(self.a, put.format("evil", "x", "{}")))
+        self.ok(self.a, put.format("paper", "main", '{"v":1}'))
+        self.assertIn("存滿", self.fails(self.a, put.format("paper", "two", "{}")))
+        self.ok(self.a, "delete from public.user_docs where kind = 'paper'")
         self.assertIn("check", self.fails(self.a, "insert into public.user_docs (kind, key, data) values ('layout', 'big', to_jsonb(repeat('x', 100001)))"))
         self.ok(self.a, put.format("alerts", "all", "{}"))
         self.assertIn("存滿", self.fails(self.a, put.format("alerts", "two", "{}")))

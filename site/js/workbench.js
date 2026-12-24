@@ -8,6 +8,7 @@ import { esc } from './screener.js';
 import { popover, closePopover, dialog, askText, toast, download, downloadCSV } from './ui.js';
 import * as userdata from './userdata.js';
 import * as longHistory from './longHistory.js';
+import { askLong } from './longDialog.js';
 
 const STORE = 'tw-stock-radar.workbench';
 const TF = [['D', '日'], ['W', '週'], ['M', '月']];
@@ -172,12 +173,7 @@ export class Workbench {
   // ---------- 完整歷史 ----------
   async toggleLong() {
     if (await longHistory.isOn()) { await longHistory.setOn(false); toast('已關閉完整歷史'); } else {
-      const yes = await dialog({ title: '載入完整歷史', ok: '開啟', body: `<p>打開後，你看哪一檔，瀏覽器就直接向 FinMind 查那一檔的多年日 K、三大法人和融資融券。</p>
-        <ul class="muted small"><li>資料只留在你的瀏覽器，不會存到本站。FinMind 會看到你的 IP 和查詢的股票。</li>
-        <li>免費查詢每小時約 300 次，看一檔用 3 次。</li>
-        <li>FinMind 的免費資料只限個人、非商業使用，<a href="${longHistory.TERMS}" target="_blank" rel="noopener">看條款</a>。</li></ul>` });
-      if (!yes) return;
-      await longHistory.setOn(true);
+      if (!await askLong()) return;
     }
     this.stopReplay(false); this.cache.clear(); this.syncToolbar();
     await Promise.allSettled(this.cells.filter(c => c.code).map(c => c.load(c.code)));

@@ -3,7 +3,9 @@ import { renderDetails, loadStock } from './chart.js';
 import { Workbench } from './workbench.js';
 import { renderWatchlist, bindWatchlist, getList } from './watchlist.js';
 import { bindSearch, findStocks } from './search.js';
-import { renderHeatmap, renderBreadth, renderCalendar, destroyBreadth } from './market.js';
+import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadth } from './market.js';
+import { renderFund, destroyRiver } from './fundamentals.js';
+import { renderPaper, destroyPaper } from './paperView.js';
 import { renderChips } from './chips.js';
 import * as alerts from './alerts.js';
 import { toast } from './ui.js';
@@ -21,12 +23,13 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
+  news: $('view-news'), fund: $('view-fund'), paper: $('view-paper'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
 let current = null, screenerReady = false, overviewReady = false, wb = null;
-const NAV_OF = { heatmap: 'overview', breadth: 'overview', calendar: 'overview' };   // 這幾頁算在「總覽」底下
+const NAV_OF = { heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', fund: 'chart' };   // 這幾頁算在「總覽」底下
 
 async function getJSON(path) {
   const res = await fetch(BASE + path, { cache: 'no-cache' });
@@ -38,7 +41,8 @@ async function getJSON(path) {
 const lazy = {};
 const once = path => (lazy[path] ||= getJSON(path).catch(err => { delete lazy[path]; throw err; }));
 const market = () => once('market.json');
-const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [] }));
+const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [], agm: [] }));
+const news = () => once('news.json').catch(() => []);
 let exdivOf = new Map();
 const watchCodes = () => getList(byCode);
 
@@ -47,6 +51,8 @@ function show(name) {
   const nav = NAV_OF[name] || name;
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
   if (name !== 'breadth') destroyBreadth();
+  if (name !== 'fund') destroyRiver();
+  if (name !== 'paper') destroyPaper();
 }
 
 function workbench() {
@@ -169,6 +175,14 @@ function route() {
   if (h.startsWith('#/about')) { show('about'); renderAbout(); return; }
   const ctx = { snapshot, market, events, byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date,
     brokers: async () => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' })) };
+  const fm = h.match(/^#\/fund(?:\/([^/?]+))?/);
+  if (fm) {
+    let code = fm[1] ? decodeURIComponent(fm[1]).toUpperCase() : current || defaultCode();
+    if (!byCode.has(code)) { toast(`找不到 ${code}`, true); code = defaultCode(); }
+    show('fund'); renderFund(views.fund, { code, byCode, snapshot, loadStock: c => loadStock(BASE, c), news, others: watchCodes() }); return;
+  }
+  if (h.startsWith('#/paper')) { drawPaper(new URLSearchParams(h.split('?')[1] || '').get('code')); return; }
+  if (h.startsWith('#/news')) { show('news'); renderNews(views.news, { ...ctx, news }); return; }
   if (h.startsWith('#/chips')) { show('chips'); renderChips(views.chips, ctx); return; }
   if (h.startsWith('#/alerts')) { show('alerts'); delete views.alerts.dataset.read; drawAlerts(); alerts.markRead(); return; }
   if (h.startsWith('#/heatmap')) { show('heatmap'); renderHeatmap(views.heatmap, ctx); return; }
@@ -178,6 +192,11 @@ function route() {
   if (!overviewReady) { renderOverview(views.overview, snapshot, meta); overviewReady = true; }
 }
 
+function drawPaper(code = null) {
+  show('paper');
+  renderPaper(views.paper, { code, byCode, snapshot, find: q => findStocks(stocks, q), loadStock: c => loadStock(BASE, c), exdiv: async () => (await events()).exdiv })
+    .catch(err => { views.paper.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
+}
 function drawAlerts() { renderAlerts(views.alerts, { byCode, snapshot, find: q => findStocks(stocks, q) }); }
 const { renderAlerts } = alerts;
 function drawAlertCount() {
@@ -195,6 +214,7 @@ function checkAlerts() {
   }).catch(err => console.error(err));
 }
 alerts.onChange(() => { drawAlertCount(); if (!views.alerts.hidden) drawAlerts(); if (!views.chart.hidden) wb?.refresh(); });
+userdata.onChange(kind => { if (kind === 'paper' && snapshot && !views.paper.hidden) drawPaper(); });
 userdata.onChange(kind => { if (kind === 'status') { drawAlertCount(); checkAlerts(); if (snapshot && !views.alerts.hidden) drawAlerts(); wb?.refresh(); } });
 window.addEventListener('pagehide', () => { userdata.flush(); });
 

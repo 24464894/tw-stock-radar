@@ -6,7 +6,9 @@
 
 - **線圖工作台**：日 / 週 / 月線、7 種線圖類型、30 種指標（多數可調參數）、14 種會自動存檔的畫線工具、跟其他股票或大盤比較、對數 / 百分比座標、1 到 4 張圖、歷史回放、版面存檔、匯出 PNG / CSV
 - **籌碼雷達**：集保大戶持股（上市、上櫃）、價資四象限、券資比、借券賣出、上櫃法人、產業資金移動、上櫃熱門股券商進出、個股籌碼健檢
-- **市場**：漲跌家數與排行、產業熱力圖、市場寬度（等權指數、站上均線比例、新高新低）、除權息與處置股行事曆
+- **市場**：漲跌家數與排行、產業熱力圖、市場寬度（等權指數、站上均線比例、新高新低）、公司重大訊息、行事曆（除權息、股東會、財報與營收公布期限、處置股）
+- **財報與估值**：最新季報、跟同產業比較的位置；打開「完整歷史」後有多年季報、月營收、股利和本益比 / 淨值比區間圖
+- **模擬交易**：用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、K 線型態）、產業與自選篩選、換欄位、下載 CSV
 - **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查
 
@@ -76,7 +78,7 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 - 後端用 [Supabase](https://supabase.com) 免費方案：GitHub Pages 只能放靜態網頁，帳號和資料庫交給 Supabase。選它是因為資料庫是 PostgreSQL，「每個人只能碰自己的資料、只有管理員能管帳號」可以直接寫成資料庫權限規則（Row Level Security），網頁不需要任何秘密金鑰。
 - 權限規則在 [`supabase/schema.sql`](supabase/schema.sql)，`tests/test_supabase_schema.py` 會用本機 PostgreSQL 實際檢查（有裝 PostgreSQL 才會跑）。
 
-- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。
+- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`003_paper_trading.sql`](supabase/migrations/003_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。
 
 ### 設定步驟
 
@@ -154,10 +156,10 @@ python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c
 
 ### 完整歷史（使用者自己打開）
 
-線圖上方的「完整歷史」會讓**使用者的瀏覽器直接向 [FinMind](https://finmind.github.io/) 查詢**正在看的那一檔：多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券。程式在 `site/js/longHistory.js`，策略頁的單一股票回測也會用到。
+線圖上方的「完整歷史」會讓**使用者的瀏覽器直接向 [FinMind](https://finmind.github.io/) 查詢**正在看的那一檔：多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券。財報頁另外查季報、月營收、股利和每日本益比。程式在 `site/js/longHistory.js`，策略頁的單一股票回測也會用到。
 
 - 預設關閉，使用者看過說明才打開。資料只暫存在使用者的瀏覽器 (IndexedDB)，**不經過、不存進本站或這個 repo**，因為 FinMind 的[條款](https://finmind.github.io/Disclaimer/)不允許再散布原始資料。
-- 不帶 token：每個 IP 每小時約 300 次，看一檔用 3 次。**不要**在程式裡放任何人的 token。
+- 不帶 token：每個 IP 每小時約 300 次，線圖看一檔用 3 次，財報頁再用 4 次。**不要**在程式裡放任何人的 token。
 - 免費資料只限個人、非商業使用。網站開始收費前，要先改用 FinMind 的商業方案 (Sponsor Pro)，並跟他們確認這種用法。
 - 同一天以本站的官方資料為準；收盤價對不起來就不接。
 
@@ -186,10 +188,15 @@ K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD �
 | 公司基本資料（產業、股數） | [18419](https://data.gov.tw/dataset/18419)、[25036](https://data.gov.tw/dataset/25036) | 每日 |
 | 每月營業收入 | [18420](https://data.gov.tw/dataset/18420)、[56510](https://data.gov.tw/dataset/56510) | 每月 |
 | 除權除息預告 | [89748](https://data.gov.tw/dataset/89748)、[11634](https://data.gov.tw/dataset/11634) | 不定期 |
+| 季報：營收、獲利、EPS、毛利率等（只有最新一季、年初累計） | [20756](https://data.gov.tw/dataset/20756)、[20757](https://data.gov.tw/dataset/20757)、[20762](https://data.gov.tw/dataset/20762)、[20763](https://data.gov.tw/dataset/20763) | 每季 |
+| 股東會日期 | [33460](https://data.gov.tw/dataset/33460)、[163872](https://data.gov.tw/dataset/163872) | 不定期 |
+| 每日重大訊息（保留最近 5 天） | [18415](https://data.gov.tw/dataset/18415)、[18418](https://data.gov.tw/dataset/18418) | 每日 |
 | 處置股票 | [29082](https://data.gov.tw/dataset/29082)、[11396](https://data.gov.tw/dataset/11396) | 不定期 |
 | 上櫃熱門股券商進出（前 30 檔） | [11628](https://data.gov.tw/dataset/11628) | 每日 |
 | 上櫃借券賣出餘額 | [11632](https://data.gov.tw/dataset/11632) | 每日 |
 | 加權指數 | [11755](https://data.gov.tw/dataset/11755) | 每日，官方只給當月 |
+
+財報和營收的公布期限是依法規日期算的，不是各公司預告的日期。近四季 EPS、ROE 用官方本益比、淨值比反推。
 
 估算值：成交值 = 收盤價 × 張數；分價量、成交量加權均價是把日資料平均分配算出來的。融資檔少數日子沒有存檔，5 日、20 日增減遇到缺檔時改用再前一、兩天。
 
@@ -217,6 +224,7 @@ site/               網站（直接發佈這個資料夾）
   js/               app.js（路由）、overview.js（市場總覽）、kchart.js（自製 K 線引擎）、
                     workbench.js（線圖工作台）、studies.js（指標清單）、drawings.js（畫線）、ta.js（進階指標）、
                     chart.js（個股資訊側欄）、market.js（熱力圖、市場寬度、行事曆）、chips.js（籌碼雷達）、
+                    fundamentals.js（財報與估值）、miniChart.js（小圖表）、paper.js（模擬交易的撮合計算）、paperView.js（模擬交易頁）、
                     alerts.js（警示）、userdata.js（畫線 / 版面 / 警示存檔）、ui.js（選單、對話框）、watchlist.js（自選清單）、search.js（搜尋）、
                     screener.js（選股）、indicators.js、fields.js、
                     longHistory.js（完整歷史，瀏覽器直接查 FinMind）、
@@ -229,7 +237,7 @@ site/               網站（直接發佈這個資料夾）
   vendor/           supabase-js（MIT 授權）
   img/logo.svg      品牌標誌
   data/             真實資料（由 GitHub Actions 每天更新）
-supabase/           schema.sql（會員）、strategies.sql（策略），貼到 Supabase SQL Editor 執行
+supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表），貼到 Supabase SQL Editor 執行
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則）
 .github/workflows/  tests、daily-data、pages
 ```

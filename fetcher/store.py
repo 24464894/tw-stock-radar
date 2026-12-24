@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from . import enrich
 from . import indicators as ind
 
 
@@ -91,6 +92,10 @@ class Store:
         doc = self.load(r["code"])
         self._upsert(doc["margin"], [day, r["margin"], r["margin_prev"], r["short"], r["short_prev"]])
 
+    def put_row(self, code: str, key: str, row: list) -> None:
+        """extras.py 的其他資料 (估值、集保、月營收…)，每列第一格是日期。"""
+        self._upsert(self.load(code).setdefault(key, []), row)
+
     # ---------- 判斷官方資料是不是還沒更新 (stale) ----------
     def looks_stale_quotes(self, rows: list[dict], day: str) -> bool:
         """沒有日期欄位時用：如果大多數股票的 OHLCV 跟我們存的最後一天一模一樣，
@@ -126,12 +131,23 @@ class Store:
     # ---------- 快照 ----------
     def build_snapshot(self) -> list[dict]:
         out = []
+        profile = self._json("profile.json", {})
+        events = enrich.index_events(self._json("events.json", {}))
         for code in self.codes():
             doc = self.load(code)
             snap = snapshot_for(doc)
             if snap:
-                out.append(snap)
+                out.append(enrich.extend(doc, snap, profile, events))
+        enrich.rank_strength(out)
         return out
+
+    def build_market(self) -> dict:
+        docs = [self.load(c) for c in self.codes()]
+        return enrich.build_market(docs, self._json("profile.json", {}), self.gaps, self._json("index.json", []))
+
+    def _json(self, name: str, default):
+        p = self.dir / name
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
 
 
 def _mark_not_comparable(bars: list, gap_days: list[str]) -> None:

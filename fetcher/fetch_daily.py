@@ -16,7 +16,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import parse
+from . import extras, parse
 from .sources import LICENSE, SOURCES, download
 from .store import Store
 
@@ -106,6 +106,9 @@ def run(data_dir: Path, date_arg: str | None, assume_today: bool) -> dict:
                 store.put_insti(r, day)
         status["tpex_insti"]["date"] = day
 
+    # 4) 估值、集保大戶、月營收、除權息、處置股等第二批開放資料
+    status.update(extras.run(store, download, datetime.now(TAIPEI).date()))
+
     store.save_all()
     return status
 
@@ -120,6 +123,9 @@ def write_outputs(data_dir: Path, status: dict | None, demo: bool = False) -> No
     )
     (data_dir / "stocks.json").write_text(json.dumps(stocks, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
+    (data_dir / "market.json").write_text(
+        json.dumps(store.build_market(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
     meta_path = data_dir / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
     meta.update(
@@ -129,7 +135,7 @@ def write_outputs(data_dir: Path, status: dict | None, demo: bool = False) -> No
             "generated_at": datetime.now(TAIPEI).isoformat(timespec="seconds"),
             "stock_count": len(snapshot),
             "license": LICENSE,
-            "sources": [{"key": k, "name": v["name"], "dataset": v["dataset"]} for k, v in SOURCES.items()],
+            "sources": [{"key": k, "name": v["name"], "dataset": v["dataset"]} for k, v in (SOURCES | extras.SOURCES).items()],
             "coverage": {
                 "twse_insti": False,
                 "note": "上市股票的三大法人個股資料 (T86) 不在政府資料開放平臺上，第一版沒有抓。",
@@ -148,11 +154,19 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--date", help="交易日 YYYY-MM-DD (官方檔案沒有日期欄位時使用)")
     ap.add_argument("--assume-today", action="store_true", help="找不到日期時用台北今天的日期")
     ap.add_argument("--rebuild-only", action="store_true", help="不下載，只重算 snapshot")
+    ap.add_argument("--extras-only", action="store_true", help="只抓第二批開放資料 (extras.py)，不動行情")
     args = ap.parse_args(argv)
     data_dir = Path(args.data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     status = None
-    if not args.rebuild_only:
+    if args.extras_only:
+        store = Store(data_dir)
+        meta_path = data_dir / "meta.json"
+        status = json.loads(meta_path.read_text(encoding="utf-8")).get("last_run", {}) if meta_path.exists() else {}
+        status.update(extras.run(store, download, datetime.now(TAIPEI).date()))
+        store.save_all()
+        print(json.dumps(status, ensure_ascii=False, indent=1))
+    elif not args.rebuild_only:
         status = run(data_dir, args.date, args.assume_today)
         print(json.dumps(status, ensure_ascii=False, indent=1))
     write_outputs(data_dir, status)

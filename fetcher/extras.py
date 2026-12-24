@@ -1,0 +1,263 @@
+"""第二批免費開放資料：估值、公司基本資料、月營收、集保大戶、除權息、處置股、券商進出。
+
+全部在政府資料開放平臺上，採「政府資料開放授權條款-第1版」。任何一個抓失敗都不影響其他資料。
+寫進每檔股票 JSON 的新欄位：
+  val      [日期, 本益比, 殖利率 %, 股價淨值比]
+  holders  [日期, 400 張以上持股 %, 1000 張以上持股 %, 10 張以下持股 %, 股東人數]   (每週)
+  rev      ["YYYY-MM", 當月營收 (千元), 月增 %, 年增 %, 累計年增 %]
+  sbl      [日期, 借券賣出餘額 (張), 前一日餘額 (張)]                              (只有上櫃)
+  brokers  [日期, [[券商, 買 (張), 賣 (張)], ...]]                                 (只有上櫃熱門股)
+另外寫 profile.json (產業、股數)、events.json (除權息、處置)、index.json (加權指數)。
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+from .parse import CODE_RE, clean, num, parse_date, pick, read_table
+
+_T = "https://www.twse.com.tw"
+_O = "https://www.tpex.org.tw/web"
+_M = "https://mopsfin.twse.com.tw/opendata"
+_D = "https://data.gov.tw/dataset"
+
+SOURCES = {
+    "twse_val": {"name": "臺灣證券交易所｜個股本益比、殖利率及股價淨值比", "dataset": f"{_D}/11547",
+                 "url": f"{_T}/exchangeReport/BWIBBU_ALL?response=open_data"},
+    "tpex_val": {"name": "證券櫃檯買賣中心｜上櫃股票個股本益比、殖利率、股價淨值比", "dataset": f"{_D}/11373",
+                 "url": f"{_O}/stock/aftertrading/peratio_analysis/pera_result.php?l=zh-tw&o=data"},
+    "profile_twse": {"name": "金管會證期局｜上市公司基本資料", "dataset": f"{_D}/18419", "url": f"{_M}/t187ap03_L.csv"},
+    "profile_tpex": {"name": "金管會證期局｜上櫃公司基本資料", "dataset": f"{_D}/25036", "url": f"{_M}/t187ap03_O.csv"},
+    "rev_twse": {"name": "金管會證期局｜上市公司每月營業收入彙總表", "dataset": f"{_D}/18420", "url": f"{_M}/t187ap05_L.csv"},
+    "rev_tpex": {"name": "金管會證期局｜上櫃公司每月營業收入彙總表", "dataset": f"{_D}/56510", "url": f"{_M}/t187ap05_O.csv"},
+    "holders": {"name": "臺灣集中保管結算所｜集保戶股權分散表", "dataset": f"{_D}/11452",
+                "url": "https://opendata.tdcc.com.tw/getOD.ashx?id=1-5"},
+    "exdiv_twse": {"name": "臺灣證券交易所｜上市股票除權除息預告表", "dataset": f"{_D}/89748",
+                   "url": f"{_T}/exchangeReport/TWT48U_ALL?response=open_data"},
+    "exdiv_tpex": {"name": "證券櫃檯買賣中心｜上櫃股票除權除息預告表", "dataset": f"{_D}/11634",
+                   "url": f"{_O}/stock/exright/preAnnounce/prepost_result.php?l=zh-tw&o=data"},
+    "punish_twse": {"name": "臺灣證券交易所｜集中市場公布處置股票", "dataset": f"{_D}/29082",
+                    "url": f"{_T}/announcement/punish?response=open_data"},
+    "punish_tpex": {"name": "證券櫃檯買賣中心｜上櫃處置有價證券資訊", "dataset": f"{_D}/11396",
+                    "url": f"{_O}/bulletin/disposal_information/disposal_information_result.php?l=zh-tw&o=data"},
+    "brokers": {"name": "證券櫃檯買賣中心｜上櫃股票熱門股證券商進出排行", "dataset": f"{_D}/11628",
+                "url": f"{_O}/stock/most_active/active_BROKER_vol/rt_brk_result.php?l=zh-tw&o=data"},
+    "sbl_tpex": {"name": "證券櫃檯買賣中心｜上櫃股票融券借券賣出餘額", "dataset": f"{_D}/11632",
+                 "url": f"{_O}/stock/margin_trading/margin_sbl/margin_sbl_result.php?l=zh-tw&o=data"},
+    "index": {"name": "臺灣證券交易所｜發行量加權股價指數歷史資料", "dataset": f"{_D}/11755",
+              "url": f"{_T}/indicesReport/MI_5MINS_HIST?response=open_data"},
+}
+
+# 產業別代碼。月營收檔有中文產業名稱，優先用那個；這張表給沒有月營收的公司用。
+INDUSTRY = {
+    "01": "水泥工業", "02": "食品工業", "03": "塑膠工業", "04": "紡織纖維", "05": "電機機械", "06": "電器電纜",
+    "08": "玻璃陶瓷", "09": "造紙工業", "10": "鋼鐵工業", "11": "橡膠工業", "12": "汽車工業", "14": "建材營造",
+    "15": "航運業", "16": "觀光餐旅", "17": "金融保險", "18": "貿易百貨", "19": "綜合", "20": "其他",
+    "21": "化學工業", "22": "生技醫療業", "23": "油電燃氣業", "24": "半導體業", "25": "電腦及週邊設備業",
+    "26": "光電業", "27": "通信網路業", "28": "電子零組件業", "29": "電子通路業", "30": "資訊服務業",
+    "31": "其他電子業", "32": "文化創意業", "33": "農業科技", "34": "電子商務", "35": "綠能環保",
+    "36": "數位雲端", "37": "運動休閒", "38": "居家生活", "80": "管理股票", "91": "存託憑證",
+}
+CODE = ("證券代號", "股票代號", "公司代號")
+
+
+def _iso(d: date | None) -> str | None:
+    return d.isoformat() if d else None
+
+
+# ---------- 解析 ----------
+def parse_val(text: str) -> list[dict]:
+    out = []
+    for r in read_table(text, CODE):
+        code = clean(pick(r, *CODE))
+        if CODE_RE.match(code):
+            out.append({"code": code, "date": _iso(parse_date(pick(r, "日期", "資料日期"))), "pe": num(pick(r, "本益比")),
+                        "yield": num(pick(r, "殖利率(%)", "殖利率")), "pb": num(pick(r, "股價淨值比"))})
+    return out
+
+
+def parse_profile(text: str) -> dict[str, dict]:
+    out = {}
+    for r in read_table(text, CODE):
+        code = clean(pick(r, *CODE))
+        if not CODE_RE.match(code):
+            continue
+        ind = clean(pick(r, "產業別")).zfill(2)
+        shares = num(pick(r, "已發行普通股數或TDR原股發行股數"))
+        out[code] = {"ind": INDUSTRY.get(ind, "其他"), "shares": int(shares) if shares else None}
+    return out
+
+
+def parse_rev(text: str) -> list[dict]:
+    out = []
+    for r in read_table(text, CODE):
+        code, ym = clean(pick(r, *CODE)), re.sub(r"\D", "", clean(pick(r, "資料年月")))
+        rev = num(pick(r, "營業收入-當月營收"))
+        if not CODE_RE.match(code) or len(ym) != 5 or rev is None:
+            continue
+        rnd = lambda v: None if v is None else round(v, 2)  # noqa: E731
+        out.append({"code": code, "ym": f"{int(ym[:3]) + 1911}-{ym[3:]}", "ind": clean(pick(r, "產業別")), "rev": int(rev),
+                    "mom": rnd(num(pick(r, "營業收入-上月比較增減(%)"))), "yoy": rnd(num(pick(r, "營業收入-去年同月增減(%)"))),
+                    "cum_yoy": rnd(num(pick(r, "累計營業收入-前期比較增減(%)")))})
+    return out
+
+
+def parse_holders(text: str) -> tuple[str | None, dict[str, list]]:
+    """集保股權分散表。分級 1~15 由小到大，15 = 1,000,001 股以上，16 = 差異調整，17 = 合計。
+
+    分級的意思用資料自己驗：每一級「股數 ÷ 人數」要落在該級距裡 (見 tests)。
+    """
+    day, tiers = None, {}
+    for r in csv.DictReader(io.StringIO(text)):
+        code = clean(r.get("證券代號"))
+        if not CODE_RE.match(code):
+            continue
+        day = day or _iso(parse_date(r.get("資料日期")))
+        pct = num(r.get("占集保庫存數比例%"))
+        tiers.setdefault(code, {})[int(num(r.get("持股分級")) or 0)] = (num(r.get("人數")) or 0, pct or 0.0)
+    out = {}
+    for code, t in tiers.items():
+        if not t.get(17) or not t[17][0]:
+            continue
+        s = lambda a, b: round(sum(t.get(i, (0, 0))[1] for i in range(a, b + 1)), 2)  # noqa: E731
+        out[code] = [s(12, 15), s(15, 15), s(1, 3), int(t[17][0])]
+    return day, out
+
+
+def parse_exdiv(text: str) -> list[dict]:
+    out = []
+    for r in read_table(text, CODE):
+        code, day = clean(pick(r, *CODE)), _iso(parse_date(pick(r, "除權息日期")))
+        if not CODE_RE.match(code) or not day:
+            continue
+        kind = clean(pick(r, "除權息"))
+        out.append({"code": code, "name": clean(pick(r, "名稱")), "date": day,
+                    "type": "權息" if "權" in kind and "息" in kind else "權" if "權" in kind else "息",
+                    "cash": num(pick(r, "現金股利")) or None,
+                    "stock": num(pick(r, "無償配股率", "每股無償配股率")) or None})
+    return out
+
+
+def parse_punish(text: str) -> list[dict]:
+    out = []
+    for r in read_table(text, CODE):
+        code = clean(pick(r, *CODE))
+        span = [parse_date(x) for x in re.split(r"[~～]", clean(pick(r, "處置起迄時間", "處置起訖時間")))]
+        if not CODE_RE.match(code) or len(span) != 2 or None in span:
+            continue
+        out.append({"code": code, "name": clean(pick(r, "證券名稱")), "from": _iso(span[0]), "to": _iso(span[1]),
+                    "reason": clean(pick(r, "處置條件", "處置原因"))[:40]})
+    return out
+
+
+def parse_brokers(text: str) -> dict[tuple[str, str], list]:
+    out: dict = {}
+    for r in read_table(text, ("股票名稱及代號",)):
+        m = re.search(r"\((\w+)\)\s*$", clean(pick(r, "股票名稱及代號")))
+        day = _iso(parse_date(pick(r, "資料日期")))
+        if m and day and CODE_RE.match(m[1]):
+            out.setdefault((m[1], day), []).append(
+                [clean(pick(r, "證商名稱")), int(num(pick(r, "總買量")) or 0), int(num(pick(r, "總賣量")) or 0)])
+    return out
+
+
+def parse_sbl(text: str) -> list[dict]:
+    out = []
+    for r in read_table(text, CODE):
+        code = clean(pick(r, *CODE))
+        if CODE_RE.match(code):
+            lots = lambda k: round((num(pick(r, k)) or 0) / 1000)  # noqa: E731,B023 股 → 張
+            out.append({"code": code, "date": _iso(parse_date(pick(r, "資料日期"))),
+                        "bal": lots("借券賣出當日餘額"), "prev": lots("借券賣出前日餘額")})
+    return out
+
+
+def parse_index(text: str) -> list[list]:
+    out = []
+    for r in read_table(text, ("開盤指數",)):
+        row = [_iso(parse_date(pick(r, "日期")))] + [num(pick(r, k)) for k in ("開盤指數", "最高指數", "最低指數", "收盤指數")]
+        if None not in row:
+            out.append(row)
+    return out
+
+
+# ---------- 寫入 ----------
+def _read(path: Path, default):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
+
+
+def _write(path: Path, obj) -> None:
+    path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def run(store, download, today: date) -> dict:
+    """抓全部第二批資料寫進 store (還沒存檔) 和 data_dir。回傳每個來源的狀態。"""
+    status: dict[str, dict] = {}
+    d = store.dir
+
+    def fetch(key, parser):
+        try:
+            rows = parser(download(SOURCES[key]["url"]))
+            n = len(rows[1]) if isinstance(rows, tuple) else len(rows)
+            status[key] = {"ok": True, "rows": n}
+            return rows
+        except Exception as err:  # noqa: BLE001 單一來源失敗不影響其他
+            status[key] = {"ok": False, "error": str(err)[:300]}
+            print(f"[warn] {key}: {err}", file=sys.stderr)
+            return None
+
+    known = lambda code: code in store._cache or (store.daily / f"{code}.json").exists()  # noqa: E731
+
+    for key in ("twse_val", "tpex_val"):
+        for r in fetch(key, parse_val) or []:
+            if r["date"] and known(r["code"]):
+                store.put_row(r["code"], "val", [r["date"], r["pe"], r["yield"], r["pb"]])
+
+    prof = _read(d / "profile.json", {})
+    for key in ("profile_twse", "profile_tpex"):
+        prof.update(fetch(key, parse_profile) or {})
+    for key in ("rev_twse", "rev_tpex"):
+        for r in fetch(key, parse_rev) or []:
+            if r["ind"] and r["code"] in prof:
+                prof[r["code"]]["ind"] = r["ind"]
+            if known(r["code"]):
+                store.put_row(r["code"], "rev", [r["ym"], r["rev"], r["mom"], r["yoy"], r["cum_yoy"]])
+    if prof:
+        _write(d / "profile.json", dict(sorted(prof.items())))
+
+    got = fetch("holders", parse_holders)
+    if got and got[0]:
+        status["holders"]["date"] = got[0]
+        for code, row in got[1].items():
+            if known(code):
+                store.put_row(code, "holders", [got[0], *row])
+
+    for r in fetch("sbl_tpex", parse_sbl) or []:
+        if r["date"] and known(r["code"]):
+            store.put_row(r["code"], "sbl", [r["date"], r["bal"], r["prev"]])
+    for (code, day), rows in (fetch("brokers", parse_brokers) or {}).items():
+        if known(code):
+            store.put_row(code, "brokers", [day, rows])
+
+    ev = _read(d / "events.json", {"exdiv": [], "disposal": []})
+    keep_from = (today - timedelta(days=30)).isoformat()
+    ex = {(e["code"], e["date"]): e for e in ev["exdiv"] if e["date"] >= keep_from}
+    for key in ("exdiv_twse", "exdiv_tpex"):
+        ex.update({(e["code"], e["date"]): e for e in fetch(key, parse_exdiv) or []})
+    pu = {(e["code"], e["from"]): e for e in ev["disposal"] if e["to"] >= keep_from}
+    for key in ("punish_twse", "punish_tpex"):
+        pu.update({(e["code"], e["from"]): e for e in fetch(key, parse_punish) or []})
+    _write(d / "events.json", {"exdiv": sorted(ex.values(), key=lambda e: (e["date"], e["code"])),
+                               "disposal": sorted(pu.values(), key=lambda e: (e["to"], e["code"]), reverse=True)})
+
+    idx = {r[0]: r for r in _read(d / "index.json", [])}
+    idx.update({r[0]: r for r in fetch("index", parse_index) or []})
+    if idx:
+        _write(d / "index.json", [idx[k] for k in sorted(idx)])
+    return status

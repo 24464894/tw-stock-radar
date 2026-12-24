@@ -1,0 +1,24 @@
+// 在背景執行緒 (Web Worker) 跑回測和選股，網頁不會卡住；跑太久時 runner.js 會直接關掉它。
+// 收到的策略文字只會交給 lang.js 解析，不會當成程式執行。
+import { compile } from './lang.js';
+import { backtest, screenLatest } from './backtest.js';
+import { makeLoader } from './data.js';
+
+const loaders = new Map();
+const loader = base => { if (!loaders.has(base)) loaders.set(base, makeLoader(base)); return loaders.get(base); };
+
+self.onmessage = async e => {
+  const { id, type, source, settings, base } = e.data;
+  try {
+    const c = compile(source);
+    if (!c.ok) throw new Error(c.errors[0].message);
+    const u = settings.universe;
+    const codes = u === 'single' ? [settings.code] : u === 'watchlist' ? settings.codes : null;
+    const data = await loader(base)(codes && type === 'backtest' ? [...new Set([...codes, '0050'])] : codes);
+    self.postMessage({ id, phase: 'running' });
+    const result = type === 'screen' ? screenLatest(c.prog, data, settings) : backtest(c.prog, data, settings);
+    self.postMessage({ id, ok: true, result });
+  } catch (err) {
+    self.postMessage({ id, ok: false, error: String(err?.message || err) });
+  }
+};

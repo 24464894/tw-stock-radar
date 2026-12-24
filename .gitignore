@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 site/demo-data/
 .DS_Store
+site/data/history.json

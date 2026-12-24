@@ -21,7 +21,7 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
-  account: $('view-account'), admin: $('view-admin'),
+  account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
@@ -142,6 +142,16 @@ function drawAccountLink() {
   $('wl-sync').hidden = !isCloud();
 }
 
+// 策略頁比較大，第一次打開才載入
+async function openStrategy() {
+  try {
+    const { renderStrategy } = await import('./strategy/page.js');
+    renderStrategy(views.strategy, { base: new URL(BASE, document.baseURI).href, byCode, days: Math.max(0, ...snapshot.stocks.map(s => s.days)) });
+  } catch (err) {
+    views.strategy.innerHTML = `<div class="wrap"><div class="card"><h3>策略頁載入失敗</h3><p class="muted">請重新整理再試一次。${esc(err.message)}</p></div></div>`;
+  }
+}
+
 function route() {
   const h = location.hash || '#/';
   if (h.startsWith('#/account')) { show('account'); renderAccount(views.account); return; }
@@ -154,6 +164,7 @@ function route() {
     if (!screenerReady) { renderScreener(views.screener, snapshot, meta, { watchCodes }); screenerReady = true; }
     return;
   }
+  if (h.startsWith('#/strategy')) { show('strategy'); openStrategy(); return; }
   if (h.startsWith('#/about')) { show('about'); renderAbout(); return; }
   const ctx = { snapshot, market, events, byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date,
     brokers: async () => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' })) };

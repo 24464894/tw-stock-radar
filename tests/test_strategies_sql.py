@@ -1,0 +1,179 @@
+"""supabase/strategies.sql 的權限規則：私人策略只有本人讀得到，公開區只露出該露出的東西。"""
+
+import unittest
+
+from tests.test_supabase_schema import ROOT, SupabaseSchemaTest as Base
+
+
+class StrategiesSqlTest(Base):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.sql_file(ROOT / "supabase/strategies.sql")
+        cls.sql_file(ROOT / "supabase/strategies.sql")  # 要能重複執行
+
+    def setUp(self):
+        super().setUp()
+        self.boss = self.new_user("boss@example.com", "站長")
+        self.admin_sql(f"update public.profiles set role = 'admin' where id = '{self.boss}'")
+
+    def add(self, uid, name="我的策略", source="買進: 收盤 > 均線(20)"):
+        return self.ok(uid, f"""insert into public.strategies (name, source, settings)
+            values ('{name}', '{source}', '{{"universe": "all", "capital": 7654321}}') returning id""")
+
+    def share(self, uid, sid, text="說明"):
+        return self.ok(uid, f"select public.publish_strategy('{sid}', '{text}')")
+
+    # ------------------------------------------------------------ 私人策略
+
+    def test_private_to_author(self):
+        sid = self.add(self.a, source="買進: 收盤 > 12345")
+        self.assertEqual(self.ok(self.a, "select count(*) from public.strategies"), "1")
+        for other in (self.b, self.boss):   # 別的會員和管理員都一樣
+            self.assertEqual(self.ok(other, "select count(*) from public.strategies"), "0")
+            self.assertEqual(self.ok(other, "select count(*) from public.strategy_versions"), "0")
+            self.ok(other, f"update public.strategies set source = 'x' where id = '{sid}'")
+            self.ok(other, f"delete from public.strategies where id = '{sid}'")
+            self.assertIn("找不到", self.fails(other, f"select public.publish_strategy('{sid}', '')"))
+            self.ok(other, f"select public.unpublish_strategy('{sid}')")
+            self.assertEqual(self.ok(other, f"select count(*) from public.get_shared_strategy('{sid}')"), "0")
+        self.assertEqual(self.admin_sql(f"select source from public.strategies where id = '{sid}'"), "買進: 收盤 > 12345")
+        self.assertEqual(self.ok(self.boss, "select count(*) from public.admin_shared_strategies()"), "0")
+        for table in ("strategies", "strategy_versions", "shared_strategies", "strategy_reports"):
+            self.assertIn("permission denied", self.fails(None, f"select * from public.{table}", role="anon"))
+
+    def test_cannot_forge_owner_or_version(self):
+        for col, val in (("user_id", f"'{self.b}'"), ("version", "99"), ("id", "gen_random_uuid()")):
+            self.assertIn("permission denied", self.fails(
+                self.a, f"insert into public.strategies (name, source, {col}) values ('x', 'y', {val})"))
+        self.add(self.a)
+        self.assertIn("permission denied", self.fails(self.a, f"update public.strategies set user_id = '{self.b}'"))
+        self.assertIn("permission denied", self.fails(self.a, "update public.strategies set version = 1"))
+        for sql in ("insert into public.strategy_versions select * from public.strategy_versions",
+                    "update public.strategy_versions set source = 'x'", "delete from public.strategy_versions"):
+            self.assertIn("permission denied", self.fails(self.a, sql))
+
+    def test_versions_and_conflict(self):
+        sid = self.add(self.a)
+        self.ok(self.a, f"update public.strategies set name = ' 改名 ' where id = '{sid}'")
+        self.assertEqual(self.ok(self.a, "select version, name from public.strategies"), "1|改名")   # 只改名不算新版本
+        # 兩台裝置都從第 1 版改：慢的那台改不到
+        self.assertEqual(self.ok(self.a, f"update public.strategies set source = 'A' where id = '{sid}' and version = 1 returning version"), "2")
+        self.assertEqual(self.ok(self.a, f"update public.strategies set source = 'B' where id = '{sid}' and version = 1 returning version"), "")
+        for i in range(30):
+            self.ok(self.a, f"update public.strategies set source = 's{i}' where id = '{sid}'")
+        self.assertEqual(self.ok(self.a, "select version, source from public.strategies"), "32|s29")
+        self.assertEqual(self.ok(self.a, "select count(*), min(version), max(version) from public.strategy_versions"), "21|12|32")
+        self.ok(self.a, "delete from public.strategies")
+        self.assertEqual(self.admin_sql("select count(*) from public.strategy_versions"), "0")
+
+    def test_limits(self):
+        self.ok(self.a, "insert into public.strategies (name, source) select 'n' || i, 'x' from generate_series(1, 30) i")
+        self.assertIn("30", self.fails(self.a, "insert into public.strategies (name, source) values ('多', 'x')"))
+        for name, source, settings in (("' '", "'x'", "'{}'"), ("repeat('字', 41)", "'x'", "'{}'"), ("'a'", "''", "'{}'"),
+                                       ("'a'", "repeat('字', 6001)", "'{}'"), ("'a'", "'x'", "'[]'"),
+                                       ("'a'", "'x'", "jsonb_build_object('a', repeat('x', 2001))")):
+            self.assertIn("check", self.fails(
+                self.b, f"insert into public.strategies (name, source, settings) values ({name}, {source}, {settings})"))
+        self.ok(self.b, "insert into public.strategies (name, source) values ('a', repeat('字', 6000))")
+
+    def test_disabled_and_deleted_accounts(self):
+        sid = self.add(self.a)
+        pub = self.share(self.a, sid)
+        self.ok(self.boss, f"select public.admin_set_disabled('{self.a}', true)")
+        self.assertEqual(self.ok(self.a, "select count(*) from public.strategies"), "0")
+        self.assertIn("row-level security", self.fails(self.a, "insert into public.strategies (name, source) values ('x', 'y')"))
+        self.assertIn("登入", self.fails(self.a, f"select public.publish_strategy('{sid}', '')"))
+        self.assertEqual(self.ok(None, "select count(*) from public.list_shared_strategies()", role="anon"), "0")
+        self.assertEqual(self.ok(None, f"select count(*) from public.get_shared_strategy('{pub}')", role="anon"), "0")
+        self.ok(self.boss, f"select public.admin_set_disabled('{self.a}', false)")
+        self.assertEqual(self.ok(None, "select count(*) from public.list_shared_strategies()", role="anon"), "1")
+        self.ok(self.a, "select public.delete_my_account()")
+        for t in ("strategies", "strategy_versions", "shared_strategies"):
+            self.assertEqual(self.admin_sql(f"select count(*) from public.{t}"), "0")
+
+    # ------------------------------------------------------------ 公開
+
+    def test_publish_exposes_only_the_snapshot(self):
+        secret = self.add(self.a, "祕密", "買進: 收盤 > 999")
+        sid = self.add(self.a, "公開的", "買進: 收盤 > 1")
+        self.assertEqual(self.ok(None, "select count(*) from public.list_shared_strategies()", role="anon"), "0")  # 預設不公開
+        pub = self.share(self.a, sid, "五日線")
+        self.assertNotIn(pub, (sid, secret))
+        for uid, role in ((None, "anon"), (self.b, "authenticated"), (self.boss, "authenticated")):
+            rows = self.ok(uid, "select row_to_json(t) from public.list_shared_strategies() t", role=role)
+            one = self.ok(uid, f"select row_to_json(t) from public.get_shared_strategy('{pub}') t", role=role)
+            self.assertEqual(len(rows.splitlines()), 1)
+            for text in (rows, one):
+                self.assertIn("小明", text)
+                for leak in ("a@example.com", self.a, sid, secret, "祕密", "999", "capital", "7654321"):
+                    self.assertNotIn(leak, text)
+            self.assertIn("買進: 收盤 > 1", one)
+            self.assertIn("permission denied", self.fails(uid, "select * from public.shared_strategies", role=role))
+        # 之後的修改不會自動公開，要再按一次
+        self.ok(self.a, f"update public.strategies set source = '買進: 收盤 > 2' where id = '{sid}'")
+        self.assertEqual(self.ok(self.b, f"select source from public.get_shared_strategy('{pub}')"), "買進: 收盤 > 1")
+        self.assertEqual(self.ok(self.a, "select version, status from public.my_shared_strategies()"), "1|public")
+        self.assertEqual(self.share(self.a, sid), pub)
+        self.assertEqual(self.ok(self.b, f"select source from public.get_shared_strategy('{pub}')"), "買進: 收盤 > 2")
+        self.assertEqual(self.ok(self.b, "select count(*) from public.my_shared_strategies()"), "0")
+        # 別人改不了、取消不了；作者可以
+        self.ok(self.b, f"select public.unpublish_strategy('{sid}')")
+        self.assertEqual(self.ok(self.b, "select count(*) from public.list_shared_strategies()"), "1")
+        self.ok(self.a, f"select public.unpublish_strategy('{sid}')")
+        self.assertEqual(self.ok(self.b, "select count(*) from public.list_shared_strategies()"), "0")
+        self.assertEqual(self.ok(self.b, f"select count(*) from public.get_shared_strategy('{pub}')"), "0")
+        self.assertEqual(self.ok(self.a, "select count(*) from public.strategies"), "2")   # 私人的還在
+
+    def test_author_name_never_shows_email(self):
+        self.share(self.b, self.add(self.b))   # 沒取名字
+        self.assertEqual(self.ok(None, "select author from public.list_shared_strategies()", role="anon"), "匿名會員")
+        self.ok(self.b, "update public.profiles set display_name = 'b@example.com' where id = auth.uid()")
+        self.assertEqual(self.ok(None, "select author from public.list_shared_strategies()", role="anon"), "匿名會員")
+
+    def test_search_and_paging(self):
+        for i in range(30):
+            self.share(self.a, self.add(self.a, f"均線{i}"), "100%_測試")
+        self.share(self.b, self.add(self.b, "KD 交叉"), "")
+        count = lambda q: self.ok(None, f"select count(*) from public.list_shared_strategies({q})", role="anon")  # noqa: E731
+        self.assertEqual([count(""), count("null, 1"), count("null, -5"), count("'kd'"), count("'0%_測'"), count("'%'"), count("'沒有'")],
+                         ["30", "1", "30", "1", "30", "30", "0"])
+
+    # ------------------------------------------------------------ 檢舉、下架
+
+    def test_report_and_takedown(self):
+        sid = self.add(self.a)
+        pub = self.share(self.a, sid)
+        self.assertIn("permission denied", self.fails(None, f"select public.report_shared_strategy('{pub}', 'x')", role="anon"))
+        self.assertIn("自己", self.fails(self.a, f"select public.report_shared_strategy('{pub}', 'x')"))
+        self.assertIn("原因", self.fails(self.b, f"select public.report_shared_strategy('{pub}', '  ')"))
+        self.assertIn("找不到", self.fails(self.b, f"select public.report_shared_strategy('{sid}', 'x')"))
+        self.ok(self.b, f"select public.report_shared_strategy('{pub}', '廣告')")
+        self.ok(self.b, f"select public.report_shared_strategy('{pub}', '拉人進群')")   # 同一人只算一次
+        for sql in ("select * from public.admin_shared_strategies()", f"select public.admin_set_shared_removed('{pub}', true)"):
+            self.assertIn("管理員", self.fails(self.b, sql))
+            self.assertIn("permission denied", self.fails(None, sql, role="anon"))
+        row = self.ok(self.boss, "select report_count, reasons, author_email from public.admin_shared_strategies()")
+        self.assertEqual(row, "1|{拉人進群}|a@example.com")
+
+        self.ok(self.boss, f"select public.admin_set_shared_removed('{pub}', true, '拉群組')")
+        self.assertEqual(self.ok(self.b, "select count(*) from public.list_shared_strategies()"), "0")
+        self.assertEqual(self.ok(self.b, f"select count(*) from public.get_shared_strategy('{pub}')"), "0")
+        self.assertEqual(self.ok(self.boss, f"select status from public.get_shared_strategy('{pub}')"), "removed")
+        self.assertEqual(self.ok(self.a, "select status, removed_reason from public.my_shared_strategies()"), "removed|拉群組")
+        # 取消再公開不能繞過下架；私人的那份不受影響
+        self.ok(self.a, f"select public.unpublish_strategy('{sid}')")
+        self.assertIn("下架", self.fails(self.a, f"select public.publish_strategy('{sid}', '')"))
+        self.assertEqual(self.ok(self.a, "select count(*) from public.strategies"), "1")
+        self.ok(self.boss, f"select public.admin_set_shared_removed('{pub}', false)")
+        self.assertEqual(self.ok(self.b, "select count(*) from public.list_shared_strategies()"), "1")
+        self.assertEqual(self.ok(self.boss, "select count(*) from public.admin_shared_strategies()"), "0")
+
+
+def load_tests(loader, tests, pattern):   # 不要把繼承來的帳號測試再跑一遍
+    names = [n for n in vars(StrategiesSqlTest) if n.startswith("test_")]
+    return unittest.TestSuite(StrategiesSqlTest(n) for n in names)
+
+
+if __name__ == "__main__":
+    unittest.main()

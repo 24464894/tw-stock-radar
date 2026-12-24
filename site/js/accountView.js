@@ -128,7 +128,7 @@ function profilePage(st) {
       <h3>登出與刪除帳號</h3>
       <div class="toolbar"><button class="btn" id="signout">登出</button></div>
       <form id="f-delete" class="form danger-zone">
-        <p class="muted">刪除帳號會一起刪掉雲端的自選清單和選股條件，無法復原。確定的話請輸入「刪除」。</p>
+        <p class="muted">刪除帳號會一起刪掉雲端的自選清單、選股條件和策略，無法復原。確定的話請輸入「刪除」。</p>
         <label>確認<input name="confirm" autocomplete="off" placeholder="刪除"></label>
         <button class="btn danger">刪除我的帳號</button>
         <div class="form-msg"></div>
@@ -235,8 +235,8 @@ function drawAdmin(root) {
   const rows = filterUsers(users, filter);
   root.innerHTML = `<div class="wrap">
     <div class="page-head">
-      <div><h2>管理後台</h2><p>會員帳號管理。停用的帳號登入不了，也讀寫不到自己的資料；管理員看不到會員的自選清單內容。</p></div>
-      <button class="btn" id="adm-reload">重新整理</button>
+      <div><h2>管理後台</h2><p>會員帳號管理。停用的帳號登入不了，也讀寫不到自己的資料；管理員看不到會員的自選清單、選股條件和策略內容。</p></div>
+      <div class="toolbar"><a class="btn" href="#/strategy/review">公開策略檢舉</a><button class="btn" id="adm-reload">重新整理</button></div>
     </div>
     ${loadError ? `<div class="msg err">${esc(loadError)}</div>` : ''}
     <div class="stat-row">

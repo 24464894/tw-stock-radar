@@ -10,7 +10,9 @@
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、K 線型態）、產業與自選篩選、換欄位、下載 CSV
 - **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查
 
-策略上架 / 分潤和主力分點不在第一版。
+- 策略：會員自己寫買賣規則、用歷史股價回測、挑出今天符合的股票，也可以公開給別人看
+
+策略販售 / 分潤和主力分點不做。
 
 ## 技術選擇 (stack) 與原因
 
@@ -105,6 +107,33 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 - 管理員不能在後台停用、降級或刪除自己，避免把自己鎖在外面。
 - `site/vendor/supabase.js` 是 [supabase-js](https://github.com/supabase/supabase-js) 2.121.0（MIT 授權），直接放在 repo 裡，不依賴 CDN。
 
+## 會員自己寫的策略
+
+「策略」頁讓每個人用中文或英文寫規則，例如：
+
+```
+買進: 上穿(均線(5), 均線(20)) 而且 成交量 > 500
+賣出: 下穿(均線(5), 均線(20))
+停損: 8%
+```
+
+- **安全**：策略是我們自己定的小語言，`lang.js` 只把它解析成計算步驟，從不當成 JavaScript 執行，所以別人寫的策略碰不到網頁、帳號或網路。字數、步驟數、括號層數、天數都有上限，並在 Web Worker 裡跑，超過 20 秒就關掉。
+- **回測規則**：收盤後看訊號、隔天開盤成交；算手續費、證交稅、滑價；鎖漲跌停不能成交；一次最多買當天成交量的 10%。股價沒有還原，也沒有算股利，畫面上會寫明。
+- **存在哪裡**：沒登入存在瀏覽器；登入後存在 Supabase，預設只有本人讀得到。作者按「公開」時，會複製當下那一版到公開區，任何人都能看和複製，只顯示顯示名稱。沒有任何販售或付款功能。
+- **檢舉**：會員可以檢舉公開策略，管理員在 `#/strategy/review` 下架或清掉檢舉。管理員讀不到沒公開的策略（但能進 Supabase 後台的人技術上讀得到整個資料庫）。
+
+### 開啟雲端策略
+
+在 Supabase 的 **SQL Editor** → New query，把 [`supabase/strategies.sql`](supabase/strategies.sql) 整份貼上 → **Run**。要先跑過 `schema.sql`；可以重複執行。還沒跑之前網站照常運作，策略會先存在瀏覽器，跑完後會員下次打開策略頁會自動帶進帳號。
+
+### 回測用的資料
+
+回測要一次讀全部股票，所以發佈前 `pages.yml` 會把 `site/data/daily/` 打包成一個 `history.json`（不存進 git）。本機要試全市場回測，先執行：
+
+```bash
+python -m fetcher.bundle
+```
+
 ## 歷史資料 (backfill)
 
 政府資料開放平臺上的行情檔**每天只提供當天**，官方沒有可以一次下載、又能公開展示的免費歷史檔。這裡用的方法是：別人每天把官方開放資料檔存下來，這些檔案同樣適用「政府資料開放授權條款-第1版」（不限目的、不可撤回、可再轉授權，需標示出處），所以可以拿來補。
@@ -173,6 +202,7 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   ta.py             進階指標與 K 線型態（跟 site/js/ta.js 同一套）
   enrich.py         快照的進階欄位、market.json（市場寬度、產業）
   demo.py           產生示範資料
+  bundle.py         把全部歷史打包成 history.json 給回測用
 site/               網站（直接發佈這個資料夾）
   index.html
   js/               app.js（路由）、overview.js（市場總覽）、kchart.js（自製 K 線引擎）、
@@ -182,10 +212,14 @@ site/               網站（直接發佈這個資料夾）
                     screener.js（選股）、indicators.js、fields.js、
                     config.js（Supabase 設定）、account.js（登入與管理員功能）、
                     accountView.js（我的帳號、管理後台頁面）、store.js（自選與條件：本機 / 雲端）
+  js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、
+                    data.js（歷史資料）、worker.js / runner.js（背景執行與時間限制）、
+                    view.js / editor.js / runPanel.js / lineChart.js（編輯和結果畫面）、
+                    store.js（存檔）、shared.js / sharedView.js（公開策略、檢舉）、page.js（分頁）
   vendor/           supabase-js（MIT 授權）
   img/logo.svg      品牌標誌
   data/             真實資料（由 GitHub Actions 每天更新）
-supabase/schema.sql 會員資料庫與權限規則（貼到 Supabase SQL Editor 執行）
+supabase/           schema.sql（會員）、strategies.sql（策略），貼到 Supabase SQL Editor 執行
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則）
 .github/workflows/  tests、daily-data、pages
 ```

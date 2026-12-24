@@ -11,6 +11,8 @@ function notify() { for (const fn of listeners) fn(state); }
 
 export function onAuthChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export function getState() { return state; }
+/** 已登入的 Supabase client，給其他需要存雲端資料的功能用（權限一樣由資料庫把關） */
+export function getClient() { return sb; }
 
 /** 這把 key 是不是只能放在伺服器的秘密金鑰 (service_role / secret)？是的話拒用。 */
 export function isSecretKey(key) {

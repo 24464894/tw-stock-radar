@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      # 策略回測用的歷史資料打包檔，每次發佈前重新產生，不存進 git
+      - run: python3 -m fetcher.bundle
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

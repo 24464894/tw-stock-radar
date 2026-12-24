@@ -1,0 +1,100 @@
+// 歷史資料：把 fetcher/bundle.py 打包的 history.json 還原成每檔一組陣列。
+// 沒有打包檔時（例如本機剛 clone 下來）可以改讀單檔的 daily/<代號>.json。
+
+const MAX_SINGLE = 60;   // 沒有打包檔時最多一檔一檔讀這麼多
+
+function column(n, list, f) {
+  const out = new Float64Array(n).fill(NaN);
+  if (list) for (let i = 0; i < n; i++) if (list[i] !== null && list[i] !== undefined) out[i] = f ? f(list[i], i) : list[i];
+  return out;
+}
+
+function balance(n, bal, prev) {
+  let last = 0;
+  const now = new Float64Array(n).fill(NaN), before = new Float64Array(n).fill(NaN);
+  if (bal) for (let i = 0; i < n; i++) {
+    if (prev[i] !== null) before[i] = prev[i] + last;
+    if (bal[i] !== null) { last += bal[i]; now[i] = last; }
+  }
+  return [now, before];
+}
+
+/** 打包檔的一檔股票 → { code, name, market, n, day, open, ... } */
+export function unpack(p) {
+  const n = p.d.length;
+  const day = new Int32Array(n), close = new Float64Array(n);
+  let d = 0, c = 0;
+  const cents = new Float64Array(n);
+  for (let i = 0; i < n; i++) { d += p.d[i]; c += p.p[i]; day[i] = d; cents[i] = c; close[i] = c / 100; }
+  const rel = list => column(n, list, (v, i) => (cents[i] + v) / 100);
+  const [margin, marginPrev] = balance(n, p.a, p.ap);
+  const [short, shortPrev] = balance(n, p.s, p.sp);
+  return {
+    code: p.c, name: p.n, market: p.m, n, day, close,
+    open: rel(p.o), high: rel(p.h), low: rel(p.l), volume: column(n, p.v), chg: column(n, p.g, v => v / 100),
+    foreign: column(n, p.f), trust: column(n, p.t), dealer: column(n, p.e), insti: column(n, p.i),
+    margin, marginPrev, short, shortPrev,
+  };
+}
+
+/** 單檔 JSON (daily/2330.json) → 同樣的格式 */
+export function fromDaily(doc, dayIndex) {
+  const n = doc.bars.length, bars = doc.bars;
+  const by = rows => new Map((rows || []).map(r => [r[0], r]));
+  const insti = by(doc.insti), margin = by(doc.margin);
+  const from = (m, k) => column(n, bars.map(b => m.get(b[0])?.[k]));
+  return {
+    code: doc.code, name: doc.name, market: doc.market, n, day: Int32Array.from(bars, b => dayIndex.get(b[0])),
+    open: column(n, bars.map(b => b[1])), high: column(n, bars.map(b => b[2])), low: column(n, bars.map(b => b[3])),
+    close: column(n, bars.map(b => b[4])), volume: column(n, bars.map(b => b[5])),
+    chg: column(n, bars.map((b, i) => (b.length > 6 ? b[6] : i > 0 && b[4] / bars[i - 1][4] >= 0.8 && b[4] / bars[i - 1][4] <= 1.25 ? b[4] - bars[i - 1][4] : null))),
+    foreign: from(insti, 1), trust: from(insti, 2), dealer: from(insti, 3), insti: from(insti, 4),
+    margin: from(margin, 1), marginPrev: from(margin, 2), short: from(margin, 3), shortPrev: from(margin, 4),
+  };
+}
+
+// 每個市場哪幾天有開盤（上市、上櫃缺的日子不一樣）
+function withCalendar(dates, stocks) {
+  const trading = {};
+  for (const s of stocks) {
+    const cal = (trading[s.market] ??= new Uint8Array(dates.length));
+    for (const d of s.day) cal[d] = 1;
+  }
+  return { dates, stocks, trading };
+}
+
+export function decode(bundle) {
+  if (bundle?.version !== 1) throw new Error('歷史資料的格式不對，請重新整理網頁');
+  return withCalendar(bundle.dates, bundle.stocks.map(unpack));
+}
+
+export function fromDailyDocs(docs) {
+  docs = docs.filter(d => d?.bars?.length);
+  const dates = [...new Set(docs.flatMap(d => d.bars.map(b => b[0])))].sort();
+  const idx = new Map(dates.map((d, i) => [d, i]));
+  return withCalendar(dates, docs.map(d => fromDaily(d, idx)));
+}
+
+/**
+ * 讀歷史資料。base 是資料夾網址；codes = null 代表全部。
+ * 打包檔只抓一次，之後都從記憶體拿。
+ */
+export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
+  let bundle = null;
+  return async codes => {
+    bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await r.json()) : null));
+    let all;
+    try { all = await bundle; } catch (err) { bundle = null; throw err; }
+    if (all) {
+      if (!codes) return all;
+      const want = new Set(codes);
+      return { ...all, stocks: all.stocks.filter(s => want.has(s.code)) };
+    }
+    if (!codes || codes.length > MAX_SINGLE) throw new Error('全市場的歷史資料還沒準備好，請先選「單一股票」或「自選清單」');
+    const docs = await Promise.all(codes.map(async c => {
+      const r = await get(`${base}daily/${encodeURIComponent(c)}.json`);
+      return r.ok ? r.json() : null;
+    }));
+    return fromDailyDocs(docs);
+  };
+}

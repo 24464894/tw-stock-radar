@@ -1,5 +1,6 @@
 // 首頁：市場總覽 (market overview)，全部由 snapshot.json 算出來。
 import { esc, freshRows } from './screener.js';
+import { subnav } from './market.js';
 
 const pct = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`);
 const lots = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${Math.round(v).toLocaleString()}`);
@@ -50,6 +51,7 @@ export function renderOverview(root, snapshot, meta) {
   const seg = (x, t) => (t ? (x / t) * 100 : 0);
   root.innerHTML = `
     <div class="ov">
+      ${subnav('')}
       <section class="hero">
         <div class="hero-text">
           <div class="eyebrow">${esc(snapshot.date || '—')} 盤後 · ${all.length.toLocaleString()} 檔</div>

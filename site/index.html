@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#070b14">
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/workbench.css">
 </head>
 <body>
   <div class="app">
@@ -20,6 +21,8 @@
         <a href="#/" data-nav="overview">總覽</a>
         <a href="#/chart" data-nav="chart">個股</a>
         <a href="#/screener" data-nav="screener">選股</a>
+        <a href="#/chips" data-nav="chips">籌碼</a>
+        <a href="#/alerts" data-nav="alerts">警示<i id="alert-n" class="nav-n" hidden></i></a>
         <a href="#/about" data-nav="about">資料</a>
         <a href="#/admin" data-nav="admin" id="admin-link" hidden>管理</a>
       </nav>
@@ -40,13 +43,8 @@
       <section id="view-overview" class="view page"></section>
       <section id="view-chart" class="view chart-view" hidden>
         <div class="chart-col">
-          <div class="chart-toolbar">
-            <div class="seg"><button class="active" title="日線（盤後資料）">日</button></div>
-            <div class="ind-toggles" id="ind-toggles"></div>
-            <span class="spacer"></span>
-            <span class="hint">滾輪縮放 · 拖曳平移 · 雙擊重設</span>
-          </div>
-          <div class="chart-area" id="chart-area"></div>
+          <div class="chart-toolbar" id="wb-toolbar"></div>
+          <div class="wb-main"><div class="draw-rail" id="wb-rail" role="toolbar" aria-label="畫線工具"></div><div class="chart-area" id="chart-area"></div></div>
         </div>
         <aside class="sidebar">
           <div class="side-section watchlist">
@@ -57,6 +55,11 @@
         </aside>
       </section>
       <section id="view-screener" class="view page" hidden></section>
+      <section id="view-chips" class="view page" hidden></section>
+      <section id="view-alerts" class="view page" hidden></section>
+      <section id="view-heatmap" class="view page" hidden></section>
+      <section id="view-breadth" class="view page" hidden></section>
+      <section id="view-calendar" class="view page" hidden></section>
       <section id="view-about" class="view page" hidden></section>
       <section id="view-account" class="view page" hidden></section>
       <section id="view-admin" class="view page" hidden></section>
@@ -66,7 +69,7 @@
       <span class="warn">⚠ 不構成投資建議</span>
       <span>盤後資料，非即時行情</span>
       <span class="spacer"></span>
-      <span>資料來源：臺灣證券交易所、證券櫃檯買賣中心，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>使用</span>
+      <span>資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所、金管會證期局，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>使用</span>
     </footer>
   </div>
   <script type="module" src="js/app.js"></script>

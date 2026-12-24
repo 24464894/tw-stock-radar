@@ -2,6 +2,7 @@
 // 設定在 config.js；沒設定時 configured() 是 false，網站照常運作。
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import * as store from './store.js';
+import * as userdata from './userdata.js';
 
 let sb = null;
 const state = { ready: false, user: null, profile: null, recovering: false, error: null, imported: null };
@@ -82,6 +83,15 @@ function makeBackend(uid) {
   };
 }
 
+// 給 userdata.js 用：畫線、版面、警示 (supabase/migrations/002_user_docs.sql)
+function makeDocsBackend(uid) {
+  return {
+    load: async () => check(await sb.from('user_docs').select('kind, key, data').eq('user_id', uid).limit(1000)),
+    save: async (kind, key, data) => { check(await sb.from('user_docs').upsert({ user_id: uid, kind, key, data })); },
+    remove: async (kind, key) => { check(await sb.from('user_docs').delete().eq('user_id', uid).eq('kind', kind).eq('key', key)); },
+  };
+}
+
 let chain = Promise.resolve();   // 一次只處理一個登入狀態變化
 async function applySession(session) {
   const user = session?.user || null;
@@ -89,18 +99,19 @@ async function applySession(session) {
   state.user = user;
   state.profile = null;
   state.imported = null;
-  if (!user) { store.detach(); state.error = null; notify(); return; }
+  if (!user) { store.detach(); userdata.detach(); state.error = null; notify(); return; }
   try {
     state.profile = check(await sb.from('profiles').select('id, email, display_name, role, disabled, created_at').eq('id', user.id).maybeSingle());
     if (!state.profile) throw new Error('找不到會員資料。站長可能還沒在 Supabase 執行 supabase/schema.sql。');
-    if (state.profile.disabled) { store.detach(); state.error = '這個帳號已被停用，請聯絡站長。'; }
+    if (state.profile.disabled) { store.detach(); userdata.detach(); state.error = '這個帳號已被停用，請聯絡站長。'; }
     else {
       const r = await store.attach(makeBackend(user.id));
       if (r.importedCodes || r.importedScreens) state.imported = r;
+      await userdata.attach(makeDocsBackend(user.id));   // 資料表還沒建也不會丟錯，會退回存在這台裝置
       state.error = null;
     }
   } catch (err) {
-    store.detach();
+    store.detach(); userdata.detach();
     state.error = friendlyError(err);
   }
   notify();
@@ -159,6 +170,7 @@ export async function signUp(email, password, displayName) {
 }
 
 export async function signOut() {
+  await userdata.flush();
   await sb.auth.signOut();
   state.recovering = false;
 }

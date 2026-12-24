@@ -1,18 +1,20 @@
 // 代號 / 名稱搜尋，含下拉選單與鍵盤操作。
 import { esc } from './screener.js';
 
+export function findStocks(stocks, q) {
+  q = q.trim().toUpperCase();
+  if (!q) return [];
+  const starts = stocks.filter(s => s.code.startsWith(q));
+  const names = stocks.filter(s => !s.code.startsWith(q) && s.name.toUpperCase().includes(q));
+  return [...starts, ...names].slice(0, 30);
+}
+
 export function bindSearch(input, list, stocks) {
   let items = [], active = 0;
   const close = () => { list.hidden = true; };
   const go = code => { if (!code) return; input.value = ''; close(); input.blur(); location.hash = `#/chart/${code}`; };
 
-  const find = q => {
-    q = q.trim().toUpperCase();
-    if (!q) return [];
-    const starts = stocks.filter(s => s.code.startsWith(q));
-    const names = stocks.filter(s => !s.code.startsWith(q) && s.name.toUpperCase().includes(q));
-    return [...starts, ...names].slice(0, 30);
-  };
+  const find = q => findStocks(stocks, q);
   const draw = () => {
     list.innerHTML = items.map((s, i) => `<li data-code="${esc(s.code)}" class="${i === active ? 'active' : ''}">
       <span class="code">${esc(s.code)}</span><span>${esc(s.name)}</span><span class="mkt">${s.market === 'TWSE' ? '上市' : '上櫃'}</span></li>`).join('')

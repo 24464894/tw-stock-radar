@@ -7,7 +7,7 @@
   rev      ["YYYY-MM", 當月營收 (千元), 月增 %, 年增 %, 累計年增 %]
   sbl      [日期, 借券賣出餘額 (張), 前一日餘額 (張)]                              (只有上櫃)
   brokers  [日期, [[券商, 買 (張), 賣 (張)], ...]]                                 (只有上櫃熱門股)
-另外寫 profile.json (產業、股數)、events.json (除權息、處置)、index.json (加權指數)。
+另外寫 profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、處置)、index.json (加權指數)。
 """
 
 from __future__ import annotations
@@ -242,9 +242,12 @@ def run(store, download, today: date) -> dict:
     for r in fetch("sbl_tpex", parse_sbl) or []:
         if r["date"] and known(r["code"]):
             store.put_row(r["code"], "sbl", [r["date"], r["bal"], r["prev"]])
-    for (code, day), rows in (fetch("brokers", parse_brokers) or {}).items():
+    hot = fetch("brokers", parse_brokers) or {}
+    for (code, day), rows in hot.items():
         if known(code):
             store.put_row(code, "brokers", [day, rows])
+    if hot:
+        _write(d / "brokers.json", [{"code": c, "date": day, "rows": rows} for (c, day), rows in hot.items() if known(c)])
 
     ev = _read(d / "events.json", {"exdiv": [], "disposal": []})
     keep_from = (today - timedelta(days=30)).isoformat()

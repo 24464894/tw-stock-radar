@@ -258,7 +258,7 @@ export class Drawings {
       label(`${up ? '+' : ''}${diff.toFixed(2)} (${up ? '+' : ''}${(diff / s.pts[0].p * 100).toFixed(2)}%) · ${Math.abs(bars)} 根`, mx, b[1] + (up ? -16 : 16), 'center', 'rgba(24,35,60,.95)');
     } else if (s.t === 'rr' && c) {
       const w = this._rrW(P), [e, st, tg] = s.pts.map(p => p.p), risk = Math.abs(e - st), gain = Math.abs(tg - e);
-      ctx.globalAlpha = .16; ctx.fillStyle = '#19c39b'; ctx.fillRect(a[0], a[1], w, b[1] - a[1]); ctx.fillStyle = '#ff4d5e'; ctx.fillRect(a[0], a[1], w, c[1] - a[1]); ctx.globalAlpha = 1;
+      ctx.globalAlpha = .16; for (const q of [b, c]) { ctx.fillStyle = q[1] < a[1] ? '#ff4d5e' : '#19c39b'; ctx.fillRect(a[0], a[1], w, q[1] - a[1]); } ctx.globalAlpha = 1;
       ctx.strokeStyle = '#e8edf7'; ctx.lineWidth = 1; stroke(a[0], a[1], a[0] + w, a[1]);
       label(`目標 ${tg.toFixed(2)} (${((tg / e - 1) * 100).toFixed(1)}%)`, a[0] + 8, c[1] + (c[1] < a[1] ? 12 : -12));
       label(`停損 ${st.toFixed(2)} (${((st / e - 1) * 100).toFixed(1)}%)`, a[0] + 8, b[1] + (b[1] < a[1] ? 12 : -12));

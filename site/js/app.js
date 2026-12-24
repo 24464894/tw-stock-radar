@@ -1,7 +1,13 @@
 import { renderScreener, esc } from './screener.js';
-import { renderChart, renderDetails, loadStock, INDICATORS, getEnabled, setEnabled } from './chart.js';
-import { renderWatchlist, bindWatchlist } from './watchlist.js';
-import { bindSearch } from './search.js';
+import { renderDetails, loadStock } from './chart.js';
+import { Workbench } from './workbench.js';
+import { renderWatchlist, bindWatchlist, getList } from './watchlist.js';
+import { bindSearch, findStocks } from './search.js';
+import { renderHeatmap, renderBreadth, renderCalendar, destroyBreadth } from './market.js';
+import { renderChips } from './chips.js';
+import * as alerts from './alerts.js';
+import { toast } from './ui.js';
+import * as userdata from './userdata.js';
 import { renderOverview } from './overview.js';
 import * as account from './account.js';
 import { onChange as onStoreChange, isCloud } from './store.js';
@@ -14,12 +20,13 @@ const LAST = 'tw-stock-radar.last-symbol';
 const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
+  chips: $('view-chips'), alerts: $('view-alerts'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
   account: $('view-account'), admin: $('view-admin'),
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
-let current = null, currentDoc = null, screenerReady = false, overviewReady = false;
-const enabled = getEnabled();
+let current = null, screenerReady = false, overviewReady = false, wb = null;
+const NAV_OF = { heatmap: 'overview', breadth: 'overview', calendar: 'overview' };   // 這幾頁算在「總覽」底下
 
 async function getJSON(path) {
   const res = await fetch(BASE + path, { cache: 'no-cache' });
@@ -27,23 +34,40 @@ async function getJSON(path) {
   return res.json();
 }
 
+// 只有用到才下載的檔案，下載一次就記著。還沒產生（剛改版、還沒跑過每日更新）時由各頁自己說明。
+const lazy = {};
+const once = path => (lazy[path] ||= getJSON(path).catch(err => { delete lazy[path]; throw err; }));
+const market = () => once('market.json');
+const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [] }));
+let exdivOf = new Map();
+const watchCodes = () => getList(byCode);
+
 function show(name) {
   for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === name));
+  const nav = NAV_OF[name] || name;
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
+  if (name !== 'breadth') destroyBreadth();
 }
 
-function drawToggles() {
-  $('ind-toggles').innerHTML = INDICATORS.map(i =>
-    `<button class="${enabled.has(i.key) ? 'on' : ''}" data-ind="${i.key}" title="${i.title}">${i.label}</button>`).join('');
+function workbench() {
+  return (wb ||= new Workbench({ toolbar: $('wb-toolbar'), rail: $('wb-rail'), area: $('chart-area') }, {
+    byCode, market, load: code => loadStock(BASE, code), find: q => findStocks(stocks, q),
+    exdiv: code => exdivOf.get(code) || [], alertLines: code => alerts.priceLines(code),
+    current: () => current || defaultCode(), others: watchCodes, go: code => { if (location.hash === `#/chart/${code}`) openChart(code); else location.hash = `#/chart/${code}`; },
+    onActive: (code, doc) => { setCurrent(code); history.replaceState(null, '', `#/chart/${code}`); drawSide(doc); },
+    onAlert: (code, price) => alerts.priceDialog(code, price, byCode, snapshot.date),
+  }));
 }
-$('ind-toggles').addEventListener('click', e => {
-  const b = e.target.closest('[data-ind]'); if (!b) return;
-  const k = b.dataset.ind;
-  if (enabled.has(k)) enabled.delete(k); else enabled.add(k);
-  setEnabled(enabled);
-  drawToggles();
-  if (currentDoc) renderChart($('chart-area'), currentDoc, enabled);
-});
+function setCurrent(code) {
+  current = code;
+  localStorage.setItem(LAST, code);
+  document.querySelector('[data-nav="chart"]').href = `#/chart/${code}`;
+  renderWatchlist($('watchlist'), byCode, current);
+}
+function drawSide(doc) {
+  document.title = `${doc.name} ${doc.code} · 台股選股雷達`;
+  renderDetails($('details'), doc, byCode.get(doc.code));
+}
 
 function defaultCode() {
   const last = localStorage.getItem(LAST);
@@ -53,24 +77,11 @@ function defaultCode() {
 
 async function openChart(code) {
   show('chart');
-  document.querySelector('[data-nav="chart"]').href = `#/chart/${code}`;
-  if (!byCode.has(code)) {
-    $('chart-area').innerHTML = `<div class="chart-note"><b>找不到 ${esc(code)}</b>請用上方搜尋框輸入代號或名稱。</div>`;
-    return;
-  }
-  current = code;
-  localStorage.setItem(LAST, code);
-  renderWatchlist($('watchlist'), byCode, current);
-  try {
-    currentDoc = await loadStock(BASE, code);
-  } catch (err) {
-    $('chart-area').innerHTML = `<div class="chart-note"><b>讀取失敗</b>${esc(err.message)}</div>`;
-    return;
-  }
-  if (current !== code) return; // 使用者已經切到別檔
-  document.title = `${currentDoc.name} ${code} · 台股選股雷達`;
-  renderChart($('chart-area'), currentDoc, enabled);
-  renderDetails($('details'), currentDoc, byCode.get(code));
+  if (!byCode.has(code)) { toast(`找不到 ${code}，請用上方搜尋框輸入代號或名稱`, true); if (current) return; code = defaultCode(); }
+  setCurrent(code);
+  let doc;
+  try { doc = await workbench().open(code, watchCodes()); } catch { return; }   // 錯誤訊息畫在線圖上
+  if (doc && current === code) drawSide(doc);
 }
 
 function renderBackfill() {
@@ -103,7 +114,7 @@ function renderAbout() {
           ${renderBackfill()}
           <div class="card">
             <h3>技術指標怎麼算</h3>
-            <p class="muted">MA、KD (9)、MACD (12, 26, 9)、RSI (6, 14) 都由本站用每日收盤資料自行計算，線圖也是本站自己繪製。公式可能與其他看盤軟體略有差異。</p>
+            <p class="muted">全部指標都由本站用每日資料自行計算，線圖也是本站自己繪製，公式可能與其他看盤軟體略有差異。分價量、成交量加權均價和成交值是用日資料估算的。</p>
             <p class="muted">K 線是<b>未還原</b>的原始股價，除息、除權當天會有缺口，均線和 KD、MACD 也會受影響。遇到分割、減資或大額除權，指標會從那一天重新算。</p>
           </div>
         </div>
@@ -140,13 +151,40 @@ function route() {
   if (h.startsWith('#/chart')) return openChart(defaultCode());
   if (h.startsWith('#/screener')) {
     show('screener');
-    if (!screenerReady) { renderScreener(views.screener, snapshot, meta); screenerReady = true; }
+    if (!screenerReady) { renderScreener(views.screener, snapshot, meta, { watchCodes }); screenerReady = true; }
     return;
   }
   if (h.startsWith('#/about')) { show('about'); renderAbout(); return; }
+  const ctx = { snapshot, market, events, byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date,
+    brokers: async () => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' })) };
+  if (h.startsWith('#/chips')) { show('chips'); renderChips(views.chips, ctx); return; }
+  if (h.startsWith('#/alerts')) { show('alerts'); delete views.alerts.dataset.read; drawAlerts(); alerts.markRead(); return; }
+  if (h.startsWith('#/heatmap')) { show('heatmap'); renderHeatmap(views.heatmap, ctx); return; }
+  if (h.startsWith('#/breadth')) { show('breadth'); renderBreadth(views.breadth, ctx); return; }
+  if (h.startsWith('#/calendar')) { show('calendar'); renderCalendar(views.calendar, ctx); return; }
   show('overview');
   if (!overviewReady) { renderOverview(views.overview, snapshot, meta); overviewReady = true; }
 }
+
+function drawAlerts() { renderAlerts(views.alerts, { byCode, snapshot, find: q => findStocks(stocks, q) }); }
+const { renderAlerts } = alerts;
+function drawAlertCount() {
+  const n = alerts.unread(), el = $('alert-n');
+  el.textContent = n > 99 ? '99+' : n; el.hidden = !n;
+}
+// 檢查警示：開網站時一次，登入後雲端的警示載進來再一次
+let checking = Promise.resolve();
+function checkAlerts() {
+  if (!snapshot) return;
+  checking = checking.then(async () => {
+    const n = await alerts.checkAll({ snapshot, byCode, loadStock: code => loadStock(BASE, code) });
+    drawAlertCount();
+    if (n) toast(`有 ${n} 個警示觸發了，在「警示」頁`);
+  }).catch(err => console.error(err));
+}
+alerts.onChange(() => { drawAlertCount(); if (!views.alerts.hidden) drawAlerts(); if (!views.chart.hidden) wb?.refresh(); });
+userdata.onChange(kind => { if (kind === 'status') { drawAlertCount(); checkAlerts(); if (snapshot && !views.alerts.hidden) drawAlerts(); wb?.refresh(); } });
+window.addEventListener('pagehide', () => { userdata.flush(); });
 
 account.onAuthChange(() => {
   drawAccountLink();
@@ -156,7 +194,6 @@ account.onAuthChange(() => {
 });
 
 async function init() {
-  drawToggles();
   account.init();  // 不等它，帳號服務慢也不影響看盤
   try {
     [meta, snapshot, stocks] = await Promise.all([getJSON('meta.json'), getJSON('snapshot.json'), getJSON('stocks.json')]);
@@ -173,7 +210,12 @@ async function init() {
   bindWatchlist($('watchlist'), $('wl-add'), byCode, () => current, redrawWatchlist);
   onStoreChange(() => { redrawWatchlist(); drawAccountLink(); });
   window.addEventListener('hashchange', route);
+  events().then(ev => {
+    for (const e of ev.exdiv) exdivOf.set(e.code, [...(exdivOf.get(e.code) || []), e.date]);
+    if (!views.chart.hidden) wb?.refresh();
+  });
   route();
+  checkAlerts();
 }
 
 init();

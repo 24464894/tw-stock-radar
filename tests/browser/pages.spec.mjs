@@ -2,7 +2,7 @@
 import { test, expect, open, go, hook, snapshot, stock, painted, stored } from './helpers.mjs';
 
 const PAGES = [
-  ['overview', '#/', 'rank-row'], ['chart', '#/chart/2330', 'chart-canvas'], ['screener', '#/screener', 'screen-row'], ['chips', '#/chips', 'chips-scatter'],
+  ['overview', '#/', 'rank-row'], ['chart', '#/chart/2330', 'chart-canvas'], ['screener', '#/screener', 'screen-count'], ['chips', '#/chips', 'chips-scatter'],
   ['alerts', '#/alerts', 'alert-form'], ['strategy', '#/strategy', 'st-source'], ['paper', '#/paper', 'paper-start'], ['heatmap', '#/heatmap', 'heat-canvas'],
   ['breadth', '#/breadth', 'chart-canvas'], ['calendar', '#/calendar', 'cal-exdiv'], ['news', '#/news', 'news-row'], ['fund', '#/fund/2330', 'fund-peers'],
   ['about', '#/about', null], ['account', '#/account', 'form-login'], ['admin', '#/admin', null],
@@ -60,6 +60,7 @@ test('自選清單：加入、移除，重新整理還在', async ({ page }) => 
   await page.reload();
   await expect(row).toBeVisible();
   expect(await stored(page, 'tw-stock-radar.watchlist')).toContain('1103');
+  await row.hover();                 // 移除鈕滑過去才出現
   await hook(row, 'watch-remove').click();
   await expect(row).toHaveCount(0);
   expect(await stored(page, 'tw-stock-radar.watchlist')).not.toContain('1103');

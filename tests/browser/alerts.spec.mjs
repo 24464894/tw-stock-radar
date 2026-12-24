@@ -37,7 +37,7 @@ test('填錯會擋下來', async ({ page }) => {
 });
 
 test('以前設的警示，打開網站就會檢查並觸發', async ({ page }) => {
-  const bars = daily('2330').bars, high = Math.max(...bars.slice(-3).map(b => b[2])), up = snapshot.stocks.filter(s => s.chg_pct > 0).map(s => s.code);
+  const bars = daily('2330').bars, high = Math.max(...bars.slice(-4).map(b => b[2])), up = snapshot.stocks.filter(s => s.chg_pct > 0).map(s => s.code);
   await open(page, '#/', { store: { [KEY]: { read: 0, items: [
     { id: 'p', kind: 'price', code: '2330', op: '>=', value: high, on: true, hits: [], created: bars.at(-5)[0], last: bars.at(-5)[0] },
     { id: 'f', kind: 'field', code: '*', cond: { field: 'chg_pct', op: '>', value: 0 }, on: true, hits: [], last: bars.at(-2)[0] },

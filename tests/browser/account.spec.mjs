@@ -104,5 +104,5 @@ test('連不上會員伺服器時，看盤照常', async ({ page }) => {
   await open(page, '#/chart/2330');
   await expect(hook(page, 'chart-cell')).toHaveAttribute('data-bars', '130');
   await expect(hook(page, 'watch-row').first()).toBeVisible();
-  expect(await stored(page, 'tw-stock-radar.last-symbol')).toBe('2330');
+  expect(String(await stored(page, 'tw-stock-radar.last-symbol'))).toBe('2330');
 });

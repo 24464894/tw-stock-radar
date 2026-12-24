@@ -152,6 +152,15 @@ git clone --depth 1 https://github.com/isdnhinet/twse-data /tmp/c
 python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c
 ```
 
+### 完整歷史（使用者自己打開）
+
+線圖上方的「完整歷史」會讓**使用者的瀏覽器直接向 [FinMind](https://finmind.github.io/) 查詢**正在看的那一檔：多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券。程式在 `site/js/longHistory.js`，策略頁的單一股票回測也會用到。
+
+- 預設關閉，使用者看過說明才打開。資料只暫存在使用者的瀏覽器 (IndexedDB)，**不經過、不存進本站或這個 repo**，因為 FinMind 的[條款](https://finmind.github.io/Disclaimer/)不允許再散布原始資料。
+- 不帶 token：每個 IP 每小時約 300 次，看一檔用 3 次。**不要**在程式裡放任何人的 token。
+- 免費資料只限個人、非商業使用。網站開始收費前，要先改用 FinMind 的商業方案 (Sponsor Pro)，並跟他們確認這種用法。
+- 同一天以本站的官方資料為準；收盤價對不起來就不接。
+
 ### 價格沒有還原
 
 K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD 也會受影響。股票分割、減資、大額除權（參考價跟前一天收盤差超過 20～25%）時，前後價格不能直接比，指標會從那一天重新算。
@@ -210,6 +219,7 @@ site/               網站（直接發佈這個資料夾）
                     chart.js（個股資訊側欄）、market.js（熱力圖、市場寬度、行事曆）、chips.js（籌碼雷達）、
                     alerts.js（警示）、userdata.js（畫線 / 版面 / 警示存檔）、ui.js（選單、對話框）、watchlist.js（自選清單）、search.js（搜尋）、
                     screener.js（選股）、indicators.js、fields.js、
+                    longHistory.js（完整歷史，瀏覽器直接查 FinMind）、
                     config.js（Supabase 設定）、account.js（登入與管理員功能）、
                     accountView.js（我的帳號、管理後台頁面）、store.js（自選與條件：本機 / 雲端）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、

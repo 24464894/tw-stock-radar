@@ -17,6 +17,12 @@ const CODE = /^[0-9A-Z]{1,8}$/, SPECIAL = /^@(TAIEX|EW|IND)$/;
 const pick = (list, v) => (list.some(x => x[0] === v) ? v : list[0][0]);
 const has = v => v !== null && v !== undefined;
 
+/** 靠到台股的升降單位 (tick) */
+export function toTick(p) {
+  const t = p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5;
+  return Math.round(Math.round(p / t) * t * 100) / 100;
+}
+
 export function cleanLayout(s) {
   s = s && typeof s === 'object' ? s : {};
   const grid = pick(GRIDS, s.grid), n = GRIDS.find(g => g[0] === grid)[2];
@@ -163,7 +169,7 @@ export class Workbench {
     const b = e.target.closest('button'), k = e.target.dataset?.k;
     if (e.type === 'change' && k) {
       this.s[k] = e.target.value; this.save();
-      if (k === 'grid') { this.stopReplay(false); this.buildGrid(); this.open(this.s.cells[this.active].code || this.ctx.current(), this.ctx.others()); this.syncToolbar(); } else this.refresh();
+      if (k === 'grid') { this.s = cleanLayout(this.s); this.save(); this.stopReplay(false); this.buildGrid(); this.open(this.s.cells[this.active].code || this.ctx.current(), this.ctx.others()); this.syncToolbar(); } else this.refresh();
       return;
     }
     if (e.type !== 'click' || !b) return;
@@ -398,7 +404,7 @@ class Cell {
     this.chart.canvas.addEventListener('contextmenu', e => {
       e.preventDefault();
       const r = this.chart.canvas.getBoundingClientRect(), y = e.clientY - r.top, m = this.chart.mainPane();
-      if (this.doc && m && y < m.bottom) wb.ctx.onAlert(this.code, Math.round(this.chart.priceAt(y) * 100) / 100);
+      if (this.doc && m && y < m.bottom) wb.ctx.onAlert(this.code, toTick(this.chart.priceAt(y)));
     });
   }
   get tf() { return this.wb.s.cells[this.i].tf; }
@@ -445,7 +451,12 @@ class Cell {
     const rows = [], panes = [], area = this.el.clientHeight || 600;
     const subs = s.studies.filter(q => STUDY[q.key].pane);
     const auto = Math.max(64, Math.min(140, Math.round(area * (subs.length > 3 ? 0.12 : subs.length > 1 ? 0.16 : 0.2))));
+    const cmp = s.compare.map((code, k) => ({ code, color: PAL[k], map: wb.compareSeries(code, this.code) })).filter(c => c.map && c.code !== this.code)
+      .map(c => ({ ...c, values: x.group([...c.map], g => g[g.length - 1][1]) }));
+    let folded = 0;
     for (const st of s.studies) {
+      // 比較時主圖已經有好幾條線，疊在 K 線上的指標先收起來，免得顏色混在一起
+      if (cmp.length && !STUDY[st.key].pane && st.key !== 'vol') { folded++; continue; }
       const def = STUDY[st.key], r = def.build(x, cleanParams(st.key, st.p));
       if (!def.pane) { main.push(...r.series); if (r.legend) rows.push(i => `<div class="lg-row"><span class="lg-name">${def.label}</span>${r.legend(i)}${tools(st.key)}</div>`); continue; }
       panes.push({ key: st.key, height: st.h || auto, fixed: r.fixed, levels: r.levels, series: r.series, legend: i => `<span class="lg-name">${def.label}</span>${r.legend(i)}${tools(st.key)}` });
@@ -454,8 +465,6 @@ class Cell {
     const sum = panes.reduce((t, p) => t + p.height, 0), room = (area - 24) * 0.55;
     if (sum > room) panes.forEach(p => { p.height = Math.max(48, p.height * room / sum); });
 
-    const cmp = s.compare.map((code, k) => ({ code, color: PAL[k], map: wb.compareSeries(code, this.code) })).filter(c => c.map && c.code !== this.code)
-      .map(c => ({ ...c, values: x.group([...c.map], g => g[g.length - 1][1]) }));
     for (const c of cmp) main.push({ type: 'compare', values: c.values, color: c.color, ref: c });
     for (const a of wb.ctx.alertLines(this.code)) main.push({ type: 'hline', value: a.value, color: '#d28e05', label: `警示 ${a.value}` });
     if (cmp.length) {
@@ -464,7 +473,7 @@ class Cell {
         const base = v => { for (let j = from; j < v.length; j++) if (has(v[j])) return v[j]; return null; };
         const p = v => { const b = base(v); return b && has(v[i]) ? (v[i] / b - 1) * 100 : null; };
         const one = (name, v, color, code) => { const q = p(v); return `<span class="lg-item"><i style="background:${color}"></i>${esc(name)}<b class="${cls(q)}">${q === null ? '—' : `${q > 0 ? '+' : ''}${fmt(q)}%`}</b>${code ? `<button data-cmp="${code}" title="移除">✕</button>` : ''}</span>`; };
-        return `<div class="lg-row"><span class="lg-name">從畫面左邊起</span>${one(doc.name, x.c, '#e8edf7')}${cmp.map(c => one(wb.compareName(c.code), c.values, c.color, c.code)).join('')}</div>`;
+        return `<div class="lg-row"><span class="lg-name">從畫面左邊起</span>${one(doc.name, x.c, '#e8edf7')}${cmp.map(c => one(wb.compareName(c.code), c.values, c.color, c.code)).join('')}</div>${folded ? `<div class="lg-row"><span class="lg-muted">比較時先收起 ${folded} 個疊圖指標</span></div>` : ''}`;
       });
     }
     const tfName = TF.find(t => t[0] === this.tf)[1], market = doc.market === 'TWSE' ? '上市' : doc.market === 'TPEx' ? '上櫃' : '';

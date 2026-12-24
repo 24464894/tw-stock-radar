@@ -50,6 +50,7 @@ class Store:
     def save_all(self) -> None:
         for code, doc in self._cache.items():
             _mark_not_comparable(doc["bars"], self.gaps.get(doc["market"], []))
+            _fill_margin_gaps(doc)
             p = self.daily / f"{code}.json"
             p.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -160,6 +161,24 @@ def _mark_not_comparable(bars: list, gap_days: list[str]) -> None:
                 bar[6] = None
 
 
+def _fill_margin_gaps(doc: dict) -> None:
+    """某天的融資融券檔沒抓到時，用下一個交易日檔案裡官方寫的「前日餘額」補回那天的餘額。
+    只補一天的洞；那天自己的前日餘額不知道，記 None，所以不會有假的增減。"""
+    rows = doc.get("margin", [])
+    if len(rows) < 2:
+        return
+    have = {r[0] for r in rows}
+    days = [b[0] for b in doc["bars"]]
+    pos = {d: i for i, d in enumerate(days)}
+    add = []
+    for r in rows:
+        i = pos.get(r[0], 0)
+        if i > 0 and days[i - 1] not in have and days[i - 1] > rows[0][0] and r[2] is not None:
+            add.append([days[i - 1], r[2], None, r[4], None])
+    if add:
+        doc["margin"] = sorted(rows + add)
+
+
 def _streak(values: list) -> int:
     """從最後一天往回數，連續大於 0 的天數 (例如投信連買天數)。"""
     n = 0
@@ -219,7 +238,7 @@ def snapshot_for(doc: dict) -> dict | None:
     m_today = margin_by_day.get(day)
     m_5ago = None
     if len(dates) > 5:
-        m_5ago = margin_by_day.get(dates[-6])
+        m_5ago = enrich.nearest(margin_by_day, dates, 5)
 
     def last(series):
         return series[-1] if series else None

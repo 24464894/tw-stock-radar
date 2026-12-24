@@ -15,6 +15,14 @@ def _r(v, nd=2):
     return None if v is None else round(v, nd)
 
 
+def nearest(by_day: dict, dates: list[str], back: int, slack: int = 2):
+    """back 個交易日前的資料；那天剛好缺檔就再往前找最多 slack 天。"""
+    for i in range(back + 1, back + 2 + slack):
+        if i <= len(dates) and dates[-i] in by_day:
+            return by_day[dates[-i]]
+    return None
+
+
 def _last(x):
     return x[-1] if x else None
 
@@ -98,7 +106,7 @@ def extend(doc: dict, snap: dict, profile: dict, events: dict) -> dict:
             out["short_ratio"] = _r(snap["short"] / snap["margin"] * 100)
         if snap.get("margin_chg_5d") is not None and snap["margin"] - snap["margin_chg_5d"] >= 100:
             out["margin_pct_5d"] = _r(snap["margin_chg_5d"] / (snap["margin"] - snap["margin_chg_5d"]) * 100)
-        ago = m.get(dates[-21]) if len(dates) > 20 else None
+        ago = nearest(m, dates, 20) if len(dates) > 20 else None
         if ago and ago[1] and ago[1] >= 100:
             out["margin_pct_20d"] = _r((snap["margin"] / ago[1] - 1) * 100)
         if shares:
@@ -181,7 +189,7 @@ def build_market(docs, profile: dict, gaps: dict, index: list) -> dict:
         ma20, ma60 = ind.sma(c, 20), ind.sma(c, 60)
         for i, b in enumerate(bars):
             t = days.setdefault(b[0], {k: 0 for k in ("up", "down", "flat", "above20", "n20", "above60", "n60", "hi", "lo", "sum", "n")}
-                                | {"val": {"TWSE": 0.0, "TPEx": 0.0}, "m": {}, "s": {}, "ins": None})
+                                | {"val": {"TWSE": 0.0, "TPEx": 0.0}, "m": {}, "s": {}, "mc": {}, "ins": None})
             t["val"][mk] = t["val"].get(mk, 0) + b[4] * b[5] / 1e5
             if not common:
                 continue
@@ -208,6 +216,7 @@ def build_market(docs, profile: dict, gaps: dict, index: list) -> dict:
                     t["lo"] += b[3] <= min(x[3] for x in win)
         for r in doc.get("margin", []):
             if r[0] in days:
+                days[r[0]]["mc"][mk] = days[r[0]]["mc"].get(mk, 0) + 1
                 for key, k in (("m", 1), ("s", 3)):
                     if r[k] is not None:
                         days[r[0]][key][mk] = days[r[0]][key].get(mk, 0) + r[k]
@@ -218,12 +227,15 @@ def build_market(docs, profile: dict, gaps: dict, index: list) -> dict:
 
     missing = {g for v in gaps.values() for g in v}
     order = sorted(days)
+    # 融資融券檔有幾天沒存到 (只剩零星幾檔)，家數不到平常八成的那天不算合計
+    usual = {mk: sorted(days[d]["mc"].get(mk, 0) for d in order)[len(order) // 2] for mk in ("TWSE", "TPEx")} if order else {}
     rows, ew = [], 100.0
     for d in order:
         t = days[d]
         ew *= 1 + (t["sum"] / t["n"] / 100 if t["n"] else 0)
         whole = d not in missing
-        both = lambda x: sum(x.values()) if len(x) == 2 and whole else None  # noqa: E731
+        full = whole and all(t["mc"].get(mk, 0) >= n * 0.8 and n for mk, n in usual.items())
+        both = lambda x: sum(x.values()) if full else None  # noqa: E731,B023
         rows.append([d, t["up"], t["down"], t["flat"], _r(ew), _r(sum(t["val"].values()), 1) if whole else None,
                      _r(t["above20"] / t["n20"] * 100, 1) if t["n20"] > 100 else None,
                      _r(t["above60"] / t["n60"] * 100, 1) if t["n60"] > 100 else None,

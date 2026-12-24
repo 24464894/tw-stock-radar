@@ -147,17 +147,17 @@ export const STUDIES = [
   { key: 'margin', label: '融資餘額', group: '籌碼', pane: true, params: [],
     build(x) {
       const m = lasts(x, x.doc.margin || [], r => r[1]), diff = m.map((v, i) => (i && v !== null && m[i - 1] !== null ? v - m[i - 1] : null));
-      return { series: [{ type: 'area', values: m, color: PAL[3], width: 1.5, fill: 'rgba(210,142,5,.2)' }], legend: i => (m[i] === null ? muted('—') : item('張', lots(m[i]), PAL[3]) + word('增減', diff[i])) };
+      return { series: [{ type: 'area', connect: true, values: m, color: PAL[3], width: 1.5, fill: 'rgba(210,142,5,.2)' }], legend: i => (m[i] === null ? muted('—') : item('張', lots(m[i]), PAL[3]) + word('增減', diff[i])) };
     } },
   { key: 'short', label: '融券與券資比', group: '籌碼', desc: '券資比 = 融券 ÷ 融資。線是融券張數', pane: true, params: [],
     build(x) {
       const rs = x.doc.margin || [], s = lasts(x, rs, r => r[3]), q = lasts(x, rs, r => (r[1] ? r[3] / r[1] * 100 : null));
-      return { series: [{ type: 'area', values: s, color: PAL[0], width: 1.5, fill: 'rgba(51,140,237,.2)' }], legend: i => (s[i] === null ? muted('—') : item('融券', `${lots(s[i])} 張`, PAL[0]) + `<span class="lg-item">券資比 <b>${fmt(q[i])}%</b></span>`) };
+      return { series: [{ type: 'area', connect: true, values: s, color: PAL[0], width: 1.5, fill: 'rgba(51,140,237,.2)' }], legend: i => (s[i] === null ? muted('—') : item('融券', `${lots(s[i])} 張`, PAL[0]) + `<span class="lg-item">券資比 <b>${fmt(q[i])}%</b></span>`) };
     } },
   { key: 'sbl', label: '借券賣出餘額', group: '籌碼', desc: '法人借股票放空的張數，只有上櫃股票', pane: true, params: [],
     build(x) {
       const v = lasts(x, x.doc.sbl || [], r => r[1]);
-      return { series: [{ type: 'area', values: v, color: PAL[4], width: 1.5, fill: 'rgba(226,77,139,.18)' }], legend: i => (v[i] === null ? muted((x.doc.sbl || []).length ? '這天還沒開始累積' : '只有上櫃股票有資料') : item('張', lots(v[i]), PAL[4])) };
+      return { series: [{ type: 'area', connect: true, values: v, color: PAL[4], width: 1.5, fill: 'rgba(226,77,139,.18)' }], legend: i => (v[i] === null ? muted((x.doc.sbl || []).length ? '這天還沒開始累積' : '只有上櫃股票有資料') : item('張', lots(v[i]), PAL[4])) };
     } },
   { key: 'holders', label: '大戶持股 %', group: '籌碼', desc: '集保每週公布一次，上市、上櫃都有', pane: true, params: [],
     build(x) {

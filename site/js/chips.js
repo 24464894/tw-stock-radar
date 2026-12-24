@@ -123,7 +123,7 @@ function scatter(box, rows, xk, yk) {
     const X = v => L + (Math.max(-mx, Math.min(mx, v)) + mx) / (2 * mx) * (W - L - 10), Y = v => 10 + (my - Math.max(-my, Math.min(my, v))) / (2 * my) * (H - B - 10);
     g.font = '11px "Noto Sans TC","PingFang TC",sans-serif'; g.fillStyle = '#7d8aa3'; g.strokeStyle = 'rgba(120,140,180,.35)';
     g.beginPath(); g.moveTo(X(0), 10); g.lineTo(X(0), H - B); g.moveTo(L, Y(0)); g.lineTo(W - 10, Y(0)); g.stroke();
-    g.textAlign = 'center'; for (const t of [-1, -.5, 0, .5, 1]) g.fillText(`${(t * mx).toFixed(0)}%`, X(t * mx), H - B + 14);
+    for (const t of [-1, -.5, 0, .5, 1]) { g.textAlign = t === 1 ? 'right' : 'center'; g.fillText(`${(t * mx).toFixed(0)}%`, X(t * mx), H - B + 14); } g.textAlign = 'center';
     g.fillText('股價漲跌 →', L + (W - L) / 2, H - 4);
     g.textAlign = 'right'; g.textBaseline = 'middle'; for (const t of [-1, -.5, 0, .5, 1]) g.fillText(`${(t * my).toFixed(0)}%`, L - 6, Y(t * my)); g.textBaseline = 'alphabetic';
     g.fillStyle = 'rgba(182,192,212,.75)'; g.font = '600 13px "Noto Sans TC","PingFang TC",sans-serif';

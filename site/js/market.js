@@ -6,6 +6,7 @@ import { PAL, UP, DOWN, cls } from './studies.js';
 export const SUBNAV = [['', '今日'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆']];
 export const subnav = on => `<nav class="subnav" aria-label="市場">${SUBNAV.map(([k, t]) => `<a href="#/${k}" class="${k === on ? 'active' : ''}">${t}</a>`).join('')}</nav>`;
 const pct = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`);
+const has = v => v !== null && v !== undefined;
 const common = r => /^\d{4}$/.test(r.code) && !r.code.startsWith('00');
 
 // ---------- 熱力圖 ----------
@@ -126,7 +127,7 @@ export async function renderBreadth(root, { market }) {
     { key: 'net', height: h, levels: [0], series: [{ type: 'hist', values: net, colors: net.map(tone) }], legend: i => `<span class="lg-name">上漲減下跌家數</span><span class="lg-item up">漲 <b>${D[i][K.up]}</b></span><span class="lg-item down">跌 <b>${D[i][K.down]}</b></span>` },
     { key: 'above', height: h, fixed: [0, 100], levels: [20, 80], series: [{ type: 'line', values: a20, color: PAL[1], width: 1.6 }, { type: 'line', values: a60, color: PAL[0], width: 1.6 }], legend: i => `<span class="lg-name">站上均線的股票 %</span>${it('月線', a20[i], PAL[1])}${it('季線', a60[i], PAL[0])}` },
     { key: 'hl', height: h, levels: [0], series: [{ type: 'hist', values: nl, colors: nl.map(tone) }], legend: i => `<span class="lg-name">60 日新高減新低</span><span class="lg-item up">新高 <b>${hi[i] ?? '—'}</b></span><span class="lg-item down">新低 <b>${lo[i] ?? '—'}</b></span>` },
-    { key: 'margin', height: h, series: [{ type: 'area', values: mg, color: PAL[3], width: 1.5, fill: 'rgba(210,142,5,.2)' }], legend: i => `<span class="lg-name">全市場融資餘額</span>${it('張', n0(mg[i]), PAL[3])}` },
+    { key: 'margin', height: h, series: [{ type: 'area', values: mg, color: PAL[3], width: 1.5, connect: true, fill: 'rgba(210,142,5,.2)' }], legend: i => `<span class="lg-name">全市場融資餘額</span>${it('張', n0(mg[i]), PAL[3])}` },
   ]);
 }
 export const destroyBreadth = () => { breadthChart?.destroy(); breadthChart = null; };
@@ -134,7 +135,7 @@ export const destroyBreadth = () => { breadthChart?.destroy(); breadthChart = nu
 // ---------- 行事曆 ----------
 export async function renderCalendar(root, { snapshot, events, byCode, watchCodes }) {
   const ev = await events(), today = snapshot.date;
-  const revRows = freshRows(snapshot.stocks).filter(r => common(r) && r.rev_yoy !== undefined && r.rev >= 1);
+  const revRows = freshRows(snapshot.stocks).filter(r => common(r) && has(r.rev_yoy) && r.rev >= 1 && r.rev / (1 + r.rev_yoy / 100) >= 1);
   const ym = revRows.reduce((m, r) => (r.rev_ym > m ? r.rev_ym : m), '');
   const top = dir => revRows.filter(r => r.rev_ym === ym).sort((a, b) => (b.rev_yoy - a.rev_yoy) * dir).slice(0, 10);
   const draw = () => {
@@ -148,7 +149,7 @@ export async function renderCalendar(root, { snapshot, events, byCode, watchCode
       <div class="cal-grid"><div class="card"><h3>除權息預告 <small class="muted">${ex.length} 檔</small></h3>
         ${Object.keys(by).sort().map(d => `<div class="cal-day"><time>${Number(d.slice(5, 7))}/${Number(d.slice(8))}<small>週${week(d)}</small></time><ul>${by[d].map(e => { const c = byCode.get(e.code)?.close; return `<li>${link(e)}<span class="tag">除${e.type}</span><span>${e.cash ? `現金 ${+e.cash.toFixed(4)} 元${c ? `<small>約 ${(e.cash / c * 100).toFixed(2)}%</small>` : ''}` : e.type === '息' ? '<small>金額未公告</small>' : ''}${e.stock ? ` 配股率 ${+e.stock.toFixed(4)}` : ''}</span></li>`; }).join('')}</ul></div>`).join('') || '<p class="muted">沒有資料。</p>'}</div>
       <div><div class="card"><h3>處置股票 <small class="muted">${pu.length} 檔</small></h3><p class="muted small">短期漲跌或週轉異常，交易所改成分盤撮合的股票，買賣會比較慢。</p>${pu.length ? `<ul class="plain">${pu.map(e => `<li>${link(e)}<span><small>${esc(e.reason)}</small>${esc(e.from.slice(5).replace('-', '/'))} 到 ${esc(e.to.slice(5).replace('-', '/'))}</span></li>`).join('')}</ul>` : '<p class="muted">目前沒有。</p>'}</div>
-      ${ym ? `<div class="card"><h3>${Number(ym.slice(5))} 月營收年增最多</h3><p class="muted small">單月營收 1 億以上的公司</p><ul class="plain">${top(1).map(e => `<li>${link(e)}<span class="up">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div><div class="card"><h3>${Number(ym.slice(5))} 月營收年減最多</h3><ul class="plain">${top(-1).map(e => `<li>${link(e)}<span class="down">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div>` : ''}</div></div></div>`;
+      ${ym ? `<div class="card"><h3>${Number(ym.slice(5))} 月營收年增最多</h3><p class="muted small">今年和去年同月都有 1 億以上的公司</p><ul class="plain">${top(1).map(e => `<li>${link(e)}<span class="up">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div><div class="card"><h3>${Number(ym.slice(5))} 月營收年減最多</h3><ul class="plain">${top(-1).map(e => `<li>${link(e)}<span class="down">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div>` : ''}</div></div></div>`;
     root.querySelector('#cal-watch').onchange = draw;
   };
   draw();

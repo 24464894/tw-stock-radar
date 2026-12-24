@@ -108,7 +108,7 @@
 .cal-day time { font-weight: 800; font-size: 15px; } .cal-day time small { display: block; color: var(--dim); font-size: 11px; font-weight: 500; }
 .cal-day ul, .plain { list-style: none; margin: 0; padding: 0; }
 .cal-day li, .plain li { display: flex; align-items: center; gap: 8px; padding: 4px 0; } .cal-day li > span:last-child, .plain li > span { margin-left: auto; text-align: right; }
-.cal-day small, .plain small { color: var(--dim); margin-left: 6px; } .plain a, .cal-day a { color: var(--text); }
+.cal-day small, .plain small { color: var(--dim); margin: 0 8px 0 6px; } .cal-day small:last-child { margin-right: 0; } .plain a, .cal-day a { color: var(--text); }
 
 /* 籌碼 */
 .card.flush { padding: 0; } .card.flush header { padding: 14px 16px 8px; } .card.flush header h3 { margin: 0; } .card.flush header p { margin: 2px 0 0; }

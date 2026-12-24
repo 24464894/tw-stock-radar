@@ -87,7 +87,7 @@ export class KChart {
   resetView() {
     const n = this.bars.length;
     const plotW = Math.max(50, (this.w || 800) - AXIS_W);
-    this.spacing = Math.max(4, Math.min(14, plotW / Math.min(Math.max(n, 30), 140)));
+    this.spacing = Math.max(4, Math.min(26, plotW / Math.min(Math.max(n + 6, 36), 140)));
     this.end = n - 1 + 3;
     this.yZoom = 1;
     this.draw();
@@ -300,7 +300,7 @@ export class KChart {
         const last = s.values.length > this.bars.length && to >= this.bars.length - 1 ? s.values.length - 1 : Math.min(this.bars.length - 1, to + 1);
         for (let i = Math.max(0, from - 1); i <= last; i++) {
           const v = s.values[i];
-          if (v === null || v === undefined) { started = false; continue; }
+          if (v === null || v === undefined) { if (!s.connect) started = false; continue; }
           const x = this.xOf(i), yy = sc.y(v);
           if (!started) { ctx.moveTo(x, yy); started = true; firstX = x; } else ctx.lineTo(x, yy);
           lastX = x;

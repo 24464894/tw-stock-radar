@@ -17,7 +17,6 @@ jobs:
         with:
           node-version: "22"
       - run: python tmp_probe/check.py
-      - run: python tmp_probe/why.py
   shots:
     runs-on: ubuntu-latest
     timeout-minutes: 15

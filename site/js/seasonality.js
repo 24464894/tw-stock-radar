@@ -4,12 +4,16 @@
 //   * 含股利：除權息、分割、減資都用交易所公布的參考價當基準，所以股利算在報酬裡。
 //   * 不含股利：除權息那天照原始股價算，缺口會變成下跌；分割、減資還是用參考價，不然會差好幾倍。
 // 對不起來的月份不猜，直接不算：
-//   * 收盤價跟前一天不能直接比（停牌後恢復、早年的除權息…），又查不到參考價。
+//   * 收盤價跟前一天不能直接比（早年的除權息、興櫃時期…），又查不到參考價。
+//     冷門股隔幾天才成交也會這樣。2011 年起三種參考價都查得到，沒有登記就是單純沒成交，照收盤價算。
 //   * 前一個月整月沒有交易。
 import { quantile } from './fundamentals.js';
 
 const FROM = '1994-10-01';     // FinMind 寫明的起點；更早的漲跌欄位有錯，看不出哪天除權息
 export const MIN_YEARS = 5, FEW_YEARS = 10;
+const LISTED = '2011-01-01', LIMIT = 0.105;     // 三種參考價都有的起點；一天漲跌停 10%，留一點進位的空間
+/** 中間有沒有跳過平日（當天沒成交，或放假） */
+const skipped = (a, b) => { const t = new Date(`${a}T00:00:00Z`); do t.setUTCDate(t.getUTCDate() + 1); while (t.getUTCDay() % 6 === 0); return t.toISOString().slice(0, 10) < b; };
 const nextMonth = ym => { const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5)); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
 
 /** 同一個開盤日的參考價倍數乘在一起。同一件事被登記兩次（颱風順延、分割和變更面額）只算一次 */
@@ -41,8 +45,9 @@ export function monthly(bars, acts) {
     if (prev === undefined) continue;
     const fd = factor(d, prev), fs = factor(s, prev), known = d.length + s.length > 0;
     // 沒有除權息、分割、減資的日子，官方的漲跌要跟前一天的收盤對得起來
-    const same = chg === null ? false : chg === undefined ? Math.abs(close / prev - 1) < 0.105 : Math.abs(close - chg - prev) <= Math.max(0.011, prev * 0.003);
-    if (fd === null || fs === null || (!known && !same)) { cur.ok = false; continue; }
+    const near = Math.abs(close / prev - 1) <= LIMIT, same = chg === undefined ? near : chg !== null && Math.abs(close - chg - prev) <= Math.max(0.011, prev * 0.003);
+    const thin = near && day >= LISTED && skipped(days[i - 1][0], day);
+    if (fd === null || fs === null || (!known && !same && !thin)) { cur.ok = false; continue; }
     cur.adj *= close / (prev * fd * fs);
     cur.raw *= close / (prev * fs);
   }

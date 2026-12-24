@@ -40,6 +40,9 @@ class SeasonalityJsTest(unittest.TestCase):
 
     def test_uncertain_months_are_left_out(self):
         out = self.run_js("""
+        // 冷門股：星期四沒成交，星期五的官方漲跌不是跟星期三比。有查過就照收盤價算；漲跌超過一天的限制、或早年查不到登記的，還是不算
+        const thin = (y, c) => ym(S.monthly([bar(`${y}-01-31`, 100, 0), bar(`${y}-02-14`, 100, 0), bar(`${y}-02-16`, c, null), bar(`${y}-03-01`, c, 0)], none));
+        out.thin = [thin(2024, 97), thin(2024, 80), thin(2001, 97)];
         const base = [bar('2024-01-31', 100, 0)], tail = [bar('2024-02-29', 80, 0), bar('2024-03-29', 80, 0), bar('2024-04-01', 80, 0)];
         const run = (b, acts = none) => ym(S.monthly([...base, ...b, ...tail], acts));
         out.unknown = run([bar('2024-02-01', 80, null)]);                 // 不能跟前一天比，又沒有參考價
@@ -49,6 +52,7 @@ class SeasonalityJsTest(unittest.TestCase):
         out.early = ym(S.monthly([bar('1994-08-31', 50, 0), bar('1994-09-30', 99, 0), bar('1994-10-31', 40, 0), bar('1994-11-30', 44, 4), bar('1994-12-31', 44, 0)], none));""")
         for k in ("unknown", "offRef", "wrongEvent"):
             self.assertEqual(out[k], [["2024-02", None, None], ["2024-03", 0, 0]], k)
+        self.assertEqual(out["thin"], [[["2024-02", -3, -3]], [["2024-02", None, None]], [["2001-02", None, None]]])
         self.assertEqual(out["halted"], [["2024-03", None, None], ["2024-04", 0, 0]])     # 二月整月停牌，三月的漲跌不是一個月的
         self.assertEqual(out["early"], [["1994-11", 10, 10]])
 

@@ -14,5 +14,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 -m fetcher.bundle
+          sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
           (cd site && python3 -m http.server 8123 >/dev/null 2>&1 &)
           cd .e2e && npm i --silent --no-save playwright-core && node e2e.mjs

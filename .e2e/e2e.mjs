@@ -12,8 +12,9 @@ let t = Date.now(); await p.click('dialog .btn.primary');
 await p.waitForFunction(() => /199\d/.test(document.querySelector('#details .q-asof')?.textContent || ''), null, { timeout: 40000 }).catch(e => console.log('WAIT FAIL'));
 console.log('after', await side(), `${Date.now() - t}ms`, 'reqs', reqs); await wait(500); await shot('day');
 t = Date.now(); await p.click('[data-tf=M]'); await wait(400); await shot('month'); console.log('month ok');
-await p.click('[data-tf=D]');
-await p.goto(U + '#/chart/6488'); await wait(5000); console.log('6488', await side(), 'reqs', reqs);
+await p.click('[data-tf=D]'); await wait(300);
+await p.mouse.move(900, 300); t = Date.now(); for (let i = 0; i < 40; i++) await p.mouse.wheel(0, 300); await wait(500); console.log('month zoom', Date.now() - t); await shot('zoom');
+await p.goto(U + '#/chart/6488'); await wait(5000); await shot('otc'); console.log('6488', await side(), 'reqs', reqs);
 await p.goto(U + '#/chart/0050'); await wait(5000); console.log('0050', await side());
 const before = reqs; await p.reload(); await wait(3000); console.log('reload cached', await side(), 'new reqs', reqs - before);
 // 策略單檔回測用到長歷史

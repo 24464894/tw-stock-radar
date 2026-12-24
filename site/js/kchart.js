@@ -443,15 +443,16 @@ export class KChart {
     ctx.fillStyle = THEME.axisText; ctx.textAlign = 'center';
     const minGap = 70;
     let lastX = -Infinity, lastMonth = null;
+    const years = to > from ? this.times[to].slice(0, 4) - this.times[from].slice(0, 4) : 0;   // 看好幾年時只標年份
     for (let i = from; i <= to; i++) {
       const t = this.times[i]; const m = t.slice(0, 7);
       const x = this.xOf(i);
-      const monthChange = m !== lastMonth;
+      const monthChange = years >= 3 ? lastMonth !== null && m.slice(0, 4) !== lastMonth.slice(0, 4) : m !== lastMonth;
       lastMonth = m;
       const sparse = (to - from) < 25;
       if (!(monthChange || sparse) || x - lastX < minGap || x < 20 || x > this.plotRight - 10) continue;
       const label = monthChange && !sparse
-        ? (t.slice(5, 7) === '01' ? `${t.slice(0, 4)}` : `${Number(t.slice(5, 7))}月`)
+        ? (years >= 3 || t.slice(5, 7) === '01' ? `${t.slice(0, 4)}` : `${Number(t.slice(5, 7))}月`)
         : `${Number(t.slice(5, 7))}/${Number(t.slice(8, 10))}`;
       ctx.fillText(label, x, y + TIME_H / 2);
       ctx.strokeStyle = THEME.grid; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, y); ctx.stroke();
@@ -641,7 +642,7 @@ export class KChart {
   _zoom(x, factor) { this._zoomTo(x, this.spacing * factor); }
   _zoomTo(x, spacing) {
     const idx = this.end - (this.plotRight - x) / this.spacing;
-    this.spacing = Math.max(2, Math.min(40, spacing));
+    this.spacing = Math.max(this.bars.length > 1000 ? 0.5 : 2, Math.min(40, spacing));   // 資料很長時可以縮到看完整走勢
     this.end = idx + (this.plotRight - x) / this.spacing;
     this.draw();
   }

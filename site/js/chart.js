@@ -2,6 +2,7 @@
 import { esc } from './screener.js';
 import { fmt, lots, cls } from './studies.js';
 import { chipCheckHtml } from './chips.js';
+import { sma, segmentStarts } from './indicators.js';
 
 const sign = v => (v > 0 ? '+' : '');
 
@@ -26,7 +27,12 @@ function fundamentals(s) {
 export function renderDetails(el, doc, snap) {
   const b = doc.bars[doc.bars.length - 1];
   const ch = b.length > 6 ? b[6] : doc.bars.length > 1 ? b[4] - doc.bars[doc.bars.length - 2][4] : null;
-  const s = snap || {};
+  const s = { ...snap };
+  if (doc.long) {   // 完整歷史補了缺的日子，均線跟線圖用同一份算
+    const c = doc.bars.slice(segmentStarts(doc.bars).at(-1)).map(b => b[4]);
+    s.ma20 = sma(c, 20).at(-1); s.ma60 = sma(c, 60).at(-1);
+    s.bias20 = s.ma20 ? (b[4] / s.ma20 - 1) * 100 : null;
+  }
   const pct = s.chg_pct ?? null;
   const range = b[2] - b[3];
   const pos = range > 0 ? ((b[4] - b[3]) / range) * 100 : 50;

@@ -1,0 +1,37 @@
+// 把台股資料整理成 Pine 看得懂的樣子（在我們自己的背景執行緒跑，不是隔離區）。
+import { pickUniverse, cleanSettings } from '../backtest.js';
+
+/** 升降單位：股票看價位，ETF 等 0 開頭的只有兩級 */
+export function tickOf(code, price) {
+  if (/^0/.test(code)) return price < 50 ? 0.01 : 0.05;
+  return price < 10 ? 0.01 : price < 50 ? 0.05 : price < 100 ? 0.1 : price < 500 ? 0.5 : price < 1000 ? 1 : 5;
+}
+
+/**
+ * 分割、減資之前的價格換算成現在的基準（TradingView 的預設圖也是這樣），不然 Pine 會以為一天漲跌好幾成。
+ * 除權息不調整。判斷方法跟 engine.js 的 segments 一樣。成交量從張換成股。
+ */
+export function adjusted(s) {
+  const f = new Float64Array(s.n).fill(1);
+  let k = 1, count = 0;
+  for (let i = s.n - 1; i > 0; i--) {
+    f[i] = k;
+    const r = (s.close[i] - (Number.isNaN(s.chg[i]) ? 0 : s.chg[i])) / s.close[i - 1];
+    if (r < 0.8 || r > 1.25) { k *= r; count++; }
+  }
+  if (s.n) f[0] = k;
+  const px = a => Array.from(a, (v, i) => (f[i] === 1 ? v : Math.round(v * f[i] * 1e4) / 1e4));
+  return {
+    code: s.code, name: s.name, market: s.market, day: Array.from(s.day), breaks: count,
+    open: px(s.open), high: px(s.high), low: px(s.low), close: px(s.close),
+    volume: Array.from(s.volume, (v, i) => (Number.isNaN(v) ? 0 : Math.round(v * 1000 / f[i]))),
+    tick: tickOf(s.code, s.close[s.n - 1]),
+  };
+}
+
+export function prepare(data, settings) {
+  const set = { ...cleanSettings(settings), codes: settings?.codes };
+  const stocks = pickUniverse(data, set).filter(s => s.n > 0);
+  if (!stocks.length) throw new Error(set.universe === 'single' ? `找不到 ${set.code} 的歷史資料` : set.universe === 'watchlist' ? '自選清單是空的，或清單裡的股票沒有歷史資料' : '沒有歷史資料');
+  return { days: data.dates.map(d => Date.parse(`${d}T00:00:00+08:00`)), stocks: stocks.map(adjusted) };
+}

@@ -1,6 +1,6 @@
 // 公開策略的讀寫。全部走資料庫函式 (RPC)，權限在 supabase/strategies.sql 裡把關。
 import * as account from '../account.js';
-import { compile, LIMITS } from './lang.js';
+import { compileAny, MAX_SOURCE } from './compileAny.js';
 import { cleanSettings } from './backtest.js';
 
 /** 站長還沒跑 strategies.sql，函式不存在 */
@@ -40,7 +40,7 @@ export const adminRemove = (id, removed, reason) => rpc('admin_set_shared_remove
 export async function get(id) {
   const row = (await rpc('get_shared_strategy', { target: id }))?.[0];
   if (!row) return null;
-  const source = String(row.source ?? '').slice(0, LIMITS.source);
-  return { ...row, source, settings: cleanSettings(row.settings), checked: compile(source) };
+  const source = String(row.source ?? '').slice(0, MAX_SOURCE);
+  return { ...row, source, settings: cleanSettings(row.settings), checked: compileAny(source) };
 }
 export const linkOf = id => `${location.origin}${location.pathname}#/strategy/public/${id}`;

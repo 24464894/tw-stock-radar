@@ -4,6 +4,7 @@ import { esc } from '../screener.js';
 import * as account from '../account.js';
 import { highlight } from './editor.js';
 import { createRunPanel } from './runPanel.js';
+import { isPine } from './compileAny.js';
 import * as api from './shared.js';
 
 const day = t => new Date(t).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -57,7 +58,7 @@ export async function renderDetail(root, env, id, onCopy) {
   const c = s.checked, admin = account.isAdmin();
   root.innerHTML = `${back}
     <div class="card">
-      <div class="st-row"><h3 class="sh-title">${esc(s.name)}</h3><span class="muted small">${esc(s.author)} · ${esc(day(s.updated_at))}</span></div>
+      <div class="st-row"><h3 class="sh-title">${esc(s.name)}${isPine(s.source) ? '<span class="badge">Pine Script</span>' : ''}</h3><span class="muted small">${esc(s.author)} · ${esc(day(s.updated_at))}</span></div>
       ${s.status === 'removed' ? '<div class="msg err">已下架，只有管理員看得到。</div>' : ''}
       ${s.description ? `<p class="sh-desc">${esc(s.description)}</p>` : ''}
       <pre class="sh-code" tabindex="0" aria-label="策略內容">${highlight(s.source, c.errors)}</pre>
@@ -78,7 +79,7 @@ export async function renderDetail(root, env, id, onCopy) {
     </div>
     <div id="sh-result"></div>`;
   const $ = q => root.querySelector(q), say = t => { $('#sh-msg').textContent = t; };
-  if (c.ok) createRunPanel($('#sh-panel'), $('#sh-result'), { getEnv: () => env, getSource: () => s.source }).set(s.settings);
+  if (c.ok) { const p = createRunPanel($('#sh-panel'), $('#sh-result'), { getEnv: () => env, getSource: () => s.source }); p.setKind(Boolean(c.pine)); p.set(s.settings); }
   const { capital, ...settings } = s.settings;   // 本金用自己的
   $('#sh-copy').onclick = () => onCopy({ name: s.name, source: s.source, settings });
   $('#sh-link').onclick = async () => {

@@ -12,7 +12,7 @@ let mine = null, pub = null;
 export function renderStrategy(root, env) {
   if (!mine) {
     root.innerHTML = `<div class="wrap st">
-      <div class="page-head"><div><h2>策略</h2><p>自己寫買賣規則，用歷史股價試跑，或拿來挑今天符合的股票。</p></div>
+      <div class="page-head"><div><h2>策略</h2><p>貼上 Pine Script 或自己寫買賣規則，用台股歷史股價回測，或拿來挑今天符合的股票。</p></div>
         <nav class="seg-tabs" aria-label="策略分頁"><a class="seg-btn" href="#/strategy" data-sub="mine">我寫的</a><a class="seg-btn" href="#/strategy/public" data-sub="public">公開策略</a></nav></div>
       <div id="st-mine-page"></div><div id="st-public-page"></div></div>`;
     mine = root.querySelector('#st-mine-page'); pub = root.querySelector('#st-public-page');

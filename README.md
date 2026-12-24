@@ -111,7 +111,25 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 
 ## 會員自己寫的策略
 
-「策略」頁讓每個人用中文或英文寫規則，例如：
+「策略」頁有兩種寫法，貼進編輯器時會自動分辨：
+
+- **Pine Script**（新策略的預設）：TradingView 的 v5、v6 語法，可以直接貼上回測。用開源的 [PineTS](https://github.com/LuxAlgo/PineTS) 執行。
+- **中文或英文規則**：我們自己的小語言，不會寫程式也能用。
+
+### Pine Script
+
+- **能跑的**：`strategy()` 的進出場、停損停利、掛單、加碼、放空，`ta.*` 指標、陣列、自訂函式與型別、`request.security` 的週線和月線（同一檔）。`indicator()` 只能看線，不能回測。
+- **不能跑的**：`import` 函式庫、分鐘線、其他股票或指數、財報資料、v4 以前的語法。圖形只畫 `plot` 和 `hline`。
+- **成交規則照 Pine**：市價單隔天開盤成交，停損停利在盤中碰到就成交，不管漲跌停和成交量（畫面會列出有幾筆可能成交不了）。手續費、證交稅、滑價用網站的設定；也可以改成「照程式碼裡的」，方便跟 TradingView 比對。
+- **多檔**：每一檔各用同樣的本金自己跑，再平均。分割、減資之前的價格會換算成現在的基準，除權息不還原。
+- **安全**：PineTS 會把 Pine 轉成 JavaScript 執行，所以一律在隔離區跑（`js/strategy/pine/sandbox.js`）：沒有來源的 `sandbox` iframe、內容安全政策 `default-src 'none'`、裡面再開 Worker 並拿掉連線功能，有時間和資料量上限。碰不到網頁、登入狀態、瀏覽器儲存空間和網路。送回來的只有文字，由 `result.js` 逐一檢查後重新計算損益。
+- **長度**：最多 20,000 字。帳號裡目前一份最多存 6,000 字，要放寬就到 Supabase 執行 [`supabase/migrations/003_pine_length.sql`](supabase/migrations/003_pine_length.sql)（可以不跑）。
+
+Pine Script® 和 TradingView® 是 TradingView, Inc. 的註冊商標，本專案與 TradingView 沒有關係。
+
+### 中文或英文規則
+
+例如：
 
 ```
 買進: 上穿(均線(5), 均線(20)) 而且 成交量 > 500
@@ -234,7 +252,9 @@ site/               網站（直接發佈這個資料夾）
                     data.js（歷史資料）、worker.js / runner.js（背景執行與時間限制）、
                     view.js / editor.js / runPanel.js / lineChart.js（編輯和結果畫面）、
                     store.js（存檔）、shared.js / sharedView.js（公開策略、檢舉）、page.js（分頁）
-  vendor/           supabase-js（MIT 授權）
+  js/strategy/pine/ Pine Script：lint.js（檢查與錯誤說明）、sandbox.js（隔離區）、guest.js（隔離區裡執行 PineTS）、
+                    market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、view.js、examples.js
+  vendor/           supabase-js（MIT）、pinets/（PineTS，AGPL-3.0，見裡面的 NOTICE.md）
   img/logo.svg      品牌標誌
   data/             真實資料（由 GitHub Actions 每天更新）
 supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表），貼到 Supabase SQL Editor 執行
@@ -250,6 +270,12 @@ tests/              單元測試（含 Python 與 JS 指標結果一致的比對
 - **RSI**：Wilder 平滑法。
 
 結果可能和其他看盤軟體有小差異（起始值算法不同）。
+
+## 授權 (license)
+
+本專案的程式碼以 [GNU AGPL v3.0](LICENSE) 授權，因為策略頁用到同樣是 AGPL-3.0 的 PineTS。任何人都可以使用、修改和架站，但改過的版本提供給別人用時，也要用同樣的授權公開原始碼。
+
+不在這個授權範圍內的：`site/data/` 是政府開放資料（政府資料開放授權條款-第1版）；`site/vendor/` 裡的第三方程式依各自的授權，見該資料夾裡的說明；會員寫的策略屬於會員自己。
 
 ## 免責聲明
 

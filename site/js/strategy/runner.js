@@ -14,7 +14,7 @@ function stop(message) {
 export function cancel() { if (pending) stop('已停止'); }
 
 /** type = 'backtest' 或 'screen'。同時間只跑一個，新的會取代舊的。 */
-export function run(type, { source, settings, base }) {
+export function run(type, job) {
   cancel();
   if (!worker) {
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
@@ -34,6 +34,6 @@ export function run(type, { source, settings, base }) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
     pending = { id, resolve, reject, timer: setTimeout(() => stop('歷史資料下載太久，請檢查網路再試一次'), LOAD_LIMIT) };
-    worker.postMessage({ id, type, source, settings, base });
+    worker.postMessage({ ...job, id, type });
   });
 }

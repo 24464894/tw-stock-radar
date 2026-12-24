@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from . import enrich
 from . import indicators as ind
 
 
@@ -49,6 +50,7 @@ class Store:
     def save_all(self) -> None:
         for code, doc in self._cache.items():
             _mark_not_comparable(doc["bars"], self.gaps.get(doc["market"], []))
+            _fill_margin_gaps(doc)
             p = self.daily / f"{code}.json"
             p.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -91,6 +93,10 @@ class Store:
         doc = self.load(r["code"])
         self._upsert(doc["margin"], [day, r["margin"], r["margin_prev"], r["short"], r["short_prev"]])
 
+    def put_row(self, code: str, key: str, row: list) -> None:
+        """extras.py 的其他資料 (估值、集保、月營收…)，每列第一格是日期。"""
+        self._upsert(self.load(code).setdefault(key, []), row)
+
     # ---------- 判斷官方資料是不是還沒更新 (stale) ----------
     def looks_stale_quotes(self, rows: list[dict], day: str) -> bool:
         """沒有日期欄位時用：如果大多數股票的 OHLCV 跟我們存的最後一天一模一樣，
@@ -126,12 +132,23 @@ class Store:
     # ---------- 快照 ----------
     def build_snapshot(self) -> list[dict]:
         out = []
+        profile = self._json("profile.json", {})
+        events = enrich.index_events(self._json("events.json", {}))
         for code in self.codes():
             doc = self.load(code)
             snap = snapshot_for(doc)
             if snap:
-                out.append(snap)
+                out.append(enrich.extend(doc, snap, profile, events))
+        enrich.rank_strength(out)
         return out
+
+    def build_market(self) -> dict:
+        docs = [self.load(c) for c in self.codes()]
+        return enrich.build_market(docs, self._json("profile.json", {}), self.gaps, self._json("index.json", []))
+
+    def _json(self, name: str, default):
+        p = self.dir / name
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
 
 
 def _mark_not_comparable(bars: list, gap_days: list[str]) -> None:
@@ -142,6 +159,24 @@ def _mark_not_comparable(bars: list, gap_days: list[str]) -> None:
             missing_day = any(prev[0] < g < bar[0] for g in gap_days)
             if not (missing_day and 0.8 < bar[4] / prev[4] < 1.25):  # 只是我們少一天資料，官方說平盤就是平盤
                 bar[6] = None
+
+
+def _fill_margin_gaps(doc: dict) -> None:
+    """某天的融資融券檔沒抓到時，用下一個交易日檔案裡官方寫的「前日餘額」補回那天的餘額。
+    只補一天的洞；那天自己的前日餘額不知道，記 None，所以不會有假的增減。"""
+    rows = doc.get("margin", [])
+    if len(rows) < 2:
+        return
+    have = {r[0] for r in rows}
+    days = [b[0] for b in doc["bars"]]
+    pos = {d: i for i, d in enumerate(days)}
+    add = []
+    for r in rows:
+        i = pos.get(r[0], 0)
+        if i > 0 and days[i - 1] not in have and days[i - 1] > rows[0][0] and r[2] is not None:
+            add.append([days[i - 1], r[2], None, r[4], None])
+    if add:
+        doc["margin"] = sorted(rows + add)
 
 
 def _streak(values: list) -> int:
@@ -203,7 +238,7 @@ def snapshot_for(doc: dict) -> dict | None:
     m_today = margin_by_day.get(day)
     m_5ago = None
     if len(dates) > 5:
-        m_5ago = margin_by_day.get(dates[-6])
+        m_5ago = enrich.nearest(margin_by_day, dates, 5)
 
     def last(series):
         return series[-1] if series else None

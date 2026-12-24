@@ -51,11 +51,19 @@ class ScreenerJsTest(unittest.TestCase):
         console.log(JSON.stringify({{bad, keys: Object.keys(FIELD)}}));""")
         self.assertEqual(out["bad"], [])
         # 每個欄位都要在 Python 產生的 snapshot 裡存在
-        from fetcher.store import snapshot_for
+        from fetcher.ta import PATTERNS
+        from tests.test_extras import full_snapshot
 
-        doc = {"code": "X", "name": "x", "market": "TWSE", "bars": [["2026-01-01", 1, 1, 1, 1, 1]], "insti": [], "margin": []}
-        snap_keys = set(snapshot_for(doc))
+        snap_keys = set(full_snapshot()) | {f"p_{p}" for p in PATTERNS}
         self.assertEqual(set(out["keys"]) - snap_keys, set())
+
+    def test_industry_condition(self):
+        out = self.run_js(f"""
+        import {{ cleanConds, condText }} from '{(ROOT / 'site/js/screener.js').as_uri()}';
+        const rows = [{{ code: 'A', industry: '半導體業', pe: 10 }}, {{ code: 'B', industry: '航運業', pe: 5 }}];
+        const conds = cleanConds([{{ field: '_industry', value: '半導體業' }}, {{ field: 'pe', op: '<', value: '15' }}, {{ field: '_industry', value: 3 }}, {{ field: 'nope' }}]);
+        console.log(JSON.stringify({{ n: conds.length, hit: screen(rows, conds).map(r => r.code), text: conds.map(condText) }}));""")
+        self.assertEqual(out, {"n": 2, "hit": ["A"], "text": ["產業是半導體業", "本益比 < 15"]})
 
 
 if __name__ == "__main__":

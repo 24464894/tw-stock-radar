@@ -136,13 +136,6 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .seg { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
 .seg button { border: 0; background: none; color: var(--muted); padding: 3px 10px; border-radius: 6px; }
 .seg button.active { background: var(--surface-3); color: var(--text); }
-.ind-toggles { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.ind-toggles button {
-  border: 1px solid var(--line-2); background: transparent; color: var(--muted); border-radius: 99px; padding: 3px 11px; white-space: nowrap;
-  transition: all .15s;
-}
-.ind-toggles button:hover { color: var(--text); border-color: var(--dim); }
-.ind-toggles button.on { color: var(--accent); border-color: rgba(255,176,32,.5); background: var(--accent-soft); }
 .hint { color: var(--dim); font-size: 11px; white-space: nowrap; }
 .chart-area { position: relative; flex: 1; min-height: 0; background: var(--bg); }
 .kchart-canvas { position: absolute; inset: 0; cursor: crosshair; touch-action: pan-y; }

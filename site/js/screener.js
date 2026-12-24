@@ -1,12 +1,25 @@
-import { FIELDS, FIELD, PRESETS, RESULT_COLUMNS } from './fields.js';
+import { FIELDS, FIELD, PRESETS, COLUMN_SETS } from './fields.js';
 import * as store from './store.js';
+import { downloadCSV } from './ui.js';
 
 const OPS = ['>', '>=', '<', '<=', '='];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const STORE_KEY = 'tw-stock-radar.conditions';
+const COLS_KEY = 'tw-stock-radar.screener-columns';
+
+// 「產業」不是數字欄位，用特別的條件存：{ field: '_industry', value: '半導體業' }
+export const INDUSTRY = '_industry';
+
+/** 把一個條件寫成人看得懂的字 */
+export function condText(c) {
+  if (c.field === INDUSTRY) return `產業是${c.value}`;
+  const f = FIELD[c.field]; if (!f) return '';
+  return f.type === 'bool' ? f.label : `${f.label} ${c.op || '>'} ${c.rhsField ? FIELD[c.rhsField]?.label : c.value}`;
+}
 
 // 判斷一檔股票是否符合一個條件。資料缺漏 (null) 一律算不符合。
 export function matches(row, c) {
+  if (c.field === INDUSTRY) return row.industry === c.value;
   const f = FIELD[c.field];
   if (!f) return false;
   const lhs = row[c.field];
@@ -29,6 +42,7 @@ export function cleanConds(conds) {
   if (!Array.isArray(conds)) return [];
   const out = [];
   for (const c of conds) {
+    if (c?.field === INDUSTRY && typeof c.value === 'string') { out.push({ field: INDUSTRY, value: c.value.slice(0, 20) }); continue; }
     if (!c || typeof c !== 'object' || !FIELD[c.field]) continue;
     if (FIELD[c.field].type === 'bool') { out.push({ field: c.field }); continue; }
     const op = OPS.includes(c.op) ? c.op : '>';
@@ -52,11 +66,17 @@ export function screen(rows, conds, market = 'all') {
 function fmt(v, key) {
   if (v === null || v === undefined) return '<span class="muted">—</span>';
   if (typeof v === 'boolean') return v ? '✓' : '';
+  if (typeof v === 'string') return esc(v);
+  if (['rev_yoy', 'rev_mom', 'rev_cum_yoy', 'chg5', 'chg20', 'chg60', 'margin_pct_5d', 'margin_pct_20d', 'big1000_chg', 'big400_chg', 'retail_chg', 'insti_pct'].includes(key)) {
+    return `<span class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : ''}${v.toFixed(2)}${key.endsWith('_chg') ? '' : '%'}</span>`;
+  }
+  if (['yield', 'big1000', 'big400', 'retail', 'margin_cap', 'short_ratio', 'atr_pct', 'from_high60'].includes(key)) return `${v.toFixed(2)}%`;
+  if (key === 'mcap') return Math.round(v).toLocaleString();
   if (key === 'chg_pct') {
     const cls = v > 0 ? 'up' : v < 0 ? 'down' : '';
     return `<span class="${cls}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
   }
-  if (['volume', 'insti_total', 'trust', 'foreign', 'margin_chg'].includes(key)) {
+  if (['volume', 'insti_total', 'trust', 'foreign', 'dealer', 'margin_chg', 'margin_chg_5d', 'insti_5d', 'insti_20d', 'foreign_5d', 'trust_5d', 'short_chg', 'sbl_chg'].includes(key)) {
     const cls = key === 'volume' ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
     return `<span class="${cls}">${Math.round(v).toLocaleString()}</span>`;
   }
@@ -72,7 +92,7 @@ function fieldOptions(selected, filter = () => true) {
   return html + '</optgroup>';
 }
 
-export function renderScreener(root, snapshot, meta) {
+export function renderScreener(root, snapshot, meta, { watchCodes = () => [] } = {}) {
   const rows = freshRows(snapshot.stocks);
   // 大多數股票累積了幾個交易日 (取中位數)
   const dayCounts = rows.map(r => r.days).sort((a, b) => a - b);
@@ -82,6 +102,8 @@ export function renderScreener(root, snapshot, meta) {
   try { draft = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { /* 壞掉就用範例 */ }
   let conds = draft ? cleanConds(draft) : structuredClone((usable[0] || PRESETS[0]).conds);
   let sortKey = 'chg_pct', sortDir = -1, results = [];
+  let colSet = COLUMN_SETS.some(c => c.key === localStorage.getItem(COLS_KEY)) ? localStorage.getItem(COLS_KEY) : 'base';
+  const industries = [...new Set(rows.map(r => r.industry).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
   const twseInstiMissing = meta?.coverage && meta.coverage.twse_insti === false;
 
   root.innerHTML = `
@@ -99,6 +121,8 @@ export function renderScreener(root, snapshot, meta) {
         <div class="toolbar">
           <button id="add" class="btn">＋ 加條件</button>
           <select id="market" aria-label="市場"><option value="all">上市＋上櫃</option><option value="TWSE">只看上市</option><option value="TPEx">只看上櫃</option></select>
+          <select id="industry" aria-label="產業"><option value="">全部產業</option>${industries.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+          <label class="check"><input type="checkbox" id="only-watch"> 只看自選</label>
           <button id="run" class="btn primary">開始選股</button>
           <span id="count" class="count"></span>
         </div>
@@ -113,6 +137,7 @@ export function renderScreener(root, snapshot, meta) {
         ${twseInstiMissing ? '<div class="note">上市股票目前沒有三大法人個股資料（找不到合法免費的開放資料來源），用三大法人條件時只會篩到上櫃股票。</div>' : ''}
       </div>
       <div class="card" style="padding:0">
+        <div class="toolbar pad"><div class="seg" id="colsets" role="group" aria-label="表格欄位">${COLUMN_SETS.map(c => `<button data-cols="${c.key}">${c.name}</button>`).join('')}</div><span class="spacer"></span><button id="export" class="btn sm">下載 CSV</button></div>
         <div class="table-wrap"><table id="results" class="grid"></table></div>
       </div>
     </div>`;
@@ -120,7 +145,9 @@ export function renderScreener(root, snapshot, meta) {
   const condsEl = root.querySelector('#conds');
 
   function drawConds() {
+    root.querySelector('#industry').value = conds.find(c => c.field === INDUSTRY)?.value || '';
     condsEl.innerHTML = conds.map((c, i) => {
+      if (c.field === INDUSTRY) return `<div class="cond" data-i="${i}"><span class="and">${i === 0 ? '條件' : '而且'}</span><span>產業是 <b>${esc(c.value)}</b></span><button class="remove" data-k="remove" title="刪除">✕</button></div>`;
       const f = FIELD[c.field] || FIELDS[0];
       const isBool = f.type === 'bool';
       const rhsMode = c.rhsField ? 'field' : 'value';
@@ -159,6 +186,22 @@ export function renderScreener(root, snapshot, meta) {
     drawConds(); run();
   });
   root.querySelector('#run').onclick = run;
+  root.querySelector('#market').onchange = run;
+  root.querySelector('#only-watch').onchange = run;
+  root.querySelector('#industry').onchange = e => {
+    conds = conds.filter(c => c.field !== INDUSTRY);
+    if (e.target.value) conds.push({ field: INDUSTRY, value: e.target.value });
+    drawConds(); run();
+  };
+  root.querySelector('#colsets').onclick = e => {
+    const k = e.target.dataset.cols; if (!k) return;
+    colSet = k; localStorage.setItem(COLS_KEY, k); drawTable();
+  };
+  root.querySelector('#export').onclick = () => {
+    const cols = columns();
+    downloadCSV(`選股_${snapshot.date}.csv`, [['代號', '名稱', '市場', ...cols.map(k => label(k))], ...sortedRows().map(r => [r.code, r.name, r.market === 'TPEx' ? '上櫃' : '上市', ...cols.map(k => r[k])]),
+      [], ['資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所、金管會證期局，依政府資料開放授權條款-第1版使用']]);
+  };
 
   // 已存的條件：沒登入存在這台裝置，登入後存在帳號
   const savedEl = root.querySelector('#saved'), saveMsg = root.querySelector('#save-msg');
@@ -190,19 +233,28 @@ export function renderScreener(root, snapshot, meta) {
   store.onChange(drawSaved);
   drawSaved();
 
-  function drawTable() {
-    const cols = ['code', 'name', ...RESULT_COLUMNS];
-    const label = k => k === 'code' ? '代號' : k === 'name' ? '名稱' : FIELD[k].label;
-    const sorted = [...results].sort((a, b) => {
+  const label = k => ({ code: '代號', name: '名稱', industry: '產業' })[k] || FIELD[k].label;
+  // 條件裡用到的數字欄位也要看得到
+  function columns() {
+    const base = COLUMN_SETS.find(c => c.key === colSet).cols;
+    const used = conds.flatMap(c => [c.field, c.rhsField]).filter(k => FIELD[k]?.type === 'num' && !base.includes(k));
+    return [...base.slice(0, 2), ...new Set(used), ...base.slice(2)];
+  }
+  function sortedRows() {
+    return [...results].sort((a, b) => {
       const x = a[sortKey], y = b[sortKey];
       if (x === y) return 0; if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1;
       return (x > y ? 1 : -1) * sortDir;
     });
+  }
+  function drawTable() {
+    const shown = columns(), cols = ['code', 'name', ...shown], sorted = sortedRows();
+    root.querySelectorAll('[data-cols]').forEach(b => b.classList.toggle('active', b.dataset.cols === colSet));
     root.querySelector('#results').innerHTML = `
       <thead><tr>${cols.map(k => `<th data-sort="${k}">${label(k)}${k === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
       <tbody>${sorted.slice(0, 500).map(r => `<tr data-code="${esc(r.code)}">
-        <td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td>
-        ${RESULT_COLUMNS.map(k => `<td>${fmt(r[k], k)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+        <td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}${r.disposal ? '<span class="tag warn">處置</span>' : ''}</td>
+        ${shown.map(k => `<td>${fmt(r[k], k)}</td>`).join('')}</tr>`).join('')}</tbody>`;
   }
   root.querySelector('#results').addEventListener('click', e => {
     const th = e.target.closest('th');
@@ -213,7 +265,8 @@ export function renderScreener(root, snapshot, meta) {
 
   function run() {
     localStorage.setItem(STORE_KEY, JSON.stringify(conds));
-    results = screen(rows, conds, root.querySelector('#market').value);
+    const only = root.querySelector('#only-watch').checked ? new Set(watchCodes()) : null;
+    results = screen(rows, conds, root.querySelector('#market').value).filter(r => !only || only.has(r.code));
     root.querySelector('#count').textContent = `符合 ${results.length} 檔${results.length > 500 ? '（表格只顯示前 500 檔）' : ''}`;
     drawTable();
   }

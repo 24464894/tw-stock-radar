@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import http.client
 import time
 import urllib.error
 import urllib.request
@@ -55,7 +56,7 @@ def download(url: str, retries: int = 3, timeout: int = 60) -> str:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read()
             return decode(raw)
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as err:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as err:
             last_err = err
             time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"下載失敗 {url}: {last_err}")

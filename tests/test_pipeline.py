@@ -69,7 +69,8 @@ class PipelineTests(unittest.TestCase):
             "tpex_margin": fixture("tpex_margin.csv"),
             "tpex_insti": fixture("tpex_insti.csv"),
         }
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(fetch_daily, "download", self._fake_download(files)):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(fetch_daily, "download", self._fake_download(files)), \
+                mock.patch.object(fetch_daily.extras, "SOURCES", {}), mock.patch.object(fetch_daily.extras, "run", lambda *a: {}):
             d = Path(tmp)
             fetch_daily.main(["--data-dir", tmp])
             fetch_daily.main(["--data-dir", tmp])  # 重跑同一天不應該重複

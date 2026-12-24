@@ -279,7 +279,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as err:  # noqa: BLE001  只印種類，訊息裡可能有信箱
         print(f"停止：沒預料到的錯誤 {type(err).__name__}")
         return 1
-    print("完成" + ("，今天的寄信上限到了，剩下的明天再處理" if n["capped"] else "")
+    # 只說有沒有，不說幾封、寄給誰
+    print("完成" + ("，有寄出信" if n["sent"] or n["confirm"] else "，這次沒有寄出信") + ("，今天的寄信上限到了，剩下的明天再處理" if n["capped"] else "")
           + ("，有信沒寄成功" if n["refused"] or n["unknown"] else ""))
     return 0
 

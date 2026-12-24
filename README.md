@@ -1,3 +1,5 @@
+<img src="site/img/logo.svg" alt="" width="72" align="left">
+
 # 尋牛 TradeNiu
 
 > ⚠️ **本專案僅為公開資料整理與技術分析工具，不構成投資建議，亦非證券投資顧問服務。** 資料為盤後資料，非即時行情。
@@ -276,7 +278,7 @@ site/               網站（直接發佈這個資料夾）
   js/strategy/pine/ Pine Script：lint.js（檢查與錯誤說明）、sandbox.js（隔離區）、guest.js（隔離區裡執行 PineTS）、
                     market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、view.js、examples.js
   vendor/           supabase-js（MIT）、pinets/（PineTS，AGPL-3.0，見裡面的 NOTICE.md）
-  img/logo.svg      品牌標誌
+  img/              品牌標誌「尋牛鏡」：logo.svg（大圖）、icon.svg（網站上方和瀏覽器分頁的小圖示）
   data/             真實資料（由 GitHub Actions 每天更新）
 supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表），貼到 Supabase SQL Editor 執行
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則）

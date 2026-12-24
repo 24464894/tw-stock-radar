@@ -1,4 +1,4 @@
-// 選股雷達自製的 K 線圖引擎 (canvas)。
+// 尋牛 TradeNiu 自製的 K 線圖引擎 (canvas)。
 // 一張 canvas 畫全部分窗，所以時間軸天生對齊；支援十字線、滑鼠滾輪縮放、拖曳平移、觸控、鍵盤左右鍵。
 //
 // 分窗 (pane) 設定：
@@ -513,7 +513,7 @@ export class KChart {
     c.font = `600 14px ${FONT.slice(5)}`; c.fillStyle = THEME.tagText; c.textBaseline = 'middle';
     c.fillText(caption, 12, head / 2);
     c.font = FONT; c.fillStyle = THEME.axisText; c.textAlign = 'right';
-    c.fillText('台股選股雷達 · 盤後資料 · 不構成投資建議', this.w - 12, head / 2);
+    c.fillText('尋牛 TradeNiu · 盤後資料 · 不構成投資建議', this.w - 12, head / 2);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(this.canvas, 0, head * dpr);
     return out;

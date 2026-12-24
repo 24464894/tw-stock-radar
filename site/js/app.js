@@ -71,7 +71,7 @@ function setCurrent(code) {
   renderWatchlist($('watchlist'), byCode, current);
 }
 function drawSide(doc) {
-  document.title = `${doc.name} ${doc.code} · 台股選股雷達`;
+  document.title = `${doc.name} ${doc.code} · 尋牛 TradeNiu`;
   renderDetails($('details'), doc, byCode.get(doc.code));
 }
 
@@ -130,6 +130,10 @@ function renderAbout() {
             <h3>免責聲明</h3>
             <p class="muted">本網站僅為公開資訊整理與技術分析工具，所有內容<strong style="color:var(--accent)">不構成投資建議</strong>，亦非證券投資顧問服務；不保證資料正確、完整或即時。投資前請自行判斷並承擔風險。</p>
           </div>
+          <div class="card">
+            <h3>聯絡我們</h3>
+            <p class="muted">資料有錯、帳號問題或其他建議，請寄到 <a href="mailto:tradeniu@gmail.com">tradeniu@gmail.com</a>。</p>
+          </div>
           ${runs ? `<div class="card"><h3>最近一次抓資料</h3><ul>${runs}</ul></div>` : ''}
         </div>
       </div>
@@ -161,7 +165,7 @@ async function openStrategy() {
 
 function route() {
   const h = location.hash || '#/';
-  document.title = '台股選股雷達';   // 個股頁讀完資料會再換成股票名稱
+  document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
   if (h.startsWith('#/account')) { show('account'); renderAccount(views.account); return; }
   if (h.startsWith('#/admin')) { show('admin'); renderAdmin(views.admin); return; }
   const m = h.match(/^#\/(?:chart|stock)\/([^/?]+)/);

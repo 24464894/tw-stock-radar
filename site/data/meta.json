@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-24",
- "generated_at": "2026-12-24T17:55:03+08:00",
+ "generated_at": "2026-12-24T19:04:08+08:00",
  "stock_count": 2373,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -124,8 +124,13 @@
    "skipped": "看起來官方還沒更新 (跟上一個交易日相同)"
   },
   "tpex_quotes": {
-   "ok": false,
-   "error": "IncompleteRead(940554 bytes read)"
+   "ok": true,
+   "rows": 986,
+   "date": "2026-12-24",
+   "change_up_down": [
+    550,
+    331
+   ]
   },
   "tpex_margin": {
    "ok": true,

@@ -1,0 +1,24 @@
+# 暫時用的：確認瀏覽器能不能直接讀 FinMind（CORS）和欄位格式。只在開發分支跑，用完刪掉。
+name: probe-history
+on:
+  push:
+    branches: [claude/project-thread-f6q4o5]
+    paths: [.github/workflows/probe-history.yml]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          B=https://api.finmindtrade.com/api/v4/data; O="Origin: https://24464894.github.io"
+          echo "== preflight"; curl -sS -m 20 -i -X OPTIONS -H "$O" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: authorization" "$B" | head -30
+          for q in "dataset=TaiwanStockPrice&data_id=2330&start_date=1994-01-01" "dataset=TaiwanStockPrice&data_id=6488&start_date=1994-01-01" "dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=2330&start_date=2005-01-01" "dataset=TaiwanStockMarginPurchaseShortSale&data_id=2330&start_date=2001-01-01"; do
+            echo; echo "== $q"; curl -sS -m 40 -D h -o b -H "$O" "$B?$q"; head -1 h; grep -iE "access-control|content-type|content-encoding" h; wc -c b
+            python3 - <<'P'
+          import json
+          try:
+              j=json.load(open("b")); d=j.get("data",[]); print({k:v for k,v in j.items() if k!="data"}, len(d)); print(d[:2]); print(d[-6:])
+          except Exception as e: print(repr(e), open("b",errors="replace").read()[:300])
+          P
+          done

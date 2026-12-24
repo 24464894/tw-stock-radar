@@ -23,7 +23,7 @@ export function bindSearch(input, list, stocks) {
     else if (e.key === 'Escape') { input.value = ''; close(); input.blur(); }
   });
   list.addEventListener('mousedown', e => { const li = e.target.closest('li[data-code]'); if (li) { e.preventDefault(); go(li.dataset.code); } });
-  input.addEventListener('blur', () => setTimeout(close, 100));
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) close(); }, 100));   // 馬上又回來搜尋的話不要關掉新的清單
 
   // 在圖表上直接打數字或英文字母，就會跳到搜尋框
   document.addEventListener('keydown', e => {

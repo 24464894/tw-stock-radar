@@ -56,7 +56,7 @@ export function backtest(prog, data, settings) {
   if (!stocks.length) {
     throw new Error(set.universe === 'single' ? `找不到 ${set.code} 的歷史資料` : set.universe === 'watchlist' ? '自選清單是空的，或清單裡的股票沒有歷史資料' : '沒有歷史資料');
   }
-  const from = Math.max(0, prog.need - 1);   // 指標要先累積這麼多天才算得出來
+  let from = Math.max(0, prog.need - 1);   // 指標要先累積這麼多天才算得出來
   if (from >= D - 1) throw new Error(`歷史資料目前有 ${D} 個交易日，這個策略要先有 ${prog.need} 天才算得出訊號。請把天數改短一點。`);
   const maxPos = set.universe === 'single' ? 1 : set.positions;
   const fee = COST.fee * set.discount / 100, slip = set.slippage / 100;
@@ -75,6 +75,14 @@ export function backtest(prog, data, settings) {
     }
     at.push(map);
   });
+
+  let reports = null;
+  if (prog.uses.includes('fin')) {   // 季報和營收最早從哪一天有數字，提醒時要用
+    const first = Math.min(...stocks.map((s, k) => (sig[k].since >= 0 ? s.day[sig[k].since] : Infinity)));
+    reports = { since: first === Infinity ? null : dates[first] };
+    // 股價比季報早很多年時，從有季報那天開始算，前面不會空一大段
+    if (set.universe === 'single' && first > from && D - first >= 60) { from = first; for (let t = 0; t < from; t++) candidates[t].length = 0; }
+  }
 
   let cash = set.capital, costs = 0;
   const held = new Map(), trades = [], equity = [];
@@ -166,10 +174,7 @@ export function backtest(prog, data, settings) {
     bench: bench && { name: set.universe === 'single' ? `一直抱著${benchStock.name}` : '一直抱著 0050', equity: bench },
     stats: stats(trades, equity, set.capital, costs, exposure / equity.length, bench),
   };
-  if (prog.uses.includes('fin')) {   // 季報和營收最早從哪一天有數字，提醒時要用
-    const first = Math.min(...stocks.map((s, k) => (sig[k].since >= 0 ? s.day[sig[k].since] : Infinity)));
-    out.reports = { since: first === Infinity ? null : dates[first] };
-  }
+  if (reports) out.reports = reports;
   if (set.universe === 'single') {
     const s = stocks[0];
     out.price = period.map((_, j) => { const i = at[0][from + j]; return i < 0 ? null : s.close[i]; });

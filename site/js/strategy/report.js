@@ -38,7 +38,7 @@ function reportCaution(r, single) {
   if (!since) return `這段期間沒有任何季報或營收資料，用到它們的條件一律不成立。${single ? '' : how}`;
   const left = r.dates.filter(d => d >= since).length;
   if (left < 60) return `季報和營收從 ${since} 才有資料，這次回測只有最後 ${left} 天用得到，之前的日子都當作不成立，結果不能當真。${how}`;
-  return `季報和營收從 ${since} 開始有資料，更早的日子當作不成立。FinMind 沒有提供公布日期，所以用法定公布期限當公開日；公司後來更正過的數字，看不出當時是多少。`;
+  return `季報和營收從 ${since} 開始有資料，所以從這天開始算。FinMind 沒有提供公布日期，所以用法定公布期限當公開日；公司後來更正過的數字，看不出當時是多少。`;
 }
 function pineCautions(r) {
   const p = r.pine, s = r.skipped, out = [];

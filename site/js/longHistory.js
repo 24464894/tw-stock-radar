@@ -44,13 +44,13 @@ export const toMargin = rows => rows.map(r => [r.date, r.MarginPurchaseTodayBala
 /** 每天的 [日期, 本益比, 股價淨值比, 殖利率 %]。虧損時沒有本益比，記 null */
 export const toPer = rows => rows.map(r => [r.date, r.PER > 0 ? r.PER : null, r.PBR > 0 ? r.PBR : null, r.dividend_yield ?? null]);
 
-/** 單季損益 [季, 營收, 毛利, 營業利益, 歸屬母公司淨利, 每股盈餘]，金額是億元 */
+/** 單季損益 [季, 營收, 毛利, 營業利益, 歸屬母公司淨利, 每股盈餘, 稅後淨利（含少數股東，官方算純益率用這個）]，金額是億元 */
 export function toFin(rows) {
   const by = new Map(), yi = v => (v === undefined ? null : Math.round(v / 1e4) / 1e4);
   for (const r of rows) { if (!by.has(r.date)) by.set(r.date, {}); by.get(r.date)[r.type] = r.value; }
   return [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1)).filter(([, v]) => v.EPS !== undefined || v.Revenue !== undefined).map(([d, v]) => [
     `${d.slice(0, 4)}Q${Math.ceil(Number(d.slice(5, 7)) / 3)}`, yi(v.Revenue), yi(v.GrossProfit), yi(v.OperatingIncome),
-    yi(v.EquityAttributableToOwnersOfParent ?? v.IncomeAfterTaxes ?? v.IncomeAfterTax), v.EPS ?? null]);
+    yi(v.EquityAttributableToOwnersOfParent ?? v.IncomeAfterTaxes ?? v.IncomeAfterTax), v.EPS ?? null, yi(v.IncomeAfterTaxes ?? v.IncomeAfterTax)]);
 }
 
 /** 月營收 [YYYY-MM, 億元, 年增 %] */

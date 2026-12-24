@@ -1,4 +1,4 @@
-// 選股可以用的欄位，對應 snapshot.json 的 key。
+// 選股可以用的欄位，對應 snapshot.json 的 key。short 是表格標題用的短名字。
 export const FIELDS = [
   { key: 'close', label: '收盤價', type: 'num', group: '價格' },
   { key: 'chg_pct', label: '漲跌幅 %', type: 'num', group: '價格' },
@@ -79,19 +79,19 @@ export const FIELDS = [
   { key: 'pe', label: '本益比', type: 'num', group: '基本面' },
   { key: 'yield', label: '殖利率 %', type: 'num', group: '基本面' },
   { key: 'pb', label: '股價淨值比', type: 'num', group: '基本面' },
-  { key: 'eps_ttm', label: '近四季 EPS (由官方本益比反推)', type: 'num', group: '基本面' },
-  { key: 'roe', label: '近四季 ROE % (淨值比 ÷ 本益比)', type: 'num', group: '基本面' },
+  { key: 'eps_ttm', label: '近四季 EPS (由官方本益比反推)', short: '近四季 EPS', type: 'num', group: '基本面' },
+  { key: 'roe', label: '近四季 ROE % (淨值比 ÷ 本益比)', short: '近四季 ROE %', type: 'num', group: '基本面' },
   { key: 'rev', label: '單月營收 (億)', type: 'num', group: '月營收' },
   { key: 'rev_yoy', label: '營收年增 %', type: 'num', group: '月營收' },
   { key: 'rev_mom', label: '營收月增 %', type: 'num', group: '月營收' },
   { key: 'rev_cum_yoy', label: '累計營收年增 %', type: 'num', group: '月營收' },
   // 季報是官方的「年初累計到最新一季」。wait：要有前一季或去年的季報才算得出來，全市場都還沒有值時選單先不列
-  { key: 'eps_ytd', label: '累計 EPS (元，年初到最新一季)', type: 'num', group: '季報' },
-  { key: 'gm', label: '毛利率 % (年初到最新一季)', type: 'num', group: '季報' },
-  { key: 'om', label: '營業利益率 % (年初到最新一季)', type: 'num', group: '季報' },
-  { key: 'nm', label: '稅後純益率 % (年初到最新一季)', type: 'num', group: '季報' },
-  { key: 'eps_q', label: '單季 EPS (元，最新一季)', type: 'num', group: '季報', wait: true },
-  { key: 'gm_q', label: '單季毛利率 % (最新一季)', type: 'num', group: '季報', wait: true },
+  { key: 'eps_ytd', label: '累計 EPS (元，年初到最新一季)', short: '累計 EPS', type: 'num', group: '季報' },
+  { key: 'gm', label: '毛利率 % (年初到最新一季)', short: '毛利率 %', type: 'num', group: '季報' },
+  { key: 'om', label: '營業利益率 % (年初到最新一季)', short: '營業利益率 %', type: 'num', group: '季報' },
+  { key: 'nm', label: '稅後純益率 % (年初到最新一季)', short: '稅後純益率 %', type: 'num', group: '季報' },
+  { key: 'eps_q', label: '單季 EPS (元，最新一季)', short: '單季 EPS', type: 'num', group: '季報', wait: true },
+  { key: 'gm_q', label: '單季毛利率 % (最新一季)', short: '單季毛利率 %', type: 'num', group: '季報', wait: true },
   { key: 'eps_yoy', label: '累計 EPS 年增 %', type: 'num', group: '季報', wait: true },
   { key: 'kd_golden', label: 'KD 黃金交叉', type: 'bool', group: '訊號' },
   { key: 'kd_death', label: 'KD 死亡交叉', type: 'bool', group: '訊號' },

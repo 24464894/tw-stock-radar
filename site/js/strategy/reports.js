@@ -43,7 +43,7 @@ export function fundReports(fund, code, name) {
     const sum = k => (parts.every(p => has(p[k])) ? parts.reduce((s, p) => s + p[k], 0) : null), rev = sum(1);
     const pct = k => { const v = sum(k); return has(v) && rev > 0 ? v / rev * 100 : null; };
     const gross = pct(2);
-    fin.push({ at: finDue(q, late), due: true, q, rev, eps: sum(5), gm: gross, om: gross === null ? null : pct(3), nm: gross === null ? null : pct(4) });
+    fin.push({ at: finDue(q, late), due: true, q, rev, eps: sum(5), gm: gross, om: gross === null ? null : pct(3), nm: gross === null ? null : pct(6) });
   }
   const by = new Map(fund.rev.map(r => [r[0], r])), rev = [];
   for (const [ym, r] of by) {
@@ -56,6 +56,15 @@ export function fundReports(fund, code, name) {
     rev.push({ at: revDue(ym, late), due: true, ym, yoy: r[2], cum: ago > 0 ? (now / ago - 1) * 100 : null });
   }
   return { fin, rev };
+}
+
+/**
+ * 多年的 + 本站自己存的。保險業 2026 年換了會計準則，去年的營收基準重編過，FinMind 算出來的年增會跟官方差很多；
+ * 對不起來的那一年就不用 FinMind 的營收，只用官方的。
+ */
+export function joinReports(long, own) {
+  const wrong = new Set(own.rev.filter(a => { const b = long.rev.find(r => r.ym === a.ym); return b && has(a.cum) && has(b.cum) && Math.abs(a.cum - b.cum) > 2; }).map(a => a.ym.slice(0, 4)));
+  return { fin: [...long.fin, ...own.fin], rev: [...long.rev.filter(r => !wrong.has(r.ym.slice(0, 4))), ...own.rev] };
 }
 
 // ---------------------------------------------------------------- 每天看得到的數字

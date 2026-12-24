@@ -1,5 +1,5 @@
 // 選股頁的畫面。條件判斷、排序、存檔都在 screener.js 的 Screener，這裡只畫出來、把按鈕接上去。
-import { Screener, OPS, INDUSTRY, QUICK, fieldLabel, kindOf, pickable, quarterName, reportPeriods } from '../screener.js';
+import { Screener, OPS, INDUSTRY, QUICK, fieldLabel, columnLabel, kindOf, pickable, quarterName, reportPeriods } from '../screener.js';
 import { FIELDS, FIELD, COLUMN_SETS } from '../fields.js';
 import * as store from '../store.js';
 import { esc, cls } from './html.js';
@@ -178,7 +178,7 @@ export function renderScreener(root, snapshot, meta, opts) {
     const shown = s.columns(), cols = ['code', 'name', ...shown], sorted = s.sorted();
     root.querySelectorAll('[data-cols]').forEach(b => b.classList.toggle('active', b.dataset.cols === s.colSet));
     root.querySelector('#results').innerHTML = `
-      <thead><tr>${cols.map(k => `<th data-hook="sort-${k}" data-sort="${k}">${fieldLabel(k)}${k === s.sortKey ? (s.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+      <thead><tr>${cols.map(k => `<th data-hook="sort-${k}" data-sort="${k}" title="${fieldLabel(k)}">${columnLabel(k)}${k === s.sortKey ? (s.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
       <tbody>${sorted.slice(0, 500).map(r => `<tr data-hook="screen-row" data-code="${esc(r.code)}">
         <td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}${r.disposal ? '<span class="tag warn">處置</span>' : ''}</td>
         ${shown.map(k => `<td>${fmt(r[k], k)}</td>`).join('')}</tr>`).join('')}</tbody>`;

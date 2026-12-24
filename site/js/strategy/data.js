@@ -2,7 +2,7 @@
 // 沒有打包檔時（例如本機剛 clone 下來）可以改讀單檔的 daily/<代號>.json。
 
 import { isOn, extend, getFund } from '../longHistory.js';
-import { seenFin, seenRev, docReports, fundReports } from './reports.js';
+import { seenFin, seenRev, docReports, fundReports, joinReports } from './reports.js';
 
 const MAX_SINGLE = 60;   // 沒有打包檔時最多一檔一檔讀這麼多
 
@@ -57,11 +57,7 @@ export function fromDaily(doc, dayIndex) {
 }
 
 // 使用者打開「完整歷史」時多了 FinMind 的多年季報 (doc.fund)
-function withFund(own, doc) {
-  if (!doc.fund) return own;
-  const long = fundReports(doc.fund, doc.code, doc.name);
-  return { fin: [...long.fin, ...own.fin], rev: [...long.rev, ...own.rev] };
-}
+const withFund = (own, doc) => (doc.fund ? joinReports(fundReports(doc.fund, doc.code, doc.name), own) : own);
 
 // 每個市場哪幾天有開盤（上市、上櫃缺的日子不一樣）
 function withCalendar(dates, stocks) {

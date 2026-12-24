@@ -91,6 +91,7 @@ const KIND = Object.fromEntries([
 ].flatMap(([kind, keys]) => keys.map(k => [k, kind])));
 export const kindOf = key => KIND[key] || 'plain';
 export const fieldLabel = k => ({ code: '代號', name: '名稱', industry: '產業', fin_q: '季報累計到' })[k] || FIELD[k].label;
+export const columnLabel = k => FIELD[k]?.short || fieldLabel(k);
 
 const SOURCE = '資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所、金管會證期局，依政府資料開放授權條款-第1版使用';
 

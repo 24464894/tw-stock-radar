@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const load = f => import(new URL(`../../site/js/strategy/${f}`, import.meta.url));
-const { reportColumns, fundReports, finDue, revDue } = await load('reports.js');
+const { reportColumns, fundReports, joinReports, finDue, revDue } = await load('reports.js');
 const { compile } = await load('lang.js');
 const { signals } = await load('engine.js');
 const { backtest, screenLatest } = await load('backtest.js');
@@ -55,9 +55,9 @@ test('月營收：新的一個月蓋掉舊的，兩個月沒更新就不算', ()
 
 test('完整歷史：用法定期限當公開日，單季加回年初累計', () => {
   assert.deepEqual([finDue('2025Q4', false), finDue('2026Q2', false), finDue('2026Q2', true), revDue('2025-12', false), revDue('2026-01', true)], ['2026-03-31', '2026-08-14', '2026-08-31', '2026-01-10', '2026-02-15']);
-  const fund = { fin: [['2025Q2', 9, 3, 2, 1, 9], ['2025Q3', 100, 40, 20, 10, 1], ['2026Q1', 100, 40, 20, 10, 2], ['2026Q2', 300, 60, 30, 15, 3]], rev: [['2025-01', 100, null], ['2025-02', 100, null], ['2026-01', 150, 50], ['2026-02', 90, -10]] };
+  const fund = { fin: [['2025Q2', 9, 3, 2, 1, 9, 1], ['2025Q3', 100, 40, 20, 10, 1, 1], ['2026Q1', 100, 40, 20, 10, 2, 12], ['2026Q2', 300, 60, 30, 15, 3, 18]], rev: [['2025-01', 100, null], ['2025-02', 100, null], ['2026-01', 150, 50], ['2026-02', 90, -10]] };
   const r = fundReports(fund, '1111', '甲');
-  assert.deepEqual(r.fin.map(x => [x.q, x.at, x.eps, x.gm]), [['2026Q1', '2026-05-15', 2, 40], ['2026Q2', '2026-08-14', 5, 25]]);   // 2025 年少了第 1 季，不算
+  assert.deepEqual(r.fin.map(x => [x.q, x.at, x.eps, x.gm, x.nm]), [['2026Q1', '2026-05-15', 2, 40, 12], ['2026Q2', '2026-08-14', 5, 25, 7.5]]);   // 2025 年少了第 1 季，不算
   assert.deepEqual(r.rev.slice(2).map(x => [x.at, x.yoy, Math.round(x.cum)]), [['2026-02-10', 50, 50], ['2026-03-10', -10, 20]]);
   const d = doc(weekdays('2026-05-01', '2026-08-31'), { fund });
   assert.deepEqual(at(col(d, 'eps'), '2026-05-14', '2026-05-15', '2026-08-13', '2026-08-14'), [null, 2, 2, 5]);
@@ -65,6 +65,20 @@ test('完整歷史：用法定期限當公開日，單季加回年初累計', ()
   assert.equal(backtest(compile('買進: 累計EPS > 0').prog, fromDailyDocs([d]), FREE).reports.since, '2026-05-15');
   // 期限碰到週末會順延，所以要等下一個交易日
   assert.deepEqual(at(col(doc(weekdays('2027-08-02', '2027-08-31'), { fund: { fin: [['2027Q1', 1, 1, 1, 1, 1], ['2027Q2', 1, 1, 1, 1, 1]], rev: [] } }), 'eps'), '2027-08-13', '2027-08-16'), [1, 2]);
+});
+
+test('官方和 FinMind 的營收年增對不起來的那一年，只用官方的', () => {
+  const long = { fin: [], rev: [['2025-11', 3], ['2026-10', -18], ['2026-11', -20]].map(([ym, cum]) => ({ ym, cum, due: true })) };
+  const ym = cum => joinReports(long, { fin: [], rev: [{ ym: '2026-11', cum, due: false }] }).rev.map(r => r.ym + (r.due ? 'F' : ''));
+  assert.deepEqual(ym(3.5), ['2025-11F', '2026-11']);
+  assert.deepEqual(ym(-20.5), ['2025-11F', '2026-10F', '2026-11F', '2026-11']);
+});
+
+test('單一股票：股價比季報早很多時，從有季報那天開始回測', () => {
+  const days = weekdays('2025-01-01', '2026-12-31'), fund = { fin: [['2026Q1', 100, 40, 20, 10, 2, 10]], rev: [] };
+  const r = backtest(compile('買進: 累計EPS > 0 或 收盤 > 0\n最長持有: 5').prog, fromDailyDocs([doc(days, { fund })]), FREE);
+  assert.equal(r.dates[0], '2026-05-15'); assert.equal(r.trades[0].signal, '2026-05-15');
+  assert.equal(r.equity.length, r.dates.length); assert.match(cautions(r).join(), /從這天開始算/);
 });
 
 test('砍掉後面的日子，前面每天看到的數字不變', () => {

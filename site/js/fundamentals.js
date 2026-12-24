@@ -69,7 +69,7 @@ function latest(doc, s) {
 export async function renderFund(root, { code, byCode, snapshot, loadStock, news, others }) {
   destroyRiver();
   const s = byCode.get(code), token = root.token = {};
-  document.title = `${s.name} ${code} 財報 · 台股選股雷達`;
+  document.title = `${s.name} ${code} 財報 · 尋牛 TradeNiu`;
   const rows = freshRows(snapshot.stocks).filter(r => common(r) && r.industry === s.industry);
   root.innerHTML = `<div class="wrap">
     <div class="page-head"><div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>${s.industry ? `${esc(s.industry)}　` : ''}收盤 <b>${s.close}</b> <span class="${cls(s.chg_pct)}">${has(s.chg_pct) ? `${s.chg_pct > 0 ? '+' : ''}${fmt(s.chg_pct)}%` : ''}</span>　${has(s.mcap) ? `市值 ${Math.round(s.mcap).toLocaleString()} 億` : ''}</p></div>

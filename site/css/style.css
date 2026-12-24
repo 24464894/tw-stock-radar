@@ -1,4 +1,4 @@
-/* 台股選股雷達 — 介面樣式
+/* 尋牛 TradeNiu — 介面樣式
    配色：深藍黑底 + 訊號琥珀色 (accent) + 紅漲綠跌 */
 :root {
   --bg: #070b14;
@@ -43,7 +43,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
 
-.app { display: grid; grid-template-rows: 56px auto 1fr 30px; height: 100vh; }
+.app { display: grid; grid-template-rows: 56px auto 1fr auto; height: 100vh; }
 .topbar { grid-row: 1; } .demo-banner { grid-row: 2; } .workspace { grid-row: 3; } .statusbar { grid-row: 4; }
 
 /* ---------- 上方導覽 ---------- */
@@ -55,7 +55,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .brand:hover { text-decoration: none; }
 .brand img { display: block; filter: drop-shadow(0 0 10px rgba(255,176,32,.25)); }
 .brand-name { display: flex; flex-direction: column; font-weight: 800; font-size: 16px; line-height: 1.1; letter-spacing: .06em; }
-.brand-name small { font-size: 9px; font-weight: 600; letter-spacing: .22em; color: var(--accent); margin-top: 2px; }
+.brand-name small { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--accent); margin-top: 2px; }
 .tabs { display: flex; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .tabs a { color: var(--muted); padding: 5px 14px; border-radius: 7px; font-weight: 500; transition: color .15s, background .15s; }
 .tabs a:hover { color: var(--text); text-decoration: none; }
@@ -253,7 +253,7 @@ table.grid tbody tr:hover { background: var(--surface-3); cursor: pointer; }
 .about-grid li { margin: 4px 0; }
 
 /* ---------- 狀態列 ---------- */
-.statusbar { display: flex; align-items: center; gap: 16px; padding: 0 18px; background: var(--bg-2); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; }
+.statusbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 30px; padding: 4px 18px; background: var(--bg-2); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 .statusbar .warn { color: var(--accent); font-weight: 800; }
 
 @media (max-width: 1100px) {
@@ -270,7 +270,6 @@ table.grid tbody tr:hover { background: var(--surface-3); cursor: pointer; }
   .symbol-search { flex: 1; }
   .symbol-search input { width: 100%; }
   .symbol-search kbd, .data-date { display: none; }
-  .brand-name small { display: none; }
   .ov, .wrap { padding: 14px 12px 30px; }
   .hero { padding: 18px; }
   .hero h1 { font-size: 22px; }

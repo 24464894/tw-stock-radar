@@ -77,7 +77,7 @@ def full_snapshot() -> dict:
     doc = {"code": "6488", "name": "環球晶", "market": "TPEx", "bars": b,
            "insti": [[d, 10, 5, -3, 12] for d in days], "margin": [[d, 1000 + i, 999 + i, 300, 299] for i, d in enumerate(days)],
            "holders": [["2026-11-27", 70.0, 60.0, 16.0, 1000], ["2026-12-04", 71.0, 60.5, 15.5, 990]],
-           "val": [[days[-1], 20.0, 3.0, 2.0]], "fin": [["2026Q3", 44069861, 4351759, 7179871, 15.0, 20.48, 9.87, 16.29]], "rev": [["2026-11", 5035000, 1.0, 6.87, -2.22]], "sbl": [[days[-1], 100, 90]]}
+           "val": [[days[-1], 20.0, 3.0, 2.0]], "fin": [["2025Q3", 44000000, 1, 1, 12.0, 25.0, 1, 1], ["2026Q2", 29200000, 2897759, 5674871, 11.87, 20.73, 9.9, 19.4], ["2026Q3", 44069861, 4351759, 7179871, 15.0, 20.48, 9.87, 16.29]], "rev": [["2026-11", 5035000, 1.0, 6.87, -2.22]], "sbl": [[days[-1], 100, 90]]}
     snap = enrich.extend(doc, snapshot_for(doc), {"6488": {"ind": "半導體業", "shares": 5_000_000}},
                          enrich.index_events({"exdiv": [{"code": "6488", "date": "2026-12-29"}], "disposal": [{"code": "6488", "from": "2026-12-08", "to": "2026-12-20"}]}))
     enrich.rank_strength([snap])
@@ -171,6 +171,8 @@ class EnrichTest(unittest.TestCase):
         self.assertEqual((s["rev"], s["rev_yoy"], s["mcap"], s["pe"]), (50.35, 6.87, 6.7, 20.0))
         self.assertEqual((s["exdiv_date"], s["disposal"]), ("2026-12-29", True))
         self.assertEqual((s["eps_ttm"], s["roe"], s["eps_ytd"], s["gm"], s["fin_q"]), (6.72, 10.0, 15.0, 20.48, "2026Q3"))   # 134.5 ÷ 20
+        # 單季 = 累計相減：環球晶第 3 季官方是 3.13 元、毛利率 20.0%；年增 15 ÷ 12
+        self.assertEqual((s["eps_q"], s["gm_q"], s["eps_yoy"]), (3.13, 19.99, 25.0))
 
     def test_margin_not_published_yet(self):
         """當天融資還沒公布：用前一個交易日的數字並標日期，隔兩天以上就當沒有。"""

@@ -10,7 +10,8 @@
   stocks[]     { c 代號, n 名稱, m 市場, d 交易日編號的差,
                  p 收盤差, o/h/l 跟當天收盤的差, v 成交量, g 官方漲跌 (null = 不能跟前一天比),
                  f/t/e/i 外資/投信/自營商/合計 (整檔都沒有就省略),
-                 a 融資餘額差, ap 融資前日餘額跟前一筆餘額的差, s/sp 融券同樣 }
+                 a 融資餘額差, ap 融資前日餘額跟前一筆餘額的差, s/sp 融券同樣,
+                 q 季報、r 月營收：每次數字出現或更正的日期和內容 (reports.py 的 fin_log、rev_log) }
 價格一律乘 100 存成整數。
 """
 
@@ -19,6 +20,8 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+
+from . import reports
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -69,6 +72,9 @@ def pack_stock(doc: dict, day_index: dict[str, int]) -> dict:
         rows = [margin.get(d) for d in days]
         out["a"], out["ap"] = _balance(rows, 1, 2)
         out["s"], out["sp"] = _balance(rows, 3, 4)
+    for key, log in (("q", reports.fin_log(doc)), ("r", reports.rev_log(doc))):
+        if log:
+            out[key] = log
     return out
 
 

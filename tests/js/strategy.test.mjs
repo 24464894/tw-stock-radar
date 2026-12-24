@@ -59,7 +59,7 @@ test('不是策略語法的東西一律擋下，也不會當成程式執行', ()
     for (const src of [bad, `買進: ${bad}`, `買進: ${bad} > 1`, `x = ${bad}\n買進: x > 1`, `${bad}: 收盤 > 1`]) assert.equal(compile(src).ok, false, src);
   }
   assert.equal(globalThis.hacked, false);
-  for (const f of ['lang.js', 'engine.js', 'backtest.js', 'worker.js', 'data.js']) {
+  for (const f of ['lang.js', 'engine.js', 'backtest.js', 'worker.js', 'data.js', 'reports.js']) {
     assert.doesNotMatch(fs.readFileSync(new URL(`js/strategy/${f}`, root), 'utf8').replace(/\/\/.*$/gm, ''), /\beval\b|new Function|\bFunction\(|importScripts|import\(/, f);
   }
   assert.equal(highlight('# <img src=x onerror=alert(1)>').includes('<img'), false);
@@ -109,13 +109,14 @@ test('指標跟網站選股用的 snapshot 一致', { skip: !process.env.BUNDLE 
   const by = new Map(data.stocks.map(s => [s.code, s]));
   const snap = JSON.parse(fs.readFileSync(new URL('data/snapshot.json', root))).stocks;
   const fields = { ma5: '均線(5)', ma60: '均線(60)', k: 'k(9)', d: 'd(9)', dif: 'dif()', dea: 'dea()', osc: 'osc()', rsi6: 'rsi(6)', rsi14: 'rsi(14)', bias20: '乖離率(20)',
+    eps_ytd: '累計EPS', gm: '毛利率', om: '營業利益率', nm: '純益率', eps_q: '單季EPS', gm_q: '單季毛利率', eps_yoy: 'EPS年增', rev_yoy: '營收年增', rev_cum_yoy: '累計營收年增',
     vol_ratio: '量比(20)', chg_pct: '漲跌幅', high20: '近高(20)[1]', margin_chg: '融資增減', short: '融券', trust: '投信', insti_total: '法人' };
   let compared = 0;
   for (const [key, expr] of Object.entries(fields)) {
     const p = prog(`買進: 收盤 > 0\n排序: ${expr}`);
     for (const row of snap) {
       const s = by.get(row.code), v = signals(p, s).rank[s.n - 1];
-      if (Number.isNaN(v) || row[key] === null) {
+      if (Number.isNaN(v) || row[key] === null || row[key] === undefined) {
         // 我們多要求暖身天數，所以可以比網站少，但不能多
         if (!Number.isNaN(v)) assert.fail(`${row.code} ${key}: 網站沒有值，這裡卻是 ${v}`);
         continue;

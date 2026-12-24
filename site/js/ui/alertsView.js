@@ -1,6 +1,6 @@
 // 警示頁和價位對話框的畫面。檢查、存檔在 alerts.js。
 import { FIELD } from '../fields.js';
-import { OPS } from '../screener.js';
+import { OPS, pickable } from '../screener.js';
 import * as alerts from '../alerts.js';
 import * as store from '../store.js';
 import * as userdata from '../userdata.js';
@@ -21,7 +21,7 @@ export function renderAlerts(root, { byCode, snapshot, find, mailCard }) {
   const all = alerts.getAll(), read = root.dataset.read ? Number(root.dataset.read) : alerts.readAt();
   root.dataset.read = read;
   const hits = alerts.hitLog(all);
-  const numFields = Object.values(FIELD).filter(f => f.type === 'num'), boolFields = Object.values(FIELD).filter(f => f.type === 'bool');
+  const listed = pickable(snapshot.stocks), numFields = listed.filter(f => f.type === 'num'), boolFields = listed.filter(f => f.type === 'bool');
   const opts = (fs, sel) => { let g = '', h = ''; for (const f of fs) { if (f.group !== g) { h += `${g ? '</optgroup>' : ''}<optgroup label="${f.group}">`; g = f.group; } h += `<option value="${f.key}" ${f.key === sel ? 'selected' : ''}>${f.label}</option>`; } return `${h}</optgroup>`; };
   const screens = store.getScreens();
   root.innerHTML = `<div class="wrap">

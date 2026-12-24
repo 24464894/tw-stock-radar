@@ -17,7 +17,7 @@ class ResearchJsTest(unittest.TestCase):
         out.rev = L.toRev([{ revenue_year: 2025, revenue_month: 11, revenue: 1e10 }, { revenue_year: 2026, revenue_month: 11, revenue: 1.5e10 }]);
         out.div = L.toDiv([{ year: '114年第3季', CashEarningsDistribution: 5, CashStatutorySurplus: 1 }, { year: '114年第4季', CashEarningsDistribution: 6.00003573 }, { year: '113年', StockEarningsDistribution: .5 }, { year: '112年' }]);
         out.per = L.toPer([{ date: '2026-12-24', PER: 0, PBR: 1.2, dividend_yield: 0 }]);""")
-        self.assertEqual(out["fin"], [["2026Q2", 1062.75, None, None, 638.4, 4.27], ["2026Q3", 14942.43, 9923.79, 8764.45, 7630.64, 29.43]])
+        self.assertEqual(out["fin"], [["2026Q2", 1062.75, None, None, 638.4, 4.27, 638.4], ["2026Q3", 14942.43, 9923.79, 8764.45, 7630.64, 29.43, 7630]])
         self.assertEqual(out["rev"], [["2025-11", 100, None], ["2026-11", 150, 50]])
         self.assertEqual(out["div"], [[2024, 0, 0.5, 1], [2025, 12, 0, 2]])
         self.assertEqual(out["per"], [["2026-12-24", None, 1.2, 0]])

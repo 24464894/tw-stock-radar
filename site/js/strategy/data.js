@@ -1,7 +1,8 @@
 // 歷史資料：把 fetcher/bundle.py 打包的 history.json 還原成每檔一組陣列。
 // 沒有打包檔時（例如本機剛 clone 下來）可以改讀單檔的 daily/<代號>.json。
 
-import { isOn, extend } from '../longHistory.js';
+import { isOn, extend, getFund } from '../longHistory.js';
+import { seenFin, seenRev, docReports, fundReports, joinReports } from './reports.js';
 
 const MAX_SINGLE = 60;   // 沒有打包檔時最多一檔一檔讀這麼多
 
@@ -35,7 +36,7 @@ export function unpack(p) {
     code: p.c, name: p.n, market: p.m, n, day, close,
     open: rel(p.o), high: rel(p.h), low: rel(p.l), volume: column(n, p.v), chg: column(n, p.g, v => v / 100),
     foreign: column(n, p.f), trust: column(n, p.t), dealer: column(n, p.e), insti: column(n, p.i),
-    margin, marginPrev, short, shortPrev,
+    margin, marginPrev, short, shortPrev, reports: { fin: seenFin(p.q), rev: seenRev(p.r) },
   };
 }
 
@@ -51,9 +52,12 @@ export function fromDaily(doc, dayIndex) {
     close: column(n, bars.map(b => b[4])), volume: column(n, bars.map(b => b[5])),
     chg: column(n, bars.map((b, i) => (b.length > 6 ? b[6] : i > 0 && b[4] / bars[i - 1][4] >= 0.8 && b[4] / bars[i - 1][4] <= 1.25 ? b[4] - bars[i - 1][4] : null))),
     foreign: from(insti, 1), trust: from(insti, 2), dealer: from(insti, 3), insti: from(insti, 4),
-    margin: from(margin, 1), marginPrev: from(margin, 2), short: from(margin, 3), shortPrev: from(margin, 4),
+    margin: from(margin, 1), marginPrev: from(margin, 2), short: from(margin, 3), shortPrev: from(margin, 4), reports: withFund(docReports(doc), doc),
   };
 }
+
+// 使用者打開「完整歷史」時多了 FinMind 的多年季報 (doc.fund)
+const withFund = (own, doc) => (doc.fund ? joinReports(fundReports(doc.fund, doc.code, doc.name), own) : own);
 
 // 每個市場哪幾天有開盤（上市、上櫃缺的日子不一樣）
 function withCalendar(dates, stocks) {
@@ -61,6 +65,7 @@ function withCalendar(dates, stocks) {
   for (const s of stocks) {
     const cal = (trading[s.market] ??= new Uint8Array(dates.length));
     for (const d of s.day) cal[d] = 1;
+    s.dates = dates;
   }
   return { dates, stocks, trading };
 }
@@ -79,7 +84,7 @@ export function fromDailyDocs(docs) {
 
 /**
  * 讀歷史資料。base 是資料夾網址；codes = null 代表全部。
- * 打包檔只抓一次，之後都從記憶體拿。
+ * 打包檔只抓一次，之後都從記憶體拿。needReports：策略用到季報或營收，單一股票時順便查多年的。
  */
 export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
   let bundle = null;
@@ -88,15 +93,15 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
     return r.ok ? r.json() : null;
   };
   // 單一股票（加上對照用的 0050）而且使用者打開了「完整歷史」：用多年的資料
-  async function longRun(codes) {
+  async function longRun(codes, needReports) {
     if (codes?.length > 2 || !codes?.length || typeof indexedDB === 'undefined' || !await isOn(true)) return null;
     try {
-      const docs = await Promise.all(codes.map(async c => { const d = await daily(c); return d && extend(d); }));
+      const docs = await Promise.all(codes.map(async c => { const d = await daily(c); if (!d) return d; const [x, fund] = await Promise.all([extend(d), needReports && c === codes[0] && !c.startsWith('00') ? getFund(c).catch(() => null) : null]); return { ...x, fund }; }));
       return docs.some(Boolean) ? fromDailyDocs(docs) : null;
     } catch { return null; }   // 查不到就用本站的資料
   }
-  return async codes => {
-    const long = await longRun(codes);
+  return async (codes, needReports = false) => {
+    const long = await longRun(codes, needReports);
     if (long) return long;
     bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await r.json()) : null));
     let all;

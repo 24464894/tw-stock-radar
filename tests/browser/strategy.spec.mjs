@@ -1,5 +1,5 @@
 // 策略：中文規則和 Pine 的檢查、回測、選股、存檔、版本，公開、檢舉、下架。
-import { test, expect, open, go, hook, stored, signIn, downloaded, csvRows, USER, ADMIN } from './helpers.mjs';
+import { test, expect, open, go, hook, snapshot, stored, signIn, downloaded, csvRows, finmind, USER, ADMIN } from './helpers.mjs';
 
 const RULE = '買進: 上穿(均線(5), 均線(20))\n賣出: 下穿(均線(5), 均線(20))\n停損: 8%\n';
 const PINE = '//@version=6\nstrategy("x", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=90)\nif ta.crossover(ta.sma(close, 5), ta.sma(close, 20))\n    strategy.entry("a", strategy.long)\nif ta.crossunder(ta.sma(close, 5), ta.sma(close, 20))\n    strategy.close("a")\nplot(ta.sma(close, 5))\n';
@@ -35,6 +35,27 @@ test('用策略選今天符合的股票', async ({ page }) => {
   expect(Number(await hook(page, 'scan-result').getAttribute('data-n'))).toBe(await hook(page, 'scan-row').count());
   await hook(page, 'scan-row').first().click();
   await expect(hook(page, 'chart-cell')).toHaveAttribute('data-code', /^\d{4}$/);
+});
+
+test('季報條件：選股跟選股頁一樣，單一股票打開完整歷史可以回測多年', async ({ page }) => {
+  await finmind(page, '2330');
+  await open(page, '#/strategy');
+  await write(page, '買進: 累計EPS >= 5 而且 累計營收年增 >= 0\n最長持有: 20\n');
+  await hook(page, 'set-universe').selectOption('all');
+  await hook(page, 'run-screen').click();
+  await expect(hook(page, 'scan-result')).toHaveAttribute('data-n', String(snapshot.stocks.filter(s => s.eps_ytd >= 5 && s.rev_cum_yoy >= 0).length), { timeout: 20000 });
+  await hook(page, 'run-backtest').click();
+  await expect(result(page)).toHaveAttribute('data-trades', '0', { timeout: 20000 });   // 本站剛開始存季報，以前的日子不能算成立
+  await go(page, '#/fund/2330');
+  await hook(page, 'fund-open-long').click(); await hook(page, 'dialog-ok').click();
+  await expect(hook(page, 'fund-table')).toBeVisible();
+  await go(page, '#/strategy');
+  await write(page, '買進: 單季EPS > 0 而且 EPS年增 > 0\n最長持有: 20\n');
+  await hook(page, 'set-universe').selectOption('single');
+  await hook(page, 'run-backtest').click();
+  await expect.poll(async () => Number(await result(page).getAttribute('data-trades')), { timeout: 20000 }).toBeGreaterThan(10);
+  // 2021 年的季報沒有去年可以比，2022 年第 1 季要到 5/15 之後才看得到
+  await expect.poll(() => hook(page, 'bt-trade').last().innerText()).toMatch(/2022-05-1[6-9]/);
 });
 
 test('Pine Script：在隔離區裡回測', async ({ page }) => {

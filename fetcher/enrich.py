@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date
 
 from . import indicators as ind
-from . import ta
+from . import reports, ta
 
 
 def _r(v, nd=2):
@@ -140,10 +140,8 @@ def extend(doc: dict, snap: dict, profile: dict, events: dict) -> dict:
             out["eps_ttm"] = _r(px / out["pe"])
             if out["pb"]:
                 out["roe"] = _r(out["pb"] / out["pe"] * 100, 1)
-    if doc.get("fin"):
-        q = doc["fin"][-1]
-        out["fin_q"], out["eps_ytd"], out["gm"], out["om"], out["nm"] = q[0], q[4], q[5], q[6], q[7]
-    if doc.get("rev"):
+    out.update(reports.latest(doc.get("fin", []), snap["date"]))
+    if doc.get("rev") and reports.rev_fresh(doc["rev"][-1][0], snap["date"]):
         r = doc["rev"][-1]
         out["rev_ym"], out["rev"], out["rev_mom"], out["rev_yoy"], out["rev_cum_yoy"] = r[0], _r(r[1] / 1e5), r[2], r[3], r[4]
     if shares:

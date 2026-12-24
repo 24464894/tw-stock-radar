@@ -40,6 +40,31 @@ test('條件：數值、欄位比欄位、市場、產業、只看自選 @phone'
   await count(page, match(s => s.industry === ind && ['2330', '2317', '0050', '6488'].includes(s.code)).length);
 });
 
+test('季報選股：三格填了才算，金融業沒有毛利率，會列出季報算到哪一季 @phone', async ({ page }) => {
+  await open(page, '#/screener');
+  await expect(hook(page, 'quick-note')).toContainText('2026');
+  await hook(page, 'quick-eps_ytd').fill('5'); await hook(page, 'quick-gm').fill('10'); await hook(page, 'quick-rev_cum_yoy').fill('-10');
+  await hook(page, 'quick-run').click();
+  const hit = match(s => s.eps_ytd >= 5 && s.gm >= 10 && s.rev_cum_yoy >= -10);
+  expect(hit.length).toBeGreaterThan(5);
+  await count(page, hit.length);
+  await expect(hook(page, 'cond')).toHaveCount(3);
+  await expect(hook(page, 'sort-fin_q')).toBeVisible();
+  await hook(page, 'quick-gm').fill(''); await hook(page, 'quick-rev_cum_yoy').fill('');
+  await hook(page, 'quick-eps_ytd').press('Enter');
+  await count(page, match(s => s.eps_ytd >= 5).length);
+  await hook(page, 'screen-industry').selectOption('金融保險業');
+  await count(page, match(s => s.eps_ytd >= 5 && s.industry === '金融保險業').length);
+  await hook(page, 'quick-eps_ytd').fill(''); await hook(page, 'quick-gm').fill('0'); await hook(page, 'quick-run').click();
+  await count(page, match(s => s.gm >= 0).length);
+  expect(match(s => s.gm >= 0 && s.industry === '金融保險業')).toHaveLength(0);
+  // 還沒有任何一檔算得出來的欄位先不列；手動改條件，上面三格會跟著變
+  await expect(hook(page, 'cond-field').locator('option[value=eps_q]')).toHaveCount(0);
+  await setCond(page, 0, 'eps_ytd', '>=', 8);
+  await expect(hook(page, 'quick-eps_ytd')).toHaveValue('8');
+  await expect(hook(page, 'quick-gm')).toHaveValue('');
+});
+
 test('是非條件和每一組快速範例', async ({ page }) => {
   await open(page, '#/screener');
   await clear(page);

@@ -26,11 +26,19 @@ export const allTrades = r => [...r.trades, ...r.open].sort((a, b) => (a.entry <
 export function cautions(r) {
   const s = r.stats, single = r.settings.universe === 'single';
   return [
+    r.reports ? reportCaution(r, single) : '',
     r.dates.length < 500 ? `歷史只有 ${r.dates[0]} 到 ${r.dates.at(-1)} 共 ${r.dates.length} 個交易日，遠遠不夠判斷一個策略好不好。${single ? '在個股線圖上方打開「完整歷史」，就能用多年資料回測這一檔。' : ''}` : '',
     s.trades < 30 ? `只有 ${s.trades} 筆賣掉的交易，太少了，結果很可能是運氣。` : '',
     r.skipped.slots ? `有 ${r.skipped.slots.toLocaleString()} 次訊號因為名額滿了沒買到。改「排序」或持有檔數，結果可能差很多。` : '',
     ...(r.pine ? pineCautions(r) : []),
   ].filter(Boolean);
+}
+function reportCaution(r, single) {
+  const { since } = r.reports, how = '回測季報條件要選單一股票，並在個股線圖上方打開「完整歷史」。';
+  if (!since) return `這段期間沒有任何季報或營收資料，用到它們的條件一律不成立。${single ? '' : how}`;
+  const left = r.dates.filter(d => d >= since).length;
+  if (left < 60) return `季報和營收從 ${since} 才有資料，這次回測只有最後 ${left} 天用得到，之前的日子都當作不成立，結果不能當真。${how}`;
+  return `季報和營收從 ${since} 開始有資料，所以從這天開始算。FinMind 沒有提供公布日期，所以用法定公布期限當公開日；公司後來更正過的數字，看不出當時是多少。`;
 }
 function pineCautions(r) {
   const p = r.pine, s = r.skipped, out = [];
@@ -48,6 +56,7 @@ function pineCautions(r) {
 export function rules(r) {
   const one = r.settings.universe === 'single';
   if (!r.pine) return [
+    ...(r.reports ? [['季報和營收', '公開之後的第一個交易日收盤才看得到，不會拿季底那天就用。累計數字每年第 1 季重新算起。']] : []),
     ['不偷看未來', '收盤後才看訊號，下一個交易日用開盤價成交。停損停利也是看收盤價、隔天開盤賣，所以實際虧損可能比設定的多。'],
     ['股價沒有還原', '除權息當天的下跌會被當成虧損，也沒有算進股利，所以報酬偏低，停損也可能被除息觸發。分割、減資時用改變前最後的收盤價結算。'],
     ['成本', '手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、0 開頭的 ETF 等 0.1%；再加上滑價。'],

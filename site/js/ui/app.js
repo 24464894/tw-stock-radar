@@ -17,6 +17,7 @@ import { renderWatchlist, bindWatchlist } from './watchlistView.js';
 import { bindSearch } from './searchView.js';
 import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadth } from './marketView.js';
 import { renderFund, destroyRiver } from './fundView.js';
+import { renderSeason } from './seasonView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
 import { renderChips } from './chipsView.js';
 import { renderAlerts, priceDialog } from './alertsView.js';
@@ -28,13 +29,13 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
-  news: $('view-news'), fund: $('view-fund'), paper: $('view-paper'),
+  news: $('view-news'), fund: $('view-fund'), season: $('view-season'), paper: $('view-paper'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
 let current = null, screenerReady = false, overviewReady = false, wb = null;
-const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', fund: 'chart' };   // 這幾頁算在「總覽」底下
+const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', fund: 'chart', season: 'chart' };   // 這幾頁算在「總覽」或「個股」底下
 
 let exdivOf = new Map();
 const watchCodes = () => getList(byCode);
@@ -116,6 +117,11 @@ function route() {
       let c = code || current || defaultCode();
       if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
       renderFund(root, { code: c, byCode, snapshot, loadStock: data.stock, news: data.news, others: watchCodes() });
+    },
+    season() {
+      let c = code || current || defaultCode();
+      if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
+      renderSeason(root, { code: c, byCode, loadStock: data.stock, others: watchCodes() });
     },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
     account() { renderAccount(root); }, admin() { renderAdmin(root); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },

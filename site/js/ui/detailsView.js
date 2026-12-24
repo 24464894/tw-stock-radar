@@ -33,7 +33,7 @@ export function renderDetails(el, doc, snap) {
       <div class="range"><span>${d.low}</span><div class="track"><i style="left:${d.pos}%"></i></div><span>${d.high}</span></div>
       <div class="range-label"><span>日低</span><span>日高</span></div>
     </div>
-    <div class="side-act"><a class="btn sm" href="#/fund/${esc(doc.code)}">財報與估值</a><a class="btn sm" href="#/paper?code=${esc(doc.code)}">模擬下單</a></div>
+    <div class="side-act"><a class="btn sm" href="#/fund/${esc(doc.code)}">財報與估值</a><a class="btn sm" href="#/season/${esc(doc.code)}" data-hook="open-season">季節性</a><a class="btn sm" href="#/paper?code=${esc(doc.code)}">模擬下單</a></div>
     <div class="sec-title">行情</div>
     ${kv([['開盤', d.open], ['成交量', `${d.volume.toLocaleString()} 張`], ['量比', fmt(s.vol_ratio)], ['20日乖離', s.bias20 === null || s.bias20 === undefined ? '—' : `${fmt(s.bias20)}%`], ['MA20', fmt(s.ma20)], ['MA60', fmt(s.ma60)]])}
     <div class="sec-title">動能</div>

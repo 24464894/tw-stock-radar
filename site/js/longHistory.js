@@ -6,6 +6,7 @@
 const API = 'https://api.finmindtrade.com/api/v4/data';
 const SETS = { price: 'TaiwanStockPrice', insti: 'TaiwanStockInstitutionalInvestorsBuySell', margin: 'TaiwanStockMarginPurchaseShortSale' };
 const FUND = { per: 'TaiwanStockPER', fin: 'TaiwanStockFinancialStatements', rev: 'TaiwanStockMonthRevenue', div: 'TaiwanStockDividend' };
+const ACTS = { div: 'TaiwanStockDividendResult', cut: 'TaiwanStockCapitalReductionReferencePrice', split: 'TaiwanStockSplitPrice' };
 const START = '1990-01-01', FUND_START = '2013-01-01', STALE = 6 * 3600e3, KEEP = 60, TIMEOUT = 25000;
 export const TERMS = 'https://finmind.github.io/Disclaimer/';
 
@@ -72,6 +73,14 @@ export function toDiv(rows) {
     a[1] = Math.round((a[1] + c) * 1e4) / 1e4; a[2] = Math.round((a[2] + s) * 1e4) / 1e4; a[3]++; by.set(y, a);
   }
   return [...by.values()].sort((a, b) => a[0] - b[0]);
+}
+
+// ---------- 除權息、減資、分割當天的參考價 ----------
+/** 三種資料統一成 [日期, 前一天收盤, 參考價]。div 是除權息；share 是減資、分割、變更面額 */
+export function toActs(div, cut, split) {
+  const pick = (rows, before, after) => rows.map(r => [r.date, Number(r[before]), Number(r[after])]).filter(r => r[1] > 0 && r[2] > 0);
+  return { div: pick(div, 'before_price', 'after_price'),
+    share: [...pick(cut, 'ClosingPriceonTheLastTradingDay', 'PostReductionReferencePrice'), ...pick(split, 'before_price', 'after_price')].sort(byDate) };
 }
 
 const byDate = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
@@ -200,6 +209,25 @@ async function loadFund(code, key) {
     if (![per, fin, rev, div].some(Boolean)) throw new Error('FinMind 沒有回應');
     const rec = { code: key, at: per && fin && rev && div ? Date.now() : 0, per: union(old?.per || [], toPer(per || [])),
       fin: fin ? toFin(fin) : old?.fin || [], rev: rev ? toRev(rev) : old?.rev || [], div: div ? toDiv(div) : old?.div || [] };
+    remember(rec);
+    return rec;
+  } catch (err) {
+    if (old) return old;
+    throw err;
+  }
+}
+/** 一檔股票的除權息、減資、分割 { div, share }，算還原報酬用。三種都要查到才算數，少一種會算錯。 */
+export function getActs(code) {
+  const key = `${code}#act`;
+  if (!pending.has(key)) pending.set(key, loadActs(code, key).finally(() => pending.delete(key)));
+  return pending.get(key);
+}
+async function loadActs(code, key) {
+  let old = null;
+  try { old = await tx('stock', 'readonly', s => s.get(key)); } catch { /* 沒有暫存 */ }
+  if (old && Date.now() - old.at < STALE) return old;
+  try {
+    const rec = { code: key, at: Date.now(), ...toActs(...await Promise.all([ACTS.div, ACTS.cut, ACTS.split].map(set => query(set, code, START)))) };
     remember(rec);
     return rec;
   } catch (err) {

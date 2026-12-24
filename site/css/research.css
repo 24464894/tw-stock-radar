@@ -32,3 +32,22 @@
 .chips.tight { margin: 0; gap: var(--gap-2); } .chips.tight .chip-btn { padding: 3px var(--gap-4); font-size: var(--fs-3); } .paper table.grid td .btn { color: var(--text-2); }
 @media (max-width: 1000px) { .fund-top, .mc-grid, .paper-grid { grid-template-columns: 1fr; } .paper-grid > div:last-child { order: -1; } }
 @media (max-width: 760px) { .peers li { grid-template-columns: 1fr auto; gap: var(--gap-1) var(--gap-4); } .peers em { grid-column: 1 / 3; } .peers small { grid-column: 1 / 3; text-align: left; } .news.wide li { grid-template-columns: 44px 1fr; } .news.wide li span { grid-column: 1 / 3; } .river { height: 340px; } .page-head { flex-wrap: wrap; } .card header.row { flex-wrap: wrap; gap: var(--gap-3); } }
+
+/* 季節性 */
+.sn-say { display: flex; flex-wrap: wrap; gap: var(--gap-1) var(--gap-9); margin: 0 0 var(--gap-5); color: var(--text-2); font-size: var(--fs-5); } .sn-say b { color: var(--text); }
+.sn-top { display: grid; grid-template-columns: 1fr 260px; gap: var(--gap-9); align-items: start; } .sn-top > * { min-width: 0; }
+.sn-plot { position: relative; cursor: pointer; } .sn-plot svg { display: block; } .sn-plot text { fill: var(--muted); font-size: var(--fs-2); } .sn-plot .grid { stroke: var(--plot-grid); } .sn-plot .zero { stroke: var(--dim); }
+.sn-col { fill: transparent; } .sn-col.on { fill: var(--plot-hot); } .sn-plot circle.up { fill: var(--up); } .sn-plot circle.down { fill: var(--down); } .sn-plot circle.flat { fill: var(--muted); } .sn-plot circle { fill-opacity: .72; }
+.sn-plot circle.far { fill: var(--surface); fill-opacity: 1; stroke-width: 1.5; } .sn-plot circle.up.far { stroke: var(--up); } .sn-plot circle.down.far { stroke: var(--down); }
+.sn-plot .mid { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; } .sn-plot .heat-tip { min-width: 0; white-space: nowrap; } .sn-plot .heat-tip > span { font-weight: 700; } .sn-plot .heat-tip > .up { color: var(--up); } .sn-plot .heat-tip > .down { color: var(--down); }
+.sn-months { display: grid; grid-template-columns: repeat(12, 1fr); margin: var(--gap-2) 44px 0 0; }
+.sn-months button { min-width: 0; border: 0; background: none; border-radius: var(--r-sm); padding: var(--gap-2) 0; color: var(--muted); line-height: 1.5; } .sn-months button span { display: block; font-size: var(--fs-2); white-space: nowrap; } .sn-months button b { color: var(--text-2); font-size: var(--fs-4); }
+.sn-months button:hover { background: var(--surface-3); } .sn-months button.active { background: var(--accent-soft); } .sn-months button.active span, .sn-months button.active b { color: var(--accent); }
+.sn-key { margin: var(--gap-3) 0 0; }
+.sn-one { border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--gap-7); background: var(--bg-2); } .sn-one .kv { grid-template-columns: 1fr; gap: 0; padding: 0; } .sn-one .kv small, .sn-table small { color: var(--dim); font-weight: 400; } .sn-one p { margin-bottom: 0; }
+.sn-big { display: grid; gap: 2px; margin-bottom: var(--gap-4); } .sn-big b { color: var(--accent); } .sn-big strong { font-size: var(--fs-14); line-height: 1.15; } .sn-big span { color: var(--muted); }
+.sn-table { max-height: none; } .sn-table table.grid th { cursor: default; } .sn-table table.grid th:nth-child(2), .sn-table table.grid td:nth-child(2) { text-align: right; } .sn-table table.grid tbody tr:hover { cursor: default; }
+.sn-years table.grid th, .sn-years table.grid td { padding: 5px var(--gap-3); text-align: right; font-variant-numeric: tabular-nums; border: 1px solid var(--surface); } .sn-years table.grid th:first-child { position: sticky; left: 0; z-index: 2; text-align: left; } .sn-years .sn-total { font-weight: 700; }
+@media (max-width: 1000px) { .sn-top { grid-template-columns: 1fr; gap: var(--gap-6); } .sn-one { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-3) var(--gap-7); } .sn-one p { grid-column: 1 / 3; } .sn-big { align-content: start; } }
+@media (max-width: 760px) { .sn-months button b { font-size: var(--fs-1); } .sn-months button span { font-size: var(--fs-1); } .sn-table table.grid th, .sn-table table.grid td { padding-left: var(--gap-3); padding-right: var(--gap-3); } }
+.sn-one .kv .up { color: var(--up); } .sn-one .kv .down { color: var(--down); }

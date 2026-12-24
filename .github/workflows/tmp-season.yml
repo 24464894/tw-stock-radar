@@ -2,11 +2,10 @@ name: tmp-season
 on:
   push:
     branches: [claude/project-thread-5qnujd]
-    paths: ["tmp_probe/**", ".github/workflows/tmp-season.yml"]
 permissions:
   contents: read
 jobs:
-  probe:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -17,4 +16,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: python tmp_probe/probe.py
+      - run: python tmp_probe/check.py
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - working-directory: tests/browser
+        env:
+          DESK: "2330 2603 6531"
+          PHONE: "2330"
+        run: |
+          npm ci --silent
+          npx playwright install --with-deps --only-shell chromium > /dev/null
+          node tmp-shots.mjs
+  tests:
+    uses: ./.github/workflows/tests.yml

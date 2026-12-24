@@ -3,9 +3,9 @@ import { isMailPage } from './alertMail.js';
 
 const upper = s => decodeURIComponent(s).toUpperCase();
 // 照順序比對開頭
-const PAGES = ['screener', 'strategy', 'about', 'fund', 'paper', 'news', 'chips'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
+const PAGES = ['screener', 'strategy', 'about', 'fund', 'season', 'paper', 'news', 'chips'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
 
-/** 回傳 { page, code }。code 只有個股、財報、模擬交易會有 */
+/** 回傳 { page, code }。code 只有個股、財報、季節性、模擬交易會有 */
 export function parseRoute(hash) {
   const h = hash || '#/', starts = p => h.startsWith(`#/${p}`);
   if (starts('account')) return { page: 'account' };
@@ -14,7 +14,7 @@ export function parseRoute(hash) {
   if (m) return { page: 'chart', code: upper(m[1]) };
   if (starts('chart')) return { page: 'chart', code: null };
   const page = PAGES.find(starts);
-  if (page === 'fund') { const f = h.match(/^#\/fund\/([^/?]+)/); return { page, code: f ? upper(f[1]) : null }; }
+  if (page === 'fund' || page === 'season') { const f = h.match(/^#\/(?:fund|season)\/([^/?]+)/); return { page, code: f ? upper(f[1]) : null }; }
   if (page === 'paper') return { page, code: new URLSearchParams(h.split('?')[1] || '').get('code') };
   if (page) return { page };
   if (isMailPage(h)) return { page: 'mail' };

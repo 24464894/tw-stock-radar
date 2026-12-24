@@ -49,7 +49,7 @@ export class KChart {
     this.overlay = null;     // 畫線工具
     this.syncTime = null;    // 其他圖的十字線停在哪一天
     this.canvas = document.createElement('canvas');
-    this.canvas.className = 'kchart-canvas';
+    this.canvas.className = 'kchart-canvas'; this.canvas.dataset.hook = 'chart-canvas';
     this.legendLayer = document.createElement('div');
     this.legendLayer.className = 'kchart-legends';
     container.append(this.canvas, this.legendLayer);
@@ -77,7 +77,7 @@ export class KChart {
     this.legendLayer.innerHTML = '';
     for (const p of panes) {
       p.legendEl = document.createElement('div');
-      p.legendEl.className = `kchart-legend ${p.key === 'main' ? 'main' : ''}`;
+      p.legendEl.className = `kchart-legend ${p.key === 'main' ? 'main' : ''}`; p.legendEl.dataset.hook = `legend-${p.key}`;
       this.legendLayer.appendChild(p.legendEl);
     }
     this.resize();

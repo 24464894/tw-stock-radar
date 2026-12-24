@@ -19,11 +19,11 @@ export function renderWatchlist(ul, byCode, current) {
   ul.innerHTML = list.map(code => {
     const s = byCode.get(code);
     const c = s.chg_pct > 0 ? 'up' : s.chg_pct < 0 ? 'down' : '';
-    return `<li data-code="${esc(code)}" class="${code === current ? 'active' : ''}">
+    return `<li data-hook="watch-row" data-code="${esc(code)}" class="${code === current ? 'active' : ''}">
       <span class="sym"><b>${esc(code)}</b><span>${esc(s.name)}</span></span>
       <span class="num ${c}">${s.close}</span>
       <span class="chip ${c}">${s.chg_pct === null ? '—' : `${s.chg_pct > 0 ? '+' : ''}${s.chg_pct.toFixed(2)}%`}</span>
-      <button class="rm" data-rm="${esc(code)}" title="移除">✕</button></li>`;
+      <button class="rm" data-hook="watch-remove" data-rm="${esc(code)}" title="移除">✕</button></li>`;
   }).join('') || '<li class="muted" style="cursor:default">按 ＋ 把目前這檔加進來</li>';
 }
 

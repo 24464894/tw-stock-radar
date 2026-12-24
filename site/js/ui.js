@@ -10,7 +10,7 @@ export function popover(anchor, fill, cls = '') {
   closePopover();
   if (same) return null;
   const el = document.createElement('div');
-  el.className = `pop ${cls}`;
+  el.className = `pop ${cls}`; el.dataset.hook = 'popover';
   el.anchor = anchor;
   document.body.appendChild(el);
   fill(el);
@@ -30,9 +30,9 @@ if (typeof document !== 'undefined') {
 export function dialog({ title, body, ok = '確定', collect = () => true, extra = '', onReady }) {
   return new Promise(resolve => {
     const d = document.createElement('dialog');
-    d.className = 'dlg';
+    d.className = 'dlg'; d.dataset.hook = 'dialog';
     d.innerHTML = `<form><h3>${esc(title)}</h3><div class="dlg-body">${body}</div><div class="dlg-msg" role="alert"></div>
-      <div class="dlg-foot">${extra}<span class="spacer"></span><button type="button" class="btn" data-x="cancel">取消</button><button class="btn primary">${esc(ok)}</button></div></form>`;
+      <div class="dlg-foot">${extra}<span class="spacer"></span><button type="button" class="btn" data-x="cancel" data-hook="dialog-cancel">取消</button><button class="btn primary" data-hook="dialog-ok">${esc(ok)}</button></div></form>`;
     document.body.appendChild(d);
     const form = d.querySelector('form'), done = v => { d.close(); d.remove(); resolve(v); };
     form.addEventListener('submit', async e => {
@@ -52,7 +52,7 @@ export const askText = def => dialog({ title: '文字標註', body: `<input name
 let toastTimer = null;
 export function toast(text, isError = false) {
   let el = document.getElementById('toast');
-  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.dataset.hook = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = text; el.className = `show ${isError ? 'err' : ''}`;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = ''; }, isError ? 5000 : 2600);
 }

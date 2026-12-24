@@ -1,0 +1,71 @@
+// 所有瀏覽器測試共用的部分。
+//
+// 測試只認 data-hook（和旁邊的 data-n、data-code 這類數值），不認文字、顏色、class 或位置，
+// 所以改版面、改字、換配色都不會讓測試失敗；把 data-hook 拿掉或功能壞了才會。
+import { test as base, expect } from 'playwright/test';
+import { readFileSync } from 'node:fs';
+import { Cloud, installFinMind } from './cloud.mjs';
+
+export { expect };
+const data = name => JSON.parse(readFileSync(new URL(`./.data/${name}`, import.meta.url), 'utf8'));
+export const snapshot = data('snapshot.json');
+export const stock = code => snapshot.stocks.find(s => s.code === code);
+export const daily = code => data(`daily/${code}.json`);
+export const NOW = '2026-12-23T20:00:00+08:00';     // 測試裡的「現在」：最後一個交易日的晚上
+
+export const test = base.extend({
+  /** 沒登入、不能連外的瀏覽器。頁面有任何錯誤，測試就失敗。 */
+  page: async ({ page }, use) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`); });
+    await page.route(u => !['127.0.0.1'].includes(u.hostname) && u.protocol.startsWith('http'), r => r.abort());
+    page.cloud = await new Cloud().install(page);
+    await page.clock.setFixedTime(new Date(NOW));
+    page.on('dialog', d => (page.answer === false ? d.dismiss() : d.accept(typeof page.answer === 'string' ? page.answer : undefined)));
+    await use(page);
+    expect(errors, '頁面上不能有程式錯誤').toEqual([]);
+  },
+});
+
+export const hook = (at, name, more = '') => at.locator(`[data-hook="${name}"]${more}`);
+/** 打開一頁。給 store 的話，先寫進瀏覽器的儲存空間（模擬以前存過的資料） */
+export async function open(page, hash = '#/', { store = null } = {}) {
+  if (store) await page.addInitScript(s => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, store);
+  await page.goto(hash);
+  await expect(hook(page, 'data-date')).toContainText('2026-12-23');
+}
+export const go = (page, hash) => page.evaluate(h => { location.hash = h; }, hash);
+export const stored = (page, key) => page.evaluate(k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return localStorage.getItem(k); } }, key);
+export const cell = (page, n = 0) => hook(page, 'chart-cell').nth(n);
+export async function openChart(page, code, opts) {
+  await open(page, `#/chart/${code}`, opts);
+  await expect(cell(page)).toHaveAttribute('data-code', code);
+}
+/** canvas 上真的有畫東西：數一數有幾種顏色 */
+export async function painted(canvas, atLeast = 5) {
+  await expect.poll(() => canvas.evaluate(c => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set();
+    for (let i = 0; i < d.length; i += 4 * 37) seen.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+    return seen.size;
+  })).toBeGreaterThanOrEqual(atLeast);
+}
+/** 按下去、把下載的檔案讀成文字 */
+export async function downloaded(page, press) {
+  const [d] = await Promise.all([page.waitForEvent('download'), press()]);
+  return readFileSync(await d.path());
+}
+export const csvRows = buf => buf.toString('utf8').replace(/^\ufeff/, '').trim().split('\r\n');
+export const finmind = (page, code) => installFinMind(page, { snapshotClose: stock(code).close });
+
+export const USER = { email: 'member@example.com', password: 'correct-horse-9' }, ADMIN = { email: 'admin@example.com', password: 'correct-horse-8' };
+export async function signIn(page, who = USER, { role = 'user', add = true } = {}) {
+  const id = add ? page.cloud.addUser(who.email, who.password, { role }) : null;
+  await open(page, '#/account');
+  const f = hook(page, 'form-login');
+  await f.locator('[name=email]').fill(who.email);
+  await f.locator('[name=password]').fill(who.password);
+  await f.locator('[name=password]').press('Enter');
+  await expect(hook(page, 'account-email')).toHaveText(who.email);
+  return id;
+}

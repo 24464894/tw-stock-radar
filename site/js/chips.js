@@ -44,7 +44,7 @@ export const chipCheckHtml = s => {
 };
 
 function table(rows, cols, empty = '沒有符合的股票') {
-  return rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th>${cols.map(c => `<th title="${esc(c.tip || '')}">${c.name}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr data-code="${esc(r.code)}"><td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td>${cols.map(c => { const v = r[c.k]; return `<td class="${c.sign ? cls(v) : ''}">${c.f ? c.f(v, r) : n0(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted pad-x">${empty}</p>`;
+  return rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th>${cols.map(c => `<th title="${esc(c.tip || '')}">${c.name}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr data-hook="chips-row" data-code="${esc(r.code)}"><td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td>${cols.map(c => { const v = r[c.k]; return `<td class="${c.sign ? cls(v) : ''}">${c.f ? c.f(v, r) : n0(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted pad-x">${empty}</p>`;
 }
 const CLOSE = { k: 'close', name: '收盤', f: v => v }, CHG = { k: 'chg_pct', name: '漲跌', f: v => pct(v), sign: 1 };
 const P = (k, name, sign = 0, tip = '') => ({ k, name, sign, tip, f: v => (sign ? pct(v) : v === undefined || v === null ? '—' : `${v.toFixed(2)}%`) });
@@ -53,9 +53,9 @@ export async function renderChips(root, ctx) {
   const all = freshRows(ctx.snapshot.stocks).filter(common), inds = [...new Set(all.map(r => r.industry).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
   const note = marginNote(all, ctx.snapshot.date);
   root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>籌碼雷達</h2><p>${esc(ctx.snapshot.date)} 盤後。誰在買、誰在退，用官方公開的籌碼資料排出來。${note ? `<br>${note}。` : ''}</p></div></div>
-    <div class="toolbar"><div class="seg" role="group" aria-label="籌碼類別">${TABS.map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join('')}</div><span class="spacer"></span>
-      <label>產業 <select id="ch-ind"><option value="">全部</option>${inds.map(i => `<option ${i === st.ind ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select></label>
-      <label title="成交太少的股票，籌碼數字容易失真">成交值 <select id="ch-min">${[[0, '不限'], [0.1, '1 千萬以上'], [0.5, '5 千萬以上'], [2, '2 億以上'], [10, '10 億以上']].map(([v, t]) => `<option value="${v}" ${v === st.min ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><div id="ch-body"></div></div>`;
+    <div class="toolbar"><div class="seg" role="group" aria-label="籌碼類別">${TABS.map(([k, t]) => `<button data-hook="chips-tab-${k}" data-tab="${k}">${t}</button>`).join('')}</div><span class="spacer"></span>
+      <label>產業 <select id="ch-ind" data-hook="chips-industry"><option value="">全部</option>${inds.map(i => `<option ${i === st.ind ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select></label>
+      <label title="成交太少的股票，籌碼數字容易失真">成交值 <select id="ch-min" data-hook="chips-min">${[[0, '不限'], [0.1, '1 千萬以上'], [0.5, '5 千萬以上'], [2, '2 億以上'], [10, '10 億以上']].map(([v, t]) => `<option value="${v}" ${v === st.min ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><div id="ch-body" data-hook="chips-body"></div></div>`;
   const body = root.querySelector('#ch-body');
   const pool = () => all.filter(r => (!st.ind || r.industry === st.ind) && (r.value || 0) >= st.min);
   const top = (rows, k, dir = -1, n = 30) => rows.filter(r => r[k] !== undefined && r[k] !== null).sort((a, b) => (a[k] - b[k]) * dir).slice(0, n);
@@ -64,7 +64,7 @@ export async function renderChips(root, ctx) {
   const VIEW = {
     quad() {
       const pk = st.span === 5 ? 'chg5' : 'chg20', mk = st.span === 5 ? 'margin_pct_5d' : 'margin_pct_20d', rows = pool().filter(r => r[pk] !== undefined && r[mk] !== undefined);
-      body.innerHTML = `<div class="quad-grid"><div class="card"><header class="row"><h3>股價漲跌 × 融資增減</h3><div class="seg"><button data-span="5" class="${st.span === 5 ? 'active' : ''}">5 日</button><button data-span="20" class="${st.span === 20 ? 'active' : ''}">20 日</button></div></header><div class="scatter"><canvas></canvas><div class="heat-tip" hidden></div></div><p class="muted small">每個點是一檔股票，越大代表成交值越高。融資是散戶借錢買股票，股價漲、融資減，常被解讀成籌碼變穩定；這是觀察角度，不保證後續漲跌。</p></div>
+      body.innerHTML = `<div class="quad-grid"><div class="card"><header class="row"><h3>股價漲跌 × 融資增減</h3><div class="seg"><button data-span="5" class="${st.span === 5 ? 'active' : ''}">5 日</button><button data-span="20" class="${st.span === 20 ? 'active' : ''}">20 日</button></div></header><div class="scatter"><canvas data-hook="chips-scatter"></canvas><div class="heat-tip" hidden></div></div><p class="muted small">每個點是一檔股票，越大代表成交值越高。融資是散戶借錢買股票，股價漲、融資減，常被解讀成籌碼變穩定；這是觀察角度，不保證後續漲跌。</p></div>
         <div>${QUADS.map(q => { const l = rows.filter(r => q.test(r[pk], r[mk])); return `<div class="card quad"><h3>${q.name} <small class="muted">${l.length} 檔 · ${q.sub}</small></h3><div class="chips">${l.sort((a, b) => Math.abs(b[pk]) + Math.abs(b[mk]) - Math.abs(a[pk]) - Math.abs(a[mk])).slice(0, 8).map(r => `<a class="chip-btn" href="#/chart/${esc(r.code)}" title="股價 ${pct(r[pk])}，融資 ${pct(r[mk])}">${esc(r.name)} <small class="${cls(r[pk])}">${pct(r[pk], 1)}</small></a>`).join('') || '<span class="muted">沒有</span>'}</div></div>`; }).join('')}</div></div>`;
       scatter(body.querySelector('.scatter'), rows, pk, mk);
     },

@@ -54,7 +54,7 @@ function peers(s, rows) {
     const dots = r.list.map(x => `<i style="left:${r.at(x[k]).toFixed(1)}%"></i>`).join('');
     return `<li><span title="${tip}">${name}</span><b>${v}</b><em class="strip" title="每個點是一家公司，越右邊數字越大">${dots}<i class="me" style="left:${r.at(s[k]).toFixed(1)}%"></i></em><small>由高到低第 ${r.n - r.rank + 1} / ${r.n}　中位數 ${fmt(r.mid)}${unit === '%' ? '%' : ''}</small></li>`;
   });
-  return `<ul class="peers">${out.join('')}</ul>`;
+  return `<ul class="peers" data-hook="fund-peers">${out.join('')}</ul>`;
 }
 
 const qName = q => `${q.slice(0, 4)} 年第 ${q.slice(5)} 季`;
@@ -76,7 +76,7 @@ export async function renderFund(root, { code, byCode, snapshot, loadStock, news
       <div class="head-act"><a class="btn" href="#/chart/${esc(code)}">看線圖</a><a class="btn" href="#/paper?code=${esc(code)}">模擬下單</a></div></div>
     <div class="chips">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/fund/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
     <div class="fund-top"><div class="card"><h3>跟${common(s) && s.industry ? `${esc(s.industry)}其他公司` : '同產業'}比</h3>${common(s) ? peers(s, rows) : '<p class="muted">ETF 沒有同產業比較。</p>'}</div>
-      <div><div class="card"><h3>最新季報</h3><div id="fd-latest"><p class="muted">讀取中…</p></div></div><div class="card"><h3>最近的公司公告</h3><div id="fd-news"><p class="muted">讀取中…</p></div></div></div></div>
+      <div><div class="card"><h3>最新季報</h3><div id="fd-latest" data-hook="fund-latest"><p class="muted">讀取中…</p></div></div><div class="card"><h3>最近的公司公告</h3><div id="fd-news" data-hook="fund-news"><p class="muted">讀取中…</p></div></div></div></div>
     <div id="fd-long"></div></div>`;
   loadStock(code).then(doc => {
     if (root.token !== token) return;
@@ -94,7 +94,7 @@ async function drawLong(root, token, x) {
   const box = root.querySelector('#fd-long');
   if (!common(x.s)) return;
   if (!await longHistory.isOn(true)) {
-    box.innerHTML = `<div class="card center"><h3>多年季報、月營收、股利和本益比區間圖</h3><p class="muted">官方開放資料只提供最新一季。更早的歷史，打開「完整歷史」後由你的瀏覽器直接向 FinMind 查。</p><button class="btn primary">打開完整歷史</button></div>`;
+    box.innerHTML = `<div class="card center"><h3>多年季報、月營收、股利和本益比區間圖</h3><p class="muted">官方開放資料只提供最新一季。更早的歷史，打開「完整歷史」後由你的瀏覽器直接向 FinMind 查。</p><button class="btn primary" data-hook="fund-open-long">打開完整歷史</button></div>`;
     box.querySelector('button').onclick = async () => { if (await askLong() && root.token === token) drawLong(root, token, x); };
     return;
   }
@@ -105,12 +105,12 @@ async function drawLong(root, token, x) {
     return;
   }
   if (root.token !== token) return;
-  const seg = (k, list) => `<div class="seg" data-seg="${k}">${list.map(([v, t]) => `<button data-v="${v}" class="${String(st[k]) === String(v) ? 'active' : ''}">${t}</button>`).join('')}</div>`;
+  const seg = (k, list) => `<div class="seg" data-seg="${k}">${list.map(([v, t]) => `<button data-hook="fund-${k}-${v}" data-v="${v}" class="${String(st[k]) === String(v) ? 'active' : ''}">${t}</button>`).join('')}</div>`;
   box.innerHTML = `
-    <div class="card"><header class="row"><h3>股價落在歷史估值的哪裡</h3><div class="seg-row">${seg('val', [['pe', '本益比'], ['pb', '淨值比']])}${seg('years', [[3, '3 年'], [5, '5 年'], [10, '10 年']])}</div></header><p id="rv-say"></p><div class="river"></div>
+    <div class="card"><header class="row"><h3>股價落在歷史估值的哪裡</h3><div class="seg-row">${seg('val', [['pe', '本益比'], ['pb', '淨值比']])}${seg('years', [[3, '3 年'], [5, '5 年'], [10, '10 年']])}</div></header><p id="rv-say" data-hook="fund-say"></p><div class="river" data-hook="fund-river"></div>
       <p class="muted small">每條線是一個固定倍數 × 當天的每股盈餘或淨值。倍數取自這段期間：最下面那條，只有 10% 的日子比它便宜；最上面那條，90% 的日子比它便宜。這是跟自己的過去比，不代表合理價。</p></div>
-    <div class="card"><header class="row"><h3>季報</h3>${seg('q', [[8, '2 年'], [12, '3 年'], [20, '5 年'], [60, '全部']])}</header><div class="mc-grid"><div data-c="rev"></div><div data-c="eps"></div><div data-c="mar"></div><div data-c="mon"></div></div><div class="table-wrap fin-table"></div></div>
-    <div class="card"><h3>股利</h3><div data-c="div"></div></div>
+    <div class="card"><header class="row"><h3>季報</h3>${seg('q', [[8, '2 年'], [12, '3 年'], [20, '5 年'], [60, '全部']])}</header><div class="mc-grid"><div data-hook="fund-chart-rev" data-c="rev"></div><div data-hook="fund-chart-eps" data-c="eps"></div><div data-hook="fund-chart-mar" data-c="mar"></div><div data-hook="fund-chart-mon" data-c="mon"></div></div><div data-hook="fund-table" class="table-wrap fin-table"></div></div>
+    <div class="card"><h3>股利</h3><div data-hook="fund-chart-div" data-c="div"></div></div>
     <p class="muted small">這一區的資料由 FinMind 提供，原始來源是公開資訊觀測站和證交所、櫃買中心，限個人非商業使用。單季數字，金額單位是億元。</p>`;
   const closes = new Map(bars.map(b => [b[0], b[4]]));
   const drawRiver = () => {

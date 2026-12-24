@@ -35,34 +35,34 @@ function build(root, env) {
     <div id="st-sync"></div>
     <div class="st-grid">
       <aside class="card st-list">
-        <div class="st-row"><div class="label">我的策略</div><span><button class="icon-btn" id="st-new-pine" title="貼上或自己寫 Pine Script">＋ 新增</button></span></div>
-        <ul id="st-mine"></ul>
+        <div class="st-row"><div class="label">我的策略</div><span><button class="icon-btn" id="st-new-pine" data-hook="st-new-pine" title="貼上或自己寫 Pine Script">＋ 新增</button></span></div>
+        <ul id="st-mine" data-hook="st-mine"></ul>
         <div class="label st-gap">Pine Script 範例</div>
-        <ul class="st-ex">${PINE_EXAMPLES.map((e, i) => `<li><button data-ex="${i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
-        <details class="st-gap" id="st-zh"><summary>不會 Pine？用中文寫</summary>
-          <button class="icon-btn" id="st-new">＋ 用中文新增</button>
-          <ul class="st-ex">${EXAMPLES.map((e, i) => `<li><button data-ex="${PINE_EXAMPLES.length + i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
+        <ul class="st-ex">${PINE_EXAMPLES.map((e, i) => `<li><button data-hook="st-example-pine" data-ex="${i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
+        <details class="st-gap" id="st-zh" data-hook="st-zh"><summary>不會 Pine？用中文寫</summary>
+          <button class="icon-btn" id="st-new" data-hook="st-new">＋ 用中文新增</button>
+          <ul class="st-ex">${EXAMPLES.map((e, i) => `<li><button data-hook="st-example" data-ex="${PINE_EXAMPLES.length + i}" title="${esc(e.note)}">${esc(e.name)}</button></li>`).join('')}</ul>
         </details>
       </aside>
       <section class="card st-main">
         <div class="st-row st-title">
-          <input id="st-name" maxlength="40" placeholder="策略名稱" aria-label="策略名稱">
-          <button class="btn primary" id="st-save">儲存</button>
-          <button class="btn" id="st-share" hidden>公開</button>
-          <button class="btn" id="st-ver" hidden>版本</button>
-          <button class="btn danger" id="st-del" hidden>刪除</button>
+          <input id="st-name" data-hook="st-name" maxlength="40" placeholder="策略名稱" aria-label="策略名稱">
+          <button class="btn primary" id="st-save" data-hook="st-save">儲存</button>
+          <button class="btn" id="st-share" data-hook="st-share" hidden>公開</button>
+          <button class="btn" id="st-ver" data-hook="st-versions-open" hidden>版本</button>
+          <button class="btn danger" id="st-del" data-hook="st-delete" hidden>刪除</button>
         </div>
-        <div id="st-msg" role="status"></div>
+        <div id="st-msg" data-hook="st-msg" role="status"></div>
         <div id="st-editor"></div>
-        <div id="st-check" class="st-check" role="status"></div>
-        <div id="st-versions" hidden></div>
+        <div id="st-check" data-hook="st-check" class="st-check" role="status"></div>
+        <div id="st-versions" data-hook="st-versions" hidden></div>
         <div id="st-sharebox" hidden></div>
         <div id="st-panel"></div>
       </section>
       <aside class="card st-ref">
         <div class="label">語法速查</div>
-        <input id="ref-q" placeholder="找語法，例如 均線、投信" aria-label="搜尋語法">
-        <div id="ref"></div>
+        <input id="ref-q" data-hook="ref-find" placeholder="找語法，例如 均線、投信" aria-label="搜尋語法">
+        <div id="ref" data-hook="ref-list"></div>
       </aside>
     </div>
     <div id="st-result"></div>`;
@@ -138,6 +138,7 @@ function build(root, env) {
   }
   function showCheck() {
     editor.setErrors(checked.errors);
+    $('#st-check').dataset.ok = checked.ok; $('#st-check').dataset.deep = Boolean(checked.deep);
     const days = self.env.days;
     if (!checked.ok) {
       $('#st-check').innerHTML = checked.errors.map((e, i) => `<button class="st-err" data-err="${i}"><b>第 ${e.line} 行</b>${esc(e.message)}</button>`).join('');
@@ -154,7 +155,7 @@ function build(root, env) {
 
   function drawList() {
     const list = store.getState().list;
-    $('#st-mine').innerHTML = list.map(s => `<li class="${s.id === current?.id ? 'active' : ''}"><button data-id="${esc(s.id)}">${esc(s.name)}<small>${isPine(s.source) ? 'Pine · ' : ''}v${esc(s.version)} · ${esc(time(s.updated_at))}</small></button></li>`).join('')
+    $('#st-mine').innerHTML = list.map(s => `<li class="${s.id === current?.id ? 'active' : ''}"><button data-hook="st-row" data-id="${esc(s.id)}">${esc(s.name)}<small>${isPine(s.source) ? 'Pine · ' : ''}v${esc(s.version)} · ${esc(time(s.updated_at))}</small></button></li>`).join('')
       || `<li class="empty">${store.getState().loading ? '讀取中…' : '還沒有存過策略'}</li>`;
   }
   function drawTitle() {
@@ -231,7 +232,7 @@ function build(root, env) {
       const list = await store.versions(id);
       if (id !== current?.id) return;
       box.innerHTML = `<div class="st-row"><div class="label">歷史版本（留最近 20 個舊版）</div><button class="icon-btn" data-close>關閉</button></div>
-        <ul class="st-vers">${list.map((v, i) => `<li><button data-v="${i}">v${esc(v.version)}<small>${esc(time(v.created_at))}${v.version === current.version ? ' · 目前' : ''}</small></button></li>`).join('')}</ul>`;
+        <ul class="st-vers">${list.map((v, i) => `<li><button data-hook="st-version" data-v="${i}">v${esc(v.version)}<small>${esc(time(v.created_at))}${v.version === current.version ? ' · 目前' : ''}</small></button></li>`).join('')}</ul>`;
       box.onclick = e => {
         if (e.target.closest('[data-close]')) { box.hidden = true; return; }
         const v = list[e.target.closest('[data-v]')?.dataset.v];
@@ -249,7 +250,7 @@ function build(root, env) {
   function drawRef() {
     const q = $('#ref-q').value.trim().toLowerCase();
     const hit = (k, d) => !q || [k, ...d.zh, d.doc].some(x => x.toLowerCase().includes(q));
-    const row = (use, name, doc) => `<li><button data-ins="${esc(use)}" title="點一下放進策略">${esc(name)}</button><span>${esc(doc)}</span></li>`;
+    const row = (use, name, doc) => `<li><button data-hook="ref-insert" data-ins="${esc(use)}" title="點一下放進策略">${esc(name)}</button><span>${esc(doc)}</span></li>`;
     const part = (title, rows) => (rows.length ? `<h4>${title}</h4><ul>${rows.join('')}</ul>` : '');
     const entries = t => Object.entries(t).filter(([k, d]) => hit(k, d));
     if (wasPine) {

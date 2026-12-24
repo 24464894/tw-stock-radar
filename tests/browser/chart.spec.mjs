@@ -1,0 +1,247 @@
+// 個股線圖：週期、指標、比較、畫線、多圖、回放、版面、匯出、完整歷史。
+import { test, expect, open, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind } from './helpers.mjs';
+
+const canvas = (page, n = 0) => hook(page, 'chart-canvas').nth(n);
+const has = (page, name, word) => expect(cell(page)).toHaveAttribute(`data-${name}`, new RegExp(`(^| )${word}( |$)`));
+const hasNot = (page, name, word) => expect(cell(page)).not.toHaveAttribute(`data-${name}`, new RegExp(`(^| )${word}( |$)`));
+/** 在主圖上點一下。x、y 是佔寬、高的比例 */
+async function tap(page, x, y, n = 0) { const b = await canvas(page, n).boundingBox(); await page.mouse.click(b.x + b.width * x, b.y + b.height * y); }
+const DOC = code => `tw-stock-radar.doc.drawings/${code}`;
+
+test('打開個股：價格、K 線根數 @phone', async ({ page }) => {
+  await openChart(page, '2330');
+  const d = daily('2330');
+  await expect(cell(page)).toHaveAttribute('data-bars', String(d.bars.length));
+  await expect(hook(page, 'legend-close')).toContainText(String(d.bars.at(-1)[4]));
+  await expect(hook(page, 'quote-price')).toContainText(String(stock('2330').close));
+  await painted(canvas(page), 8);
+});
+
+test('換週線、月線，重新整理還記得 @phone', async ({ page }) => {
+  await openChart(page, '2330');
+  const day = Number(await cell(page).getAttribute('data-bars'));
+  await hook(page, 'tf-W').click();
+  await expect(cell(page)).toHaveAttribute('data-tf', 'W');
+  const week = Number(await cell(page).getAttribute('data-bars'));
+  expect(week).toBeLessThan(day / 4); expect(week).toBeGreaterThan(day / 6);
+  await page.reload();
+  await expect(cell(page)).toHaveAttribute('data-tf', 'W');
+  await expect(cell(page)).toHaveAttribute('data-bars', String(week));
+  await hook(page, 'tf-M').click();
+  await expect(cell(page)).toHaveAttribute('data-bars', '7');
+});
+
+test('每一種線圖類型和座標都畫得出來', async ({ page }) => {
+  await openChart(page, '2330');
+  for (const t of ['hollow', 'heikin', 'bar', 'line', 'area', 'baseline', 'candle']) {
+    await hook(page, 'chart-type').selectOption(t);
+    await expect(cell(page)).toHaveAttribute('data-type', t);
+    await painted(canvas(page));
+  }
+  for (const s of ['log', 'pct', 'linear']) { await hook(page, 'chart-scale').selectOption(s); await expect(cell(page)).toHaveAttribute('data-scale', s); }
+});
+
+test('指標：打開、改參數、關掉，重新整理還記得', async ({ page }) => {
+  await openChart(page, '2330');
+  await has(page, 'studies', 'ma'); await hasNot(page, 'studies', 'rsi');
+  await hook(page, 'open-studies').click();
+  await hook(page, 'study-rsi').click();
+  await has(page, 'studies', 'rsi');
+  await expect(hook(page, 'legend-rsi')).toContainText(String(stock('2330').rsi14));
+  await hook(page, 'study-set-rsi').click();
+  await hook(page, 'dialog').locator('[name=b]').fill('20');
+  await hook(page, 'dialog-ok').click();
+  await expect(hook(page, 'legend-rsi')).not.toContainText(String(stock('2330').rsi14));
+  await page.reload();
+  await has(page, 'studies', 'rsi');
+  const saved = await stored(page, 'tw-stock-radar.workbench');
+  expect(saved.studies.find(s => s.key === 'rsi').p).toEqual({ a: 6, b: 20 });
+  await hook(page, 'open-studies').click();
+  await hook(page, 'study-rsi').click();
+  await hasNot(page, 'studies', 'rsi');
+});
+
+test('全部指標一個一個打開都不會出錯', async ({ page }) => {
+  await openChart(page, '6488');     // 上櫃股票，籌碼資料最齊
+  await hook(page, 'open-studies').click();
+  const keys = await page.locator('[data-hook^="study-"][data-s]').evaluateAll(l => l.map(b => b.dataset.s));
+  expect(keys.length).toBeGreaterThan(25);
+  for (const k of keys) {
+    const on = (await cell(page).getAttribute('data-studies')).split(' ').includes(k);
+    if (!on) { await hook(page, `study-${k}`).click(); await has(page, 'studies', k); }
+    if (!['ma', 'vol', 'kd', 'macd'].includes(k)) { await hook(page, `study-${k}`).click(); await hasNot(page, 'studies', k); }
+  }
+});
+
+test('比較：股票和大盤，固定用漲跌幅座標', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'open-compare').click();
+  await hook(page, 'compare-find').fill('2317');
+  await hook(page, 'compare-hit').first().click();
+  await hook(page, 'compare-@EW').click();
+  await expect(cell(page)).toHaveAttribute('data-compare', '2317 @EW');
+  await expect(cell(page)).toHaveAttribute('data-scale', 'pct');
+  await hook(page, 'compare-@IND').click();
+  await hook(page, 'compare-@TAIEX').click();
+  for (const c of ['2317', '@EW', '@IND', '@TAIEX']) await hook(page, `compare-${c}`).click();
+  await expect(cell(page)).toHaveAttribute('data-compare', '');
+  await expect(cell(page)).toHaveAttribute('data-scale', 'linear');
+});
+
+test('畫線：存得住，選得到，能刪除和復原', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'tool-hline').click();
+  await tap(page, 0.4, 0.3);
+  await expect(cell(page)).toHaveAttribute('data-shapes', '1');
+  const doc = await stored(page, DOC('2330'));
+  expect(doc.v).toBe(1); expect(doc.shapes[0]).toMatchObject({ t: 'hline', w: 2 });
+  expect(doc.shapes[0].pts[0].d).toMatch(/^2026-/);
+  await page.reload();
+  await expect(cell(page)).toHaveAttribute('data-shapes', '1');
+  await painted(canvas(page));
+  await tap(page, 0.6, 0.3);            // 點到那條線就會選起來
+  await expect(hook(page, 'shape-bar')).toBeVisible();
+  await hook(page, 'shape-delete').click();
+  await expect(cell(page)).toHaveAttribute('data-shapes', '0');
+  await hook(page, 'draw-undo').click();
+  await expect(cell(page)).toHaveAttribute('data-shapes', '1');
+  await hook(page, 'draw-redo').click();
+  await expect(cell(page)).toHaveAttribute('data-shapes', '0');
+  expect(await stored(page, DOC('2330'))).toBeNull();
+});
+
+test('每一種畫線工具都畫得上去，每檔股票分開存', async ({ page }) => {
+  await openChart(page, '2330');
+  const clicks = { trend: 2, ray: 2, extend: 2, arrow: 2, hline: 1, vline: 1, channel: 3, fib: 2, rect: 2, range: 2, rr: 3, avwap: 1 }, at = [[0.3, 0.42], [0.5, 0.24], [0.42, 0.34]];
+  let n = 0;
+  for (const [tool, k] of Object.entries(clicks)) {
+    await hook(page, `tool-${tool}`).click();
+    for (let i = 0; i < k; i++) await tap(page, at[i][0] + n * 0.012, at[i][1]);
+    await expect(cell(page), tool).toHaveAttribute('data-shapes', String(++n));
+  }
+  await hook(page, 'tool-text').click();
+  await tap(page, 0.2, 0.3);
+  await hook(page, 'dialog').locator('input').fill('支撐');
+  await hook(page, 'dialog-ok').click();
+  await expect(cell(page)).toHaveAttribute('data-shapes', String(++n));
+  await hook(page, 'tool-brush').click();
+  const b = await canvas(page).boundingBox();
+  await page.mouse.move(b.x + b.width * 0.15, b.y + b.height * 0.3); await page.mouse.down();
+  for (let i = 1; i < 6; i++) await page.mouse.move(b.x + b.width * (0.15 + i * 0.02), b.y + b.height * (0.3 + (i % 2) * 0.03));
+  await page.mouse.up();
+  await expect(cell(page)).toHaveAttribute('data-shapes', String(++n));
+  await openChartFromSearch(page, '2317');
+  await expect(cell(page)).toHaveAttribute('data-shapes', '0');
+  await openChartFromSearch(page, '2330');
+  await expect(cell(page)).toHaveAttribute('data-shapes', String(n));
+  await hook(page, 'draw-clear').click();
+  await expect(cell(page)).toHaveAttribute('data-shapes', '0');
+});
+async function openChartFromSearch(page, code) {
+  await hook(page, 'search-input').fill(code); await hook(page, 'search-input').press('Enter');
+  await expect(cell(page)).toHaveAttribute('data-code', code);
+}
+
+test('讀得到以前存的畫線和線圖設定', async ({ page }) => {
+  // 這兩份是網站現在的存檔格式。格式一改，會員存過的東西就讀不到，這個測試會先失敗。
+  await openChart(page, '2330', { store: {
+    [DOC('2330')]: { v: 1, shapes: [{ id: 'a1', t: 'trend', pts: [{ d: '2026-10-01', p: 280 }, { d: '2026-12-01', p: 300 }], c: '#e76624', w: 2 }, { id: 'a2', t: 'hline', pts: [{ d: '2026-11-02', p: 290 }], c: '#e8edf7', w: 1, lock: true }] },
+    'tw-stock-radar.workbench': { grid: '1', cells: [{ code: '2330', tf: 'W' }], type: 'hollow', scale: 'log', studies: [{ key: 'boll', p: { n: 10, m: 1.5 } }, { key: 'rsi', p: { a: 5, b: 10 }, h: 120 }], compare: [] } } });
+  await expect(cell(page)).toHaveAttribute('data-shapes', '2');
+  await expect(cell(page)).toHaveAttribute('data-tf', 'W');
+  await expect(cell(page)).toHaveAttribute('data-type', 'hollow');
+  await expect(cell(page)).toHaveAttribute('data-scale', 'log');
+  await expect(cell(page)).toHaveAttribute('data-studies', 'boll rsi');
+  await page.reload();
+  const s = await stored(page, 'tw-stock-radar.workbench');
+  expect(s.studies).toEqual([{ key: 'boll', p: { n: 10, m: 1.5 } }, { key: 'rsi', p: { a: 5, b: 10 }, h: 120 }]);
+});
+
+test('四張圖、版面存檔再叫回來', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'chart-grid').selectOption('4');
+  await expect(hook(page, 'chart-cell')).toHaveCount(4);
+  for (let i = 0; i < 4; i++) { await expect(cell(page, i)).toHaveAttribute('data-bars', '130'); await painted(canvas(page, i)); }
+  await hook(page, 'open-layouts').click();
+  await hook(page, 'layout-name').fill('四圖');
+  await hook(page, 'layout-save').click();
+  await expect(hook(page, 'layout-load')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await hook(page, 'chart-grid').selectOption('1');
+  await expect(hook(page, 'chart-cell')).toHaveCount(1);
+  await page.reload();
+  await hook(page, 'open-layouts').click();
+  await hook(page, 'layout-load').click();
+  await expect(hook(page, 'chart-cell')).toHaveCount(4);
+});
+
+test('歷史回放：從過去往後走，結束後回到現在', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'toggle-replay').click();
+  const n = Number(await cell(page).getAttribute('data-bars')), day = await hook(page, 'replay-date').textContent();
+  expect(n).toBeLessThan(130);
+  await expect(cell(page)).toHaveAttribute('data-last', day.trim());
+  await hook(page, 'replay-next').click();
+  await expect(cell(page)).toHaveAttribute('data-bars', String(n + 1));
+  await hook(page, 'replay-prev').click();
+  await expect(cell(page)).toHaveAttribute('data-bars', String(n));
+  await hook(page, 'replay-play').click();
+  await expect.poll(async () => Number(await cell(page).getAttribute('data-bars'))).toBeGreaterThan(n + 1);
+  await hook(page, 'replay-stop').click();
+  await expect(cell(page)).toHaveAttribute('data-bars', '130');
+});
+
+test('匯出 CSV 和 PNG', async ({ page }) => {
+  await openChart(page, '6488');
+  await hook(page, 'open-export').click();
+  const rows = csvRows(await downloaded(page, () => hook(page, 'export-csv').click())), d = daily('6488');
+  expect(rows[0].split(',')).toHaveLength(12);
+  const last = d.bars.at(-1);
+  expect(rows[d.bars.length].split(',').slice(0, 6)).toEqual([last[0], ...last.slice(1, 6).map(String)]);
+  await hook(page, 'open-export').click();
+  const png = await downloaded(page, () => hook(page, 'export-png').click());
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+});
+
+test('從線圖加價位警示', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'open-alert').click();
+  await hook(page, 'dialog').locator('[name=v]').fill('999');
+  await hook(page, 'dialog-ok').click();
+  await expect(hook(page, 'dialog')).toHaveCount(0);
+  const [a] = (await stored(page, 'tw-stock-radar.doc.alerts/all')).items;
+  expect(a).toMatchObject({ kind: 'price', code: '2330', op: '>=', value: 999, on: true });
+});
+
+test('完整歷史：同意後補上多年資料，關掉就回來', async ({ page }) => {
+  const asked = await finmind(page, '2330');
+  await openChart(page, '2330');
+  expect(asked).toEqual([]);                       // 沒同意以前不能連出去
+  await hook(page, 'toggle-long').click();
+  await hook(page, 'dialog-ok').click();
+  await expect.poll(async () => Number(await cell(page).getAttribute('data-bars'))).toBeGreaterThan(1000);
+  await painted(canvas(page));
+  await hook(page, 'toggle-long').click();
+  await expect(cell(page)).toHaveAttribute('data-bars', '130');
+});
+
+test('滑鼠滾輪縮放、拖曳、十字線', async ({ page }) => {
+  await openChart(page, '2330');
+  const b = await canvas(page).boundingBox(), shot = () => canvas(page).evaluate(c => c.toDataURL().length + c.toDataURL().slice(-4000));
+  await page.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.3);
+  const close = await hook(page, 'legend-close').textContent();
+  await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.3);
+  await expect(hook(page, 'legend-close')).not.toHaveText(close);
+  const before = await shot();
+  await page.mouse.wheel(0, -400);
+  await expect.poll(shot).not.toBe(before);
+});
+
+test('手機上用手指畫線 @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '只在手機尺寸測');
+  await openChart(page, '2330');
+  await hook(page, 'tool-hline').tap();
+  const b = await canvas(page).boundingBox();
+  await page.touchscreen.tap(b.x + b.width * 0.4, b.y + b.height * 0.35);
+  await expect(cell(page)).toHaveAttribute('data-shapes', '1');
+});

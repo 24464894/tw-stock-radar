@@ -6,7 +6,7 @@ import { esc } from './screener.js';
 const fmtTime = t => t ? new Date(t).toLocaleString('zh-TW', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 
 function msg(el, text, kind = 'ok') {
-  el.innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : '';
+  el.innerHTML = text ? `<div class="msg ${kind}" data-hook="msg-${kind}">${esc(text)}</div>` : '';
 }
 
 // 送出表單時鎖住按鈕、顯示錯誤
@@ -47,10 +47,10 @@ function notConfigured() {
 }
 
 function authForms() {
-  const tab = (k, label) => `<button type="button" class="seg-btn ${authTab === k ? 'active' : ''}" data-tab="${k}">${label}</button>`;
+  const tab = (k, label) => `<button type="button" class="seg-btn ${authTab === k ? 'active' : ''}" data-tab="${k}" data-hook="account-tab-${k}">${label}</button>`;
   let form;
   if (authTab === 'signup') form = `
-    <form id="f-signup" class="form">
+    <form id="f-signup" data-hook="form-signup" class="form">
       <label>顯示名稱（選填）<input name="name" maxlength="40" autocomplete="nickname"></label>
       <label>Email<input name="email" type="email" required autocomplete="email"></label>
       <label>密碼（至少 8 個字）<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
@@ -59,18 +59,18 @@ function authForms() {
       <div class="form-msg"></div>
     </form>`;
   else if (authTab === 'forgot') form = `
-    <form id="f-forgot" class="form">
+    <form id="f-forgot" data-hook="form-forgot" class="form">
       <p class="muted">輸入註冊時的 Email，我們會寄一封重設密碼的信給你。</p>
       <label>Email<input name="email" type="email" required autocomplete="email"></label>
       <button class="btn primary">寄重設密碼信</button>
       <div class="form-msg"></div>
     </form>`;
   else form = `
-    <form id="f-login" class="form">
+    <form id="f-login" data-hook="form-login" class="form">
       <label>Email<input name="email" type="email" required autocomplete="email"></label>
       <label>密碼<input name="password" type="password" required autocomplete="current-password"></label>
       <button class="btn primary">登入</button>
-      <button type="button" class="link-btn" data-tab="forgot">忘記密碼？</button>
+      <button type="button" class="link-btn" data-tab="forgot" data-hook="account-tab-forgot">忘記密碼？</button>
       <div class="form-msg"></div>
     </form>`;
   return `<div class="card">
@@ -83,7 +83,7 @@ function authForms() {
 function recoverForm() {
   return `<div class="card">
     <h3>設定新密碼</h3>
-    <form id="f-newpass" class="form">
+    <form id="f-newpass" data-hook="form-newpass" class="form">
       <label>新密碼（至少 8 個字）<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
       <label>再輸入一次<input name="password2" type="password" minlength="8" required autocomplete="new-password"></label>
       <button class="btn primary">更新密碼</button>
@@ -95,7 +95,7 @@ function recoverForm() {
 function profilePage(st) {
   const p = st.profile;
   if (!p || p.disabled) {
-    return `<div class="card"><h3>${esc(st.user.email)}</h3><button class="btn" id="signout">登出</button></div>`;
+    return `<div class="card"><h3>${esc(st.user.email)}</h3><button class="btn" id="signout" data-hook="sign-out">登出</button></div>`;
   }
   const wl = getWatchlist();
   const imported = st.imported
@@ -104,11 +104,11 @@ function profilePage(st) {
     <div class="card">
       <h3>帳號資料 ${p.role === 'admin' ? '<span class="badge">管理員</span>' : ''}</h3>
       <dl class="kv">
-        <dt>Email</dt><dd>${esc(st.user.email)}</dd>
+        <dt>Email</dt><dd data-hook="account-email">${esc(st.user.email)}</dd>
         <dt>註冊時間</dt><dd>${fmtTime(p.created_at)}</dd>
         <dt>雲端資料</dt><dd>自選 ${wl ? wl.length : 0} 檔 · 選股條件 ${getScreens().length} 組</dd>
       </dl>
-      <form id="f-name" class="form inline">
+      <form id="f-name" data-hook="form-name" class="form inline">
         <label>顯示名稱<input name="name" maxlength="40" value="${esc(p.display_name || '')}"></label>
         <button class="btn">儲存</button>
         <div class="form-msg"></div>
@@ -117,7 +117,7 @@ function profilePage(st) {
     </div>
     <div class="card">
       <h3>變更密碼</h3>
-      <form id="f-newpass" class="form">
+      <form id="f-newpass" data-hook="form-newpass" class="form">
         <label>新密碼（至少 8 個字）<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
         <label>再輸入一次<input name="password2" type="password" minlength="8" required autocomplete="new-password"></label>
         <button class="btn">更新密碼</button>
@@ -126,8 +126,8 @@ function profilePage(st) {
     </div>
     <div class="card">
       <h3>登出與刪除帳號</h3>
-      <div class="toolbar"><button class="btn" id="signout">登出</button></div>
-      <form id="f-delete" class="form danger-zone">
+      <div class="toolbar"><button class="btn" id="signout" data-hook="sign-out">登出</button></div>
+      <form id="f-delete" data-hook="form-delete" class="form danger-zone">
         <p class="muted">刪除帳號會一起刪掉雲端的自選清單、選股條件和策略，無法復原。確定的話請輸入「刪除」。</p>
         <label>確認<input name="confirm" autocomplete="off" placeholder="刪除"></label>
         <button class="btn danger">刪除我的帳號</button>
@@ -236,7 +236,7 @@ function drawAdmin(root) {
   root.innerHTML = `<div class="wrap">
     <div class="page-head">
       <div><h2>管理後台</h2><p>會員帳號管理。停用的帳號登入不了，也讀寫不到自己的資料；管理員看不到會員的自選清單、選股條件和策略內容。</p></div>
-      <div class="toolbar"><a class="btn" href="#/strategy/review">公開策略檢舉</a><button class="btn" id="adm-reload">重新整理</button></div>
+      <div class="toolbar"><a class="btn" href="#/strategy/review">公開策略檢舉</a><button class="btn" id="adm-reload" data-hook="admin-reload">重新整理</button></div>
     </div>
     ${loadError ? `<div class="msg err">${esc(loadError)}</div>` : ''}
     <div class="stat-row">
@@ -247,10 +247,10 @@ function drawAdmin(root) {
       <div class="stat"><span>已停用</span><b>${s.disabled}</b></div>
     </div>
     <div class="card" style="padding:0">
-      <div class="toolbar pad"><input id="adm-q" placeholder="搜尋 Email 或名稱" value="${esc(filter)}" style="width:240px"><span class="count">${rows.length} 筆</span><span id="adm-msg"></span></div>
+      <div class="toolbar pad"><input id="adm-q" data-hook="admin-find" placeholder="搜尋 Email 或名稱" value="${esc(filter)}" style="width:240px"><span class="count">${rows.length} 筆</span><span id="adm-msg"></span></div>
       <div class="table-wrap"><table class="grid users">
         <thead><tr><th>Email</th><th>名稱</th><th>角色</th><th>狀態</th><th>註冊</th><th>最後登入</th><th>自選</th><th>條件</th><th>操作</th></tr></thead>
-        <tbody>${rows.map(u => `<tr data-id="${esc(u.id)}">
+        <tbody>${rows.map(u => `<tr data-hook="user-row" data-id="${esc(u.id)}">
           <td>${esc(u.email)}${u.id === me ? ' <span class="muted">（你）</span>' : ''}</td>
           <td>${esc(u.display_name || '')}</td>
           <td>${u.role === 'admin' ? '<span class="badge">管理員</span>' : '會員'}</td>
@@ -258,9 +258,9 @@ function drawAdmin(root) {
           <td>${fmtTime(u.created_at)}</td><td>${fmtTime(u.last_sign_in_at)}</td>
           <td>${u.watch_count}</td><td>${u.screen_count}</td>
           <td class="actions">${u.id === me ? '<span class="muted">—</span>' : `
-            <button class="btn sm" data-act="role">${u.role === 'admin' ? '取消管理員' : '設為管理員'}</button>
-            <button class="btn sm" data-act="disable">${u.disabled ? '啟用' : '停用'}</button>
-            <button class="btn sm danger" data-act="delete">刪除</button>`}</td>
+            <button class="btn sm" data-act="role" data-hook="user-role">${u.role === 'admin' ? '取消管理員' : '設為管理員'}</button>
+            <button class="btn sm" data-act="disable" data-hook="user-disable">${u.disabled ? '啟用' : '停用'}</button>
+            <button class="btn sm danger" data-act="delete" data-hook="user-delete">刪除</button>`}</td>
         </tr>`).join('') || '<tr><td colspan="9" class="muted">沒有符合的會員</td></tr>'}</tbody>
       </table></div>
     </div>

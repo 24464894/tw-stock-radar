@@ -1,0 +1,8 @@
+{
+  "name": "tradeniu-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "尋牛 TradeNiu 的瀏覽器測試。只有測試用到，網站本身沒有任何套件。",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "playwright": "1.63.0" }
+}

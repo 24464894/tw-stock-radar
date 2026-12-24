@@ -22,19 +22,19 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
   let settings = { ...DEFAULTS }, trades = [], running = null, pine = false;
   controls.innerHTML = `
         <div class="st-set">
-          <label>股票範圍<select id="s-universe">${Object.entries(UNIVERSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
-          <label id="s-code-box">代號<input id="s-code" maxlength="8" autocomplete="off"><small id="s-code-name"></small></label>
-          <label id="s-cost-box" hidden title="照程式碼的設定，適合跟 TradingView 比對">本金和成本<select id="s-cost"><option value="tw">用這裡的設定</option><option value="script">照程式碼裡的</option></select></label>
-          <label id="s-capital-box">本金（元）<input id="s-capital" type="number" min="10000" step="10000"></label>
-          <label id="s-pos-box">最多同時持有<input id="s-positions" type="number" min="1" max="50"></label>
-          <label id="s-discount-box" title="60 代表 6 折。手續費 0.1425%，每筆最低 20 元">手續費折扣 %<input id="s-discount" type="number" min="0" max="100"></label>
-          <label id="s-slippage-box" title="實際成交價比開盤價差多少">滑價 %<input id="s-slippage" type="number" min="0" max="5" step="0.05"></label>
+          <label>股票範圍<select id="s-universe" data-hook="set-universe">${Object.entries(UNIVERSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+          <label id="s-code-box">代號<input id="s-code" data-hook="set-code" maxlength="8" autocomplete="off"><small id="s-code-name"></small></label>
+          <label id="s-cost-box" hidden title="照程式碼的設定，適合跟 TradingView 比對">本金和成本<select id="s-cost" data-hook="set-cost"><option value="tw">用這裡的設定</option><option value="script">照程式碼裡的</option></select></label>
+          <label id="s-capital-box">本金（元）<input id="s-capital" data-hook="set-capital" type="number" min="10000" step="10000"></label>
+          <label id="s-pos-box">最多同時持有<input id="s-positions" data-hook="set-positions" type="number" min="1" max="50"></label>
+          <label id="s-discount-box" title="60 代表 6 折。手續費 0.1425%，每筆最低 20 元">手續費折扣 %<input id="s-discount" data-hook="set-discount" type="number" min="0" max="100"></label>
+          <label id="s-slippage-box" title="實際成交價比開盤價差多少">滑價 %<input id="s-slippage" data-hook="set-slippage" type="number" min="0" max="5" step="0.05"></label>
         </div>
         <div class="toolbar">
-          <button class="btn primary" id="st-run">開始回測</button>
-          <button class="btn" id="st-screen">選出今天符合的股票</button>
-          <button class="btn" id="st-stop" hidden>停止</button>
-          <span id="st-busy" class="muted" role="status"></span>
+          <button class="btn primary" id="st-run" data-hook="run-backtest">開始回測</button>
+          <button class="btn" id="st-screen" data-hook="run-screen">選出今天符合的股票</button>
+          <button class="btn" id="st-stop" data-hook="run-stop" hidden>停止</button>
+          <span id="st-busy" data-hook="run-busy" class="muted" role="status"></span>
         </div>`;
   const $ = s => controls.querySelector(s) || out.querySelector(s);
 
@@ -85,11 +85,11 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
   $('#st-stop').onclick = cancel;
 
   function drawScreen(r) {
-    out.innerHTML = `<div class="card st-res">
+    out.innerHTML = `<div class="card st-res" data-hook="scan-result" data-n="${r.pine ? r.now : r.rows.length}">
       <h3>${esc(r.date)} 收盤後${r.pine ? '，程式要買進' : '符合「買進」'}的股票：${r.pine ? r.now : r.rows.length} 檔${r.pine && r.rows.length > r.now ? `<span class="muted small">，另外 ${r.rows.length - r.now} 檔有掛單，到價才買</span>` : ''}</h3>
       <p class="muted">檢查了 ${r.checked.toLocaleString()} 檔當天有成交的股票${r.rows.length > 300 ? '，只列出前 300 檔' : ''}。這是條件篩選結果，不是買進建議。${r.failed?.length ? `另外有 ${r.failed.length} 檔執行失敗，例如 ${esc(r.failed[0].code)}：${esc(r.failed[0].message)}` : ''}</p>
       ${r.rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th><th>收盤</th><th>漲跌幅</th><th>成交量（張）</th>${r.pine ? '<th>成交金額（萬）</th><th>怎麼買</th>' : '<th>排序數字</th>'}</tr></thead><tbody>
-      ${r.rows.slice(0, 300).map(s => `<tr data-code="${esc(s.code)}"><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}${s.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td><td>${num(s.close)}</td><td class="${tone(s.chg_pct)}">${pct(s.chg_pct)}</td><td>${num(s.volume, 0)}</td><td>${num(s.rank, r.pine ? 0 : 2)}</td>${r.pine ? `<td>${esc(s.order)}</td>` : ''}</tr>`).join('')}
+      ${r.rows.slice(0, 300).map(s => `<tr data-hook="scan-row" data-code="${esc(s.code)}"><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}${s.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td><td>${num(s.close)}</td><td class="${tone(s.chg_pct)}">${pct(s.chg_pct)}</td><td>${num(s.volume, 0)}</td><td>${num(s.rank, r.pine ? 0 : 2)}</td>${r.pine ? `<td>${esc(s.order)}</td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : ''}
     </div>`;
   }
@@ -107,7 +107,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
       r.skipped.slots ? `有 ${r.skipped.slots.toLocaleString()} 次訊號因為名額滿了沒買到。改「排序」或持有檔數，結果可能差很多。` : '',
       ...(r.pine ? pineCautions(r) : []),
     ].filter(Boolean);
-    out.innerHTML = `<div class="card st-res">
+    out.innerHTML = `<div class="card st-res" data-hook="bt-result" data-trades="${all.length}" data-return="${s.totalReturn}" data-final="${s.final ?? ''}">
       <h3>回測結果 <span class="muted small">${esc(UNIVERSES[r.settings.universe])}${single ? ` ${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')}` : `，${r.stocks.toLocaleString()} 檔`}，${r.dates[0]} 到 ${r.dates.at(-1)}</span></h3>
       <div class="note st-caution"><b>先看這裡</b><ul>${cautions.map(c => `<li>${esc(c)}</li>`).join('')}<li>過去的結果不保證未來，也不是投資建議。</li></ul></div>
       <div class="st-tiles">
@@ -124,9 +124,9 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
       <div class="label st-gap">從最高點回落（%）</div><div id="c-dd"></div>
       ${single ? `<div class="label st-gap">買賣點 <span class="mk buy">▲ 買</span> <span class="mk sell">▼ 賣</span></div><div id="c-px"></div>` : ''}
       ${r.pine ? `<div id="c-pine"></div>${many ? stockTable(r, { pct, tone }) : ''}` : ''}
-      <div class="st-row st-gap"><div class="label">交易明細（${all.length} 筆${r.open.length ? `，其中 ${r.open.length} 筆還沒賣` : ''}）</div>${all.length ? '<button class="icon-btn" id="st-csv">下載 CSV</button>' : ''}</div>
+      <div class="st-row st-gap"><div class="label">交易明細（${all.length} 筆${r.open.length ? `，其中 ${r.open.length} 筆還沒賣` : ''}）</div>${all.length ? '<button class="icon-btn" id="st-csv" data-hook="bt-csv">下載 CSV</button>' : ''}</div>
       ${all.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th><th>買進日</th><th>買進價</th><th>賣出日</th><th>賣出價</th><th>股數</th><th>損益（元）</th><th>報酬</th><th>天數</th><th>原因</th></tr></thead><tbody>
-        ${all.slice(0, 500).map(t => `<tr data-code="${esc(t.code)}"><td><b>${esc(t.code)}</b></td><td>${esc(t.name)}</td><td>${esc(t.entry)}</td><td>${num(t.entryPrice)}</td><td>${t.exit ? esc(t.exit) : '<span class="muted">持有中</span>'}</td><td>${num(t.exitPrice)}</td><td>${num(t.shares, 0)}</td><td class="${tone(t.pnl)}">${num(t.pnl, 0)}</td><td class="${tone(t.ret)}">${pct(t.ret)}</td><td>${t.bars}</td><td>${t.side < 0 ? '放空｜' : ''}${esc(why(t))}</td></tr>`).join('')}
+        ${all.slice(0, 500).map(t => `<tr data-hook="bt-trade" data-code="${esc(t.code)}"><td><b>${esc(t.code)}</b></td><td>${esc(t.name)}</td><td>${esc(t.entry)}</td><td>${num(t.entryPrice)}</td><td>${t.exit ? esc(t.exit) : '<span class="muted">持有中</span>'}</td><td>${num(t.exitPrice)}</td><td>${num(t.shares, 0)}</td><td class="${tone(t.pnl)}">${num(t.pnl, 0)}</td><td class="${tone(t.ret)}">${pct(t.ret)}</td><td>${t.bars}</td><td>${t.side < 0 ? '放空｜' : ''}${esc(why(t))}</td></tr>`).join('')}
       </tbody></table></div>${all.length > 500 ? '<p class="muted small">只列出最近 500 筆，完整的請下載 CSV。</p>' : ''}` : '<p class="muted">這段時間沒有任何一筆交易。可能是條件太嚴，或指標天數太長。' + (r.pine ? '也可能是本金不夠買程式裡設定的股數。' : '') + '</p>'}
       <details class="st-how"><summary>這個回測怎麼算、有什麼限制</summary><ul>${r.pine ? pineRules(r).map(([a, b]) => `<li><b>${a}：</b>${b}</li>`).join('') : `
         <li><b>不偷看未來：</b>收盤後才看訊號，下一個交易日用開盤價成交。停損停利也是看收盤價、隔天開盤賣，所以實際虧損可能比設定的多。</li>
@@ -159,7 +159,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
   /** indicator()：沒有買賣，只畫線 */
   function drawIndicator(r) {
     trades = [];
-    out.innerHTML = `<div class="card st-res"><h3>${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')} <span class="muted small">指標，沒有買賣</span></h3>
+    out.innerHTML = `<div class="card st-res" data-hook="indicator-result"><h3>${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')} <span class="muted small">指標，沒有買賣</span></h3>
       <div id="c-px"></div><div id="c-pine"></div></div>`;
     lineChart($('#c-px'), { dates: r.dates, axis: v => num(v, v < 100 ? 1 : 0), tip: v => num(v), height: 260, series: [{ name: '收盤價', color: COLOR.bench, values: r.price }, ...overlays(r)] });
     drawPane($('#c-pine'), r);

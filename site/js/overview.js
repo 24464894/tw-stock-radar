@@ -25,7 +25,7 @@ function list(title, sub, rows, valueOf, valueFmt, barMax) {
     <header><h3>${title}</h3><span>${sub}</span></header>
     <ol>${rows.map((r, i) => {
       const v = valueOf(r);
-      return `<li data-code="${esc(r.code)}">
+      return `<li data-hook="rank-row" data-code="${esc(r.code)}">
         <span class="rank">${i + 1}</span>
         <span class="sym"><b>${esc(r.code)}</b><span>${esc(r.name)}</span></span>
         <span class="px ${cls(r.chg_pct)}">${r.close}</span>
@@ -61,7 +61,7 @@ export function renderOverview(root, snapshot, meta) {
         </div>
         <div class="breadth">
           <div class="b-bar"><i class="up" style="width:${seg(b.up, b.total)}%"></i><i class="flat" style="width:${seg(b.flat, b.total)}%"></i><i class="down" style="width:${seg(b.down, b.total)}%"></i></div>
-          <div class="b-legend"><span class="up">上漲 ${b.up}</span><span class="muted">平盤 ${b.flat}</span><span class="down">下跌 ${b.down}</span></div>
+          <div class="b-legend"><span class="up" data-hook="breadth-up" data-n="${b.up}">上漲 ${b.up}</span><span class="muted">平盤 ${b.flat}</span><span class="down" data-hook="breadth-down" data-n="${b.down}">下跌 ${b.down}</span></div>
           <div class="b-split">
             <div><em>上市</em><span class="up">${twse.up}</span>/<span class="down">${twse.down}</span></div>
             <div><em>上櫃</em><span class="up">${tpex.up}</span>/<span class="down">${tpex.down}</span></div>

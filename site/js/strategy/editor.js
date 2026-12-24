@@ -42,7 +42,7 @@ export function highlight(source, errors = []) {
 
 export function createEditor(root, { onInput, onRun, onSave, maxLength }) {
   root.innerHTML = `<div class="ed"><div class="ed-lines" aria-hidden="true"></div><div class="ed-body"><pre class="ed-hl" aria-hidden="true"></pre>
-    <textarea class="ed-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" maxlength="${maxLength}" aria-label="策略內容"></textarea></div></div>`;
+    <textarea class="ed-ta" data-hook="st-source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" maxlength="${maxLength}" aria-label="策略內容"></textarea></div></div>`;
   const ta = root.querySelector('textarea'), hl = root.querySelector('.ed-hl'), ln = root.querySelector('.ed-lines');
   let errors = [];
   const sync = () => { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; ln.scrollTop = ta.scrollTop; };

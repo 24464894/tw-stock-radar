@@ -1,13 +1,38 @@
+# 全部測試。發佈網站 (pages.yml) 之前也會先跑這一份，沒過就不會上線。
+#   unit     計算、資料庫權限、寄信、分層檢查
+#   browser  用真的 Chromium 打開網站，實際按主要按鈕（tests/browser）
 name: tests
 on:
   pull_request:
   push:
+    # 只改 site/ 的推送由 pages.yml 來跑，不用跑兩次
     branches: [main]
+    paths-ignore: ["site/**"]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "要測哪一版"
+        type: string
+        default: ""
+    outputs:
+      sha:
+        description: "測過的那一版，發佈就用這一版"
+        value: ${{ jobs.unit.outputs.sha }}
+permissions:
+  contents: read
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -15,3 +40,30 @@ jobs:
         with:
           node-version: "22"
       - run: python -m unittest discover -s tests -t . -v
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m tests.browser.make_data tests/browser/.data
+      - working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-report
+          path: |
+            tests/browser/playwright-report
+            tests/browser/test-results
+          retention-days: 7

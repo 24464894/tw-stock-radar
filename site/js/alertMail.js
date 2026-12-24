@@ -34,7 +34,7 @@ function draw(el, s) {
   else if (userdata.syncStatus('alerts') !== 'cloud') body = '<p class="muted">警示還沒存進你的帳號，所以還不能寄信。請重新整理再試一次。</p>';
   else {
     const a = s.admin;
-    body = `<label class="mail-row"><span class="switch"><input type="checkbox" id="mail-on" ${s.on ? 'checked' : ''}><i></i></span><b>每晚寄信給我</b></label>
+    body = `<label class="mail-row"><span class="switch"><input type="checkbox" id="mail-on" data-hook="mail-switch" ${s.on ? 'checked' : ''}><i></i></span><b>每晚寄信給我</b></label>
       <p class="muted small">${esc(mailText(s))}${s.on && s.last_sent ? `上次寄信：${esc(day(s.last_sent))}。` : ''}</p><div class="form-msg" role="alert"></div>
       ${a ? `<p class="muted small mail-admin">管理員：${a.key ? (a.last_run ? `寄信程式上次執行 ${esc(day(a.last_run))}` : '寄信程式還沒跑過') : '還沒產生寄信金鑰'}，${a.open ? '已開放給所有會員' : '目前只有管理員能用'}。${a.members} 人打開，今天寄了 ${a.sent_today}／${a.cap} 封。</p>` : ''}`;
   }
@@ -65,14 +65,14 @@ export const isMailPage = h => Object.hasOwn(PAGES, h.slice(2).split('?')[0]);
 export function renderMailPage(root, hash) {
   const [name, query = ''] = hash.slice(2).split('?'), p = PAGES[name], token = new URLSearchParams(query).get('t') || '';
   const valid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(token);
-  root.innerHTML = `<div class="wrap narrow"><div class="card"><h2>${p.title}</h2><div id="mp-body">${valid
-    ? `<p>${p.ask}</p><button class="btn primary">${p.button}</button><div class="form-msg" role="alert"></div>` : `<p>${p.bad}</p><a class="btn" href="#/alerts">到警示頁</a>`}</div></div></div>`;
+  root.innerHTML = `<div class="wrap narrow"><div class="card"><h2>${p.title}</h2><div id="mp-body" data-hook="mail-page" data-state="ask">${valid
+    ? `<p>${p.ask}</p><button class="btn primary" data-hook="mail-page-go">${p.button}</button><div class="form-msg" role="alert"></div>` : `<p>${p.bad}</p><a class="btn" href="#/alerts">到警示頁</a>`}</div></div></div>`;
   const b = root.querySelector('button'); if (!b) return;
   b.onclick = async () => {
     b.disabled = true;
     try {
       const ok = await p.call(token); cache = null;
-      root.querySelector('#mp-body').innerHTML = `<p>${ok ? p.ok : p.bad}</p><a class="btn" href="#/alerts">到警示頁</a>`;
+      root.querySelector('#mp-body').dataset.state = ok ? 'done' : 'bad'; root.querySelector('#mp-body').innerHTML = `<p>${ok ? p.ok : p.bad}</p><a class="btn" href="#/alerts">到警示頁</a>`;
     } catch (err) { b.disabled = false; root.querySelector('.form-msg').innerHTML = `<div class="msg err">${esc(account.friendlyError(err))}</div>`; }
   };
 }

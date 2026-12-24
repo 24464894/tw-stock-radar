@@ -46,7 +46,7 @@ export function renderDetails(el, doc, snap) {
   el.innerHTML = `
     <div class="quote">
       <div class="q-name">${esc(doc.name)}<span>${esc(doc.code)} · ${doc.market === 'TWSE' ? '上市' : '上櫃'}</span>${s.disposal ? '<span class="tag warn">處置股票</span>' : ''}</div>
-      <div class="q-price ${cls(ch)}">${b[4]}<small>${ch === null ? '' : `${sign(ch)}${fmt(ch)}　${pct === null ? '' : `${sign(ch)}${fmt(pct)}%`}`}</small></div>
+      <div data-hook="quote-price" class="q-price ${cls(ch)}">${b[4]}<small>${ch === null ? '' : `${sign(ch)}${fmt(ch)}　${pct === null ? '' : `${sign(ch)}${fmt(pct)}%`}`}</small></div>
       <div class="q-asof">${esc(b[0])} 收盤 · ${esc(doc.bars[0][0].slice(0, 7))} 起 ${doc.bars.length.toLocaleString()} 個交易日</div>
       ${s.since ? `<div class="q-asof">${esc(s.since)} 價格基準改變（分割、減資或大額除權），指標從這天重新算</div>` : ''}
       <div class="range"><span>${b[3]}</span><div class="track"><i style="left:${pos}%"></i></div><span>${b[2]}</span></div>

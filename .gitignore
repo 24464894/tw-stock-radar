@@ -4,3 +4,7 @@ __pycache__/
 site/demo-data/
 .DS_Store
 site/data/history.json
+node_modules/
+tests/browser/.data/
+tests/browser/test-results/
+tests/browser/playwright-report/

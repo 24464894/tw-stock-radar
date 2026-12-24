@@ -143,18 +143,18 @@ export class Workbench {
   // ---------- 上方工具列 ----------
   buildToolbar() {
     this.toolbar.innerHTML = `
-      <div class="seg" role="group" aria-label="週期">${TF.map(([k, t]) => `<button data-tf="${k}" title="${t}線">${t}</button>`).join('')}</div>
-      <select data-k="type" aria-label="線圖類型">${TYPES.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
-      <button class="tb" data-act="studies"><b>＋</b> 指標 <i id="study-n"></i></button>
-      <button class="tb" data-act="compare" title="跟其他股票或大盤比漲跌幅">比較 <i id="cmp-n"></i></button>
-      <select data-k="scale" aria-label="價格座標">${SCALES.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
-      <button class="tb" data-act="alert" title="股價碰到某個價位時提醒">＋ 警示</button>
-      <button class="tb" data-act="replay" title="從過去某一天開始，一根一根往後看">回放</button>
-      <button class="tb" data-act="long" title="補上多年的 K 線、三大法人和融資融券">完整歷史</button>
+      <div class="seg" role="group" aria-label="週期">${TF.map(([k, t]) => `<button data-hook="tf-${k}" data-tf="${k}" title="${t}線">${t}</button>`).join('')}</div>
+      <select data-hook="chart-type" data-k="type" aria-label="線圖類型">${TYPES.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+      <button class="tb" data-act="studies" data-hook="open-studies"><b>＋</b> 指標 <i id="study-n"></i></button>
+      <button class="tb" data-act="compare" data-hook="open-compare" title="跟其他股票或大盤比漲跌幅">比較 <i id="cmp-n"></i></button>
+      <select data-hook="chart-scale" data-k="scale" aria-label="價格座標">${SCALES.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+      <button class="tb" data-act="alert" data-hook="open-alert" title="股價碰到某個價位時提醒">＋ 警示</button>
+      <button class="tb" data-act="replay" data-hook="toggle-replay" title="從過去某一天開始，一根一根往後看">回放</button>
+      <button class="tb" data-act="long" data-hook="toggle-long" title="補上多年的 K 線、三大法人和融資融券">完整歷史</button>
       <span class="spacer"></span>
-      <select data-k="grid" aria-label="圖表數量">${GRIDS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
-      <button class="tb" data-act="layouts">版面</button>
-      <button class="tb" data-act="more" aria-label="更多">匯出</button>`;
+      <select data-hook="chart-grid" data-k="grid" aria-label="圖表數量">${GRIDS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+      <button class="tb" data-act="layouts" data-hook="open-layouts">版面</button>
+      <button class="tb" data-act="more" data-hook="open-export" aria-label="更多">匯出</button>`;
     this.syncToolbar();
     longHistory.isOn().then(() => this.syncToolbar());
   }
@@ -207,8 +207,8 @@ export class Workbench {
         <div class="pop-scroll">${groups.map(g => {
           const list = STUDIES.filter(s => s.group === g && (!q || `${s.label}${s.key}${s.desc || ''}`.toLowerCase().includes(q.toLowerCase())));
           return list.length ? `<div class="pop-title">${g}</div>${list.map(s => `<div class="study ${on.has(s.key) ? 'on' : ''}">
-            <button data-s="${s.key}" aria-pressed="${on.has(s.key)}"><span class="ck">${on.has(s.key) ? '✓' : ''}</span><span><b>${s.label}</b>${s.desc ? `<small>${s.desc}</small>` : ''}</span></button>
-            ${on.has(s.key) && s.params.length ? `<button class="gear" data-g="${s.key}" title="設定">設定</button>` : ''}</div>`).join('')}` : '';
+            <button data-hook="study-${s.key}" data-s="${s.key}" aria-pressed="${on.has(s.key)}"><span class="ck">${on.has(s.key) ? '✓' : ''}</span><span><b>${s.label}</b>${s.desc ? `<small>${s.desc}</small>` : ''}</span></button>
+            ${on.has(s.key) && s.params.length ? `<button class="gear" data-g="${s.key}" data-hook="study-set-${s.key}" title="設定">設定</button>` : ''}</div>`).join('')}` : '';
         }).join('') || '<p class="muted">找不到</p>'}</div>`;
       const input = el.querySelector('input');
       input.oninput = () => { el.q = input.value; draw(el); const i = el.querySelector('input'); i.focus(); i.setSelectionRange(99, 99); };
@@ -250,11 +250,11 @@ export class Workbench {
   }
   compareMenu(anchor) {
     const draw = el => {
-      el.innerHTML = `<div class="pop-head"><input type="search" placeholder="加一檔股票：代號或名稱" aria-label="加入比較"></div><ul class="pop-list" data-found></ul>
-        <div class="pop-title">大盤與產業</div>${[['@EW', '全市場等權', '全部普通股每天漲跌幅的平均'], ['@IND', '同產業等權', '跟這檔同一個產業的平均'], ['@TAIEX', '加權指數', '2026-12-01 起']].map(([k, t, d]) => `<div class="study ${this.s.compare.includes(k) ? 'on' : ''}"><button data-c="${k}"><span class="ck">${this.s.compare.includes(k) ? '✓' : ''}</span><span><b>${t}</b><small>${d}</small></span></button></div>`).join('')}
-        ${this.s.compare.some(c => c[0] !== '@') ? `<div class="pop-title">已加入</div>${this.s.compare.filter(c => c[0] !== '@').map(c => `<div class="study on"><button data-c="${c}"><span class="ck">✕</span><span><b>${esc(c)}</b> ${esc(this.compareName(c))}</span></button></div>`).join('')}` : ''}`;
+      el.innerHTML = `<div class="pop-head"><input data-hook="compare-find" type="search" placeholder="加一檔股票：代號或名稱" aria-label="加入比較"></div><ul class="pop-list" data-found></ul>
+        <div class="pop-title">大盤與產業</div>${[['@EW', '全市場等權', '全部普通股每天漲跌幅的平均'], ['@IND', '同產業等權', '跟這檔同一個產業的平均'], ['@TAIEX', '加權指數', '2026-12-01 起']].map(([k, t, d]) => `<div class="study ${this.s.compare.includes(k) ? 'on' : ''}"><button data-hook="compare-${k}" data-c="${k}"><span class="ck">${this.s.compare.includes(k) ? '✓' : ''}</span><span><b>${t}</b><small>${d}</small></span></button></div>`).join('')}
+        ${this.s.compare.some(c => c[0] !== '@') ? `<div class="pop-title">已加入</div>${this.s.compare.filter(c => c[0] !== '@').map(c => `<div class="study on"><button data-hook="compare-${c}" data-c="${c}"><span class="ck">✕</span><span><b>${esc(c)}</b> ${esc(this.compareName(c))}</span></button></div>`).join('')}` : ''}`;
       const input = el.querySelector('input'), found = el.querySelector('[data-found]');
-      input.oninput = () => { found.innerHTML = input.value.trim() ? this.ctx.find(input.value).slice(0, 8).map(s => `<li><button data-c="${esc(s.code)}"><b>${esc(s.code)}</b> ${esc(s.name)}</button></li>`).join('') : ''; };
+      input.oninput = () => { found.innerHTML = input.value.trim() ? this.ctx.find(input.value).slice(0, 8).map(s => `<li><button data-hook="compare-hit" data-c="${esc(s.code)}"><b>${esc(s.code)}</b> ${esc(s.name)}</button></li>`).join('') : ''; };
       input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); found.querySelector('button')?.click(); } };
     };
     const el = popover(anchor, draw);
@@ -290,9 +290,9 @@ export class Workbench {
   layoutMenu(anchor) {
     const draw = el => {
       const names = userdata.keys('layout');
-      el.innerHTML = `<div class="pop-head"><input maxlength="30" placeholder="幫目前的版面取名字" aria-label="版面名稱"><button class="btn sm primary" data-save>儲存</button></div>
+      el.innerHTML = `<div class="pop-head"><input data-hook="layout-name" maxlength="30" placeholder="幫目前的版面取名字" aria-label="版面名稱"><button class="btn sm primary" data-save data-hook="layout-save">儲存</button></div>
         <p class="muted small">會記住指標與參數、線圖類型、座標、圖表數量和比較對象。${userdata.syncStatus() === 'cloud' ? '存在你的帳號。' : '存在這台裝置。'}</p>
-        <ul class="pop-list">${names.map(n => `<li><button data-load="${esc(n)}">${esc(n)}</button><button class="x" data-del="${esc(n)}" title="刪除">✕</button></li>`).join('') || '<li class="muted small">還沒有存過</li>'}</ul>`;
+        <ul class="pop-list">${names.map(n => `<li><button data-hook="layout-load" data-load="${esc(n)}">${esc(n)}</button><button class="x" data-del="${esc(n)}" title="刪除">✕</button></li>`).join('') || '<li class="muted small">還沒有存過</li>'}</ul>`;
       el.querySelector('input').onkeydown = e => { if (e.key === 'Enter') el.querySelector('[data-save]').click(); };
     };
     const el = popover(anchor, draw);
@@ -312,7 +312,7 @@ export class Workbench {
     });
   }
   moreMenu(anchor) {
-    const el = popover(anchor, x => { x.innerHTML = `<ul class="pop-list"><li><button data-m="png">存成圖片 (PNG)</button></li><li><button data-m="csv">下載資料 (CSV)</button></li><li><button data-m="full">全螢幕</button></li></ul>`; });
+    const el = popover(anchor, x => { x.innerHTML = `<ul class="pop-list"><li><button data-m="png" data-hook="export-png">存成圖片 (PNG)</button></li><li><button data-m="csv" data-hook="export-csv">下載資料 (CSV)</button></li><li><button data-m="full">全螢幕</button></li></ul>`; });
     el?.addEventListener('click', e => {
       const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return;
       closePopover();
@@ -330,9 +330,9 @@ export class Workbench {
     const days = c.doc.bars.map(b => b[0]); if (days.length < 10) { toast('資料太少，還不能回放', true); return; }
     this.replay = { i: Math.max(5, Math.floor(days.length * 0.6)), days, timer: null };
     this.bar = document.createElement('div'); this.bar.className = 'replay-bar';
-    this.bar.innerHTML = `<b>回放</b><button data-r="-1" title="上一根">‹</button><button data-r="play" title="自動播放">▶</button><button data-r="1" title="下一根">›</button>
-      <input type="range" min="5" max="${days.length - 1}" value="${this.replay.i}" aria-label="回放日期"><span data-date></span>
-      <select data-speed aria-label="速度"><option value="900">慢</option><option value="450" selected>中</option><option value="160">快</option></select><button data-r="stop">結束</button>`;
+    this.bar.innerHTML = `<b>回放</b><button data-hook="replay-prev" data-r="-1" title="上一根">‹</button><button data-hook="replay-play" data-r="play" title="自動播放">▶</button><button data-hook="replay-next" data-r="1" title="下一根">›</button>
+      <input type="range" min="5" max="${days.length - 1}" value="${this.replay.i}" aria-label="回放日期"><span data-date data-hook="replay-date"></span>
+      <select data-speed aria-label="速度"><option value="900">慢</option><option value="450" selected>中</option><option value="160">快</option></select><button data-r="stop" data-hook="replay-stop">結束</button>`;
     this.area.appendChild(this.bar);
     this.bar.addEventListener('click', e => {
       const r = e.target.closest('[data-r]')?.dataset.r; if (!r) return;
@@ -367,8 +367,8 @@ export class Workbench {
   // ---------- 左側畫線工具 ----------
   buildRail() {
     const btn = (attr, k, t) => `<button ${attr} title="${t}" aria-label="${t}">${icon(k)}</button>`;
-    this.rail.innerHTML = `${TOOLS.map(([k, t]) => btn(`data-tool="${k}"`, k, t)).join('')}<hr>
-      ${btn('data-d="magnet"', 'magnet', '磁鐵：自動靠近開高低收')}${btn('data-d="hide"', 'eye', '隱藏 / 顯示全部圖形')}${btn('data-d="undo"', 'undo', '復原 (Ctrl+Z)')}${btn('data-d="redo"', 'redo', '重做 (Ctrl+Y)')}${btn('data-d="clear"', 'trash', '清除這檔的全部圖形')}`;
+    this.rail.innerHTML = `${TOOLS.map(([k, t]) => btn(`data-hook="tool-${k}" data-tool="${k}"`, k, t)).join('')}<hr>
+      ${btn('data-hook="draw-magnet" data-d="magnet"', 'magnet', '磁鐵：自動靠近開高低收')}${btn('data-hook="draw-hide" data-d="hide"', 'eye', '隱藏 / 顯示全部圖形')}${btn('data-hook="draw-undo" data-d="undo"', 'undo', '復原 (Ctrl+Z)')}${btn('data-hook="draw-redo" data-d="redo"', 'redo', '重做 (Ctrl+Y)')}${btn('data-hook="draw-clear" data-d="clear"', 'trash', '清除這檔的全部圖形')}`;
     this.rail.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       const d = this.cell().draw;
@@ -399,12 +399,12 @@ export class Workbench {
 class Cell {
   constructor(wb, i) {
     this.wb = wb; this.i = i; this.code = null; this.doc = null; this.x = null;
-    this.el = document.createElement('div'); this.el.className = 'wb-cell';
+    this.el = document.createElement('div'); this.el.className = 'wb-cell'; this.el.dataset.hook = 'chart-cell';
     this.box = document.createElement('div'); this.box.className = 'wb-chart';
     this.el.appendChild(this.box); wb.area.appendChild(this.el);
     this.chart = new KChart(this.box, { onHover: (_, t) => wb.hover(this, t), onPaneResize: (key, h) => { const s = wb.s.studies.find(q => q.key === key); if (s) { s.h = Math.round(h); wb.save(); } } });
     this.draw = new Drawings({
-      onChange: shapes => { try { this.saving = true; userdata.set('drawings', this.code, shapes.length ? { v: 1, shapes } : null); } catch (err) { toast(err.message, true); } finally { this.saving = false; } },
+      onChange: shapes => { try { this.saving = true; userdata.set('drawings', this.code, shapes.length ? { v: 1, shapes } : null); } catch (err) { toast(err.message, true); } finally { this.saving = false; } this.mark(); },
       onSelect: s => this.shapeBar(s), askText,
       onDone: msg => { if (msg) toast(msg, true); wb.syncRail(); this.chart.draw(); },
     });
@@ -445,7 +445,7 @@ class Cell {
     this.el.querySelector('.long-hint')?.remove();
     if (!await longHistory.isOn()) return;
     const doc = this.doc, hint = document.createElement('div');
-    hint.className = 'draw-hint long-hint'; hint.textContent = '載入完整歷史…';
+    hint.className = 'draw-hint long-hint'; hint.dataset.hook = 'long-loading'; hint.textContent = '載入完整歷史…';
     this.el.appendChild(hint);
     try {
       const long = await longHistory.extend(doc);
@@ -460,6 +460,7 @@ class Cell {
   reloadDrawings() {
     if (!this.code || this.saving) return;
     this.draw.load(userdata.get('drawings', this.code)?.shapes);
+    this.mark();
     this.chart.draw();
   }
   note(html) {
@@ -515,22 +516,30 @@ class Cell {
       legend: i => {
         const b = x.bars[i], g = x.chg[i];
         return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${multi ? '' : `<span class="pill">${market}</span>`}${wb.replay ? '<span class="pill replay">回放中</span>' : ''}${doc.long ? '<span class="pill" title="本站沒有的日子由 FinMind 提供">資料來源 FinMind</span>' : ''}</div>
-          <div class="lg-ohlc ${cls(g ?? 0)}"><span><em>開</em>${b[1]}</span><span><em>高</em>${b[2]}</span><span><em>低</em>${b[3]}</span><span><em>收</em>${b[4]}</span>
+          <div class="lg-ohlc ${cls(g ?? 0)}"><span><em>開</em>${b[1]}</span><span><em>高</em>${b[2]}</span><span><em>低</em>${b[3]}</span><span data-hook="legend-close"><em>收</em>${b[4]}</span>
           <span>${g === null ? '' : `${sign(g)}${fmt(g)} (${sign(g)}${fmt(x.pct(i))}%)`}</span><span><em>量</em>${b[5].toLocaleString()} 張</span><span class="date">${esc(b[0])}</span></div>
           ${rows.map(r => r(i)).join('')}`;
       } });
     this.chart.scaleMode = cmp.length ? 'pct' : s.scale;
     this.chart.setData(x.bars, panes, { keepView });
+    this.mark();
     this.note(this.tf === 'D' && n < 20 && !wb.replay ? `<b>資料累積中</b>從 ${esc(x.times[0])} 開始，目前 ${n} 根 K 線。官方開放資料每天只提供當天，K 線和指標會一天天長出來。` : null);
+  }
+
+  /** 自動測試讀的狀態 */
+  mark() {
+    const s = this.wb.s;
+    Object.assign(this.el.dataset, { code: this.code || '', tf: this.tf, bars: this.x?.bars.length ?? 0, last: this.x?.times.at(-1) ?? '', type: s.type, scale: this.chart.scaleMode,
+      studies: s.studies.map(q => q.key).join(' '), compare: s.compare.join(' '), shapes: this.draw.shapes.length });
   }
 
   // 選到圖形時的小工具列
   shapeBar(s) {
     this.el.querySelector('.shape-bar')?.remove();
     if (!s) return;
-    const bar = document.createElement('div'); bar.className = 'shape-bar';
+    const bar = document.createElement('div'); bar.className = 'shape-bar'; bar.dataset.hook = 'shape-bar';
     bar.innerHTML = `${COLORS.map(c => `<button class="sw ${c === s.c ? 'on' : ''}" data-c="${c}" style="--c:${c}" aria-label="顏色"></button>`).join('')}
-      <button data-w>粗細 ${s.w}</button>${s.t === 'text' ? '<button data-a="text">改文字</button>' : ''}<button data-a="dup">複製</button><button data-a="lock">${s.lock ? '解除鎖定' : '鎖定'}</button>${s.lock ? '' : '<button data-a="del" class="up">刪除</button>'}`;
+      <button data-w>粗細 ${s.w}</button>${s.t === 'text' ? '<button data-a="text">改文字</button>' : ''}<button data-a="dup" data-hook="shape-dup">複製</button><button data-a="lock" data-hook="shape-lock">${s.lock ? '解除鎖定' : '鎖定'}</button>${s.lock ? '' : '<button data-hook="shape-delete" data-a="del" class="up">刪除</button>'}`;
     bar.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       const d = this.draw;

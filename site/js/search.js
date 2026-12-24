@@ -16,7 +16,7 @@ export function bindSearch(input, list, stocks) {
 
   const find = q => findStocks(stocks, q);
   const draw = () => {
-    list.innerHTML = items.map((s, i) => `<li data-code="${esc(s.code)}" class="${i === active ? 'active' : ''}">
+    list.innerHTML = items.map((s, i) => `<li data-hook="search-hit" data-code="${esc(s.code)}" class="${i === active ? 'active' : ''}">
       <span class="code">${esc(s.code)}</span><span>${esc(s.name)}</span><span class="mkt">${s.market === 'TWSE' ? '上市' : '上櫃'}</span></li>`).join('')
       || '<li><span></span><span class="muted">找不到</span><span></span></li>';
     list.hidden = false;

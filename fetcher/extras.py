@@ -15,10 +15,12 @@ news.json (最近幾天的重大訊息標題)、index.json (加權指數)。
 from __future__ import annotations
 
 import csv
+import html
 import io
 import json
 import re
 import sys
+import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -159,11 +161,16 @@ def parse_agm(text: str) -> list[dict]:
     return out
 
 
+def _plain(s: str) -> str:
+    """有些公司的主旨夾著 &#12070; 這種 HTML 編碼的部首字，換回一般的「子」。"""
+    return re.sub(r"[\u2e80-\u2fdf]", lambda m: unicodedata.normalize("NFKC", m[0]), html.unescape(s))
+
+
 def parse_news(text: str) -> list[dict]:
     out = []
     for r in read_table(text, CODE):
         code, day = clean(pick(r, *CODE)), _iso(parse_date(pick(r, "發言日期")))
-        title = re.sub(r"\s+", " ", clean(pick(r, "主旨")))
+        title = re.sub(r"\s+", " ", _plain(clean(pick(r, "主旨"))))
         t = clean(pick(r, "發言時間")).zfill(6)
         if CODE_RE.match(code) and day and title:
             out.append({"code": code, "name": clean(pick(r, "公司名稱")), "date": day, "time": f"{t[:2]}:{t[2:4]}", "title": title[:160]})

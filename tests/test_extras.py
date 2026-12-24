@@ -127,6 +127,7 @@ class ParseTest(unittest.TestCase):
             {"code": "6488", "name": "環球晶", "date": "2026-12-21", "type": "臨時會", "elect": False},
             {"code": "1259", "name": "安心", "date": "2027-05-22", "type": "常會", "elect": True}])
         self.assertEqual(extras.parse_news(NEWS), [{"code": "6177", "name": "達麗", "date": "2026-12-23", "time": "06:35", "title": "代海外子公司公告 取得商辦"}])
+        self.assertEqual(extras._plain("代&#12070;公司（昆&#12077;）A&amp;B"), "代子公司（昆山）A&B")
 
 
 class RunTest(unittest.TestCase):

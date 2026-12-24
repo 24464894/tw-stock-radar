@@ -3,7 +3,7 @@ export const PINE_EXAMPLES = [
   {
     name: '均線交叉', note: '最基本的寫法：短均線往上穿過長均線就買，往下穿就賣。',
     source: `//@version=6
-strategy("均線交叉", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=100)
+strategy("均線交叉", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=90)
 
 // 改這兩個數字就能換天數
 shortLen = input.int(5, "短均線")
@@ -24,7 +24,7 @@ plot(longMa, "長均線", color.blue)
   {
     name: 'RSI 反彈＋停損停利', note: 'RSI 從低檔回升就買，跌 6% 停損、漲 10% 停利。停損停利在盤中碰到價格就成交。',
     source: `//@version=6
-strategy("RSI 反彈", default_qty_type=strategy.percent_of_equity, default_qty_value=100)
+strategy("RSI 反彈", default_qty_type=strategy.percent_of_equity, default_qty_value=90)
 
 rsiValue = ta.rsi(close, 6)
 
@@ -43,7 +43,7 @@ hline(70, "70")
   {
     name: '突破 20 日高', note: '先掛單在前 20 天最高價，漲到才買；收盤跌破 10 日低就賣。',
     source: `//@version=6
-strategy("突破 20 日高", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=100)
+strategy("突破 20 日高", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=90)
 
 upper = ta.highest(high, 20)
 lower = ta.lowest(low, 10)
@@ -61,7 +61,7 @@ plot(lower, "10 日低", color.green)
   {
     name: 'MACD＋週線趨勢', note: 'MACD 黃金交叉，而且收盤在 5 週均線上面才買。示範怎麼拿週線。',
     source: `//@version=6
-strategy("MACD＋週線", default_qty_type=strategy.percent_of_equity, default_qty_value=100)
+strategy("MACD＋週線", default_qty_type=strategy.percent_of_equity, default_qty_value=90)
 
 [macdLine, signalLine, hist] = ta.macd(close, 12, 26, 9)
 weekMa = request.security(syminfo.tickerid, "W", ta.sma(close, 5))
@@ -90,7 +90,7 @@ plot(lower, "下緣", color.green)
 ];
 
 export const PINE_BLANK = `//@version=6
-strategy("我的策略", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=100)
+strategy("我的策略", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=90)
 
 if ta.crossover(close, ta.sma(close, 20))
     strategy.entry("多單", strategy.long)

@@ -170,7 +170,9 @@ export function lintPine(source) {
   if (info.kind === 'indicator') warnings.push('這是指標 indicator()，沒有買賣指令，只能選「單一股票」看它畫的線。要回測請改成 strategy() 並加上 strategy.entry。');
   if (info.kind === 'strategy') {
     if (!has('strategy.entry') && !has('strategy.order')) warnings.push('裡面沒有 strategy.entry 或 strategy.order，不會有任何交易。');
-    if (!code.some(t => t.v === 'default_qty_type' || t.v === 'default_qty_value') && !code.some((t, i) => t.v === 'qty' && code[i + 1]?.v === '=')) warnings.push('沒有設定買多少，Pine 預設每次只買 1 股。想用資金比例，可以在 strategy() 加上 default_qty_type=strategy.percent_of_equity, default_qty_value=100。');
+    if (!code.some(t => t.v === 'default_qty_type' || t.v === 'default_qty_value') && !code.some((t, i) => t.v === 'qty' && code[i + 1]?.v === '=')) warnings.push('沒有設定買多少，Pine 預設每次只買 1 股。想用資金比例，可以在 strategy() 加上 default_qty_type=strategy.percent_of_equity, default_qty_value=90。');
+    const val = name => { const i = code.findIndex((t, k) => t.v === name && code[k + 1]?.v === '='); return i < 0 ? null : code[i + 2]?.v === 'strategy' ? code[i + 4]?.v : code[i + 2]?.v; };
+    if (/percent_of_equity$/.test(val('default_qty_type') ?? '') && Number(val('default_qty_value')) > 90) warnings.push('每次用超過 90% 的資金買：隔天開盤比今天收盤高時，錢可能不夠，Pine 會直接取消這筆買單，不會出現在交易明細（TradingView 也這樣）。台股一天最多漲 10%，設成 90 以下就不會漏掉。');
     if (flag('process_orders_on_close')) warnings.push('process_orders_on_close=true：用當天收盤價成交，但訊號也是收盤才確定，實際上很難買到這個價。');
     if (flag('calc_on_every_tick') || flag('calc_on_order_fills') || flag('use_bar_magnifier')) warnings.push('這裡只有日線，盤中逐筆計算 (calc_on_every_tick、calc_on_order_fills、use_bar_magnifier) 的結果會跟 TradingView 不同。');
     if (code.some((t, i) => ['profit', 'loss', 'trail_points', 'trail_offset'].includes(t.v) && code[i + 1]?.v === '=')) warnings.push('profit、loss、trail_points、trail_offset 的單位是「檔」(tick)。這裡用台股現在的升降單位換算，可能跟 TradingView 不同；用 stop、limit 直接寫價格最準。');

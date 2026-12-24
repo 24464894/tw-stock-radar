@@ -219,3 +219,22 @@ test('選股：列出下個交易日要買的，舊設定不受影響', async ()
 });
 
 test('上色不會漏字', () => { for (const e of PINE_EXAMPLES) assert.equal(highlight(e.source).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'), `${e.source}\n`); assert.ok(paint(PINE_BLANK).length > 10); });
+
+test('完整歷史（單一股票、很多年）也跑得動，除權息那天不會被當成分割', async () => {
+  const bars = Array.from({ length: 3000 }, (_, i) => { const c = Math.round((80 + 20 * Math.sin(i / 40)) * 20) / 20, p = i ? Math.round((80 + 20 * Math.sin((i - 1) / 40)) * 20) / 20 : c; return [c, c + 0.5, c - 0.5, c, 5000, i % 250 === 249 ? null : c - p]; });
+  const day = i => new Date(Date.UTC(2010, 0, 1 + i)).toISOString().slice(0, 10);
+  const data = fromDailyDocs([{ code: '1101', name: '測試股', market: 'TWSE', insti: [], margin: [], bars: bars.map((b, i) => [day(i), ...b]) }]);
+  assert.equal(adjusted(data.stocks[0]).breaks, 0);
+  const { out } = await run(data, PINE_EXAMPLES[0].source);
+  assert.deepEqual([out.failed, out.warnings, out.dates.length], [[], [], 3000]);
+  assert.ok(out.stats.trades > 5);
+});
+
+test('用滿資金時，隔天開盤變貴的買單會被取消（TradingView 的規則），要先提醒；範例用 90% 不會漏', async () => {
+  const px = [10, 10, 10, 10, 10, 11, 11, 11], bars = px.map((c, i) => [c, c + 0.1, c - 0.1, c, 5000, i ? c - px[i - 1] : 0]);
+  const src = q => `${head(`, default_qty_type=strategy.percent_of_equity, default_qty_value=${q}`)}if bar_index == 4\n    strategy.entry("L", strategy.long)`;
+  assert.equal((await run(make(bars), src(100))).out.open.length, 0);
+  assert.equal((await run(make(bars), src(90))).out.open.length, 1);
+  assert.ok(lintPine(src(100)).warnings.some(w => w.includes('90%')));
+  for (const s of [src(90), PINE_BLANK, ...PINE_EXAMPLES.map(e => e.source)]) assert.ok(!lintPine(s).warnings.some(w => w.includes('90%')), s);
+});

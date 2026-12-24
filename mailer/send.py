@@ -259,11 +259,16 @@ def main(argv: list[str] | None = None) -> int:
     day = json.loads((ROOT / "site/data/meta.json").read_text(encoding="utf-8"))["latest_trading_date"]
     try:
         if args.check:
-            db.rpc("mail_due", p_date=day, p_limit=1)
-            print("資料庫金鑰：可以用")
-            opener().quit()
-            print("寄信帳號：可以用。沒有寄出任何信")
-            return 0
+            bad = 0      # 兩邊各查各的，一次就知道缺什麼
+            for name, test in (("資料庫", lambda: db.rpc("mail_due", p_date=day, p_limit=1)), ("寄信帳號", lambda: opener().quit())):
+                try:
+                    test()
+                    print(f"{name}：可以用")
+                except Stop as err:
+                    bad = 1
+                    print(f"{name}：不行。{err}")
+            print("只檢查，沒有寄出任何信")
+            return bad
         if not is_fresh(day, datetime.now(TAIPEI).date()):
             print("今天沒有新的交易日資料，不寄信")
             return 0

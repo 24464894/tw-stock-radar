@@ -364,6 +364,16 @@ class SendTest(unittest.TestCase):
                 self.assertNotIn(s, out)
         self.assertEqual(self.main(env, is_fresh=lambda *a: False, run=boom)[0], 0)
 
+    def test_check_reports_both_sides(self):
+        env = {"SMTP_USER": "a@example.com", "SMTP_PASSWORD": "x", "MAIL_DB_KEY": "k"}
+        db = mock.Mock()
+        db.return_value.rpc.side_effect = send.Stop("資料庫壞了")
+        code, out = self.main(env, ["--check"], Supabase=db, connect=mock.Mock())
+        self.assertEqual(code, 1)
+        self.assertIn("資料庫：不行。資料庫壞了", out)
+        self.assertIn("寄信帳號：可以用", out)
+        self.assertEqual(self.main(env, ["--check"], Supabase=mock.Mock(), connect=mock.Mock())[0], 0)
+
     def test_bad_password_stops_before_any_claim(self):
         db = mock.Mock()
         with self.assertRaises(send.Stop):

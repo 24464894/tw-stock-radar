@@ -5,7 +5,7 @@ const upper = s => decodeURIComponent(s).toUpperCase();
 // 照順序比對開頭
 const PAGES = ['screener', 'strategy', 'about', 'fund', 'season', 'paper', 'news', 'chips'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
 
-/** 回傳 { page, code }。code 只有個股、財報、季節性、模擬交易會有 */
+/** 回傳 { page, code }。code 只有個股、財報、季節性、我的持股、模擬交易會有 */
 export function parseRoute(hash) {
   const h = hash || '#/', starts = p => h.startsWith(`#/${p}`);
   if (starts('account')) return { page: 'account' };
@@ -18,6 +18,7 @@ export function parseRoute(hash) {
   if (page === 'paper') return { page, code: new URLSearchParams(h.split('?')[1] || '').get('code') };
   if (page) return { page };
   if (isMailPage(h)) return { page: 'mail' };
+  if (starts('holdings')) return { page: 'holdings', code: new URLSearchParams(h.split('?')[1] || '').get('code') };
   return { page: LATER.find(starts) || 'overview' };
 }
 

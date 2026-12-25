@@ -11,6 +11,7 @@
 - **市場**：漲跌家數與排行、產業熱力圖、市場寬度（等權指數、站上均線比例、新高新低）、公司重大訊息、行事曆（除權息、股東會、財報與營收公布期限、處置股）
 - **財報與估值**：最新季報、跟同產業比較的位置；打開「完整歷史」後有多年季報、月營收、股利和本益比 / 淨值比區間圖
 - **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（要打開「完整歷史」；除權息、分割、減資都用參考價換算）
+- **我的持股**：自己記買賣，算成本、已實現和未實現損益、股利、報酬率，跟同樣的錢買 0050 比；可以匯入匯出 CSV
 - **模擬交易**：用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、季報、K 線型態）、用 EPS / 毛利率 / 營收成長快速找股票、產業與自選篩選、換欄位、下載 CSV
 - **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉）
@@ -81,7 +82,7 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 - 後端用 [Supabase](https://supabase.com) 免費方案：GitHub Pages 只能放靜態網頁，帳號和資料庫交給 Supabase。選它是因為資料庫是 PostgreSQL，「每個人只能碰自己的資料、只有管理員能管帳號」可以直接寫成資料庫權限規則（Row Level Security），網頁不需要任何秘密金鑰。
 - 權限規則在 [`supabase/schema.sql`](supabase/schema.sql)，`tests/test_supabase_schema.py` 會用本機 PostgreSQL 實際檢查（有裝 PostgreSQL 才會跑）。
 
-- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`004_paper_trading.sql`](supabase/migrations/004_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。
+- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`004_paper_trading.sql`](supabase/migrations/004_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。我的持股也一樣，要加跑 [`006_holdings.sql`](supabase/migrations/006_holdings.sql)。
 
 ### 設定步驟
 
@@ -269,7 +270,7 @@ site/               網站（直接發佈這個資料夾）
   js/               功能：計算、存檔、連線，不碰網頁
                     route.js（網址）、data.js（讀資料）、overview.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
-                    alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、watchlist.js、search.js、
+                    alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、watchlist.js、search.js、
                     longHistory.js（完整歷史，瀏覽器直接查 FinMind）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、

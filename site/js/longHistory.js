@@ -235,4 +235,34 @@ async function loadActs(code, key) {
     throw err;
   }
 }
+/**
+ * 「我的持股」用：從買進那天起的收盤價，和每次除權息、減資、分割的登記。算成股利和股數在 holdings.js。
+ * { from, px: [[日期, 收盤]], res: [[除權息日, 前一天收盤, 參考價, 權值加息值, 權｜息｜權息]],
+ *   pay: [[除息日, 每股現金, 除權日, 股票股利（元）, 現金增資認股率]], cut: [[日期, 前一天收盤, 參考價, 是不是退還現金]], split: [[日期, 前一天收盤, 參考價]] }
+ */
+export function getHold(code, from) {
+  const key = `${code}#hold`;
+  if (!pending.has(key)) pending.set(key, loadHold(code, key, from).finally(() => pending.delete(key)));
+  return pending.get(key);
+}
+export const toHold = ([price, res, pay, cut, split]) => ({
+  px: price.filter(r => r.close > 0).map(r => [r.date, r.close]),
+  res: res.filter(r => r.before_price > 0 && r.after_price > 0).map(r => [r.date, r.before_price, r.after_price, r.stock_and_cache_dividend, r.stock_or_cache_dividend]).sort(byDate),
+  pay: pay.map(r => [r.CashExDividendTradingDate || '', (r.CashEarningsDistribution || 0) + (r.CashStatutorySurplus || 0), r.StockExDividendTradingDate || '', (r.StockEarningsDistribution || 0) + (r.StockStatutorySurplus || 0), r.CashIncreaseSubscriptionRate || 0]),
+  cut: cut.filter(r => r.ClosingPriceonTheLastTradingDay > 0 && r.PostReductionReferencePrice > 0).map(r => [r.date, r.ClosingPriceonTheLastTradingDay, r.PostReductionReferencePrice, /cash|現金|退還/i.test(r.ReasonforCapitalReduction)]),
+  split: split.filter(r => r.before_price > 0 && r.after_price > 0).map(r => [r.date, r.before_price, r.after_price]) });
+async function loadHold(code, key, from) {
+  let old = null;
+  try { old = await tx('stock', 'readonly', s => s.get(key)); } catch { /* 沒有暫存 */ }
+  if (old && old.from > from) old = null;                  // 後來記了更早的買進，要重查
+  if (old && Date.now() - old.at < STALE) return old;
+  try {
+    const rec = { code: key, from, at: Date.now(), ...toHold(await Promise.all([SETS.price, ACTS.div, FUND.div, ACTS.cut, ACTS.split].map(set => query(set, code, from)))) };
+    remember(rec);
+    return rec;
+  } catch (err) {
+    if (old) return old;
+    throw err;
+  }
+}
 export const extend = async doc => mergeDoc(doc, await getLong(doc.code));

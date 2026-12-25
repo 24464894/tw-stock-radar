@@ -85,10 +85,10 @@ function makeBackend(uid) {
   };
 }
 
-// 給 userdata.js 用：畫線、版面、警示 (supabase/migrations/002_user_docs.sql)
+// 給 userdata.js 用：畫線、版面、警示、模擬交易、我的持股 (supabase/migrations/002、004、006)
 function makeDocsBackend(uid) {
   return {
-    load: async () => check(await sb.from('user_docs').select('kind, key, data').eq('user_id', uid).limit(1000)),
+    load: async kind => { const q = sb.from('user_docs').select('kind, key, data').eq('user_id', uid); return check(await (kind ? q.eq('kind', kind) : q).limit(1000)); },
     save: async (kind, key, data) => { check(await sb.from('user_docs').upsert({ user_id: uid, kind, key, data })); },
     remove: async (kind, key) => { check(await sb.from('user_docs').delete().eq('user_id', uid).eq('kind', kind).eq('key', key)); },
   };

@@ -19,6 +19,7 @@ import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadt
 import { renderFund, destroyRiver } from './fundView.js';
 import { renderSeason } from './seasonView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
+import { renderHoldings, destroyHoldings } from './holdingsView.js';
 import { renderChips } from './chipsView.js';
 import { renderAlerts, priceDialog } from './alertsView.js';
 import { renderMailCard, renderMailPage } from './alertMailView.js';
@@ -29,7 +30,7 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
-  news: $('view-news'), fund: $('view-fund'), season: $('view-season'), paper: $('view-paper'),
+  news: $('view-news'), fund: $('view-fund'), season: $('view-season'), holdings: $('view-holdings'), paper: $('view-paper'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
@@ -47,6 +48,7 @@ function show(name) {
   if (name !== 'breadth') destroyBreadth();
   if (name !== 'fund') destroyRiver();
   if (name !== 'paper') destroyPaper();
+  if (name !== 'holdings') destroyHoldings();
 }
 
 function workbench() {
@@ -108,6 +110,7 @@ function route() {
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
   if (page === 'chart') { openChart(code || defaultCode()); return; }
   if (page === 'paper') { drawPaper(code); return; }
+  if (page === 'holdings') { drawHoldings(code); return; }
   show(page);
   const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
   ({
@@ -135,6 +138,12 @@ function drawPaper(code = null) {
   renderPaper(views.paper, { code, byCode, snapshot, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv })
     .catch(err => { views.paper.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
+function drawHoldings(code = null) {
+  if (code) history.replaceState(null, '', '#/holdings');      // 代號只用來填表單，不留在網址
+  show('holdings');
+  renderHoldings(views.holdings, { code, byCode, day: snapshot.date, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv })
+    .catch(err => { views.holdings.innerHTML = `<div class="wrap"><div class="card"><h3>我的持股讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
+}
 function drawAlerts() { renderAlerts(views.alerts, { byCode, snapshot, find: q => findStocks(stocks, q), mailCard: renderMailCard }); }
 function drawAlertCount() {
   const n = alerts.unread(), el = $('alert-n');
@@ -152,6 +161,13 @@ function checkAlerts() {
 }
 alerts.onChange(() => { drawAlertCount(); if (!views.alerts.hidden) drawAlerts(); if (!views.chart.hidden) wb?.refresh(); });
 userdata.onChange(kind => { if (kind === 'paper' && snapshot && !views.paper.hidden) drawPaper(); });
+userdata.onChange(kind => {
+  if (!snapshot || views.holdings.hidden) return;
+  if (kind === 'holdings') drawHoldings();
+  if (kind === 'error') toast('雲端沒有存成功，先不要關掉網頁，等一下再改一次會重新上傳', true);
+});
+// 從別的分頁或裝置回來：別的地方可能改過
+document.addEventListener('visibilitychange', () => { if (!document.hidden && snapshot && !views.holdings.hidden && !document.querySelector('dialog[open]')) drawHoldings(); });
 userdata.onChange(kind => { if (kind === 'status') { drawAlertCount(); checkAlerts(); if (snapshot && !views.alerts.hidden) drawAlerts(); wb?.refresh(); } });
 window.addEventListener('pagehide', () => { userdata.flush(); });
 

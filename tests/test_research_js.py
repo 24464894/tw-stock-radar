@@ -105,6 +105,31 @@ class ResearchJsTest(unittest.TestCase):
         self.assertEqual(out["again"], ["no-table", {"v": 2}])
         self.assertEqual(out["moved"], ["cloud", {"v": 2}, 0])
 
+    def test_holdings_are_never_lost(self):
+        """登入時兩邊合併、存之前先拿最新的、沒傳成功的不會被舊的蓋掉、資料庫還不認得就留在這台裝置。"""
+        out = self.run_js("""
+        const U = await import(B + 'userdata.js'), K = await import(B + 'holdingsBook.js');
+        const f = (d, code, qty = 1000) => ({ k: 'b', d, code, qty, px: 10, fee: 0, tax: 0 }), codes = () => K.load().rows.map(r => r.code);
+        let db = { v: 1, discount: 28, rows: [['2026-01-05', '1101', 'b', 1, 1, 0, 0]] }, down = false, allow = true;
+        const be = { load: async () => (db ? [{ kind: 'holdings', key: 'main', data: structuredClone(db) }] : []), save: async (k, key, d) => { if (down || !allow) throw new Error('no'); db = structuredClone(d); }, remove: async () => { db = null; } };
+        await K.put(f('2026-02-05', '2330')); await K.put(f('2026-01-06', '2317')); out.local = [codes(), K.where()];
+        await U.attach(be); out.merged = [codes(), K.load().discount, db.rows.length, mem.size, K.where()];
+        db.rows.push(['2026-03-05', '2454', 'b', 1, 1, 0, 0]);                                       // 別台裝置加了一筆
+        await K.put(f('2026-04-06', '0050')); await U.flush(); out.both = [codes(), db.rows.length];
+        down = true; await K.put(f('2026-05-05', '6488')); await U.flush(); await K.refresh(); out.kept = [codes().length, db.rows.length];
+        down = false; await U.flush(); out.retried = db.rows.length;
+        const old = K.load().rows[0]; await K.put({ ...old, qty: 7 }, old); out.edit = K.load().rows[0].qty; out.stale = await K.remove(old).then(() => 'gone', e => e.message);
+        await K.remove(K.load().rows[0]); out.left = codes().length; K.clear(); await U.flush(); out.cleared = [codes().length, db];
+        U.detach(); allow = false; await K.put(f('2026-02-05', '2330')); await U.attach(be); out.noTable = [K.where(), codes()]; K.clear(); out.gone = mem.size;""")
+        self.assertEqual(out["local"], [["2317", "2330"], "local"])
+        self.assertEqual(out["merged"], [["1101", "2317", "2330"], 28, 3, 0, "cloud"])
+        self.assertEqual(out["both"], [["1101", "2317", "2330", "2454", "0050"], 5])
+        self.assertEqual((out["kept"], out["retried"]), ([6, 5], 6))
+        self.assertEqual(out["edit"], 7)
+        self.assertIn("改過", out["stale"])
+        self.assertEqual((out["left"], out["cleared"]), (5, [0, None]))
+        self.assertEqual((out["noTable"], out["gone"]), (["no-table", ["2330"]], 0))
+
 
 if __name__ == "__main__":
     unittest.main()

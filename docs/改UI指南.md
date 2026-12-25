@@ -23,6 +23,7 @@
 | 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js` |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js` |
+| 我的持股 | `ui/holdingsView.js` | `holdings.js`（計算）、`holdingsBook.js`（存檔） |
 | 模擬交易 | `ui/paperView.js` | `paperBook.js`、`paper.js` |
 | 策略 | `ui/strategy/` | `strategy/` |
 | 帳號、管理後台 | `ui/accountView.js` | `account.js`、`admin.js` |

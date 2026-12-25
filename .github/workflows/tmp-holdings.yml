@@ -1,0 +1,30 @@
+name: tmp-holdings
+on:
+  push:
+    branches: [claude/my-holdings-yk7mug]
+    paths: [tmp-probe/**, tests/browser/tmp-shots.mjs, .github/workflows/tmp-holdings.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: node tmp-probe/probe.mjs
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - run: |
+          (python3 -m http.server 8000 --directory site >/dev/null 2>&1 &)
+          cd tests/browser && npm ci && npx playwright install --with-deps --only-shell chromium && node tmp-shots.mjs && cat out/desktop.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: tests/browser/out, retention-days: 1 }

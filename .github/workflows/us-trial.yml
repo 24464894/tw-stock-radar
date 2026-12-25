@@ -1,5 +1,4 @@
-# 美股試用：只在試用分支上跑，上線前要拿掉。用真資料拍試用頁的樣子。
-# 第二次截圖。更早的版本：83b269c0 下載整理一天，37cdd336 做網站檔案和比對。
+# 美股試用：只在試用分支上跑。先看下載頁讀不讀得到、一天存起來多大（不提交）。
 name: us-trial
 on:
   push:
@@ -7,17 +6,17 @@ on:
     paths: [".github/workflows/us-trial.yml"]
 permissions:
   contents: read
-  actions: read
 jobs:
-  shots:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
-      - working-directory: tests/browser
-        run: |
-          npm ci --no-audit --no-fund && timeout 200 npx playwright install --with-deps --only-shell chromium | tail -2
-          nohup python3 -m http.server 8123 -d ../../site > /tmp/web.log 2>&1 < /dev/null &
-          sleep 2; timeout 90 node us-shots.mjs http://127.0.0.1:8123/
+      - run: |
+          curl -sS -m 20 https://marketdata.iex.io/robots.txt | head -20; echo
+          python3 -m fetcher.iex.collect --list
+          curl -sS -m 20 https://marketdata.iex.io/equities/pcaps/index.html | head -c 1500
+      - run: |
+          sed -i 's/todo = missing(days)/todo = ["20261224"]/' fetcher/iex/collect.py
+          python3 -m fetcher.iex.collect; ls -lR us-data | grep gz
+          for f in us-data/*/2026/*.gz; do gzip -dc $f | wc -l; gzip -dc $f | grep -E '^(code|AAPL),' | head -4; done

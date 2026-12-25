@@ -91,8 +91,8 @@
 .details .side-note { margin-top: var(--gap-2); }
 
 /* 總覽子頁 */
-.subnav { display: flex; gap: var(--gap-1); margin-bottom: var(--gap-6); border-bottom: 1px solid var(--line); }
-.subnav a { color: var(--muted); padding: 7px var(--gap-6); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.subnav { display: flex; overflow: auto hidden; scrollbar-width: none; gap: var(--gap-1); margin-bottom: var(--gap-6); border-bottom: 1px solid var(--line); }
+.subnav a { flex: none; white-space: nowrap; color: var(--muted); padding: 7px var(--gap-6); border-bottom: 2px solid transparent; font-weight: 600; }
 .subnav a:hover { color: var(--text); text-decoration: none; } .subnav a.active { color: var(--accent); border-color: var(--accent); }
 .wrap.wide { max-width: none; height: 100%; display: flex; flex-direction: column; padding: var(--gap-6) var(--gap-8) var(--gap-4); }
 .toolbar label { display: inline-flex; align-items: center; gap: var(--gap-2); color: var(--muted); }

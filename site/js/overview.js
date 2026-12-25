@@ -1,16 +1,16 @@
 // 首頁市場總覽的計算，全部由 snapshot.json 算出來。畫面在 ui/overviewView.js。
 import { freshRows } from './screener.js';
 import { marginNote } from './chips.js';
+import { common as isStock } from './market.js';   // 普通股；0050 這種 4 碼 ETF 不算
 
-const isStock = s => /^\d{4}$/.test(s.code); // 排除 ETF
 
 export function breadth(rows) {
   let up = 0, down = 0, flat = 0, limitUp = 0, limitDown = 0;
   for (const r of rows) {
     if (r.chg_pct === null) continue;
     if (r.chg_pct > 0) up++; else if (r.chg_pct < 0) down++; else flat++;
-    if (r.chg_pct >= 9.5) limitUp++;
-    if (r.chg_pct <= -9.5) limitDown++;
+    if (r.chg_pct >= 9.5 && r.chg_pct <= 10) limitUp++;      // 超過 10% 的是剛掛牌、沒有漲跌幅限制的
+    if (r.chg_pct <= -9.5 && r.chg_pct >= -10) limitDown++;
   }
   return { up, down, flat, limitUp, limitDown, total: up + down + flat };
 }

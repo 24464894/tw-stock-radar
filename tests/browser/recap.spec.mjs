@@ -1,6 +1,6 @@
 // 盤後重點：數字跟資料一樣、換日期、複製、從總覽打開。
 import { readFileSync } from 'node:fs';
-import { test, expect, open, hook, snapshot } from './helpers.mjs';
+import { test, expect, open, hook } from './helpers.mjs';
 
 const page0 = JSON.parse(readFileSync(new URL('./.data/recap/2026-12-23.json', import.meta.url), 'utf8'));
 const days = JSON.parse(readFileSync(new URL('./.data/recap/index.json', import.meta.url), 'utf8')).map(d => d.date);
@@ -11,7 +11,7 @@ test('從總覽打開，漲跌家數跟總覽一樣 @phone', async ({ page }) =>
   await hook(page, 'open-recap').click();
   await expect(hook(page, 'recap')).toHaveAttribute('data-date', '2026-12-23');
   await expect(hook(page, 'recap-title')).not.toBeEmpty();
-  await expect(hook(page, 'recap-up')).toHaveAttribute('data-n', String(snapshot.stocks.filter(s => /^\d{4}$/.test(s.code) && !s.code.startsWith('00') && s.chg_pct > 0).length));
+  await expect(hook(page, 'recap-up')).toHaveAttribute('data-n', up);
   expect(Number(up)).toBeGreaterThan(0);
   await expect(hook(page, 'recap-pick')).toHaveCount(page0.picks.length);
   expect(page0.picks.length).toBeGreaterThan(0);

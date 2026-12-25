@@ -34,6 +34,7 @@ export async function renderRecap(root, { snapshot, days, load, date }) {
     <div class="rc-main">
       <div>
         <ol class="rc-picks">${recap.picks(p).map(x => `<li data-hook="recap-pick" data-k="${x.k}"><div><h3>${x.code ? `<a href="#/chart/${esc(x.code)}">${esc(x.title)}</a>` : esc(x.title)}</h3><p>${esc(x.text)}</p>${news(p, x.code)}</div></li>`).join('')}</ol>
+        ${movers(p)}
       </div>
       <section class="card rc-copy"><header class="row"><h3>短影片重點</h3><button class="btn primary" data-hook="recap-copy">複製</button></header><pre data-hook="recap-text">${esc(text)}</pre></section>
     </div>
@@ -41,7 +42,6 @@ export async function renderRecap(root, { snapshot, days, load, date }) {
       ${unusual(p)}
       ${chips(p)}
       ${sectors(p)}
-      ${movers(p)}
       ${holders(p)}
       ${revenue(p)}
       ${ahead(p)}
@@ -108,5 +108,5 @@ function ahead(p) {
   const names = l => l.map(e => `<a href="#/chart/${esc(e.code)}">${esc(e.name)}</a>`).join('、');
   const more = [a.moreEx > 0 ? `除權息還有 ${a.moreEx} 檔` : '', a.moreAgm > 0 ? `股東會還有 ${a.moreAgm} 場` : ''].filter(Boolean).join('，');
   return card('接下來一週要注意的日期', '日期是公司和交易所公布的預告，可能再調整。', `<ul class="rc-dates">${a.list.map(e => `<li data-hook="recap-ahead"><time>${recap.md(e.date)}<small>週${recap.weekday(e.date)}</small></time><span class="tag">${e.kind}</span><span>${e.code ? `<a href="#/chart/${esc(e.code)}"><b>${esc(e.name)}</b></a> ` : ''}${esc(e.text)}</span></li>`).join('') || '<li class="muted">沒有已公布的日期。</li>'}</ul>
-    ${a.disposalNew.length ? `<p class="small">開始處置：${names(a.disposalNew)}</p>` : ''}${a.disposalEnd.length ? `<p class="small">這週處置到期：${names(a.disposalEnd)}</p>` : ''}<p class="muted small">${more ? `${more}，` : ''}全部在<a href="#/calendar">行事曆</a>。</p>`, 'recap-dates');
+    ${a.disposalNew.length ? `<p class="small">新的處置股：${names(a.disposalNew)}</p>` : ''}${a.disposalEnd.length ? `<p class="small">這週處置到期：${names(a.disposalEnd)}</p>` : ''}<p class="muted small">${more ? `${more}，` : ''}全部在<a href="#/calendar">行事曆</a>。</p>`, 'recap-dates');
 }

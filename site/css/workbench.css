@@ -147,7 +147,7 @@
 @media (max-width: 760px) {
   .topbar > .spacer { display: none; } .topbar .account-link { margin-left: 0; } .brand-name { font-size: var(--fs-5); }
   .symbol-search { min-width: 0; }
-  .tabs { overflow-x: auto; } .tabs a { flex: 1 0 auto; padding: var(--gap-2) var(--gap-4); }
+  .tabs { overflow-x: auto; } .tabs a { flex: 1 0 auto; padding: var(--gap-2) var(--gap-1); }
   .draw-rail { width: 38px; } .chart-toolbar { flex-wrap: nowrap; overflow-x: auto; } .chart-toolbar > * { flex: none; } .chart-toolbar .spacer { display: none; }
   .wrap.wide, .page-fill { padding: var(--gap-5) var(--gap-4); height: auto; } .heat { height: 65vh; flex: none; } .breadth-chart { height: 70vh; flex: none; min-height: 560px; }
   .scatter { height: 380px; } .hit-list li { grid-template-columns: 1fr auto; } .hit-list li > span { grid-row: 2; grid-column: 1 / 3; }

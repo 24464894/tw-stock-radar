@@ -77,7 +77,7 @@ function authForms() {
   return `<div class="card">
     <div class="seg-tabs">${tab('login', '登入')}${tab('signup', '註冊')}</div>
     ${form}
-    <p class="muted small">還沒登入時，自選清單和條件存在這台裝置；第一次登入會自動帶進帳號。</p>
+    <p class="muted small">還沒登入時，自選清單和條件存在這台裝置；第一次登入會自動帶進帳號。你在「持股」頁記的買賣也一樣，帶進帳號後別的會員看不到，但經營網站的人從資料庫後台看得到。</p>
   </div>`;
 }
 

@@ -13,12 +13,14 @@ const n0 = v => (has(v) ? (Math.round(v) || 0).toLocaleString() : '—'), sg = v
 const pc = v => (has(v) && Number.isFinite(v) ? `${v >= 0.005 ? '+' : ''}${(Math.round(v * 100) / 100 || 0).toFixed(2)}%` : '—');
 const money = v => (has(v) ? `<span class="${cls(Math.round(v))}">${sg(v)}</span>` : '—');
 const shares = q => (q && q % 1000 === 0 ? `${(q / 1000).toLocaleString()} 張` : `${q.toLocaleString()} 股`);
+const FIRST = 20;       // 紀錄先列幾筆
 const NO_LONG = { long: new Map(), bad: [], limit: false };
 
 let chart = null, long = { key: null, ...NO_LONG }, busy = null, on = false, all = false, drawn = 0;
 export const destroyHoldings = () => { chart?.destroy(); chart = null; };
 
-const saved = () => ({ cloud: '存在你的帳號，登入後換裝置也看得到。別的會員和管理後台都看不到。', local: '存在這台裝置的瀏覽器，沒有上傳。清掉瀏覽器資料就會不見，記得匯出備份。' }[B.where()] || '帳號同步還沒開通，先存在這台裝置的瀏覽器。清掉瀏覽器資料就會不見，記得匯出備份。');
+const SHOWN = '別的會員看不到，但經營網站的人從資料庫後台看得到。';
+const saved = () => ({ cloud: `存在你的帳號，換裝置登入也有。${SHOWN}`, local: `存在這台裝置的瀏覽器，沒有上傳；清掉瀏覽器資料就會不見，記得匯出備份。登入後會存到你的帳號：${SHOWN}` }[B.where()] || '帳號同步還沒開通，先存在這台裝置的瀏覽器。清掉瀏覽器資料就會不見，記得匯出備份。');
 
 /** ctx: { byCode, day, find, exdiv(), loadStock, code } */
 export async function renderHoldings(root, ctx) {
@@ -70,7 +72,7 @@ function draw(root, x) {
   const { held, gone, log } = sum, name = c => byCode.get(c)?.name || c;
   const tile = (hook, k, v, sub, c = '', n = null) => `<div class="tile"><em>${k}</em><b class="${c}" data-hook="${hook}" data-n="${n ?? ''}">${v}</b><span>${sub}</span></div>`;
   const td = (l, v, c = '') => `<td data-l="${l}" class="${c}">${v}</td>`;
-  const list = all ? log : log.slice(0, 50);
+  const list = all ? log : log.slice(0, FIRST);
   const gaps = sum.gaps.filter(g => g.k !== 'long' || !busy), early = new Set(gaps.find(g => g.k === 'long')?.codes);
   root.innerHTML = `<div class="wrap holdings" data-hook="holdings" data-n="${state.rows.length}"><div class="page-head"><div><h2>我的持股</h2><p>算到 ${esc(day)} 收盤。${saved()}</p></div>
       <div class="head-act"><button class="btn primary" data-a="add" data-hook="holdings-add">記一筆</button><button class="btn" data-a="import" data-hook="holdings-import">匯入</button><button class="btn" data-a="csv" data-hook="holdings-csv">匯出</button></div></div>
@@ -79,12 +81,12 @@ function draw(root, x) {
       ${tile('hd-divs', '領到的股利', n0(sum.divs), `已實現損益 ${money(sum.realized)}`, '', Math.round(sum.divs))}
       ${tile('hd-total', '總損益', sg(sum.total), `報酬率 ${pc(sum.ret)}　最多投入 ${n0(sum.base)}`, cls(sum.total), Math.round(sum.total))}</section>
     ${gaps.length ? `<div class="note hd-gaps" data-hook="holdings-gaps">${gaps.map(g => `<p data-k="${g.k}"><b>${names(g.codes, byCode)}</b>：${GAP[g.k](g)}。${g.k === 'long' && !on ? '<button class="btn sm" data-a="long">幫我查</button>' : ''}</p>`).join('')}</div>` : ''}
-    <div class="card flush"><header><h3>庫存 <small class="muted">${held.length} 檔</small></h3></header>${held.length ? `<div class="table-wrap"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>當天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code"><b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${early.has(s.code) ? '<span class="tag warn">還沒算分割和股利</span>' : ''}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
+    <div class="card flush"><header><h3>庫存 <small class="muted">${held.length} 檔</small></h3></header>${held.length ? `<div class="table-wrap tall" data-hook="hd-list"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>當天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code"><b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${early.has(s.code) ? '<span class="tag warn">還沒算分割和股利</span>' : ''}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
         ${td('數量', shares(s.qty))}${td('均價', fmt(s.cost / s.qty))}${td('現價', fmt(s.price))}${td('當天', money(s.today))}${td('市值', `${n0(s.mv)}${has(s.weight) ? ` <small>${s.weight.toFixed(0)}%</small>` : ''}`)}${td('未實現', `${money(s.float)} <small>${pc(s.floatPct)}</small>`)}${td('股利', n0(s.divs))}${td('總損益', money(s.total))}<td class="hd-act"><button class="btn sm" data-hook="hd-sell" data-sell="${esc(s.code)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">現在沒有庫存。</p>'}</div>
     ${versusCard(sum, byCode)}
     ${divCard(sum, name)}
     ${gone.length ? `<div class="card flush"><header><h3>已經賣光 <small class="muted">${gone.length} 檔</small></h3></header><div class="table-wrap"><table class="grid"><thead><tr><th>股票</th><th></th><th>已實現</th><th>股利</th><th>總損益</th></tr></thead><tbody>${gone.map(s => `<tr data-hook="hd-gone" data-code="${esc(s.code)}"><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}</td><td>${money(s.realized)}</td><td>${n0(s.divs)}</td><td>${money(s.total)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
-    <div class="card flush"><header class="row"><h3>紀錄 <small class="muted">自己記的 ${state.rows.length} 筆</small></h3><button class="btn sm danger" data-a="clear" data-hook="holdings-clear">全部刪除</button></header><div class="table-wrap"><table class="grid hd-log"><thead><tr><th>日期</th><th>股票</th><th>內容</th><th>股數</th><th>價格</th><th>費用</th><th>結果</th><th></th></tr></thead><tbody>${list.map(l => logRow(l, name)).join('')}</tbody></table></div>${log.length > list.length ? `<p class="pad-x"><button class="btn sm" data-a="all" data-hook="hd-all">顯示全部 ${log.length} 筆</button></p>` : ''}</div>
+    <div class="card flush"><header class="row"><h3>紀錄 <small class="muted">自己記的 ${state.rows.length} 筆</small></h3><button class="btn sm danger" data-a="clear" data-hook="holdings-clear">全部刪除</button></header><div class="table-wrap tall"><table class="grid hd-log"><thead><tr><th>日期</th><th>股票</th><th>內容</th><th>股數</th><th>價格</th><th>費用</th><th>結果</th><th></th></tr></thead><tbody>${list.map(l => logRow(l, name)).join('')}</tbody></table></div>${log.length > list.length ? `<p class="pad-x"><button class="btn sm" data-a="all" data-hook="hd-all">顯示全部 ${log.length} 筆</button></p>` : ''}</div>
     <p class="muted small">成本用平均成本法，買進手續費算在成本裡。未實現損益還沒扣賣出時的手續費和稅。股利在除息那天就算進來，沒有扣匯費和二代健保補充保費。沒有算融資利息，也不支援融券。${on ? '歷史股價和股利由 FinMind 提供，限個人非商業使用；它看得到你查了哪些股票代號，看不到股數和金額。<button class="link-btn" data-a="nolook" data-hook="holdings-nolook">不要再查</button>　' : ''}這裡只是記帳，不是投資建議。</p></div>`;
   drawVersus(root, sum.versus);
   const years = root.querySelector('.hd-years');
@@ -209,7 +211,7 @@ function bind(root, x, state, sum) {
         if (await dialog({ title: '全部刪除', ok: '刪除', body: `<p>自己記的 ${state.rows.length} 筆買賣都會刪掉${B.where() === 'cloud' ? '，帳號裡的也會' : ''}，不能復原。要留的話先匯出。</p>` })) { await B.clear(); x.again(); }
       } else if (b?.dataset.sell) await entry(x, { k: 's', code: b.dataset.sell, qty: sum.held.find(s => s.code === b.dataset.sell).qty });
       else if (b?.dataset.log) {
-        const l = (all ? sum.log : sum.log.slice(0, 50))[[...row.parentElement.children].indexOf(row)];
+        const l = (all ? sum.log : sum.log.slice(0, FIRST))[[...row.parentElement.children].indexOf(row)];
         if (b.dataset.log === 'edit') await entry(x, {}, clean(l.r));
         else if (b.dataset.log === 'fix') await entry(x, { k: 'a', d: l.d, code: l.code, qty: l.shares, px: l.cash + l.back, lock: true });
         else if (await dialog({ title: '刪除這一筆', ok: '刪除', body: `<p>${esc(l.d)} ${H.KINDS[l.r.k]} ${esc(l.code)} ${esc(x.byCode.get(l.code)?.name || '')}</p>` })) { await B.remove(clean(l.r)); x.again(); }

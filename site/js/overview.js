@@ -1,16 +1,25 @@
 // 首頁市場總覽的計算，全部由 snapshot.json 算出來。畫面在 ui/overviewView.js。
 import { freshRows } from './screener.js';
 import { marginNote } from './chips.js';
+import { common as isStock } from './market.js';   // 普通股；0050 這種 4 碼 ETF 不算
 
-const isStock = s => /^\d{4}$/.test(s.code); // 排除 ETF
 
+const step = p => (p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5);   // 升降單位
+/** 1 = 收在漲停、-1 = 收在跌停。快照沒有參考價，用收盤價和漲跌幅推回來，再照升降單位算漲跌停價（同 fetcher/recap.py） */
+export function limitOf(r) {
+  const p = r.chg_pct, raw = r.close / (1 + p / 100), t = step(raw), snap = Math.round(raw / t) * t;
+  if (!(Math.abs(p) > 9)) return 0;
+  const ref = Math.abs(snap - raw) / raw < 1e-4 ? snap : raw, up = ref * 1.1, down = ref * 0.9;
+  if (Math.abs(r.close - Math.floor(up / step(up) + 1e-6) * step(up)) < 0.005) return 1;
+  return Math.abs(r.close - Math.ceil(down / step(down) - 1e-6) * step(down)) < 0.005 ? -1 : 0;
+}
 export function breadth(rows) {
   let up = 0, down = 0, flat = 0, limitUp = 0, limitDown = 0;
   for (const r of rows) {
     if (r.chg_pct === null) continue;
     if (r.chg_pct > 0) up++; else if (r.chg_pct < 0) down++; else flat++;
-    if (r.chg_pct >= 9.5) limitUp++;
-    if (r.chg_pct <= -9.5) limitDown++;
+    const hit = limitOf(r);
+    if (hit > 0) limitUp++; else if (hit < 0) limitDown++;
   }
   return { up, down, flat, limitUp, limitDown, total: up + down + flat };
 }

@@ -34,6 +34,7 @@ test('記一筆買進再賣出一部分，算出成本和損益，重新整理�
   expect((await stored(page, KEY)).rows).toHaveLength(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
   expect(page.url()).not.toContain('2330');
+  expect(await hook(page, 'hd-list').evaluate(e => e.scrollHeight - e.clientHeight), '庫存要整個攤開，不能在小框裡捲').toBeLessThanOrEqual(1);
 });
 
 test('連續記、改一筆、刪一筆、全部刪除', async ({ page }) => {

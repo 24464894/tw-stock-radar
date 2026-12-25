@@ -3,9 +3,9 @@ import { isMailPage } from './alertMail.js';
 
 const upper = s => decodeURIComponent(s).toUpperCase();
 // 照順序比對開頭
-const PAGES = ['screener', 'strategy', 'about', 'fund', 'season', 'paper', 'news', 'chips'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
+const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'paper', 'news', 'chips'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
 
-/** 回傳 { page, code }。code 只有個股、財報、季節性、我的持股、模擬交易會有 */
+/** 回傳 { page, code, date }。code 只有個股、財報、季節性、我的持股、模擬交易會有，date 只有盤後重點會有 */
 export function parseRoute(hash) {
   const h = hash || '#/', starts = p => h.startsWith(`#/${p}`);
   if (starts('account')) return { page: 'account' };
@@ -16,6 +16,7 @@ export function parseRoute(hash) {
   const page = PAGES.find(starts);
   if (page === 'fund' || page === 'season') { const f = h.match(/^#\/(?:fund|season)\/([^/?]+)/); return { page, code: f ? upper(f[1]) : null }; }
   if (page === 'paper') return { page, code: new URLSearchParams(h.split('?')[1] || '').get('code') };
+  if (page === 'recap') return { page, date: h.match(/^#\/recap\/(\d{4}-\d\d-\d\d)$/)?.[1] || null };
   if (page) return { page };
   if (isMailPage(h)) return { page: 'mail' };
   if (starts('holdings')) return { page: 'holdings', code: new URLSearchParams(h.split('?')[1] || '').get('code') };

@@ -84,6 +84,24 @@ class RecapTest(unittest.TestCase):
         for ref, up, down in ((100, 110.0, 90.0), (37.45, 41.15, 33.75), (9.53, 10.45, 8.58), (2230, 2450.0, 2010.0), (93.0, 102.0, 83.7), (505, 555.0, 454.5)):
             self.assertEqual(recap.limit_prices(ref), (up, down), ref)
 
+    def test_same_limit_count_as_overview(self):
+        """總覽在網頁上用收盤價和漲跌幅判斷漲跌停，要跟這裡用參考價算的一樣。"""
+        if not shutil.which("node"):
+            self.skipTest("沒有 node")
+        rows, want = [], []
+        for cents in [*range(300, 1200, 7), *range(4400, 12000, 35), *range(42000, 60000, 50), *range(88000, 120000, 100), *range(200000, 260000, 500)]:
+            t = recap._tick(cents / 100)
+            ref = round(round(cents / 100 / t) * t, 2)
+            for sign, edge in zip((1, -1), recap.limit_prices(ref)):
+                inside = round(edge - sign * recap._tick(edge - sign * 0.001), 2)
+                for close, hit in ((edge, sign), (inside, 0)):
+                    rows.append({"close": close, "chg_pct": round((close - ref) / ref * 100, 2)})
+                    want.append(hit)
+        src = f"import {{ limitOf }} from {(ROOT / 'site/js/overview.js').as_uri()!r}; import {{ readFileSync }} from 'node:fs'; console.log(JSON.stringify(JSON.parse(readFileSync(0)).map(limitOf)))"
+        got = json.loads(subprocess.run(["node", "--input-type=module", "-e", src], input=json.dumps(rows), capture_output=True, text=True, check=True).stdout)
+        bad = [(r, w, g) for r, w, g in zip(rows, want, got) if w != g]
+        self.assertEqual(bad, [])
+
     def test_rank(self):
         v = [1.0] * 38 + [9.0, 5.0]
         self.assertEqual(recap.rank(v), (2, 40))

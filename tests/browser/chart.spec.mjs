@@ -45,7 +45,7 @@ test('每一種線圖類型和座標都畫得出來', async ({ page }) => {
 const clearOfText = (page, t) => expect.poll(() => canvas(page).evaluate(c => {
   const box = c.parentElement.querySelector('.kchart-legend.main').getBoundingClientRect(), at = c.getBoundingClientRect(), k = c.width / at.width;
   const d = c.getContext('2d').getImageData((box.left - at.left) * k, (box.top - at.top) * k, box.width * k, box.height * k).data;
-  let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 150) n++;
+  let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) n++;   // 看彩度，底色深淺都適用
   return n;
 }), t).toBe(0);
 

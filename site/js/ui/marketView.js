@@ -83,7 +83,7 @@ export async function renderBreadth(root, { market }) {
   const tone = v => (v >= 0 ? alpha(UP, .6) : alpha(DOWN, .6));
   breadthChart = new KChart(box);
   breadthChart.setData(b.bars, [
-    { key: 'main', series: [{ type: 'candle', style: 'area' }], lastTag: () => ({ value: b.ew[last], color: PAL[3] }), fmt: v => v.toFixed(2),
+    { key: 'main', series: [{ type: 'candle', style: 'area' }], lastTag: () => ({ value: b.ew[last], color: 'var(--accent-tag)' }), fmt: v => v.toFixed(2),
       legend: i => `<div class="lg-title">全市場等權指數<span>${esc(b.dates[i])}</span></div><div class="lg-row">${it('指數', b.ew[i], 'var(--accent)')}${it('成交值', b.value[i] === null ? '—' : `${n0(b.value[i])} 億`, 'var(--chart-text)')}</div>` },
     { key: 'net', height: h, levels: [0], series: [{ type: 'hist', values: b.net, colors: b.net.map(tone) }], legend: i => `<span class="lg-name">上漲減下跌家數</span><span class="lg-item up">漲 <b>${b.up[i]}</b></span><span class="lg-item down">跌 <b>${b.down[i]}</b></span>` },
     { key: 'above', height: h, fixed: [0, 100], levels: [20, 80], series: [{ type: 'line', values: b.above20, color: PAL[1], width: 1.6 }, { type: 'line', values: b.above60, color: PAL[0], width: 1.6 }], legend: i => `<span class="lg-name">站上均線的股票 %</span>${it('月線', b.above20[i], PAL[1])}${it('季線', b.above60[i], PAL[0])}` },

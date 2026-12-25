@@ -3,44 +3,43 @@
    線圖是畫在 canvas 上的，顏色由 js/ui/theme.js 從這裡讀，改完重新整理就會套用。
    canvas 只認得 #rrggbb 和 rgb()/rgba()，線圖用的顏色請用這兩種寫法。 */
 :root {
+  color-scheme: light;
   /* ---- 主要顏色。帶 -rgb 的是同一個顏色的三個數字，下面半透明的版本都從它來，改一個就全部跟著變 ---- */
-  --accent-rgb: 255, 176, 32;   /* 品牌琥珀色：按鈕、選取中、提醒 */
-  --blue-rgb: 91, 140, 255;     /* 連結 */
-  --up-rgb: 255, 77, 94;        /* 漲（紅） */
-  --down-rgb: 25, 195, 155;     /* 跌（綠） */
+  --accent-rgb: 23, 25, 31;   /* 墨黑：主要按鈕、選取中的字 */
+  --mark-rgb: 255, 208, 0;      /* 螢光筆黃：標出選取中的東西。只當底色或線，不當文字（白底上看不清楚） */
+  --blue-rgb: 26, 86, 196;     /* 連結 */
+  --up-rgb: 212, 32, 52;        /* 漲（紅） */
+  --down-rgb: 0, 125, 84;     /* 跌（綠） */
+  --mark: rgb(var(--mark-rgb));
   --accent: rgb(var(--accent-rgb));
   --blue: rgb(var(--blue-rgb));
   --up: rgb(var(--up-rgb));
   --down: rgb(var(--down-rgb));
-  --on-accent: #1a1204;         /* 琥珀底上的字 */
+  --on-accent: #ffffff;         /* 墨黑底上的字 */
   --on-color: #ffffff;          /* 紅底上的字 */
 
-  /* ---- 底色，由深到淺 ---- */
-  --bg: #070b14;                /* 整頁、線圖 */
-  --bg-2: #0a1020;              /* 側欄、輸入框 */
-  --surface-rgb: 14, 21, 39;    /* 卡片 */
-  --surface-2-rgb: 19, 28, 49;  /* 彈出選單、對話框 */
+  /* ---- 底色 ---- */
+  --bg: #ffffff;                /* 整頁、線圖 */
+  --bg-2: #f6f6f5;              /* 側欄、輸入框 */
+  --surface-rgb: 255, 255, 255;    /* 卡片 */
+  --surface-2-rgb: 255, 255, 255;  /* 彈出選單、對話框 */
   --surface: rgb(var(--surface-rgb));
   --surface-2: rgb(var(--surface-2-rgb));
-  --surface-3: #18233c;         /* 滑過、選取的列 */
-  --line: #1a2438;              /* 分隔線 */
-  --line-2: #24314b;            /* 按鈕、輸入框的框 */
-  --topbar-top: #0c1325;
+  --surface-3: #f0f0ee;         /* 滑過、選取的列 */
+  --line: #e4e4e1;              /* 分隔線 */
+  --line-2: #c9c9c5;            /* 按鈕、輸入框的框 */
 
-  /* ---- 文字，由亮到暗 ---- */
-  --text: #e8edf7;
-  --text-2: #b6c0d4;
-  --muted: #8592ab;
-  --dim: #5a6680;
+  /* ---- 文字，由深到淺 ---- */
+  --text: #17191f;
+  --text-2: #3d414b;
+  --muted: #62666f;
+  --dim: #72767f;
 
   /* ---- 半透明 ---- */
-  --accent-soft: rgba(var(--accent-rgb), .14);
-  --accent-10: rgba(var(--accent-rgb), .10);
-  --accent-25: rgba(var(--accent-rgb), .25);
+  --accent-soft: rgba(var(--mark-rgb), .32);
   --accent-40: rgba(var(--accent-rgb), .4);
   --accent-45: rgba(var(--accent-rgb), .45);
   --accent-50: rgba(var(--accent-rgb), .5);
-  --blue-10: rgba(var(--blue-rgb), .10);
   --blue-12: rgba(var(--blue-rgb), .12);
   --blue-35: rgba(var(--blue-rgb), .35);
   --up-soft: rgba(var(--up-rgb), .12);
@@ -51,80 +50,77 @@
   --surface-92: rgba(var(--surface-rgb), .92);
   --float: rgba(var(--surface-2-rgb), .96);     /* 浮在線圖上的工具列 */
   --float-2: rgba(var(--surface-2-rgb), .97);   /* 滑鼠提示框 */
-  --shade-40: rgba(0, 0, 0, .4);
-  --shade-50: rgba(0, 0, 0, .5);
-  --shade-60: rgba(0, 0, 0, .6);
-  --shade-70: rgba(0, 0, 0, .7);
-  --backdrop: rgba(3, 6, 14, .6);
-  --stripe: rgba(255, 255, 255, .015);
+  --shade-40: rgba(23, 25, 31, .10);
+  --shade-50: rgba(23, 25, 31, .12);
+  --shade-60: rgba(23, 25, 31, .14);
+  --shade-70: rgba(23, 25, 31, .2);
+  --backdrop: rgba(23, 25, 31, .35);
+  --stripe: rgba(23, 25, 31, .025);
 
   /* ---- 小地方 ---- */
-  --up-light: #ff7a86;
-  --down-light: #5fe0bf;
-  --flat: #3a4660;              /* 平盤 */
-  --gauge-mid: #2a3550;
-  --peer-dot: rgba(133, 146, 171, .32);
-  --demo-1: #4a1622;
-  --demo-2: #2a0f1a;
-  --demo-text: #ffd3d8;
+  --flat: #a3a6ac;              /* 平盤 */
+  --gauge-mid: #d9d9d6;
+  --peer-dot: rgba(98, 102, 111, .28);
+  --demo-1: #ffe3e6;
+  --demo-text: #8c1022;
 
   /* ---- 線圖 (canvas) ---- */
-  --c1: #338ced;                /* c1～c7：指標、比較線的顏色，照順序用。在深色底上驗過色盲可分辨，要換請整組重驗 */
-  --c2: #e76624;
-  --c3: #00a888;
-  --c4: #d28e05;
-  --c5: #e24d8b;
-  --c6: #0aac23;
-  --c7: #9887ef;
-  --chart-text: #7d8aa3;        /* 座標文字 */
-  --chart-grid: rgba(120, 140, 180, 0.07);
-  --chart-axis: rgba(120, 140, 180, .35);
-  --chart-sep: #1a2334;
-  --chart-cross: rgba(200, 210, 235, 0.45);
-  --chart-level: rgba(160, 175, 205, 0.22);
-  --chart-vol-ma: rgba(200, 210, 235, .55);
-  --chart-tag: #26324a;         /* 座標軸上的標籤 */
-  --chart-tag-text: #e6ebf5;
+  --c1: #1f6fd1;                /* c1～c7：指標、比較線的顏色，照順序用。在白底上驗過色盲可分辨，要換請整組重驗 */
+  --c2: #d9571a;
+  --c3: #008f74;
+  --c4: #b07600;
+  --c5: #d23c7c;
+  --c6: #0a8a1c;
+  --c7: #7259d6;
+  --chart-text: #62666f;        /* 座標文字 */
+  --chart-grid: rgba(23, 25, 31, .06);
+  --chart-axis: rgba(23, 25, 31, .3);
+  --chart-sep: #dcdcd8;
+  --chart-cross: rgba(23, 25, 31, .45);
+  --chart-level: rgba(23, 25, 31, .22);
+  --chart-vol-ma: rgba(23, 25, 31, .5);
+  --chart-tag: #3d414b;         /* 座標軸上的標籤 */
+  --chart-tag-text: #ffffff;
   --chart-tag-strong: #ffffff;
-  --close-tag: #56627a;         /* 估值圖的收盤標籤 */
-  --accent-tag: #8a6310;        /* 模擬交易總資產的標籤 */
-  --band-1: #338ced;            /* 估值區間：便宜 → 貴，中間是灰色 */
-  --band-2: #6d95c4;
-  --band-3: #97a2b8;
-  --band-4: #c08a63;
-  --band-5: #e76624;
-  --heat-up: #d63042;           /* 熱力圖：漲到底、中間、跌到底、沒資料。只能寫 #rrggbb */
-  --heat-mid: #2a3349;
-  --heat-down: #0e8e6e;
-  --heat-none: #1e2638;
+  --close-tag: #62666f;         /* 估值圖的收盤標籤 */
+  --accent-tag: #17191f;        /* 模擬交易總資產的標籤 */
+  --band-1: #1f6fd1;            /* 估值區間：便宜 → 貴，中間是灰色 */
+  --band-2: #5f8fc4;
+  --band-3: #8b9099;
+  --band-4: #c08058;
+  --band-5: #d9571a;
+  --heat-up: #cf2036;           /* 熱力圖：漲到底、中間、跌到底、沒資料。只能寫 #rrggbb */
+  --heat-mid: #757a84;
+  --heat-down: #007a53;
+  --heat-none: #a0a4ab;
   --heat-text: #ffffff;
 
   /* ---- 小圖和回測圖 (SVG) ---- */
-  --plot-grid: rgba(120, 140, 180, .1);
-  --plot-zero: rgba(160, 175, 205, .4);
-  --plot-hot: rgba(200, 210, 235, .07);
-  --bt-mine: #e09a1a;           /* 回測：這個策略、對照、回落 */
-  --bt-bench: #5b8cff;
-  --bt-dd: #b38cff;
-  --plot-1: #e09a1a;            /* Pine 程式畫的線，照順序用 */
-  --plot-2: #b38cff;
-  --plot-3: #3ecf8e;
-  --plot-4: #ff7ab6;
-  --plot-5: #5bc8ff;
-  --plot-6: #ffd166;
-  --plot-7: #ff9f7a;
-  --plot-8: #8fe388;
-  --plot-9: #c0a3ff;
-  --plot-10: #7fdcc4;
-  --plot-11: #f28482;
-  --plot-12: #a0b4d0;
+  --plot-grid: rgba(23, 25, 31, .08);
+  --plot-zero: rgba(23, 25, 31, .35);
+  --plot-hot: rgba(23, 25, 31, .05);
+  --bt-mine: #d9571a;           /* 回測：這個策略、對照、回落 */
+  --bt-bench: #1f6fd1;
+  --bt-dd: #7259d6;
+  --plot-1: #d9571a;            /* Pine 程式畫的線，照順序用 */
+  --plot-2: #7259d6;
+  --plot-3: #008f74;
+  --plot-4: #d23c7c;
+  --plot-5: #1f6fd1;
+  --plot-6: #b07600;
+  --plot-7: #b5443a;
+  --plot-8: #0a8a1c;
+  --plot-9: #9a4fc0;
+  --plot-10: #0b7f96;
+  --plot-11: #a8325a;
+  --plot-12: #566a8a;
 
   /* ---- 策略編輯器的上色 ---- */
-  --code-num: #ff9f7a;
-  --code-key: #b38cff;
-  --code-str: #9ece6a;
-  --code-fn: #6fb4ff;
-  --code-data: #7fdcc4;
+  --code-num: #b5460f;
+  --code-key: #6a45c9;
+  --code-str: #2f7a1f;
+  --code-fn: #1a56c4;
+  --code-data: #0b7566;
 
   /* ---- 字型 ---- */
   --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -134,20 +130,20 @@
   --chart-font-cjk: "Noto Sans TC", "PingFang TC", sans-serif;
 
   /* ---- 字級，由小到大。內文是 --fs-4 ---- */
-  --fs-1: 10px;
-  --fs-2: 11px;
-  --fs-3: 12px;
-  --fs-4: 13px;
-  --fs-5: 14px;
-  --fs-6: 15px;   /* 卡片標題 */
-  --fs-7: 16px;
-  --fs-8: 17px;
-  --fs-9: 18px;
-  --fs-10: 19px;
-  --fs-11: 22px;
-  --fs-12: 24px;  /* 頁面標題 */
-  --fs-13: 30px;  /* 首頁大標 */
-  --fs-14: 32px;  /* 股價 */
+  --fs-1: 11px;
+  --fs-2: 12px;
+  --fs-3: 13px;
+  --fs-4: 14px;
+  --fs-5: 15px;
+  --fs-6: 16px;   /* 卡片標題 */
+  --fs-7: 17px;
+  --fs-8: 18px;
+  --fs-9: 19px;
+  --fs-10: 20px;
+  --fs-11: 24px;
+  --fs-12: 28px;  /* 頁面標題 */
+  --fs-13: 40px;  /* 首頁大標 */
+  --fs-14: 36px;  /* 股價 */
 
   /* ---- 間距，由小到大 ---- */
   --gap-1: 4px;
@@ -155,23 +151,24 @@
   --gap-3: 8px;
   --gap-4: 10px;
   --gap-5: 12px;
-  --gap-6: 14px;  /* 卡片之間 */
+  --gap-6: 14px;  
   --gap-7: 16px;
   --gap-8: 18px;  /* 卡片裡面 */
   --gap-9: 22px;  /* 頁面邊緣 */
 
+  --gap-card: 32px; /* 區塊之間 */
+
   /* ---- 圓角 ---- */
-  --r-tag: 4px;
-  --r-badge: 5px;
-  --r-sm: 6px;
-  --r-btn-sm: 7px;
-  --r-md: 8px;
-  --r-btn: 9px;
-  --r-lg: 10px;
-  --radius: 12px; /* 卡片 */
-  --r-panel: 14px;
-  --r-hero: 18px;
+  --r-tag: 3px;
+  --r-badge: 3px;
+  --r-sm: 4px;
+  --r-btn-sm: 4px;
+  --r-md: 4px;
+  --r-btn: 4px;
+  --r-lg: 4px;
+  --radius: 6px; /* 卡片 */
+  --r-panel: 6px;
   --r-pill: 99px;
 
-  --shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 30px rgba(0, 0, 0, .35);
+  --shadow: none;
 }

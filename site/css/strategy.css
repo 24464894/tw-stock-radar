@@ -1,16 +1,14 @@
 /* 策略頁 */
-.st .st-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr) 300px; gap: var(--gap-6); align-items: start; }
-.st .card { margin-bottom: var(--gap-6); }
+.st .st-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr) 300px; gap: var(--gap-card); align-items: start; }
 .st-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-4); }
 .st-row .label { margin: 0; }
 .st-gap { margin-top: var(--gap-8); }
 .st-note { margin: 0 0 var(--gap-5); }
 
-.st-list { padding: var(--gap-6); }
 .st-list ul { list-style: none; margin: var(--gap-3) 0 0; padding: 0; max-height: 320px; overflow: auto; }
 .st-list li button { width: 100%; text-align: left; background: none; border: 0; border-radius: var(--r-md); padding: 7px 9px; color: var(--text-2); overflow-wrap: anywhere; }
 .st-list li button:hover { background: var(--surface-3); color: var(--text); }
-.st-list li.active button { background: var(--surface-3); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+.st-list li.active button { background: var(--accent-soft); color: var(--text); }
 .st-list li small { display: block; color: var(--muted); font-size: var(--fs-2); }
 .st-list summary { cursor: pointer; color: var(--text-2); font-size: var(--fs-4); margin-bottom: var(--gap-3); }
 .st-list li.empty { color: var(--muted); padding: var(--gap-2) 9px; }
@@ -53,7 +51,6 @@
 .st-set input, .st-set select { width: 100%; }
 .st-set small { color: var(--text-2); }
 
-.st-ref { padding: var(--gap-6); }
 .st-ref input { width: 100%; }
 #ref { max-height: 560px; overflow: auto; margin-top: var(--gap-3); padding-right: var(--gap-1); }
 #ref h4 { margin: var(--gap-6) 0 var(--gap-1); font-size: var(--fs-3); color: var(--accent); }
@@ -107,9 +104,9 @@
 .st .toolbar .link-btn { align-self: center; }
 .st .seg-tabs a:not(.active):hover { color: var(--text); border-color: var(--dim); }
 .sh-search { margin: 0 0 var(--gap-6); } .sh-search input { width: 260px; }
-.sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--gap-6); }
-.sh-card { display: flex; flex-direction: column; color: var(--text); margin: 0; transition: border-color .15s; }
-.sh-card:hover { border-color: var(--accent); text-decoration: none; }
+.sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--gap-card); }
+.sh-card { display: flex; flex-direction: column; color: var(--text); margin: 0; }
+.sh-card:hover { text-decoration: none; } .sh-card:hover h3 { background: var(--accent-soft); }
 .sh-card h3, .sh-title { overflow-wrap: anywhere; }
 .sh-card p { flex: 1; margin: 0 0 var(--gap-4); color: var(--text-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .sh-card small { color: var(--muted); }

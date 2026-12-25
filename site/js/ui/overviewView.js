@@ -4,45 +4,44 @@ import { pct, signed as lots } from '../format.js';
 import { esc, cls } from './html.js';
 import { subnav } from './marketView.js';
 
-function list(title, sub, rows, valueOf, valueFmt, barMax) {
-  const max = barMax ?? Math.max(...rows.map(r => Math.abs(valueOf(r)) || 0), 1);
+function list(title, sub, rows, valueOf, valueFmt) {
   return `<section class="ov-card">
     <header><h3>${title}</h3><span>${sub}</span></header>
-    <ol>${rows.map((r, i) => {
-      const v = valueOf(r);
-      return `<li data-hook="rank-row" data-code="${esc(r.code)}">
+    <ol>${rows.map((r, i) => `<li data-hook="rank-row" data-code="${esc(r.code)}">
         <span class="rank">${i + 1}</span>
         <span class="sym"><b>${esc(r.code)}</b><span>${esc(r.name)}</span></span>
-        <span class="px ${cls(r.chg_pct)}">${r.close}</span>
-        <span class="val ${cls(v)}">${valueFmt(v, r)}<i class="bar ${cls(v)}" style="width:${Math.min(100, Math.abs(v) / max * 100)}%"></i></span>
-      </li>`;
-    }).join('') || '<li class="empty">還沒有資料</li>'}</ol>
+        <span class="px">${r.close}</span>
+        <span class="val ${cls(valueOf(r))}">${valueFmt(valueOf(r))}</span>
+      </li>`).join('') || '<li class="empty">還沒有資料</li>'}</ol>
   </section>`;
+}
+
+/** 漲跌分布圖。n 是 overview.js 的 distribution()：左邊跌、中間平盤、右邊漲 */
+function distChart(n) {
+  const max = Math.max(...n, 1), tick = { 0: '−10%', 5: '−5%', 10: '平盤', 15: '+5%', 20: '+10%' };
+  const range = i => { const k = Math.abs(i - 10); return k ? `${i > 10 ? '漲' : '跌'} ${k === 10 ? '9% 以上' : `${k - 1}～${k}%`}` : '平盤'; };
+  return `<div class="dist-cols" role="img" aria-label="漲跌幅分布：${n.map((v, i) => `${range(i)} ${v} 家`).join('，')}">${n.map((v, i) =>
+    `<div title="${range(i)}：${v} 家"><span>${v}</span><i class="${i > 10 ? 'up' : i < 10 ? 'down' : ''}" style="height:calc((100% - 16px) * ${v / max})"></i></div>`).join('')}</div>
+    <div class="dist-axis" aria-hidden="true">${n.map((_, i) => `<span>${tick[i] || ''}</span>`).join('')}</div>`;
 }
 
 export function renderOverview(root, snapshot) {
   const o = overview(snapshot), { all: b, twse, tpex, ranks } = o;
-  const seg = (x, t) => (t ? (x / t) * 100 : 0);
   root.innerHTML = `
     <div class="ov">
       ${subnav('')}
       <section class="hero">
         <div class="hero-text">
-          <div class="eyebrow">${esc(snapshot.date || '—')} 盤後 · ${o.count.toLocaleString()} 檔</div>
-          <h1>${b.up >= b.down ? '<span class="up">漲多跌少</span>' : '<span class="down">跌多漲少</span>'}<br>${b.up.toLocaleString()} 家上漲、${b.down.toLocaleString()} 家下跌</h1>
-          <p>用證交所、櫃買中心的免費開放資料，每個交易日晚上自動更新。點任何一檔就能看 K 線、指標和籌碼。</p>
+          <div class="eyebrow">${esc(snapshot.date || '—')} 盤後</div>
+          <h1>${b.up.toLocaleString()} 家上漲，<br>${b.down.toLocaleString()} 家下跌</h1>
+          <p>漲停 ${b.limitUp} 家、跌停 ${b.limitDown} 家。上市 ${twse.up} 漲 ${twse.down} 跌，上櫃 ${tpex.up} 漲 ${tpex.down} 跌。</p>
           <a class="btn primary rc-open" href="#/recap" data-hook="open-recap">一分鐘看完盤後重點</a>
         </div>
-        <div class="breadth">
-          <div class="b-bar"><i class="up" style="width:${seg(b.up, b.total)}%"></i><i class="flat" style="width:${seg(b.flat, b.total)}%"></i><i class="down" style="width:${seg(b.down, b.total)}%"></i></div>
-          <div class="b-legend"><span class="up" data-hook="breadth-up" data-n="${b.up}">上漲 ${b.up}</span><span class="muted">平盤 ${b.flat}</span><span class="down" data-hook="breadth-down" data-n="${b.down}">下跌 ${b.down}</span></div>
-          <div class="b-split">
-            <div><em>上市</em><span class="up">${twse.up}</span>/<span class="down">${twse.down}</span></div>
-            <div><em>上櫃</em><span class="up">${tpex.up}</span>/<span class="down">${tpex.down}</span></div>
-            <div><em>漲停</em><span class="up">${b.limitUp}</span></div>
-            <div><em>跌停</em><span class="down">${b.limitDown}</span></div>
-          </div>
-        </div>
+        <figure class="dist">
+          <figcaption><b>漲跌幅分布</b><span>家數，每格 1%</span></figcaption>
+          ${distChart(o.dist)}
+          <div class="b-legend"><span class="down" data-hook="breadth-down" data-n="${b.down}">下跌 ${b.down}</span><span class="muted">平盤 ${b.flat}</span><span class="up" data-hook="breadth-up" data-n="${b.up}">上漲 ${b.up}</span></div>
+        </figure>
       </section>
 
       <section class="tiles">
@@ -53,8 +52,8 @@ export function renderOverview(root, snapshot) {
       </section>
 
       <div class="ov-grid">
-        ${list('漲幅排行', '成交量 ≥ 500 張', ranks.gainers, r => r.chg_pct, v => pct(v), 10)}
-        ${list('跌幅排行', '成交量 ≥ 500 張', ranks.losers, r => r.chg_pct, v => pct(v), 10)}
+        ${list('漲幅排行', '成交量 ≥ 500 張', ranks.gainers, r => r.chg_pct, v => pct(v))}
+        ${list('跌幅排行', '成交量 ≥ 500 張', ranks.losers, r => r.chg_pct, v => pct(v))}
         ${list('成交量排行', '張', ranks.volume, r => r.volume, v => Math.round(v).toLocaleString())}
         ${list('上櫃法人買超', '三大法人合計，張', ranks.insti, r => r.insti_total, v => lots(v))}
         ${list('融資增加', '張', ranks.marginUp, r => r.margin_chg, v => lots(v))}

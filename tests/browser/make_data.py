@@ -22,6 +22,22 @@ INDUSTRIES = ["半導體業", "電子零組件業", "金融保險業", "航運�
 NAMED = {"0050": ("測試五十", "TWSE"), "2330": ("測試積電", "TWSE"), "2317": ("測試海", "TWSE"), "6488": ("測試晶", "TPEx")}
 
 
+def us(out: Path, rng: random.Random) -> None:
+    """美股試用頁：130 檔、5 天，前 3 檔有 30 分 K。"""
+    out.mkdir(exist_ok=True)
+    days, stocks, m30 = ["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"], [], {}
+    for i, code in enumerate(["NVDA", "TSM", "BRK.B", *(f"T{i:03d}" for i in range(127))]):
+        p, bars = rng.uniform(5, 400), []
+        for _ in days:
+            o, p = p, max(1.0, p * (1 + rng.gauss(0, 0.02)))
+            bars.append([round(o, 2), round(max(o, p) * 1.01, 2), round(min(o, p) * 0.99, 2), round(p, 2), rng.randint(1000, 900000)])
+        stocks.append({"code": code, "name": {"NVDA": "測試輝", "TSM": "測試積 ADR"}.get(code, ""), "amt": rng.randint(50_000, 90_000_000), "bars": bars})
+        if i < 3:
+            m30[code] = [[d, k, *bars[d]] for d in range(5) for k in range(13)]
+    (out / "daily.json").write_text(json.dumps({"days": days, "seen": 9000, "stocks": sorted(stocks, key=lambda s: s["code"])}, ensure_ascii=False), encoding="utf-8")
+    (out / "m30.json").write_text(json.dumps({"days": days, "stocks": m30}), encoding="utf-8")
+
+
 def codes() -> list[tuple[str, str, str]]:
     out = [(c, n, m) for c, (n, m) in NAMED.items()]
     # 市場寬度要 100 檔以上才會算，所以做 120 檔
@@ -77,6 +93,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     store.save_all()
     write_outputs(data_dir, {"twse_quotes": {"ok": True, "rows": 80, "date": days[-1]}, "holders": {"ok": True, "rows": 124, "date": "2026-12-18"}})
     write("history.json", bundle.build(data_dir))
+    us(data_dir / "us", rng)
     meta = json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))
     write("meta.json", meta | {"generated_at": "2026-12-23T22:35:00+08:00"})
 

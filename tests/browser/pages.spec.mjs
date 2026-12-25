@@ -5,7 +5,7 @@ const PAGES = [
   ['overview', '#/', 'rank-row'], ['chart', '#/chart/2330', 'chart-canvas'], ['screener', '#/screener', 'screen-count'], ['chips', '#/chips', 'chips-scatter'],
   ['alerts', '#/alerts', 'alert-form'], ['strategy', '#/strategy', 'st-source'], ['paper', '#/paper', 'paper-start'], ['heatmap', '#/heatmap', 'heat-canvas'],
   ['breadth', '#/breadth', 'chart-canvas'], ['calendar', '#/calendar', 'cal-exdiv'], ['news', '#/news', 'news-row'], ['fund', '#/fund/2330', 'fund-peers'], ['season', '#/season/2330', 'season-open-long'],
-  ['about', '#/about', null], ['account', '#/account', 'form-login'], ['admin', '#/admin', null],
+  ['us', '#/us', 'us-canvas'], ['about', '#/about', null], ['account', '#/account', 'form-login'], ['admin', '#/admin', null],
 ];
 
 for (const [name, hash, has] of PAGES) {

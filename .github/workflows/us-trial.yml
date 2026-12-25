@@ -1,41 +1,29 @@
-# 美股試用：只在試用分支上跑。下載 IEX 官方下載頁公開的歷史檔，邊下載邊整理，原始檔不留。
+# 美股試用：只在試用分支上跑，上線前要拿掉。用先前下載整理好的五天（run 51796696094）做出網站讀的檔案。
+# 下載和整理一天的步驟在這個檔案的前一版。
 name: us-trial
 on:
   push:
     branches: [claude/project-thread-s724iu]
     paths: [".github/workflows/us-trial.yml"]
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
-  day:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 5
-      matrix:
-        day: ["20261224", "20261223", "20261222", "20261221", "20261218"]
-    steps:
-      - uses: actions/checkout@v4
-      - name: stream one day
-        shell: bash --noprofile --norc {0}
-        run: |
-          D=${{ matrix.day }}; URL=https://marketdata.iex.io/equities/pcaps/${D:0:4}/${D:4:2}/${D}_IEXTP1_TOPS1.6.pcap.gz
-          gcc -O2 -o tops fetcher/iex/tops.c
-          curl -sSI "$URL" | tr -d '\r' | grep -iE '^(HTTP|content-length|content-type|last-modified|accept-ranges)'
-          set -o pipefail; s=$(date +%s)
-          curl -sS --fail --retry 3 "$URL" | tee >(wc -c > got) | gzip -dc | ./tops "$D.bars" > "$D.tsv" 2> tops.err; rc=$?
-          sleep 1; echo "RESULT $D rc=$rc seconds=$(( $(date +%s) - s )) compressed=$(cat got) $(head -1 $D.tsv)"
-          grep -v '	' tops.err | head -5; cat tops.err | head -5
-          grep -P '^(symbol|AAPL|NVDA|TSM|SPY|MSFT|TSLA|JPM|BRK\.B|KO|IBKR)\t' "$D.tsv"
-          exit $rc
-      - uses: actions/upload-artifact@v4
-        with: { name: "day-${{ matrix.day }}", path: "${{ matrix.day }}.*", retention-days: 14 }
-  compare:
-    needs: day
-    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: days, merge-multiple: true }
+        with:
+          path: days
+          merge-multiple: true
+          run-id: 51796696094
+          github-token: ${{ github.token }}
       - run: python3 -m fetcher.iex.compare days/*.tsv
+      - run: |
+          python3 -m fetcher.iex.build site/data/us days/*.tsv
+          ls -l site/data/us days; gzip -k9c site/data/us/daily.json | wc -c; gzip -k9c site/data/us/m30.json | wc -c
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/us && git commit -qm "美股試用資料：2026-12-18 到 12-24" && git push

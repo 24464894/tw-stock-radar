@@ -19,6 +19,7 @@ import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadt
 import { renderFund, destroyRiver } from './fundView.js';
 import { renderSeason } from './seasonView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
+import { renderUs, destroyUs } from './usView.js';
 import { renderChips } from './chipsView.js';
 import { renderAlerts, priceDialog } from './alertsView.js';
 import { renderMailCard, renderMailPage } from './alertMailView.js';
@@ -29,7 +30,7 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
-  news: $('view-news'), fund: $('view-fund'), season: $('view-season'), paper: $('view-paper'),
+  news: $('view-news'), fund: $('view-fund'), season: $('view-season'), paper: $('view-paper'), us: $('view-us'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
@@ -47,6 +48,7 @@ function show(name) {
   if (name !== 'breadth') destroyBreadth();
   if (name !== 'fund') destroyRiver();
   if (name !== 'paper') destroyPaper();
+  if (name !== 'us') destroyUs();
 }
 
 function workbench() {
@@ -123,6 +125,7 @@ function route() {
       if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
       renderSeason(root, { code: c, byCode, loadStock: data.stock, others: watchCodes() });
     },
+    us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
     account() { renderAccount(root); }, admin() { renderAdmin(root); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },
     mail() { renderMailPage(root, location.hash); }, chips() { renderChips(root, ctx); }, news() { renderNews(root, ctx); },

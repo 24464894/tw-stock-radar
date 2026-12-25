@@ -374,7 +374,7 @@ class Cell {
     this.el = document.createElement('div'); this.el.className = 'wb-cell'; this.el.dataset.hook = 'chart-cell';
     this.box = document.createElement('div'); this.box.className = 'wb-chart';
     this.el.appendChild(this.box); wb.area.appendChild(this.el);
-    this.chart = new KChart(this.box, { onHover: (_, t) => wb.hover(this, t), onPaneResize: (key, h) => wb.desk.setStudyHeight(key, h) });
+    this.chart = new KChart(this.box, { onHover: (_, t) => wb.hover(this, t), onView: from => { this.el.dataset.from = this.x?.times[from] ?? ''; }, onPaneResize: (key, h) => wb.desk.setStudyHeight(key, h) });
     this.draw = new Drawings({
       onChange: shapes => { try { this.saving = true; wb.desk.saveShapes(this.code, shapes); } catch (err) { toast(err.message, true); } finally { this.saving = false; } this.mark(); },
       onSelect: s => this.shapeBar(s), askText,

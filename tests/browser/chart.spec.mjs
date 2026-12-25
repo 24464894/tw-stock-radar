@@ -366,12 +366,12 @@ test('期間按鈕：看多久就有多久 @phone', async ({ page }) => {
   await finmind(page, '2330');
   await openChart(page, '2330');
   await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
-  const b = await canvas(page).boundingBox(), first = async () => { await page.mouse.move(b.x + 2, b.y + b.height * 0.4); return (await cell(page).locator('.lg-ohlc .date').first().textContent()).trim(); };
-  const seen = [];
-  for (const k of ['all', '5y', '3y', '1y', '3m']) { await hook(page, `span-${k}`).click(); await expect.poll(first).not.toBe(seen.at(-1)); seen.push(await first()); }
-  expect(seen[0]).toBe('2021-01-04');
+  const seen = [], from = () => cell(page).getAttribute('data-from');
+  await hook(page, 'span-all').click();
+  await expect(cell(page)).toHaveAttribute('data-from', '2021-01-04');
+  for (const k of ['5y', '3y', '1y', '3m']) { const was = await from(); await hook(page, `span-${k}`).click(); await expect(cell(page)).not.toHaveAttribute('data-from', was); seen.push(await from()); }
   expect([...seen].sort()).toEqual(seen);           // 期間越短，畫面最左邊越近
-  expect(seen[4] >= '2026-09-15').toBe(true);
+  expect(seen[3] >= '2026-09-15').toBe(true);
   await painted(canvas(page));
 });
 

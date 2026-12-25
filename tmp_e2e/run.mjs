@@ -15,18 +15,18 @@ const state = (p, s, t = 40000) => p.waitForFunction(x => document.querySelector
 const note = async p => (await hook(p, 'history-note').innerText());
 let p = await ctx(D, 'desktop');
 await p.goto(`${B}#/chart/2330`); await p.waitForSelector('[data-hook=chart-cell][data-code="2330"]');
-await p.waitForTimeout(150); log('loading:', await note(p)); await p.screenshot({ path: `${out}/d0-loading.png` });
+await p.waitForTimeout(150); log('loading:', await note(p)); await p.screenshot({ path: `${out}/d0-loading.jpg`, type: 'jpeg', quality: 72 });
 const t0 = Date.now(); await state(p, 'on'); log('2330 on after', Date.now() - t0, 'ms;', await note(p)); await p.waitForTimeout(400);
-await p.screenshot({ path: `${out}/d1-default.png` });
-for (const k of ['1y', '5y', 'all']) { await hook(p, `span-${k}`).click(); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/d2-${k}.png` }); }
+await p.screenshot({ path: `${out}/d1-default.jpg`, type: 'jpeg', quality: 72 });
+for (const k of ['1y', '5y', 'all']) { await hook(p, `span-${k}`).click(); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/d2-${k}.jpg`, type: 'jpeg', quality: 72 }); }
 log(JSON.stringify(p.fm));
-await p.goto(`${B}#/chart/6488`); await p.waitForSelector('[data-hook=chart-cell][data-code="6488"]'); await state(p, 'on'); log('6488', await note(p), 'gaps=', await hook(p, 'chart-cell').getAttribute('data-gaps')); await hook(p, 'span-6m').click(); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/d3-6488-on.png` });
-await hook(p, 'long-about').click(); await p.waitForTimeout(200); await p.screenshot({ path: `${out}/d4-about.png` }); await hook(p, 'long-off').click(); await state(p, 'off'); await p.waitForTimeout(400); log('off', await note(p), 'gaps=', await hook(p, 'chart-cell').getAttribute('data-gaps')); await p.screenshot({ path: `${out}/d5-6488-off.png` });
+await p.goto(`${B}#/chart/6488`); await p.waitForSelector('[data-hook=chart-cell][data-code="6488"]'); await state(p, 'on'); log('6488', await note(p), 'gaps=', await hook(p, 'chart-cell').getAttribute('data-gaps')); await hook(p, 'span-6m').click(); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/d3-6488-on.jpg`, type: 'jpeg', quality: 72 });
+await hook(p, 'long-about').click(); await p.waitForTimeout(200); await p.screenshot({ path: `${out}/d4-about.jpg`, type: 'jpeg', quality: 72 }); await hook(p, 'long-off').click(); await state(p, 'off'); await p.waitForTimeout(400); log('off', await note(p), 'gaps=', await hook(p, 'chart-cell').getAttribute('data-gaps')); await p.screenshot({ path: `${out}/d5-6488-off.jpg`, type: 'jpeg', quality: 72 });
 await hook(p, 'long-open').click(); await hook(p, 'dialog-ok').click(); await state(p, 'on');
-await p.goto(`${B}#/season/2330`); await p.waitForSelector('[data-hook=season-stat]', { timeout: 40000 }); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d6-season.png` });
-await p.goto(`${B}#/fund/2330`); await p.waitForSelector('[data-hook=fund-table] tbody tr', { timeout: 40000 }); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d7-fund.png` });
-await p.goto(`${B}#/about`); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d8-about.png`, fullPage: true });
-await p.goto(`${B}#/breadth`); await p.waitForTimeout(900); await p.screenshot({ path: `${out}/d9-breadth.png` });
+await p.goto(`${B}#/season/2330`); await p.waitForSelector('[data-hook=season-stat]', { timeout: 40000 }); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d6-season.jpg`, type: 'jpeg', quality: 72 });
+await p.goto(`${B}#/fund/2330`); await p.waitForSelector('[data-hook=fund-table] tbody tr', { timeout: 40000 }); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d7-fund.jpg`, type: 'jpeg', quality: 72 });
+await p.goto(`${B}#/about`); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d8-about.jpg`, fullPage: true, type: 'jpeg', quality: 72 });
+await p.goto(`${B}#/breadth`); await p.waitForTimeout(900); await p.screenshot({ path: `${out}/d9-breadth.jpg`, type: 'jpeg', quality: 72 });
 // 新補的上市資料跟 FinMind 比
 const cmp = await p.evaluate(async codes => {
   const L = await import('./js/longHistory.js'), r = { n: 0, bad: [], vol: 0, chg: 0, err: [] };
@@ -38,9 +38,9 @@ const cmp = await p.evaluate(async codes => {
   return r; }, ['2317', '2603', '0050', '1101', '2412', '2882', '3008', '2454', '9910', '1216', '00878', '2002', '6488', '5483', '8069']);
 log('compare', JSON.stringify(cmp).slice(0, 1500));
 log('desktop errors', p.errors); await p.context().close();
-p = await ctx(M, 'phone'); await p.goto(`${B}#/chart/2330`); await p.waitForSelector('[data-hook=chart-cell][data-code="2330"]'); await state(p, 'on'); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/m1-default.png` });
-await hook(p, 'span-all').tap(); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/m2-all.png` }); log('phone overflow', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), p.errors); await p.context().close();
-p = await ctx(M, 'phone-fail'); await p.route(/finmind/, r => r.fulfill({ status: 402, json: {}, headers: { 'access-control-allow-origin': '*' } })); await p.goto(`${B}#/chart/6488`); await state(p, 'failed'); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/m3-failed.png` }); log('failed:', await note(p), p.errors); await p.context().close();
+p = await ctx(M, 'phone'); await p.goto(`${B}#/chart/2330`); await p.waitForSelector('[data-hook=chart-cell][data-code="2330"]'); await state(p, 'on'); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/m1-default.jpg`, type: 'jpeg', quality: 72 });
+await hook(p, 'span-all').tap(); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/m2-all.jpg`, type: 'jpeg', quality: 72 }); log('phone overflow', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), p.errors); await p.context().close();
+p = await ctx(M, 'phone-fail'); await p.route(/finmind/, r => r.fulfill({ status: 402, json: {}, headers: { 'access-control-allow-origin': '*' } })); await p.goto(`${B}#/chart/6488`); await state(p, 'failed'); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/m3-failed.jpg`, type: 'jpeg', quality: 72 }); log('failed:', await note(p), p.errors); await p.context().close();
 // 全市場回測
-p = await ctx(D, 'strategy'); await p.goto(`${B}#/strategy`); await p.waitForSelector('[data-hook=run-backtest]'); await hook(p, 'set-universe').selectOption('all'); const t1 = Date.now(); await hook(p, 'run-backtest').click(); await p.waitForSelector('[data-hook=bt-result]', { timeout: 90000 }); log('backtest ms', Date.now() - t1); await p.waitForTimeout(800); await p.screenshot({ path: `${out}/s1-all.png` }); log((await p.locator('.st-caution').innerText()).slice(0, 400), p.errors);
+p = await ctx(D, 'strategy'); await p.goto(`${B}#/strategy`); await p.waitForSelector('[data-hook=run-backtest]'); await hook(p, 'set-universe').selectOption('all'); const t1 = Date.now(); await hook(p, 'run-backtest').click(); await p.waitForSelector('[data-hook=bt-result]', { timeout: 90000 }); log('backtest ms', Date.now() - t1); await p.waitForTimeout(800); await p.screenshot({ path: `${out}/s1-all.jpg`, type: 'jpeg', quality: 72 }); log((await p.locator('.st-caution').innerText()).slice(0, 400), p.errors);
 await b.close();

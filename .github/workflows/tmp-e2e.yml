@@ -19,5 +19,5 @@ jobs:
           (cd site && python3 -m http.server 8000 >/dev/null 2>&1 &)
           sleep 2; cd tmp_e2e && node run.mjs
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: shots, path: tmp_e2e/shots, retention-days: 3 }
+        run: |
+          for f in tmp_e2e/shots/*.jpg; do echo "SHOT $(basename $f)"; base64 -w 4000 $f | sed 's/^/B64 /'; done

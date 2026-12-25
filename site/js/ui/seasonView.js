@@ -42,7 +42,7 @@ async function load(root, token, x) {
   } catch (err) {
     if (!alive()) return;
     box.innerHTML = `<div class="card center" data-hook="season-error"><h3>多年股價沒載入</h3><p class="muted">${esc(err.message)}。</p><button class="btn">再試一次</button></div>`;
-    box.querySelector('button').onclick = () => load(root, token, x);
+    box.querySelector('button').onclick = () => { longHistory.retry(); load(root, token, x); };
     return;
   }
   if (!alive()) return;

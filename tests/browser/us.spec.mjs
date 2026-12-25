@@ -11,6 +11,8 @@ test('美股：來源文字、排行、篩選、搜尋、線圖 @phone', async (
   await expect(credit).toHaveText('Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the IEX Historical Data Terms of Use.');
   await expect(credit.locator('a')).toHaveAttribute('href', 'https://www.iex.io/legal/hist-data-terms');
   await expect(hook(page, 'us-price')).toHaveAttribute('data-code', 'NVDA');
+  const list = hook(page, 'us-rows').locator('xpath=ancestor::div[1]');
+  expect(await list.evaluate(e => e.scrollWidth - e.clientWidth), '排行表不能超出卡片').toBeLessThanOrEqual(0);
   const canvas = hook(page, 'us-canvas');
   await expect(canvas).toHaveAttribute('data-n', '65');
   await painted(canvas.locator('canvas'));

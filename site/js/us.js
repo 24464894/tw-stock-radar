@@ -4,7 +4,7 @@ import { has } from './format.js';
 
 export const CREDIT = 'Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the ';     // IEX 條款第 1 條規定的文字，不能改
 export const CREDIT_LINK = 'IEX Historical Data Terms of Use', TERMS = 'https://www.iex.io/legal/hist-data-terms';
-export const SORTS = [['up', '漲最多'], ['down', '跌最多'], ['week', '五日漲最多'], ['amt', 'IEX 成交最多']];
+export const SORTS = [['up', '漲最多'], ['down', '跌最多'], ['week', '這段漲最多'], ['amt', 'IEX 成交最多']];
 export const LIMIT = 100;
 
 /** 每檔最新一天的數字。chg 跟前一天比、total 從第一天收盤到最後一天 */

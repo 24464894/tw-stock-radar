@@ -48,7 +48,7 @@ export async function renderUs(root, { code, daily, m30 }) {
           <div class="us-min">${input('chg', '今天漲跌至少', '%')}${input('price', '股價至少', '美元')}${input('amt', 'IEX 成交值至少', '百萬美元')}</div></form>
         <div class="seg us-sort">${SORTS.map(([k, t]) => `<button type="button" data-sort="${k}" data-hook="us-sort-${k}">${t}</button>`).join('')}</div>
         <p class="muted small" data-hook="us-count"></p>
-        <div class="table-wrap us-list"><table class="grid"><thead><tr><th>股票</th><th>價格</th><th>漲跌</th><th>五日</th></tr></thead><tbody data-hook="us-rows"></tbody></table></div>
+        <div class="table-wrap us-list"><table class="grid"><thead><tr><th>股票</th><th>價格</th><th>漲跌</th><th>${+doc.days[0].slice(5, 7)}/${+doc.days[0].slice(8)} 起</th></tr></thead><tbody data-hook="us-rows"></tbody></table></div>
       </div>
       <div class="card us-chart">
         ${lost ? `<p class="warn-text" data-hook="us-lost">${esc(lost)} 在 IEX 成交太少，或不是美股代號，先給你看 ${esc(now.code)}。</p>` : ''}

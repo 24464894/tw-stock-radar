@@ -1,5 +1,5 @@
 # 美股試用：只在試用分支上跑，上線前要拿掉。用真資料拍試用頁的樣子。
-# 更早的版本：83b269c0 下載整理一天，37cdd336 做網站檔案和比對。
+# 第二次截圖。更早的版本：83b269c0 下載整理一天，37cdd336 做網站檔案和比對。
 name: us-trial
 on:
   push:
@@ -21,11 +21,3 @@ jobs:
           npm ci --no-audit --no-fund && timeout 200 npx playwright install --with-deps --only-shell chromium | tail -2
           nohup python3 -m http.server 8123 -d ../../site > /tmp/web.log 2>&1 < /dev/null &
           sleep 2; timeout 90 node us-shots.mjs http://127.0.0.1:8123/
-  compare:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: days, merge-multiple: true, run-id: 51796696094, github-token: "${{ github.token }}" }
-      - run: python3 -u -m fetcher.iex.compare days/*.tsv

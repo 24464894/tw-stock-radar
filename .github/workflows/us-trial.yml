@@ -1,0 +1,33 @@
+# 美股試用：只在試用分支上跑。
+name: us-trial
+on:
+  push:
+    branches: [claude/project-thread-s724iu]
+    paths: [".github/workflows/us-trial.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: list and head
+        run: |
+          curl -sS --retry 3 -o all.json https://iextrading.com/api/1.0/hist
+          python3 - <<'PY'
+          import json
+          d = json.load(open('all.json')); days = sorted(d)
+          print('::notice title=days::', len(days), days[0], days[-1])
+          for day in days[-9:]:
+              print('::notice title=f%s::' % day, '; '.join(f"{x['feed']} {x['version']} {int(x['size'])/1e9:.2f}GB" for x in d[day]))
+          day = days[-1]
+          x = next(x for x in d[day] if x['feed'] == 'TOPS')
+          open('link', 'w').write(x['link'])
+          PY
+          gcc -O2 -o tops fetcher/iex/tops.c
+          df -h / | tail -1; nproc
+          s=$(date +%s); (curl -sS "$(cat link)" 2>curl.err | tee >(wc -c > got) | gzip -dc 2>/dev/null | ./tops --head > head.tsv) || true
+          sleep 1; echo "::notice title=head::$(( $(date +%s) - s ))s, compressed $(cat got) bytes, $(head -1 head.tsv)"
+          echo "::notice title=big::$(grep -P '^(AAPL|NVDA|TSM|SPY|MSFT|BRK\.B|IBKR)\t' head.tsv | cut -f1-6 | tr '\n' '|')"
+          echo "::notice title=withpoc::$(awk -F'\t' '$6>0' head.tsv | wc -l) of $(wc -l < head.tsv)"

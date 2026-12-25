@@ -30,6 +30,28 @@
 | 資料說明 | `ui/aboutView.js` | 無 |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
 
+## 英文版
+
+英文版 (`網址/en/`) 不是另外一份網站：發佈前 `python3 -m english.build` 會讀中文版的程式，把中文字換成 `english/words/` 裡的英文，產生 `site/en/`（不存進 git）。所以**中文版照常改就好**，排版、顏色、功能會自動跟著變。
+
+新增或改了看得到的中文字，就要補英文，不然 `tests/test_english.py` 會失敗、網站不會更新：
+
+1. 跑 `python3 -m english.build --missing`，會列出缺英文的字和該放進哪個檔案，例如 `english/words/js/ui/newsView.js.json`。新頁面就新增一個同名的檔案。
+2. 把英文填進去。`${…}` 會寫成 `{0}`、`{1}`，英文裡都要用到，順序可以換。要分單複數寫 `{0|stock|stocks}`，月份寫 `{0:month}`，「億」寫 `{0:yi}`，「萬」寫 `{0:wan}`。
+3. 給程式比對用、不能翻的字（例如資料欄位名）填 `null`。
+4. 同樣的字在兩個地方要翻得不一樣：鍵寫成 `字 @@ 同一行的一段程式`。
+5. 跑 `python3 -m english.build --unused`，把已經用不到的舊英文刪掉。
+
+| 其他 | 在哪裡 |
+| --- | --- |
+| 到處都會出現的字（買進、收盤價…） | `english/words/common.json` |
+| 資料檔、資料庫訊息裡的固定用詞（產業、券商、除權息…） | `english/words/terms.json`，程式顯示時包 `term()` |
+| 公司和 ETF 的官方英文名稱 | `site/data/names_en.json`，每晚自動更新，沒有英文的顯示中文 |
+| 英文比較長、要調的排版 | `english/files/en.css` |
+| 選語言的規則、換語言按鈕 | `site/index.html` 開頭那一小段、`site/js/i18n.js` |
+
+在自己電腦上看英文版：先跑 `python3 -m english.build`，再打開 `http://localhost:8000/en/`。
+
 ## 改的時候要留著的
 
 1. **`data-hook="…"`**：自動測試靠它找按鈕和數字。可以換位置、換 class、換文字、換標籤，但 `data-hook` 和旁邊的 `data-code`、`data-n` 要跟著同一個東西走。
@@ -48,7 +70,7 @@
 在自己的分支上改，推上 GitHub 開 pull request，會自動跑兩種測試：
 
 - **unit**：計算、資料庫權限、寄信，還有「兩層有沒有分開」（`tests/test_layers.py`）。
-- **browser**：用真的瀏覽器打開每一頁，照使用者的方式按（`tests/browser/`），電腦和手機寬度都有。
+- **browser**：用真的瀏覽器打開每一頁，照使用者的方式按（`tests/browser/`），電腦和手機寬度都有，中文版和英文版各跑一次。
 
 合併到 main 之後，發佈前會再跑一次。**有任何一項沒過，網站就停在原來的版本，不會更新。**
 
@@ -63,6 +85,7 @@ python -m unittest tests.test_layers            # 幾秒鐘，檢查有沒有寫
 
 ```bash
 python -m tests.browser.make_data tests/browser/.data
+python3 -m english.build
 cd tests/browser && npm ci && npx playwright install chromium && npx playwright test
 ```
 

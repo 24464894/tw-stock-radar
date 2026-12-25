@@ -260,6 +260,8 @@ K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD �
 
 ## 專案結構
 
+英文版 (`/en/`) 是發佈時由 `python3 -m english.build` 從中文版產生的，英文放在 `english/words/`，寫法見改 UI 指南的「英文版」。
+
 畫面和功能分開放：`site/js/ui/`、`site/css/`、`site/index.html` 是畫面，`site/js/` 其他檔案是功能。要改外觀先看 [改 UI 指南](docs/改UI指南.md)。
 
 ```
@@ -276,6 +278,8 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   enrich.py         快照的進階欄位、market.json（市場寬度、產業）
   demo.py           產生示範資料
   bundle.py         把全部歷史打包成 history.json 給回測用
+  english_names.py  公司和 ETF 的官方英文名稱（英文版用）
+english/            英文版：build.py（產生 site/en/）、words/（中文對英文）、files/（英文版專用的檔案）
 mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）
 site/               網站（直接發佈這個資料夾）
   index.html

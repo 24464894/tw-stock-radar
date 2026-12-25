@@ -1,6 +1,6 @@
 // 美股（試用）：排行、篩選、搜尋、換股票、30 分 K 和日 K，還有條款規定要放的文字。
 import { readFileSync } from 'node:fs';
-import { test, expect, open, hook, painted } from './helpers.mjs';
+import { test, expect, open, hook, painted, isEnglish } from './helpers.mjs';
 
 const doc = JSON.parse(readFileSync(new URL('./.data/us/daily.json', import.meta.url), 'utf8'));
 const chg = s => (s.bars[4][3] / s.bars[3][3] - 1) * 100;
@@ -42,10 +42,10 @@ test('美股：沒有的代號、只有日 K 的股票', async ({ page }) => {
 test('美股：拆股和原因不明的跳動有標出來', async ({ page }) => {
   await open(page, '#/us/TSM');
   await expect(hook(page, 'us-canvas')).toHaveAttribute('data-marks', '1');
-  await expect(hook(page, 'us-events')).toHaveText('2026-12-21 拆股：1 股拆成 10 股，之前的價格已還原。看公司公告 ↗');
+  await expect(hook(page, 'us-events')).toHaveText(isEnglish() ? '2026-12-21 split: 1 share became 10 shares. Earlier prices are adjusted. See the company announcement ↗' : '2026-12-21 拆股：1 股拆成 10 股，之前的價格已還原。看公司公告 ↗');
   await expect(hook(page, 'us-events').locator('a')).toHaveAttribute('href', 'https://www.sec.gov/Archives/edgar/data/1/a-index.htm');
   await page.evaluate(() => { location.hash = '#/us/BRK.B'; });
-  await expect(hook(page, 'us-events')).toContainText('2026-12-22 原因不明的大跳動：收盤變成前一天的 1.8 倍。沒有查到拆股公告');
+  await expect(hook(page, 'us-events')).toContainText(isEnglish() ? /2026-12-22 .*1\.8/ : '2026-12-22 原因不明的大跳動：收盤變成前一天的 1.8 倍。沒有查到拆股公告');
   await expect(hook(page, 'us-src')).toBeHidden();
   await expect(hook(page, 'us-studies')).toBeHidden();
 });
@@ -74,7 +74,7 @@ test('美股：用自己的金鑰看歷史，金鑰只送給 Massive @phone', as
   expect(await hook(page, 'own-key').getAttribute('type')).toBe('password');
   await hook(page, 'own-key').fill(KEY); await hook(page, 'own-key-ok').click();
   await hook(page, 'own-get').click();
-  await expect(hook(page, 'own-key-msg')).toContainText('金鑰');
+  await expect(hook(page, 'own-key-msg')).toContainText(isEnglish() ? 'key' : '金鑰');
   status = 200;
   await hook(page, 'own-get').click();
   const canvas = hook(page, 'us-canvas');
@@ -83,7 +83,7 @@ test('美股：用自己的金鑰看歷史，金鑰只送給 Massive @phone', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '頁面不能左右滑').toBeLessThanOrEqual(0);
   await hook(page, 'us-tf-W').click(); await expect(canvas).toHaveAttribute('data-tf', 'W');
   await hook(page, 'us-studies').click(); await hook(page, 'us-study-macd').check();
-  await expect(canvas).toContainText('MACD'); await expect(canvas).not.toContainText('張');
+  await expect(canvas).toContainText('MACD'); await expect(canvas).not.toContainText(isEnglish() ? 'lots' : '張');
   await page.keyboard.press('Escape');
   await hook(page, 'ut-run').click();
   await expect(hook(page, 'ut-return')).toBeVisible({ timeout: 15000 });
@@ -106,7 +106,7 @@ test('美股：接金鑰關掉時完全看不到，IEX 還在 @phone', async ({ 
   await open(page, '#/us/NVDA');
   await expect(hook(page, 'own-file')).toHaveCount(1); await expect(hook(page, 'us-canvas')).toHaveAttribute('data-n', '65');
   for (const h of ['own-key-box', 'own-key', 'own-get', 'own-key-form']) await expect(hook(page, h)).toHaveCount(0);
-  await expect(hook(page, 'us-own')).not.toContainText(/金鑰|Massive|API/);
+  await expect(hook(page, 'us-own')).not.toContainText(/金鑰|Massive|API|\bkey\b/);
 });
 
 for (const on of [false, true]) test(`美股：匯入自己的 CSV，重新整理還在，可以移除（接金鑰${on ? '打開' : '關掉'}）`, async ({ page }) => {
@@ -115,8 +115,8 @@ for (const on of [false, true]) test(`美股：匯入自己的 CSV，重新整�
   await open(page, '#/us/NVDA');
   const rows = history().results.slice(0, 120).map(r => [new Date(r.t).toISOString().slice(0, 10), r.o, r.h, r.l, r.c, r.v].join());
   await hook(page, 'own-file').setInputFiles({ name: 'a<b>.csv', mimeType: 'text/csv', buffer: Buffer.from(`Date,Open,High,Low,Close,Volume\n${rows.join('\n')}\n<img src=x onerror=window.bad=1>,1,1,1,1,1\n`) });
-  await expect(hook(page, 'own-skipped')).toHaveText('第 122 列：日期看不懂');
-  await page.getByRole('button', { name: '知道了' }).click();
+  await expect(hook(page, 'own-skipped')).toHaveText(isEnglish() ? "Row 122: The date can't be read" : '第 122 列：日期看不懂');
+  await page.getByRole('button', { name: isEnglish() ? 'OK' : '知道了' }).click();
   const canvas = hook(page, 'us-canvas');
   await expect(canvas).toHaveAttribute('data-src', 'file'); await expect(canvas).toHaveAttribute('data-n', '120');
   await page.reload();
@@ -129,7 +129,7 @@ for (const on of [false, true]) test(`美股：匯入自己的 CSV，重新整�
 
   await hook(page, 'own-file').setInputFiles({ name: 'odd.csv', mimeType: 'text/csv', buffer: Buffer.from('when,<b>last</b>\n02/01/2024,5\n03/01/2024,6\n') });
   await hook(page, 'map-date').selectOption('0'); await hook(page, 'map-close').selectOption('1'); await hook(page, 'map-order').selectOption('d');
-  await page.getByRole('button', { name: '匯入', exact: true }).click();
-  await expect(hook(page, 'own-file-state')).toContainText('2024-01-02 到 2024-01-03，2 天');
+  await page.getByRole('button', { name: isEnglish() ? 'Import' : '匯入', exact: true }).click();
+  await expect(hook(page, 'own-file-state')).toContainText(isEnglish() ? /2024-01-02 to 2024-01-03.*2/ : '2024-01-02 到 2024-01-03，2 天');
   expect(await page.evaluate(() => window.bad)).toBeUndefined(); expect(outside).toEqual([]);
 });

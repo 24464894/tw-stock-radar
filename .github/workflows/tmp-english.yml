@@ -39,5 +39,3 @@ jobs:
         run: |
           npm ci && npx playwright install --with-deps --only-shell chromium
           node tmp-shots.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: shots, path: /tmp/shots, retention-days: 3 }

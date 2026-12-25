@@ -21,7 +21,7 @@ export const chinese = page => page.evaluate(() => {
   return [...new Set(out)];
 });
 // 測試資料自己編的名字，沒有官方英文
-const MADE_UP = /^[甲乙丙]券商$/;
+const MADE_UP = /^([甲乙丙]券商|測試積 ADR|測試輝)$/;
 
 for (const hash of PAGES) {
   test(`沒有中文：${hash} @phone`, async ({ page }) => {
@@ -29,7 +29,8 @@ for (const hash of PAGES) {
     await open(page, hash);
     await page.waitForLoadState('networkidle');
     expect((await chinese(page)).filter(s => !MADE_UP.test(s))).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+    // 手機上超出去時瀏覽器會把整頁縮小，innerWidth 跟著變大，所以跟設定的寬度比
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), '整頁不能左右捲動').toBeLessThanOrEqual(page.viewportSize().width);
   });
 }
 
@@ -93,7 +94,7 @@ test.describe('第一次來的人', () => {
   };
   test('只有瀏覽器不是中文、也不在台灣的新訪客先看英文版', async ({ browser }) => {
     ONCE();
-    expect(await land(browser, {}, '/?code=abc#/about')).toBe('/en/?code=abc#/about');
+    expect(await land(browser, {}, '/?ref=abc#/about')).toBe('/en/?ref=abc#/about');
     expect(await land(browser, { locale: 'zh-TW' }, '/#/about')).toBe('/#/about');
     expect(await land(browser, { timezoneId: 'Asia/Taipei' }, '/#/about')).toBe('/#/about');
     expect(await land(browser, {}, '/#/about', { 'tw-stock-radar.watchlist': '["2330"]' }), '以前來過的人不變').toBe('/#/about');

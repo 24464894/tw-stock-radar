@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readdirSync, readFileSync } from 'node:fs';
 const OUT = '/tmp/shots'; mkdirSync(OUT, { recursive: true });
 const serve = (port, SITE) => spawn('node', ['server.mjs'], { env: { ...process.env, PORT: port, SITE, DATA: '../../site/data' }, stdio: 'inherit' });
 const kids = [serve(4181, '../../site'), serve(4182, '/tmp/main/site')];
@@ -17,9 +17,9 @@ for (const [size, opt] of Object.entries(S)) for (const [who, url] of [['en', 'h
   for (const [name, hash] of Object.entries(P)) {
     const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto(url + hash); await p.waitForLoadState('networkidle').catch(() => {}); await p.waitForTimeout(700);
-    if (who === 'en') report[`${size}/${name}`] = { errs, han: await p.evaluate(han), clipped: await p.evaluate(clipped), wide: await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) };
-    if (who !== 'main') await p.screenshot({ path: `${OUT}/${who}-${size}-${name}.jpg`, type: 'jpeg', quality: 82 });
-    if (who === 'en') { await p.setViewportSize({ width: opt.viewport.width, height: size === 'phone' ? 2600 : 2200 }); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/tall-${size}-${name}.jpg`, type: 'jpeg', quality: 70, scale: 'css' }); }
+    if (who === 'en') report[`${size}/${name}`] = { errs, han: await p.evaluate(han), clipped: await p.evaluate(clipped), wide: await p.evaluate(w => document.documentElement.scrollWidth > w ? [document.documentElement.scrollWidth, ...[...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > w + 1 && !e.closest('.tabs, .chart-toolbar, .table-wrap'); }).slice(0, 14).map(e => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)} ${(e.innerText || '').slice(0, 40)}`)] : 0, opt.viewport.width) };
+    if (who !== 'main' && process.env.FINAL) await p.screenshot({ path: `${OUT}/${who}-${size}-${name}.jpg`, type: 'jpeg', quality: 80 });
+    if (who === 'en') { await p.setViewportSize({ width: opt.viewport.width, height: size === 'phone' ? 2600 : 2200 }); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/tall-${size}-${name}.jpg`, type: 'jpeg', quality: 55, scale: 'css' }); }
     else (report[`same/${size}/${name}`] ||= {})[who] = [await p.locator('main').innerText(), (await p.locator('main').screenshot()).toString('base64')];
     await p.close();
   }
@@ -27,4 +27,8 @@ for (const [size, opt] of Object.entries(S)) for (const [who, url] of [['en', 'h
 }
 for (const [k, v] of Object.entries(report)) if (k.startsWith('same/')) report[k] = { text: v.zh[0] === v.main[0], pixels: v.zh[1] === v.main[1] };
 writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
-await b.close(); kids.forEach(k => k.kill());
+await b.close();
+// 附件的主機連不到，圖片寫進記錄裡帶走
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+for (const f of readdirSync(OUT)) { const t = readFileSync(`${OUT}/${f}`).toString('base64'); for (let i = 0; i < t.length; i += 30000) { if (!process.stdout.write(`IMG ${f} ${t.slice(i, i + 30000)}\n`)) await new Promise(r => process.stdout.once('drain', r)); } await sleep(20); }
+kids.forEach(k => k.kill());

@@ -463,8 +463,8 @@ export class KChart {
       for (const { i, text } of s.items) {
         if (i <= from || i > to) continue;
         const x = Math.round(this.xOf(i) - this.spacing / 2) + 0.5;
-        ctx.globalAlpha = 0.6; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x, sc.top); ctx.lineTo(x, sc.bot - 16); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-        if (this.spacing >= 3) ctx.fillText(text, x, sc.bot - 8);
+        ctx.globalAlpha = 0.6; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x, sc.top + 14); ctx.lineTo(x, sc.bot); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        if (this.spacing >= 3) ctx.fillText(text, x, sc.top + 6);
       }
       return true;
     }

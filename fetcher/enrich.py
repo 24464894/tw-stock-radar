@@ -253,7 +253,7 @@ def build_market(docs, profile: dict, gaps: dict, index: list) -> dict:
         full = whole and all(t["mc"].get(mk, 0) >= n * 0.8 and n for mk, n in usual.items())
         both = lambda x: sum(x.values()) if full else None  # noqa: E731,B023
         # 上櫃的歷史比較短：八成以上的股票都算得出均線才放，不然那幾天其實只有上市
-        ready = {k: t[k] > max(100, t["stocks"] * 0.8) for k in ("n20", "n60")}
+        ready = {k: whole and t[k] > max(100, t["stocks"] * 0.8) for k in ("n20", "n60")}
         rows.append([d, t["up"], t["down"], t["flat"], _r(ew), _r(sum(t["val"].values()), 1) if whole else None,
                      _r(t["above20"] / t["n20"] * 100, 1) if ready["n20"] else None,
                      _r(t["above60"] / t["n60"] * 100, 1) if ready["n60"] else None,

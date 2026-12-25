@@ -18,7 +18,7 @@ export async function askLong() {
 export async function aboutLong() {
   let off = false;
   await dialog({ title: '完整歷史從哪裡來', ok: '知道了', body: ABOUT, extra: '<button type="button" class="btn" data-off data-hook="long-off">關掉完整歷史</button>',
-    onReady: (d, done) => { d.querySelector('[data-off]').onclick = () => { off = true; done(null); }; } });
+    onReady: (d, done) => { d.querySelector('[data-hook=dialog-cancel]').remove(); d.querySelector('[data-off]').onclick = () => { off = true; done(null); }; } });
   if (off) await longHistory.setOn(false);
   return off;
 }

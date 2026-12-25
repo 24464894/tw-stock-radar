@@ -22,7 +22,7 @@ for (const k of ['1y', '5y', 'all']) { await hook(p, `span-${k}`).click(); await
 log(JSON.stringify(p.fm));
 await p.goto(`${B}#/chart/6488`); await p.waitForSelector('[data-hook=chart-cell][data-code="6488"]'); await state(p, 'on'); log('6488', await note(p), 'gaps=', await hook(p, 'chart-cell').getAttribute('data-gaps')); await hook(p, 'span-6m').click(); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/d3-6488-on.jpg`, type: 'jpeg', quality: 72 });
 await hook(p, 'long-about').click(); await p.waitForTimeout(200); await p.screenshot({ path: `${out}/d4-about.jpg`, type: 'jpeg', quality: 72 }); await hook(p, 'long-off').click(); await state(p, 'off'); await p.waitForTimeout(400); log('off', await note(p), 'gaps=', await hook(p, 'chart-cell').getAttribute('data-gaps')); await p.screenshot({ path: `${out}/d5-6488-off.jpg`, type: 'jpeg', quality: 72 });
-await hook(p, 'long-open').click(); await hook(p, 'dialog-ok').click(); await state(p, 'on');
+await p.waitForTimeout(3000); await p.screenshot({ path: `${out}/d5-6488-off.jpg`, type: 'jpeg', quality: 72 }); await hook(p, 'long-open').click(); await hook(p, 'dialog-ok').click(); await state(p, 'on');
 await p.goto(`${B}#/season/2330`); await p.waitForSelector('[data-hook=season-stat]', { timeout: 40000 }); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d6-season.jpg`, type: 'jpeg', quality: 72 });
 await p.goto(`${B}#/fund/2330`); await p.waitForSelector('[data-hook=fund-table] tbody tr', { timeout: 40000 }); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d7-fund.jpg`, type: 'jpeg', quality: 72 });
 await p.goto(`${B}#/about`); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/d8-about.jpg`, fullPage: true, type: 'jpeg', quality: 72 });

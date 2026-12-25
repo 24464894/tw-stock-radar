@@ -85,6 +85,12 @@ class TopsTest(unittest.TestCase):
         self.assertEqual(daily["stocks"][0]["bars"][1], [343, 345, 342, 342, 1305])
         self.assertEqual(m30["stocks"]["AAPL"][-2:], [[1, 0, 343, 343, 343, 343, 100], [1, 1, 345, 345, 342, 342, 1200]])
 
+    def test_suspected_split_is_left_out(self):
+        self.run_day("20261215", capture(session(), True))
+        self.run_day("20261216", capture(session(34.2), True))         # 一天之間變成十分之一
+        daily, m30 = build.build([self.dir / "20261215.tsv", self.dir / "20261216.tsv"], {})
+        self.assertEqual((daily["stocks"], m30["stocks"]), ([], {}))
+
     def test_cut_off_file_is_refused(self):
         self.assertNotEqual(self.run_day("20261224", capture(session(end=False), True)), 0)
         with self.assertRaises(ValueError):

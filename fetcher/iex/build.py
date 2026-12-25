@@ -11,6 +11,7 @@ from pathlib import Path
 
 MIN_AMOUNT = 50_000          # IEX 一天的成交值中位數（美元）
 INTRADAY = 300               # 30 分 K 只做 IEX 成交值最大的幾檔
+JUMP = 3                     # 前後兩天收盤差三倍以上，多半是拆股或併股。IEX 的檔案沒有拆股資料，先不放
 TEST = {"ZVZZT", "ZWZZT", "ZXZZT", "ZIEXT", "ZEXIT", "ZXIET", "ZTEST", "ZBZX", "ZJZZT", "ZVV", "ZTST"}    # 交易所測試用的代號
 
 
@@ -38,6 +39,9 @@ def build(paths: list[Path], names: dict) -> tuple[dict, dict]:
         if amount < MIN_AMOUNT:
             continue
         bars = [[*(price(d[code][k]) for k in ("open", "high", "low", "close")), int(d[code]["volume"])] for d in days]
+        if any(max(a[3], b[3]) >= JUMP * min(a[3], b[3]) for a, b in zip(bars, bars[1:])):
+            print(f"疑似拆股，先不放：{code}")
+            continue
         stocks.append({"code": code, "name": names.get(code, ""), "amt": round(amount), "bars": bars})
     top = {s["code"] for s in sorted(stocks, key=lambda s: -s["amt"])[:INTRADAY]}
     m30 = {c: [] for c in sorted(top)}

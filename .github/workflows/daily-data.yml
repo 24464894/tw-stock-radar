@@ -1,9 +1,11 @@
 # 每個交易日盤後抓證交所、櫃買中心開放資料，存回 site/data。
 name: daily-data
+# alert-mail 靠這個標題分辨：「每晚自動更新」才寄警示信，手動更新不寄。改字的話兩邊要一起改。
+run-name: ${{ (github.event_name == 'schedule' || inputs.auto) && '每晚自動更新' || '手動更新' }}
 on:
   schedule:
     # 台北時間週一到週五 22:37，漏跑的話 23:43 補一次（cron 用 UTC）。融資融券晚上才更新，所以排在晚上。
-    # GitHub 忙的時候排程會延遲或漏跑，所以避開整點和半點。兩次都跑也沒關係：資料一樣就不存，警示信一天只寄一封。
+    # GitHub 的排程會延遲或漏跑，所以平常靠 Supabase 的定時器（supabase/nightly_timer.sql）叫它，這裡當備用。兩次都跑也沒關係：資料一樣就不存，警示信一天只寄一封。
     - cron: "37 14 * * 1-5"
     - cron: "43 15 * * 1-5"
   workflow_dispatch:
@@ -11,6 +13,10 @@ on:
       date:
         description: "交易日 YYYY-MM-DD（官方檔案沒有日期欄位時才需要）"
         required: false
+      auto:
+        description: "每晚的定時器用的（supabase/nightly_timer.sql），更新完會寄警示信。手動更新不用勾"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:

@@ -4,36 +4,36 @@
 用法：python -m fetcher.iex.compare 20261223.tsv ...
 """
 import json, statistics as S, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 API = "https://www.dolthub.com/api/v1alpha1/post-no-preference/stocks/master?q="
 BIG = "AAPL MSFT NVDA AMZN GOOGL META TSLA AVGO TSM JPM V LLY XOM KO WMT SPY QQQ AMD NFLX INTC BRK.B".split()
 
 
-def page(day, last):
-    q = f"select act_symbol,open,high,low,close,volume from ohlcv where date='{day}' and act_symbol>'{last}' order by act_symbol limit 1000"
-    for wait in (2, 5, 0):
+def page(day, codes):
+    names = ",".join("'" + c.replace("'", "''") + "'" for c in codes)
+    q = f"select act_symbol,open,high,low,close,volume from ohlcv where date='{day}' and act_symbol in ({names})"
+    for wait in (1, 3, 0):
         try:
-            with urllib.request.urlopen(API + urllib.parse.quote(q), timeout=60) as r:
+            with urllib.request.urlopen(API + urllib.parse.quote(q), timeout=25) as r:
                 j = json.load(r)
             if j["query_execution_status"] in ("Success", "RowLimit"):
                 return j["rows"]
+            print("  ", j["query_execution_message"][:200])
         except OSError as e:
             print("  retry:", e)
         time.sleep(wait)
-    raise SystemExit(f"DoltHub 沒有回答 {day} {last}")
+    return []
 
 
-def reference(day):
-    out, last, begin = {}, "", time.time()
-    while True:
-        rows = page(day, last)
-        for x in rows:
-            out[x["act_symbol"]] = [float(x[k]) if x[k] is not None else None for k in ("open", "high", "low", "close", "volume")]
-        if len(rows) < 1000:
-            print(f"  reference {day}: {len(out)} in {time.time() - begin:.0f}s")
-            return out
-        last = rows[-1]["act_symbol"].replace("'", "''")
+def reference(day, codes):
+    begin, codes = time.time(), sorted(codes)
+    with ThreadPoolExecutor(4) as pool:
+        got = pool.map(lambda i: page(day, codes[i:i + 250]), range(0, len(codes), 250))
+        out = {x["act_symbol"]: [float(x[k]) if x[k] is not None else None for k in ("open", "high", "low", "close", "volume")] for rows in got for x in rows}
+    print(f"  reference {day}: asked {len(codes)} got {len(out)} in {time.time() - begin:.0f}s")
+    return out
 
 
 def read(path):
@@ -53,15 +53,17 @@ def main(paths):
     for path in sorted(paths):
         d = Path(path).stem
         day = f"{d[:4]}-{d[4:6]}-{d[6:]}"
-        iex, ref = read(path), reference(day)
+        iex = read(path)
+        order = sorted(iex, key=lambda s: -iex[s][5])[:3000]       # IEX 成交值最大的 3000 檔
+        ref = reference(day, set(order) | set(BIG))
         print(f"DAY {day} iex_symbols={len(iex)} ref_symbols={len(ref)}")
         if not ref:
             continue
         both = [s for s in iex if s in ref and ref[s][3]]
         total = sum(ref[s][3] * ref[s][4] for s in both if ref[s][4])
-        print(f"  share of dollar volume: {sum(iex[s][5] for s in both) / total * 100:.2f}%  ref traded but no iex price: {sum(1 for s in ref if s not in iex and (ref[s][4] or 0) > 0)}")
+        print(f"  share of dollar volume: {sum(iex[s][5] for s in both) / total * 100:.2f}%")
         order = sorted(both, key=lambda s: -(ref[s][3] * (ref[s][4] or 0)))
-        for name, group in (("top100", order[:100]), ("top500", order[:500]), ("501-1000", order[500:1000]), ("1001-3000", order[1000:3000]), ("rest", order[3000:])):
+        for name, group in (("top100", order[:100]), ("top500", order[:500]), ("501-1000", order[500:1000]), ("1001-3000", order[1000:])):
             if not group:
                 continue
             err = [abs(iex[s][3] / ref[s][3] - 1) * 100 for s in group]

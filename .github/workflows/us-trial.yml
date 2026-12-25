@@ -13,10 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          curl -sS -m 20 https://marketdata.iex.io/robots.txt | head -20; echo
-          python3 -m fetcher.iex.collect --list
-          curl -sS -m 20 https://marketdata.iex.io/equities/pcaps/index.html | head -c 1500
-      - run: |
-          sed -i 's/todo = missing(days)/todo = ["20261224"]/' fetcher/iex/collect.py
-          python3 -m fetcher.iex.collect; ls -lR us-data | grep gz
-          for f in us-data/*/2026/*.gz; do gzip -dc $f | wc -l; gzip -dc $f | grep -E '^(code|AAPL),' | head -4; done
+          curl -sS -m 20 https://marketdata.iex.io/robots.txt | grep -v '^#' ; echo ---
+          for d in 20261217 20261218 20261221 20261222 20261223 20261224 20261225; do
+            echo "$d $(curl -sS -m 20 -o /dev/null -I -w '%{http_code} %{size_download} %header{content-length} %header{last-modified}' https://marketdata.iex.io/equities/pcaps/2026/12/${d}_IEXTP1_TOPS1.6.pcap.gz)"
+          done

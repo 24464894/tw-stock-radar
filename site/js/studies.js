@@ -65,7 +65,7 @@ export const STUDIES = [
     build(x, p) {
       const avg = p.n > 0 ? sma(x.v, p.n) : null;
       return { series: [{ type: 'vol', values: x.v, ma: avg, colors: x.v.map((_, i) => ((x.chg[i] ?? x.c[i] - x.o[i]) < 0 ? DOWN_A : UP_A)) }],
-        legend: avg ? i => [item(`均量${p.n}`, `${lots(avg[i])} 張`)] : null };
+        legend: avg ? i => [item(`均量${p.n}`, `${lots(avg[i])} ${x.doc.market === 'US' ? '股' : '張'}`)] : null };
     } },
   { key: 'vprofile', label: '分價量', group: '量價', desc: '畫面範圍內，每個價位大約成交多少（用日資料估算）', params: [N('rows', '格數', 36, 10, 80)],
     build(x, p) {

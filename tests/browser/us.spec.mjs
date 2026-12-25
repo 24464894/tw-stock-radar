@@ -80,7 +80,7 @@ test('美股：用自己的金鑰看歷史，金鑰只送給 Massive @phone', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '頁面不能左右滑').toBeLessThanOrEqual(0);
   await hook(page, 'us-tf-W').click(); await expect(canvas).toHaveAttribute('data-tf', 'W');
   await hook(page, 'us-studies').click(); await hook(page, 'us-study-macd').check();
-  await expect(canvas).toContainText('MACD');
+  await expect(canvas).toContainText('MACD'); await expect(canvas).not.toContainText('張');
   await page.keyboard.press('Escape');
   await hook(page, 'ut-run').click();
   await expect(hook(page, 'ut-return')).toBeVisible({ timeout: 15000 });

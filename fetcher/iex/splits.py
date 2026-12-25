@@ -14,16 +14,20 @@ import json
 import math
 import os
 import re
+import statistics
 import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+from fetcher.iex.build import MIN_AMOUNT, latest, read
 from fetcher.iex.collect import ROOT, STORE
 
 FILE = STORE / "splits.json"
 JUMP = 1.2                  # 開盤跟前一天收盤差這麼多倍以上才去查
+BIG = 1.8                   # 跳這麼多倍的一定查。比這小的，只查 IEX 成交值夠大、網站會顯示的股票
+BUDGET = 900                # 一次最多查幾秒，沒查完的下次再查
 AGAIN = 21                  # 沒查到的，這麼多天內每次都再查。公告有時候晚幾天才有
 BEFORE, AFTER = 100, 10     # 看生效日前後幾天的公告
 MOST = 30                   # 一檔最多看幾份公告
@@ -212,17 +216,30 @@ def jumps(days: list[tuple[str, dict]]) -> list[dict]:
     return out
 
 
+def worth(days: list[tuple[str, dict]], found: list[dict]) -> list[dict]:
+    """值得去問 SEC 的，跳最多的先查。冷門股每天都有很多檔忽高忽低，不用每檔都問"""
+    amounts = {}
+    for _, rows in days[-20:]:
+        for code, r in rows.items():
+            amounts.setdefault(code, []).append(float(r["amount"]))
+    size = lambda j: max(j["seen"][0], 1 / j["seen"][0])
+    return sorted((j for j in found if size(j) >= BIG or statistics.median(amounts.get(j["code"], [0])) >= MIN_AMOUNT), key=lambda j: -size(j))
+
+
 def update(days: list[tuple[str, dict]], book: dict, sec: Sec, today: dt.date) -> dict:
     """book：{"splits": [...], "unknown": [...]}。查過而且過了 AGAIN 天的不再查"""
     done = {(x["code"], x["date"]) for x in book["splits"]}
     old = {(x["code"], x["date"]): x for x in book["unknown"]}
     splits, unknown = list(book["splits"]), {}
-    for j in jumps(days):
+    start = time.time()
+    for j in worth(days, jumps(days)):
         key = (j["code"], j["date"])
         if key in done:
             continue
         if key in old and (today - dt.date.fromisoformat(j["date"])).days > AGAIN:
             continue
+        if time.time() - start > BUDGET:
+            break
         got = look(sec, j["code"], j["seen"], dt.date.fromisoformat(j["before"]), dt.date.fromisoformat(j["date"]))
         if got:
             splits.append({"code": j["code"], "date": j["date"], **got})
@@ -260,7 +277,6 @@ def eval_ratio(s: str) -> float:
 def main(argv: list[str]) -> None:
     if argv[:1] == ["--known"]:
         return known(Path(argv[1]))
-    from fetcher.iex.build import latest, read
     files = latest(40)
     days = [(p.name[:10], {r["code"]: r for r in read(p)}) for p in files]
     sec = Sec()

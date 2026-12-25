@@ -6,7 +6,7 @@ export function renderDrawings(d, chart) {
   const m = chart.mainPane(); if (!m?.sc) return;
   const { ctx } = chart;
   ctx.save(); ctx.beginPath(); ctx.rect(0, m.top, chart.plotRight, m.bottom - m.top); ctx.clip();
-  if (!d.hidden) for (const s of d.shapes) drawShape(d, chart, s, s.id === d.sel);
+  if (!d.hidden) for (const s of d.shapes) if (!(chart.byPrice && s.t === 'avwap')) drawShape(d, chart, s, s.id === d.sel);
   if (d.draft) {
     const f = d.draft, need = NEED[f.t], pts = f.pts.length < need && f.cur ? [...f.pts, f.cur] : f.pts;
     if (need < 0 || pts.length >= 2 || need === 1) drawShape(d, chart, { ...f, pts, t: pts.length < need && (f.t === 'channel' || f.t === 'rr') ? 'trend' : f.t }, true);
@@ -49,7 +49,7 @@ function drawShape(self, chart, s, active) {
     ctx.globalAlpha = .13; ctx.fillStyle = col; ctx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); ctx.globalAlpha = 1;
     ctx.strokeStyle = col; const mx = (a[0] + b[0]) / 2; stroke(mx, a[1], mx, b[1]); stroke(a[0], b[1], b[0], b[1]);
     const diff = s.pts[1].p - s.pts[0].p, bars = self._idx(chart, s.pts[1]) - self._idx(chart, s.pts[0]);
-    label(`${up ? '+' : ''}${diff.toFixed(2)} (${up ? '+' : ''}${(diff / s.pts[0].p * 100).toFixed(2)}%) · ${Math.abs(bars)} 根`, mx, b[1] + (up ? -16 : 16), 'center', paint('var(--surface-3)/.95'));
+    label(`${up ? '+' : ''}${diff.toFixed(2)} (${up ? '+' : ''}${(diff / s.pts[0].p * 100).toFixed(2)}%) · ${Math.abs(bars)} ${chart.unit || '根'}`, mx, b[1] + (up ? -16 : 16), 'center', paint('var(--surface-3)/.95'));
   } else if (s.t === 'rr' && c) {
     const w = self._rrW(P), [e, st, tg] = s.pts.map(p => p.p), risk = Math.abs(e - st), gain = Math.abs(tg - e);
     ctx.globalAlpha = .16; for (const q of [b, c]) { ctx.fillStyle = q[1] < a[1] ? token('--up') : token('--down'); ctx.fillRect(a[0], a[1], w, q[1] - a[1]); } ctx.globalAlpha = 1;

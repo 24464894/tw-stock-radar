@@ -16,7 +16,7 @@
 | 整個網站的骨架 | `ui/app.js` | `route.js`（網址）、`data.js`（讀資料） |
 | 總覽 | `ui/overviewView.js` | `overview.js` |
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
-| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線） |
+| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等） |
 | 個股右側資訊、自選、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
 | 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js` |
 | 籌碼 | `ui/chipsView.js` | `chips.js` |

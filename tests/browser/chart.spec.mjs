@@ -33,12 +33,88 @@ test('換週線、月線，重新整理還記得 @phone', async ({ page }) => {
 
 test('每一種線圖類型和座標都畫得出來', async ({ page }) => {
   await openChart(page, '2330');
-  for (const t of ['hollow', 'heikin', 'bar', 'line', 'area', 'baseline', 'candle']) {
+  for (const t of ['hollow', 'volcandle', 'heikin', 'bar', 'highlow', 'line', 'markers', 'step', 'area', 'hlc', 'baseline', 'columns', 'candle']) {
     await hook(page, 'chart-type').selectOption(t);
     await expect(cell(page)).toHaveAttribute('data-type', t);
     await painted(canvas(page));
   }
   for (const s of ['log', 'pct', 'linear']) { await hook(page, 'chart-scale').selectOption(s); await expect(cell(page)).toHaveAttribute('data-scale', s); }
+});
+
+test('磚形圖、新價線、卡吉圖、圈叉圖：畫得出來，設定會記住 @phone', async ({ page }) => {
+  await openChart(page, '2330');
+  await expect(hook(page, 'open-price-set')).toBeHidden();
+  const seen = {};
+  for (const t of ['renko', 'break', 'kagi', 'pf']) {
+    await hook(page, 'chart-type').selectOption(t);
+    await expect(cell(page)).toHaveAttribute('data-type', t);
+    await expect(hook(page, 'price-note')).not.toBeEmpty();
+    seen[t] = Number(await cell(page).getAttribute('data-bars'));
+    expect(seen[t], t).toBeGreaterThan(2); expect(seen[t], t).toBeLessThan(130);
+    await painted(canvas(page));
+    // 左上角的說明不能蓋到圖：說明那一塊範圍裡不能有漲跌的顏色
+    await expect.poll(() => canvas(page).evaluate(c => {
+      const box = c.parentElement.querySelector('.kchart-legend.main').getBoundingClientRect(), at = c.getBoundingClientRect(), k = c.width / at.width;
+      const d = c.getContext('2d').getImageData((box.left - at.left) * k, (box.top - at.top) * k, box.width * k, box.height * k).data;
+      let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 150) n++;
+      return n;
+    }), t).toBe(0);
+  }
+  await hook(page, 'open-price-set').click();
+  await hook(page, 'dialog').locator('[name=m]').selectOption('pct');
+  await hook(page, 'dialog').locator('[name=pct]').fill('3');
+  await hook(page, 'dialog').locator('[name=rev]').fill('2');
+  await hook(page, 'dialog-ok').click();
+  await expect(cell(page)).not.toHaveAttribute('data-bars', String(seen.pf));
+  const n = await cell(page).getAttribute('data-bars');
+  await page.reload();
+  await expect(cell(page)).toHaveAttribute('data-type', 'pf');
+  await expect(cell(page)).toHaveAttribute('data-bars', n);
+  expect((await stored(page, 'tw-stock-radar.workbench')).price.pf).toMatchObject({ m: 'pct', pct: 3, rev: 2 });
+});
+
+test('不看時間的線圖：用不到的功能會收起來，換回 K 線就回來', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'open-compare').click(); await hook(page, 'compare-@EW').click();
+  await expect(cell(page)).toHaveAttribute('data-scale', 'pct');
+  await page.keyboard.press('Escape');
+  await hook(page, 'tool-avwap').click();
+  await hook(page, 'chart-type').selectOption('renko');
+  await expect(hook(page, 'open-compare')).toBeDisabled();
+  await expect(hook(page, 'tool-avwap')).toBeDisabled();
+  await expect(cell(page)).toHaveAttribute('data-scale', 'linear');
+  await expect(hook(page, 'legend-kd')).toHaveCount(1);             // 只看價格的指標還在
+  await hook(page, 'chart-type').selectOption('kagi');
+  await expect(hook(page, 'legend-kd')).toHaveCount(0);
+  await hook(page, 'chart-type').selectOption('candle');
+  await expect(hook(page, 'legend-kd')).toHaveCount(1);
+  await expect(cell(page)).toHaveAttribute('data-compare', '@EW');
+  await expect(cell(page)).toHaveAttribute('data-scale', 'pct');
+});
+
+test('磚形圖上可以畫線、回放、存版面，下載的還是每天的資料', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'chart-type').selectOption('renko');
+  await hook(page, 'tool-trend').click(); await tap(page, 0.55, 0.3); await tap(page, 0.8, 0.2);
+  await expect(cell(page)).toHaveAttribute('data-shapes', '1');
+  await hook(page, 'chart-type').selectOption('candle');
+  await expect(cell(page)).toHaveAttribute('data-shapes', '1');
+  await hook(page, 'chart-type').selectOption('renko');
+  const all = Number(await cell(page).getAttribute('data-bars'));
+  await hook(page, 'toggle-replay').click();
+  const day = (await hook(page, 'replay-date').textContent()).trim();
+  await expect(cell(page)).toHaveAttribute('data-last', day);
+  expect(Number(await cell(page).getAttribute('data-bars'))).toBeLessThan(all);
+  await hook(page, 'replay-stop').click();
+  await expect(cell(page)).toHaveAttribute('data-bars', String(all));
+  await hook(page, 'open-layouts').click(); await hook(page, 'layout-name').fill('磚'); await hook(page, 'layout-save').click();
+  await page.keyboard.press('Escape');
+  await hook(page, 'chart-type').selectOption('candle');
+  await hook(page, 'open-layouts').click(); await hook(page, 'layout-load').click();
+  await expect(cell(page)).toHaveAttribute('data-type', 'renko');
+  await hook(page, 'open-export').click();
+  const rows = csvRows(await downloaded(page, () => hook(page, 'export-csv').click()));
+  expect(rows[130].split(',')[0]).toBe(daily('2330').bars.at(-1)[0]);
 });
 
 test('指標：打開、改參數、關掉，重新整理還記得', async ({ page }) => {

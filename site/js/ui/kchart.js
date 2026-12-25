@@ -4,7 +4,8 @@
 // 分窗 (pane) 設定：
 //   { key, weight | height, fixed: [min, max], levels: [..], legend(i) => html, series: [...] }
 // series 的 type：
-//   candle  主 K 線。style: 'candle' | 'hollow' | 'bar' | 'line' | 'area' | 'baseline'；bars 可換成別的 K 棒 (平均 K 線)
+//   candle  主 K 線。style 是線圖類型 (workbench.js 的 TYPES)；bars 可換成別的 K 棒 (平均 K 線)
+//           renko / break / kagi / pf 只看價格：一格不是一天，cols 是每一格的細節 (priceCharts.js)
 //   line / area / hist / vol / dots     values, colors, color, width, dash；values 可以比 K 棒長 (往未來延伸)
 //   band    兩條線之間塗色：a, b, colorUp, colorDown
 //   marks   K 棒上下的小標記：items: [{ i, text, color, below }]
@@ -39,6 +40,8 @@ function fmtNum(v, step) {
 
 const firstValue = (v, from, to) => { for (let i = from; i <= to; i++) if (v[i]) return v[i]; return null; };
 const pctText = (v, base) => { const q = (v / base - 1) * 100; return `${q > 0 ? '+' : ''}${q.toFixed(2)}%`; };
+
+const LINE_STYLES = ['line', 'markers', 'step', 'area', 'hlc', 'baseline'];
 
 export class KChart {
   constructor(container, { onHover, onView, onPaneResize } = {}) {
@@ -90,7 +93,7 @@ export class KChart {
   resetView() {
     const n = this.bars.length;
     const plotW = Math.max(50, (this.w || 800) - AXIS_W);
-    this.spacing = Math.max(4, Math.min(26, plotW / Math.min(Math.max(n + 6, 36), 140)));
+    this.spacing = Math.max(4, Math.min(26, plotW / Math.min(Math.max(n + 6, this.byPrice ? 16 : 36), 140)));
     this.end = n - 1 + 3;
     this.yZoom = 1;
     this.draw();
@@ -141,7 +144,8 @@ export class KChart {
 
   _draw() {
     const { ctx } = this;
-    if (!this.w || !this.panes.length) return;
+    if (!this.w) return;
+    if (!this.panes.length) { ctx.fillStyle = THEME.bg; ctx.fillRect(0, 0, this.w, this.h); return; }
     this.clampView();
     this.layout();
     ctx.clearRect(0, 0, this.w, this.h);
@@ -170,6 +174,7 @@ export class KChart {
         if (s.type === 'candle') {
           const src = s.bars || this.bars;
           for (let i = from; i <= to; i++) { const b = src[i]; if (b[3] < lo) lo = b[3]; if (b[2] > hi) hi = b[2]; }
+          if (s.style === 'pf') for (let i = from; i <= to; i++) { const k = s.cols[i]; lo = Math.min(lo, s.level(k.lo - 0.5)); hi = Math.max(hi, s.level(k.hi + 0.5)); }   // X、O 有高度
           continue;
         }
         if (s.type === 'compare') {               // 換算成主圖的價格，座標才會一致
@@ -192,7 +197,7 @@ export class KChart {
       if (p.key === 'main' && this.yZoom !== 1) { const m = (lo + hi) / 2, d = (hi - lo) / 2 * this.yZoom; lo = m - d; hi = m + d; }
       if (p.key === 'main') lo = Math.max(lo, 0.01);
     }
-    const top = p.top + PAD_TOP + (p.key === 'main' ? 44 : 18), bottom = p.bottom - (p.key === 'main' ? 6 : 4);
+    const top = p.top + PAD_TOP + (p.key === 'main' ? this._headroom(p) : 18), bottom = p.bottom - (p.key === 'main' ? 6 : 4);
     const volBand = p.series.some(s => s.type === 'vol') ? (bottom - top) * 0.2 : 0;
     const bot = bottom - volBand;
     if (p.key === 'main' && this.scaleMode === 'log') {
@@ -204,6 +209,9 @@ export class KChart {
     return { lo, hi, top, bot: bottom, priceBot: bot, volBand, base,
       y: v => bot - (v - lo) / (hi - lo) * (bot - top), inv: yy => lo + (bot - yy) / (bot - top) * (hi - lo) };
   }
+
+  // 左上角說明文字佔的高度。只看價格的線圖多一行說明，手機上還會換行，要讓開才不會蓋到圖；最多讓三分之一
+  _headroom(p) { return this.byPrice ? Math.max(44, Math.min(this._legendH || 0, (p.bottom - p.top) / 3)) : 44; }
 
   // 百分比座標的基準：畫面上第一根的收盤價
   _base(from, to) { for (let i = from; i <= to; i++) if (this.bars[i]?.[4]) return this.bars[i][4]; return null; }
@@ -269,9 +277,15 @@ export class KChart {
         }
       } else if (s.type === 'candle') {
         const src = s.bars || this.bars, style = s.style || 'candle';
-        if (style === 'line' || style === 'area' || style === 'baseline') { this._drawCloseLine(src, style, sc, from, to); continue; }
+        if (LINE_STYLES.includes(style)) { this._drawCloseLine(src, style, sc, from, to); continue; }
+        if (style === 'columns' || style === 'highlow') { this._drawColumns(src, style, sc, from, to, bw); continue; }
+        if (style === 'renko' || style === 'break') { this._drawBricks(src, sc, from, to); continue; }
+        if (style === 'kagi') { this._drawKagi(s.cols, sc, from, to); continue; }
+        if (style === 'pf') { this._drawPointFigure(s.cols, s.level, sc, from, to); continue; }
+        let vmax = 0;
+        if (style === 'volcandle') for (let i = from; i <= to; i++) vmax = Math.max(vmax, src[i][5] || 0);
         for (let i = from; i <= to; i++) {
-          const b = src[i];
+          const b = src[i], w = vmax ? Math.max(1, (this.spacing - 1) * Math.sqrt((b[5] || 0) / vmax)) : bw;
           const up = s.dir ? s.dir[i] >= 0 : b[4] >= b[1];
           const col = up ? THEME.up : THEME.down;
           const x = Math.round(this.xOf(i)) + 0.5;
@@ -279,7 +293,7 @@ export class KChart {
           ctx.beginPath(); ctx.moveTo(x, Math.round(sc.y(b[2]))); ctx.lineTo(x, Math.round(sc.y(b[3]))); ctx.stroke();
           const yo = sc.y(b[1]), yc = sc.y(b[4]);
           const top = Math.round(Math.min(yo, yc)), hgt = Math.max(1, Math.round(Math.abs(yc - yo)));
-          const left = Math.round(x - bw / 2), wid = Math.max(1, Math.round(bw));
+          const left = Math.round(x - w / 2), wid = Math.max(1, Math.round(w));
           if (style === 'bar') {
             ctx.fillRect(left, Math.round(yo), Math.round(x - left), 1); ctx.fillRect(Math.round(x), Math.round(yc), Math.round(x - left), 1);
           } else if (style === 'hollow' && b[4] >= b[1] && wid > 2) {
@@ -335,10 +349,24 @@ export class KChart {
     }
   }
 
-  // 收盤線、面積、基準線（以畫面第一根收盤為基準，上紅下綠）
+  // 收盤線、圓點、階梯、面積、高低收、基準線（以畫面第一根收盤為基準，上紅下綠）
   _drawCloseLine(src, style, sc, from, to) {
     const { ctx } = this, a = Math.max(0, from - 1), z = Math.min(src.length - 1, to + 1);
-    const path = () => { ctx.beginPath(); for (let i = a; i <= z; i++) { const x = this.xOf(i), y = sc.y(src[i][4]); if (i === a) ctx.moveTo(x, y); else ctx.lineTo(x, y); } };
+    const path = () => {
+      ctx.beginPath();
+      for (let i = a; i <= z; i++) {
+        const x = this.xOf(i), y = sc.y(src[i][4]);
+        if (i === a) { ctx.moveTo(x, y); continue; }
+        if (style === 'step') ctx.lineTo(x, sc.y(src[i - 1][4]));
+        ctx.lineTo(x, y);
+      }
+    };
+    if (style === 'hlc') {
+      ctx.beginPath();
+      for (let i = a; i <= z; i++) { const x = this.xOf(i), y = sc.y(src[i][2]); if (i === a) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      for (let i = z; i >= a; i--) ctx.lineTo(this.xOf(i), sc.y(src[i][3]));
+      ctx.closePath(); ctx.fillStyle = soft('--accent', .2); ctx.fill();
+    }
     ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
     if (style === 'baseline') {
       const y0 = sc.y(this._base(from, to) || src[a][4]);
@@ -353,11 +381,67 @@ export class KChart {
       return;
     }
     path(); ctx.strokeStyle = THEME.accent; ctx.stroke();
+    if (style === 'markers') {
+      const r = Math.max(1.6, Math.min(4, this.spacing / 4));
+      ctx.fillStyle = THEME.accent;
+      for (let i = a; i <= z; i++) { ctx.beginPath(); ctx.arc(this.xOf(i), sc.y(src[i][4]), r, 0, Math.PI * 2); ctx.fill(); }
+    }
     if (style === 'area') {
       ctx.lineTo(this.xOf(z), sc.priceBot); ctx.lineTo(this.xOf(a), sc.priceBot); ctx.closePath();
       const g = ctx.createLinearGradient(0, sc.top, 0, sc.priceBot);
       g.addColorStop(0, soft('--accent', .28)); g.addColorStop(1, soft('--accent', 0));
       ctx.fillStyle = g; ctx.fill();
+    }
+  }
+
+  // 柱狀圖（從底部長到收盤價）、高低區間（只畫最低到最高）
+  _drawColumns(src, style, sc, from, to, bw) {
+    const { ctx } = this, w = Math.max(1, Math.round(bw));
+    for (let i = from; i <= to; i++) {
+      const b = src[i], prev = i ? src[i - 1][4] : b[1], left = Math.round(this.xOf(i) - bw / 2);
+      ctx.fillStyle = style === 'highlow' ? THEME.accent : b[4] >= prev ? soft('--up', .5) : soft('--down', .5);   // 淡一點，均線才看得到
+      const y0 = Math.round(sc.y(style === 'highlow' ? b[2] : b[4])), y1 = style === 'highlow' ? Math.round(sc.y(b[3])) : sc.priceBot;
+      ctx.fillRect(left, y0, w, Math.max(1, y1 - y0));
+    }
+  }
+
+  // 磚形圖、新價線：從起點畫到終點，沒有上下影線
+  _drawBricks(src, sc, from, to) {
+    const { ctx } = this, gap = this.spacing > 5 ? 1 : 0, w = Math.max(1, this.spacing - gap);
+    for (let i = from; i <= to; i++) {
+      const b = src[i], y0 = Math.round(sc.y(b[2])), y1 = Math.round(sc.y(b[3]));
+      ctx.fillStyle = b[4] >= b[1] ? THEME.up : THEME.down;
+      ctx.fillRect(Math.round(this.xOf(i) - w / 2), y0, Math.round(w), Math.max(1, y1 - y0 - (y1 - y0 > 4 ? 1 : 0)));
+    }
+  }
+
+  // 卡吉圖：一條折線，粗紅線是漲過前高，細綠線是跌破前低
+  _drawKagi(cols, sc, from, to) {
+    const { ctx } = this;
+    const pen = thick => { ctx.strokeStyle = thick ? THEME.up : THEME.down; ctx.lineWidth = thick ? 3.5 : 1.5; };
+    ctx.lineCap = 'square';
+    for (let i = Math.max(0, from - 1); i <= Math.min(cols.length - 1, to + 1); i++) {
+      const k = cols[i], x = this.xOf(i), y0 = sc.y(k.a);
+      if (i && !k.first) { pen(cols[i - 1].thick); ctx.beginPath(); ctx.moveTo(this.xOf(i - 1), y0); ctx.lineTo(x, y0); ctx.stroke(); }
+      for (const [a, z, thick] of k.parts) { pen(thick); ctx.beginPath(); ctx.moveTo(x, sc.y(a)); ctx.lineTo(x, sc.y(z)); ctx.stroke(); }
+    }
+    ctx.lineCap = 'butt';
+  }
+
+  // 圈叉圖：漲的一欄打 X，跌的一欄畫 O。格子太小就只畫直條
+  _drawPointFigure(cols, level, sc, from, to) {
+    const { ctx } = this;
+    for (let i = from; i <= to; i++) {
+      const c = cols[i], x = this.xOf(i), col = c.up ? THEME.up : THEME.down;
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5;
+      for (let k = c.lo; k <= c.hi; k++) {
+        const y1 = sc.y(level(k + 0.5)), y0 = sc.y(level(k - 0.5)), h = y0 - y1, y = (y0 + y1) / 2;
+        const rx = Math.min(9, (this.spacing - 2) / 2), ry = Math.min(9, (h - 1.5) / 2, rx * 1.5);
+        if (rx < 1.5 || ry < 1.5) { ctx.fillRect(x - Math.max(0.5, rx), y1, Math.max(1, rx * 2), Math.max(1, h)); continue; }
+        ctx.beginPath();
+        if (c.up) { ctx.moveTo(x - rx, y - ry); ctx.lineTo(x + rx, y + ry); ctx.moveTo(x + rx, y - ry); ctx.lineTo(x - rx, y + ry); } else ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
   }
 
@@ -535,6 +619,7 @@ export class KChart {
       p.legendEl.style.top = `${p.top + (p.key === 'main' ? 8 : 4)}px`;
       const html = p.legend ? p.legend(i) : '';
       if (p._lastLegend !== html) { p.legendEl.innerHTML = html; p._lastLegend = html; }
+      if (p.key === 'main' && this.byPrice) { const h = p.legendEl.offsetHeight + 4; if (h !== this._legendH) { this._legendH = h; this.draw(); } }
     }
     if (this.onHover && this.hover) this.onHover(i, this.times[i]);
   }

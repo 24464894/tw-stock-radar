@@ -126,6 +126,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .lg-ohlc em { font-style: normal; color: var(--dim); font-weight: 500; margin-right: 3px; }
 .lg-ohlc .date { color: var(--dim); font-weight: 500; }
 .lg-row { margin-top: 1px; }
+.lg-wrap { white-space: normal; display: flex; flex-wrap: wrap; column-gap: var(--gap-6); }
 .lg-item { margin-right: var(--gap-5); color: var(--muted); }
 .lg-item i { display: inline-block; width: 8px; height: 2px; border-radius: 2px; vertical-align: middle; margin-right: var(--gap-1); }
 .lg-item b { margin-left: var(--gap-1); font-weight: 600; }

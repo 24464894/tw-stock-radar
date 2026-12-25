@@ -71,6 +71,14 @@ class NightlyTimerTest(unittest.TestCase):
         self.assertTrue(heads["User-Agent"])                                     # GitHub 規定要有
         self.assertEqual(json.loads(self.call("false")["content"])["inputs"], {"auto": "false"})
 
+    def test_us_collection_is_its_own_job(self):
+        self.admin_sql("select nightly.start_us()")
+        r = json.loads(self.admin_sql("select to_jsonb(r) from extensions.calls order by id desc limit 1"))
+        self.assertTrue(r["uri"].endswith("/actions/workflows/us-data.yml/dispatches"))
+        self.assertEqual(json.loads(r["content"]), {"ref": "main", "inputs": {}})      # us-data 沒有選項，多給 GitHub 會拒絕
+        jobs = self.admin_sql("select command from cron.job order by jobname").splitlines()
+        self.assertEqual(jobs, ["select nightly.start_us()", "select nightly.start_update()", "select nightly.start_update()"])
+
     def test_failure_is_visible_and_never_shows_the_token(self):
         for code in (401, 403, 404, 422, 500):
             self.admin_sql(f"update extensions.answer set status = {code}")
@@ -83,11 +91,12 @@ class NightlyTimerTest(unittest.TestCase):
 
     def test_visitors_and_members_cannot_call_it(self):
         for role in ("anon", "authenticated"):
-            self.assertIn("permission denied", self.fails(None, "select nightly.start_update()", role))
+            for call in ("start_update()", "start_us()", "start_workflow('pages.yml')"):
+                self.assertIn("permission denied", self.fails(None, f"select nightly.{call}", role))
 
     def test_weekday_evenings_taipei_and_no_duplicates(self):
         jobs = dict(x.split("|") for x in self.admin_sql("select jobname, schedule from cron.job order by 1").splitlines())
-        self.assertEqual(jobs, {"nightly-update": "42 14 * * 1-5", "nightly-update-backup": "32 15 * * 1-5"})
+        self.assertEqual(jobs, {"daily-us": "24 9 * * *", "nightly-update": "42 14 * * 1-5", "nightly-update-backup": "32 15 * * 1-5"})
 
 
 class WorkflowTitleTest(unittest.TestCase):
@@ -99,6 +108,13 @@ class WorkflowTitleTest(unittest.TestCase):
         self.assertIn(f"run-name: ${{{{ (github.event_name == 'schedule' || inputs.auto) && '{TITLE}' || '手動更新' }}}}", data)
         self.assertIn(f"github.event.workflow_run.display_title == '{TITLE}'", mail)
         self.assertRegex(data, r"auto:\n\s+description: .*\n\s+type: boolean\n\s+default: false")     # 手動按的時候預設不寄
+
+    def test_us_run_republishes_the_site_whoever_starts_it(self):
+        pages = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+        us = (ROOT / ".github/workflows/us-data.yml").read_text(encoding="utf-8")
+        self.assertIn("workflows: [daily-data, us-data]", pages)
+        self.assertNotIn("workflow_run.event", pages)                              # 只看有沒有成功，不看是誰叫的
+        self.assertIn("  workflow_dispatch:\npermissions:", us)                    # 有人加選項的話，定時器也要跟著改
 
     def test_no_token_in_the_repo_file(self):
         self.assertNotRegex(TIMER, r"github_pat_|ghp_")

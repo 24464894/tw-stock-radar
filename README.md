@@ -74,7 +74,7 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 
 之後每個交易日台北時間 22:37 會自動抓資料、存回 repo，再自動發佈網站；23:43 會再跑一次當備用，因為 GitHub 忙的時候排程可能延遲或漏跑。
 
-GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 23:32 叫它更新：照 `supabase/nightly_timer.sql` 最上面的步驟做，需要一個只能操作這個 repo Actions 的 GitHub token。
+GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 23:32 叫它更新台股，每天 17:24 收美股：照 `supabase/nightly_timer.sql` 最上面的步驟做，需要一個只能操作這個 repo Actions 的 GitHub token。
 
 ## 會員帳號（Supabase）
 

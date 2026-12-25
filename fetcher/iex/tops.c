@@ -11,7 +11,7 @@ typedef struct { uint64_t id, ts; int64_t px; uint32_t size, sym; uint8_t flags,
 typedef struct { char name[9]; int64_t poc, open, high, low, close, last_any, off_open, off_close; uint64_t vol, lit, first_ts, last_ts; double amount; uint32_t n, lot; uint8_t flags, luld, dir; } Sym;
 
 static Trade *tr; static size_t ntr, captr;
-static Sym *sy; static uint32_t nsy, capsy;
+static Sym sy[1 << 17]; static uint32_t nsy;
 static uint32_t table[1 << 17];
 static uint64_t bytes, msgs, packets, gaps, next_seq, t_open, t_close, t_system, t_end, breaks_n, dir_bytes;
 
@@ -22,9 +22,8 @@ static uint64_t u64(const uint8_t *p) { uint64_t v; memcpy(&v, p, 8); return v; 
 static uint32_t find(const uint8_t *s) {
   uint64_t k = u64(s); uint32_t h = (uint32_t)((k * 0x9E3779B97F4A7C15ull) >> 47);
   while (table[h]) { if (u64((uint8_t *)sy[table[h] - 1].name) == k) return table[h] - 1; h = (h + 1) & ((1 << 17) - 1); }
-  if (nsy == capsy) { capsy = capsy ? capsy * 2 : 16384; sy = realloc(sy, capsy * sizeof *sy); }
   if (nsy >= (1 << 17) - 1) { fprintf(stderr, "too many symbols\n"); exit(2); }
-  memset(&sy[nsy], 0, sizeof *sy); memcpy(sy[nsy].name, s, 8);
+  memcpy(sy[nsy].name, s, 8);
   table[h] = ++nsy; return nsy - 1;
 }
 

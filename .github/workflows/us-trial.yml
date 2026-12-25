@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 5
       matrix:
         day: ["20261224", "20261223", "20261222", "20261221", "20261218"]
     steps:

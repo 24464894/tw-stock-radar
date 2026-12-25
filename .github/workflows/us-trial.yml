@@ -12,6 +12,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          python3 -u -m fetcher.iex.splits --known tests/known_splits.txt | grep -v "^對"
-          rm -f us-data/splits.json; python3 -u -m fetcher.iex.splits; echo "JSON $(python3 -c "import json;print(json.dumps(json.load(open('us-data/splits.json'))))")"
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - working-directory: tests/browser
+        run: |
+          npm ci --no-audit --no-fund && timeout 200 npx playwright install --with-deps --only-shell chromium | tail -2
+          nohup python3 -m http.server 8123 -d ../../site > /tmp/web.log 2>&1 < /dev/null &
+          sleep 2; timeout 120 node us-shots.mjs http://127.0.0.1:8123/

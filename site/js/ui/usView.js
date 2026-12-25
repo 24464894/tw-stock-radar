@@ -38,7 +38,7 @@ export async function renderUs(root, { code, daily, m30 }) {
   if (!alive()) return;
   list = rows(doc);
   const by = new Map(list.map(r => [r.code, r])), lost = code && !by.has(code) ? code : null, now = by.get(code) || by.get(firstCode(list));
-  const input = (k, label, unit) => `<label>${label} <input name="${k}" data-hook="us-${k}" type="number" step="any" placeholder="不限" value="${esc(st.f[k])}"> ${unit}</label>`;
+  const input = (k, label, unit) => `<label>${label} <input name="${k}" data-hook="us-min-${k}" type="number" step="any" placeholder="不限" value="${esc(st.f[k])}"> ${unit}</label>`;
   root.innerHTML = `<div class="wrap us">
     <div class="page-head"><div><h2>美股 <span class="tag warn">試用</span></h2><p>${doc.days[0]} 到 ${doc.days.at(-1)}，${list.length.toLocaleString()} 檔 IEX 上常成交的股票和 ETF</p></div></div>
     <p class="us-note" data-hook="us-note"><b>只有 IEX 一家交易所的成交，僅供參考，不能當作買賣依據。</b>價格是 IEX 的最後成交價，不是官方收盤價，可能差一點。成交量也只有 IEX 的，不是全市場。</p>

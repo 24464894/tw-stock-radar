@@ -10,20 +10,30 @@ API = "https://www.dolthub.com/api/v1alpha1/post-no-preference/stocks/master?q="
 BIG = "AAPL MSFT NVDA AMZN GOOGL META TSLA AVGO TSM JPM V LLY XOM KO WMT SPY QQQ AMD NFLX INTC BRK.B".split()
 
 
+def page(day, last):
+    q = f"select act_symbol,open,high,low,close,volume from ohlcv where date='{day}' and act_symbol>'{last}' order by act_symbol limit 1000"
+    for wait in (2, 5, 0):
+        try:
+            with urllib.request.urlopen(API + urllib.parse.quote(q), timeout=60) as r:
+                j = json.load(r)
+            if j["query_execution_status"] in ("Success", "RowLimit"):
+                return j["rows"]
+        except OSError as e:
+            print("  retry:", e)
+        time.sleep(wait)
+    raise SystemExit(f"DoltHub 沒有回答 {day} {last}")
+
+
 def reference(day):
-    out, last = {}, ""
+    out, last, begin = {}, "", time.time()
     while True:
-        q = f"select act_symbol,open,high,low,close,volume from ohlcv where date='{day}' and act_symbol>'{last}' order by act_symbol limit 1000"
-        with urllib.request.urlopen(API + urllib.parse.quote(q), timeout=60) as r:
-            j = json.load(r)
-        if j["query_execution_status"] not in ("Success", "RowLimit"):
-            raise SystemExit(j["query_execution_message"])
-        for x in j["rows"]:
+        rows = page(day, last)
+        for x in rows:
             out[x["act_symbol"]] = [float(x[k]) if x[k] is not None else None for k in ("open", "high", "low", "close", "volume")]
-        if len(j["rows"]) < 1000:
+        if len(rows) < 1000:
+            print(f"  reference {day}: {len(out)} in {time.time() - begin:.0f}s")
             return out
-        last = j["rows"][-1]["act_symbol"].replace("'", "''")
-        time.sleep(0.5)
+        last = rows[-1]["act_symbol"].replace("'", "''")
 
 
 def read(path):

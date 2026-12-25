@@ -20,9 +20,9 @@ test('美股：來源文字、排行、篩選、搜尋、線圖 @phone', async (
   await hook(page, 'us-sort-up').click();
   const best = [...doc.stocks].sort((a, b) => chg(b) - chg(a))[0];
   await expect(hook(page, 'us-row').first()).toHaveAttribute('data-code', best.code);
-  await hook(page, 'us-chg').fill('1');
+  await hook(page, 'us-min-chg').fill('1');
   await expect(hook(page, 'us-count')).toHaveAttribute('data-n', String(doc.stocks.filter(s => chg(s) >= 1).length));
-  await hook(page, 'us-chg').fill('');
+  await hook(page, 'us-min-chg').fill('');
   await hook(page, 'us-q').fill('積');
   await hook(page, 'us-row').first().click();
   await expect(hook(page, 'us-price')).toHaveAttribute('data-code', 'TSM');

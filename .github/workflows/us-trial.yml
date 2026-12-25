@@ -1,5 +1,5 @@
 # 美股試用：只在試用分支上跑，上線前要拿掉。用先前下載整理好的五天（run 51796696094）做出網站讀的檔案。
-# 下載和整理一天的步驟在這個檔案的前一版。
+# 下載和整理一天的步驟在這個檔案更早的版本（83b269c0）。
 name: us-trial
 on:
   push:
@@ -11,19 +11,22 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with:
-          path: days
-          merge-multiple: true
-          run-id: 51796696094
-          github-token: ${{ github.token }}
-      - run: python3 -m fetcher.iex.compare days/*.tsv
+        with: { path: days, merge-multiple: true, run-id: 51796696094, github-token: "${{ github.token }}" }
       - run: |
           python3 -m fetcher.iex.build site/data/us days/*.tsv
           ls -l site/data/us days; gzip -k9c site/data/us/daily.json | wc -c; gzip -k9c site/data/us/m30.json | wc -c
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/data/us && git commit -qm "美股試用資料：2026-12-18 到 12-24" && git push
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: days, merge-multiple: true, run-id: 51796696094, github-token: "${{ github.token }}" }
+      - run: python3 -u -m fetcher.iex.compare days/*.tsv

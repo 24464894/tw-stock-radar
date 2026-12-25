@@ -17,3 +17,4 @@ for (const [name, vp, hash] of [
   await p.screenshot({ path: `${out}${name}.png` }); await c.close();
 }
 await b.close(); srv.kill();
+// 2

@@ -74,6 +74,8 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 
 之後每個交易日台北時間 22:37 會自動抓資料、存回 repo，再自動發佈網站；23:43 會再跑一次當備用，因為 GitHub 忙的時候排程可能延遲或漏跑。
 
+GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 23:32 叫它更新台股，每天 17:24 收美股：照 `supabase/nightly_timer.sql` 最上面的步驟做，需要一個只能操作這個 repo Actions 的 GitHub token。
+
 ## 會員帳號（Supabase）
 
 網站可以開會員功能：註冊 / 登入、自選清單和存好的選股條件跟著帳號走（換電腦、換手機都看得到）、管理後台（看會員列表、停用 / 啟用、設管理員、刪除帳號）。
@@ -299,7 +301,7 @@ site/               網站（直接發佈這個資料夾）
   vendor/           supabase-js（MIT）、pinets/（PineTS，AGPL-3.0，見裡面的 NOTICE.md）
   img/              品牌標誌「尋牛鏡」：logo.svg（大圖）、icon.svg（網站上方和瀏覽器分頁的小圖示）
   data/             真實資料（由 GitHub Actions 每天更新）
-supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表），貼到 Supabase SQL Editor 執行
+supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表）、nightly_timer.sql（每晚的定時器），貼到 Supabase SQL Editor 執行
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則、畫面和功能有沒有分開）
 tests/browser/      用真的瀏覽器操作每一頁（Playwright，資料和會員伺服器都是假的）
 docs/改UI指南.md     改外觀時哪些檔案可以動、要留著什麼

@@ -26,8 +26,9 @@ FILE = STORE / "splits.json"
 JUMP = 1.2                  # 開盤跟前一天收盤差這麼多倍以上才去查
 AGAIN = 21                  # 沒查到的，這麼多天內每次都再查。公告有時候晚幾天才有
 BEFORE, AFTER = 100, 10     # 看生效日前後幾天的公告
-MOST = 40                   # 一檔最多看幾份公告
+MOST = 30                   # 一檔最多看幾份公告
 FORMS = {"8-K", "8-K/A", "6-K", "6-K/A", "497", "497K", "DEF 14C", "424B3"}
+ITEMS = {"3.01", "3.03", "5.03", "5.07", "7.01", "8.01", "9.01"}         # 8-K 只看可能寫到拆股的項目
 SMALL = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen").split()
 TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10)))
 WORDS = {**{w: i for i, w in enumerate(SMALL)}, **TENS, **{f"{t}-{u}": n + i for t, n in TENS.items() for i, u in enumerate(SMALL[:10]) if i},
@@ -81,13 +82,13 @@ class Sec:
         parts = [doc["recent"]] + [json.loads(self.get("https://data.sec.gov/submissions/" + f["name"])) for f in doc["files"] if f["filingFrom"] <= last and f["filingTo"] >= first]
         found = {}
         for p in parts:
-            for form, filed, number in zip(p["form"], p["filingDate"], p["accessionNumber"]):
-                if form in FORMS and first <= filed <= last:
+            for form, filed, number, items in zip(p["form"], p["filingDate"], p["accessionNumber"], p["items"]):
+                if form in FORMS and first <= filed <= last and (form[:3] != "8-K" or ITEMS & set(items.split(","))):
                     found[number] = {"form": form, "filed": filed, "number": number, "cik": cik}
         return sorted(found.values(), key=lambda f: abs((dt.date.fromisoformat(f["filed"]) - day).days))[:MOST]
 
     def text(self, f: dict) -> str:
-        raw = self.get(f"https://www.sec.gov/Archives/edgar/data/{f['cik']}/{f['number'].replace('-', '')}/{f['number']}.txt", 4_000_000)
+        raw = self.get(f"https://www.sec.gov/Archives/edgar/data/{f['cik']}/{f['number'].replace('-', '')}/{f['number']}.txt", 1_500_000)
         return plain(raw.decode("utf-8", "replace"))
 
 
@@ -158,6 +159,17 @@ def nearest(seen: float, found: list[float]) -> float | None:
     return min(fits, key=lambda f: abs(math.log(seen / f))) if fits else None
 
 
+def around(text: str, width: int = 700) -> str:
+    """只留提到拆股的段落，其他幾百頁不用看"""
+    out, end = [], 0
+    for m in SPLIT.finditer(text):
+        a, b = max(end, m.start() - width), min(len(text), m.end() + width)
+        if b > a:
+            out.append((" ... " if a > end else "") + text[a:b])
+            end = b
+    return "".join(out)
+
+
 def confirm(text: str, code: str, form: str, seen: list[float], before: dt.date, day: dt.date) -> float | None:
     """這份公告證不證實 day 這天的拆股。before 是前一個交易日。
     seen：看到的跳動倍數（前一天收盤 ÷ 當天開盤、÷ 當天收盤）"""
@@ -180,7 +192,7 @@ def look(sec: Sec, code: str, seen: list[float], before: dt.date, day: dt.date) 
     if cik is None:
         return None
     for f in sec.filings(cik, day):
-        got = confirm(sec.text(f), code, f["form"], seen, before, day)
+        got = confirm(around(sec.text(f)), code, f["form"], seen, before, day)
         if got is not None:
             return {"factor": round(got, 6), "form": f["form"], "filed": f["filed"], "url": page(f)}
     return None
@@ -231,12 +243,12 @@ def known(path: Path) -> None:
         if not line.strip() or line.startswith("#"):
             continue
         code, before, day, seen, want = line.split()[:5]
-        begin = sec.count
+        begin, clock = sec.count, time.time()
         got = look(sec, code, [float(seen)], dt.date.fromisoformat(before), dt.date.fromisoformat(day))
         factor = got and got["factor"]
         ok = (factor is None) if want == "-" else factor is not None and abs(factor / eval_ratio(want) - 1) < 0.01
         wrong += not ok
-        print("對" if ok else "錯", code, day, f"跳動 {seen}", f"應該 {want}", f"查到 {got}", f"{sec.count - begin} 次", flush=True)
+        print("對" if ok else "錯", code, day, f"跳動 {seen}", f"應該 {want}", f"查到 {got}", f"{sec.count - begin} 次 {time.time() - clock:.0f} 秒", flush=True)
     print(f"錯 {wrong} 個，共問 SEC {sec.count} 次")
 
 

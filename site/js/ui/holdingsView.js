@@ -206,7 +206,7 @@ function bind(root, x, state, sum) {
       else if (a === 'retry') { longHistory.retry(); fetchLong(root, x, true); }
       else if (a === 'all') { all = true; draw(root, x); }
       else if (a === 'clear') {
-        if (await dialog({ title: '全部刪除', ok: '刪除', body: `<p>自己記的 ${state.rows.length} 筆買賣都會刪掉${B.where() === 'cloud' ? '，帳號裡的也會' : ''}，不能復原。要留的話先匯出。</p>` })) { B.clear(); x.again(); }
+        if (await dialog({ title: '全部刪除', ok: '刪除', body: `<p>自己記的 ${state.rows.length} 筆買賣都會刪掉${B.where() === 'cloud' ? '，帳號裡的也會' : ''}，不能復原。要留的話先匯出。</p>` })) { await B.clear(); x.again(); }
       } else if (b?.dataset.sell) await entry(x, { k: 's', code: b.dataset.sell, qty: sum.held.find(s => s.code === b.dataset.sell).qty });
       else if (b?.dataset.log) {
         const l = (all ? sum.log : sum.log.slice(0, 50))[[...row.parentElement.children].indexOf(row)];

@@ -118,6 +118,8 @@ test('在這一頁同意前不連出去；同意後算進股利、分割，跟 0
   await hook(page, 'holdings-nolook').click();
   await expect(hook(page, 'holdings-long')).toBeVisible();
   expect((await stored(page, KEY)).look).toBe(false);
+  const kept = await page.evaluate(() => new Promise(res => { const r = indexedDB.open('tw-stock-radar-history', 1); r.onsuccess = () => { const q = r.result.transaction('stock').objectStore('stock').getAllKeys(); q.onsuccess = () => res(q.result.filter(k => k.endsWith('#hold'))); }; }));
+  expect(kept, '反悔之後，這台裝置不留查過的代號').toEqual([]);
 });
 
 test('查不到歷史資料時說清楚，可以再查', async ({ page }) => {

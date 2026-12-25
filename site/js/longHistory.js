@@ -279,4 +279,8 @@ async function loadHold(code, key, from) {
     throw err;
   }
 }
+/** 清掉持股用的暫存。暫存的代號看得出持有過什麼，登出、全部刪除時不留在這台裝置 */
+export async function forgetHolds() {
+  try { for (const k of await tx('stock', 'readonly', s => s.getAllKeys())) if (k.endsWith('#hold')) await tx('stock', 'readwrite', s => s.delete(k)); } catch { /* 沒有暫存 */ }
+}
 export const extend = async doc => mergeDoc(doc, await getLong(doc.code));

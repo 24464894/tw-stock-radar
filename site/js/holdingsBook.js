@@ -28,9 +28,11 @@ export const today = (now = Date.now()) => new Date(now + 8 * 3600e3).toISOStrin
 export const put = (form, old = null) => { const row = H.makeRow(form, today()); return change(s => { if (old) s.rows.splice(find(s, old), 1, row); else s.rows.push(row); if (Number.isFinite(form.discount)) s.discount = Math.min(100, Math.max(0, form.discount)); }); };
 export const remove = row => change(s => { s.rows.splice(find(s, row), 1); });
 /** 要不要查。持股清單比單看一檔更私密，所以就算「完整歷史」本來就開著，也要在這一頁同意過才查 */
-export const setLook = v => change(s => { s.look = v; });
+export const setLook = async v => { await change(s => { s.look = v; }); if (!v) await longHistory.forgetHolds(); };
 export const mayLook = async () => load().look && await longHistory.isOn(true);
-export const clear = () => userdata.set(KIND, KEY, null, { silent: true });
+export const clear = () => { userdata.set(KIND, KEY, null, { silent: true }); return longHistory.forgetHolds(); };
+let signedIn = false;
+userdata.onChange(kind => { if (kind !== 'status') return; const now = userdata.syncStatus() !== 'local'; if (signedIn && !now) longHistory.forgetHolds(); signedIn = now; });
 /** 匯入。replace = 換掉現在的；不然就合併，完全一樣的不重複加。回傳真的加了幾筆 */
 export async function add(rows, replace = false) { let n = rows.length; await change(s => { if (replace) s.rows = [...rows]; else { const u = H.union(s.rows, rows); s.rows = u.rows; n = u.added; } }); return n; }
 /** 檔案 → 文字。台灣的 Excel 和券商常存成 Big5 */

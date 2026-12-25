@@ -15,11 +15,11 @@ async function shot(name, opt, hash, act, full) {
 const h = (p, k) => p.locator(`[data-hook="${k}"]`);
 const key = async p => { await h(p, 'own-key').fill('MADE_UP_KEY_12345'); await h(p, 'own-key-ok').click(); await h(p, 'own-get').click(); await h(p, 'ut-run').click(); await h(p, 'ut-return').waitFor(); };
 const desk = { viewport: { width: 1440, height: 900 } }, phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
-const bottom = (p, k) => h(p, k).evaluate(e => scrollTo(0, scrollY + e.getBoundingClientRect().top - (innerWidth < 700 ? 120 : 70)));
+const bottom = (p, k, at = 'start') => h(p, k).evaluate((e, at) => { e.style.scrollMarginTop = '16px'; e.scrollIntoView({ block: at, behavior: 'instant' }); }, at);
 await shot('04', desk, '#/us/IRE');
-await shot('05', desk, '#/us/NVDA', async p => { await key(p); await h(p, 'us-canvas').evaluate(e => scrollTo(0, scrollY + e.getBoundingClientRect().top - 170)); });
+await shot('05', desk, '#/us/NVDA', async p => { await key(p); await p.waitForTimeout(700); await bottom(p, 'us-canvas', 'center'); });
 await shot('06', desk, '#/us/NVDA', async p => { await key(p); await bottom(p, 'us-own'); });
-await shot('07', phone, '#/us/NVDA', async p => { await key(p); await h(p, 'us-canvas').evaluate(e => scrollTo(0, scrollY + e.getBoundingClientRect().top - 250)); });
+await shot('07', phone, '#/us/NVDA', async p => { await key(p); await p.waitForTimeout(700); await bottom(p, 'us-canvas', 'center'); });
 await shot('08', phone, '#/us/NVDA', async p => { await bottom(p, 'us-own'); });
 await shot('09', phone, '#/us/NVDA');
 await b.close();

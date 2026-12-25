@@ -1,0 +1,39 @@
+# 每天把 IEX 的美股歷史檔整理成小檔案，存進 us-data/。跟台股的更新、發佈都分開：這裡失敗不會擋到它們，網站也不會讀 us-data/。
+name: us-data
+on:
+  schedule:
+    # 台北時間每天 17:19，漏跑的話隔天 02:47 補一次（cron 用 UTC）。避開台股的 22:37 和 23:43。
+    # IEX 的下載頁只留最近五個交易日，每次都會補齊缺的日子，所以漏跑一兩天也沒關係。沒有缺就幾秒結束。
+    - cron: "19 9 * * *"
+    - cron: "47 18 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: us-data
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch missing days
+        run: python3 -m fetcher.iex.collect
+      # 有一天失敗時，其他抓到的日子還是要存
+      - name: Commit data
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add us-data
+          if git diff --cached --quiet; then echo "沒有新資料"; exit 0; fi
+          git commit -qm "us-data: $(git diff --cached --name-only -- us-data/daily | sed -E 's|.*/||; s|\.csv\.gz||' | paste -sd' ')"
+          # 剛好有別人在推的話，拉下來再試
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

@@ -1,4 +1,4 @@
-# 美股試用：只在試用分支上跑。
+# 美股試用：只在試用分支上跑。下載 IEX 官方下載頁公開的歷史檔，邊下載邊整理，原始檔不留。
 name: us-trial
 on:
   push:
@@ -7,27 +7,27 @@ on:
 permissions:
   contents: read
 jobs:
-  probe:
+  day:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        day: ["20261224", "20261223", "20261222", "20261221", "20261218"]
     steps:
       - uses: actions/checkout@v4
-      - name: list and head
+      - name: stream one day
+        shell: bash
         run: |
-          curl -sSL --retry 3 -D hdr -o all.json https://iextrading.com/api/1.0/hist; cat hdr; head -c 400 all.json; echo
-          python3 - <<'PY'
-          import json
-          d = json.load(open('all.json')); days = sorted(d)
-          print('::notice title=days::', len(days), days[0], days[-1])
-          for day in days[-9:]:
-              print('::notice title=f%s::' % day, '; '.join(f"{x['feed']} {x['version']} {int(x['size'])/1e9:.2f}GB" for x in d[day]))
-          day = days[-1]
-          x = next(x for x in d[day] if x['feed'] == 'TOPS')
-          open('link', 'w').write(x['link'])
-          PY
+          D=${{ matrix.day }}; URL=https://marketdata.iex.io/equities/pcaps/${D:0:4}/${D:4:2}/${D}_IEXTP1_TOPS1.6.pcap.gz
           gcc -O2 -o tops fetcher/iex/tops.c
-          df -h / | tail -1; nproc
-          s=$(date +%s); (curl -sS "$(cat link)" 2>curl.err | tee >(wc -c > got) | gzip -dc 2>/dev/null | ./tops --head > head.tsv) || true
-          sleep 1; echo "::notice title=head::$(( $(date +%s) - s ))s, compressed $(cat got) bytes, $(head -1 head.tsv)"
-          echo "::notice title=big::$(grep -P '^(AAPL|NVDA|TSM|SPY|MSFT|BRK\.B|IBKR)\t' head.tsv | cut -f1-6 | tr '\n' '|')"
-          echo "::notice title=withpoc::$(awk -F'\t' '$6>0' head.tsv | wc -l) of $(wc -l < head.tsv)"
+          curl -sSI "$URL" | tr -d '\r' | grep -iE '^(HTTP|content-length|content-type|last-modified|accept-ranges)'
+          set -o pipefail; s=$(date +%s)
+          curl -sS --fail --retry 3 "$URL" | tee >(wc -c > got) | gzip -dc | /usr/bin/time -v ./tops > "$D.tsv" 2> tops.err; rc=$?
+          sleep 1; echo "RESULT $D rc=$rc seconds=$(( $(date +%s) - s )) compressed=$(cat got) $(head -1 $D.tsv)"
+          grep -E 'Maximum resident|Elapsed|User time' tops.err; grep -v '	' tops.err | head -3
+          grep -P '^(symbol|AAPL|NVDA|TSM|SPY|MSFT|TSLA|JPM|BRK\.B|KO|IBKR)\t' "$D.tsv"
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        with: { name: "day-${{ matrix.day }}", path: "${{ matrix.day }}.tsv", retention-days: 7 }

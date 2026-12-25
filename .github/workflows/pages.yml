@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ["site/**"]
   workflow_run:
-    workflows: [daily-data]
+    workflows: [daily-data, us-data]
     types: [completed]
   workflow_dispatch:
 permissions:
@@ -46,6 +46,9 @@ jobs:
           ref: ${{ needs.pick.outputs.sha }}
       # 策略回測用的歷史資料打包檔，每次發佈前重新產生，不存進 git
       - run: python3 -m fetcher.bundle
+      # 美股頁的檔案也是，從 us-data/ 重新產生。做不出來只影響美股頁，不擋其他頁
+      - run: python3 -m fetcher.iex.build site/data/us
+        continue-on-error: true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

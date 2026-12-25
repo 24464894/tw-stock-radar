@@ -39,6 +39,11 @@ jobs:
           else
             python -m fetcher.fetch_daily
           fi
+      # 盤後重點另外跑：失敗或太久都不會擋到上面的資料，只是那天沒有重點頁
+      - name: Daily recap
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m fetcher.recap
       - name: Commit data
         run: |
           git config user.name "github-actions[bot]"

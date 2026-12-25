@@ -8,3 +8,4 @@ node_modules/
 tests/browser/.data/
 tests/browser/test-results/
 tests/browser/playwright-report/
+site/data/us/

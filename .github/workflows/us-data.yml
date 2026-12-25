@@ -1,4 +1,4 @@
-# 每天把 IEX 的美股歷史檔整理成小檔案，存進 us-data/。跟台股的更新、發佈都分開：這裡失敗不會擋到它們，網站也不會讀 us-data/。
+# 每天把 IEX 的美股歷史檔整理成小檔案，存進 us-data/。跟台股的更新分開，這裡失敗不會擋到它。存好之後 pages.yml 會重新發佈，美股頁才會有新的一天。
 name: us-data
 on:
   schedule:
@@ -22,6 +22,11 @@ jobs:
           ref: main
       - name: Fetch missing days
         run: python3 -m fetcher.iex.collect
+      # 查不到或 SEC 連不上，不影響存股價。下次會再查
+      - name: Check splits
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python3 -m fetcher.iex.splits
       # 有一天失敗時，其他抓到的日子還是要存
       - name: Commit data
         if: ${{ !cancelled() }}
@@ -30,7 +35,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add us-data
           if git diff --cached --quiet; then echo "沒有新資料"; exit 0; fi
-          git commit -qm "us-data: $(git diff --cached --name-only -- us-data/daily | sed -E 's|.*/||; s|\.csv\.gz||' | paste -sd' ')"
+          DAYS=$(git diff --cached --name-only -- us-data/daily | sed -E 's|.*/||; s|\.csv\.gz||' | paste -sd' ')
+          git commit -qm "us-data: ${DAYS:-拆股}"
           # 剛好有別人在推的話，拉下來再試
           for i in 1 2 3 4 5; do
             git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0

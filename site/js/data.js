@@ -18,6 +18,11 @@ export const market = () => once('market.json');
 export const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [], agm: [] }));
 export const news = () => once('news.json').catch(() => []);
 export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
+export const us = () => once('us/daily.json');        // 美股（試用）
+export const usHalfHours = () => once('us/m30.json');
+/** 有盤後重點的日子，新的在前 */
+export const recapDays = () => once('recap/index.json').catch(() => []);
+export const recap = date => once(`recap/${date}.json`);
 export const stock = code => loadStock(BASE, code);
 
 /** 開網站一定要有的三個檔案 */

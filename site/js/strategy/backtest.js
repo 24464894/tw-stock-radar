@@ -30,8 +30,8 @@ export function cleanSettings(s) {
   };
 }
 
-// ETF、ETN、REITs 這類 0 開頭的代號證交稅算 0.1%，一般股票 0.3%
-export const taxRate = code => (/^0[0-2]/.test(code) ? COST.taxFund : COST.taxStock);
+// ETF、ETN、REITs 這類 0 開頭的代號證交稅算 0.1%，一般股票 0.3%。台股代號都是數字開頭，英文開頭的是美股，沒有證交稅
+export const taxRate = code => (/^[A-Z]/.test(code) ? 0 : /^0[0-2]/.test(code) ? COST.taxFund : COST.taxStock);
 
 export function pickUniverse(data, set) {
   if (set.universe === 'TWSE' || set.universe === 'TPEx') return data.stocks.filter(s => s.market === set.universe);

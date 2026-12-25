@@ -4,8 +4,8 @@ import { test, expect, open, go, hook, snapshot, stock, painted, stored } from '
 const PAGES = [
   ['overview', '#/', 'rank-row'], ['chart', '#/chart/2330', 'chart-canvas'], ['screener', '#/screener', 'screen-count'], ['chips', '#/chips', 'chips-scatter'],
   ['alerts', '#/alerts', 'alert-form'], ['strategy', '#/strategy', 'st-source'], ['paper', '#/paper', 'paper-start'], ['heatmap', '#/heatmap', 'heat-canvas'],
-  ['breadth', '#/breadth', 'chart-canvas'], ['calendar', '#/calendar', 'cal-exdiv'], ['news', '#/news', 'news-row'], ['fund', '#/fund/2330', 'fund-peers'], ['season', '#/season/2330', 'season-body'],
-  ['about', '#/about', null], ['account', '#/account', 'form-login'], ['admin', '#/admin', null],
+  ['breadth', '#/breadth', 'chart-canvas'], ['calendar', '#/calendar', 'cal-exdiv'], ['news', '#/news', 'news-row'], ['recap', '#/recap', 'recap-pick'], ['fund', '#/fund/2330', 'fund-peers'], ['season', '#/season/2330', 'season-body'],
+  ['us', '#/us', 'us-canvas'], ['about', '#/about', null], ['account', '#/account', 'form-login'], ['admin', '#/admin', null],
 ];
 
 for (const [name, hash, has] of PAGES) {
@@ -29,7 +29,7 @@ test('從一頁走到每一頁，再回到線圖', async ({ page }) => {
 
 test('總覽：漲跌家數跟資料一樣，點排行打開線圖', async ({ page }) => {
   await open(page);
-  const rows = snapshot.stocks.filter(s => /^\d{4}$/.test(s.code) && s.chg_pct !== null);
+  const rows = snapshot.stocks.filter(s => /^\d{4}$/.test(s.code) && !s.code.startsWith('00') && s.chg_pct !== null);
   await expect(hook(page, 'breadth-up')).toHaveAttribute('data-n', String(rows.filter(s => s.chg_pct > 0).length));
   await expect(hook(page, 'breadth-down')).toHaveAttribute('data-n', String(rows.filter(s => s.chg_pct < 0).length));
   const best = rows.filter(s => s.volume >= 500).sort((a, b) => b.chg_pct - a.chg_pct)[0];

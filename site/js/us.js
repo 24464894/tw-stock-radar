@@ -7,13 +7,24 @@ export const CREDIT_LINK = 'IEX Historical Data Terms of Use', TERMS = 'https://
 export const SORTS = [['up', '漲最多'], ['down', '跌最多'], ['week', '這段漲最多'], ['amt', 'IEX 成交最多']];
 export const LIMIT = 100;
 
-/** 每檔最新一天的數字。chg 跟前一天比、total 從第一天收盤到最後一天 */
+const ODD = 3;       // 原因不明、又差三倍以上的跳動，多半是還沒查到公告的拆股，漲跌幅不能信
+/** 每檔最新一天的數字。chg 跟前一天比、total 從第一天收盤到最後一天。中間有太大又原因不明的跳動就不算，免得排到第一名 */
 export function rows(doc) {
   return doc.stocks.map(s => {
     const n = s.bars.length, last = s.bars[n - 1], c = i => s.bars[i]?.[3];
+    const odd = (s.jumps || []).filter(([, k]) => k >= ODD || k <= 1 / ODD).map(([i]) => i), today = n > 1 && !odd.includes(n - 1);
     return { code: s.code, name: s.name, amt: s.amt, close: last[3], high: last[1], low: last[2], open: last[0],
-      diff: n > 1 ? last[3] - c(n - 2) : null, chg: n > 1 ? (last[3] / c(n - 2) - 1) * 100 : null, total: n > 1 ? (last[3] / c(0) - 1) * 100 : null };
+      diff: today ? last[3] - c(n - 2) : null, chg: today ? (last[3] / c(n - 2) - 1) * 100 : null, total: n > 1 && !odd.length ? (last[3] / c(0) - 1) * 100 : null };
   });
+}
+const trim = v => String(Math.round(v * 1000) / 1000);
+/** 拆股的說法。factor：一股變成幾股 */
+export const splitText = f => (f >= 1 ? `1 股拆成 ${trim(f)} 股` : `${trim(1 / f)} 股併成 1 股`);
+/** 線圖上要標的日子：[{ day, kind: 'split' | 'jump', text, url }] */
+export function events(doc, code) {
+  const s = doc.stocks.find(x => x.code === code); if (!s) return [];
+  return [...(s.splits || []).map(([i, f, url]) => ({ day: doc.days[i], kind: 'split', text: splitText(f), url: /^https:\/\/www\.sec\.gov\//.test(url) ? url : null })),
+    ...(s.jumps || []).map(([i, k]) => ({ day: doc.days[i], kind: 'jump', text: k > 1 ? `收盤變成前一天的 ${trim(k)} 倍` : `收盤只剩前一天的 ${Math.round(k * 100)}%`, url: null }))].sort((a, b) => (a.day < b.day ? -1 : 1));
 }
 
 const starts = (r, q) => r.code.startsWith(q), like = (r, q) => starts(r, q) || r.name.toUpperCase().includes(q);

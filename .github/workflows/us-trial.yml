@@ -12,6 +12,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u -m fetcher.iex.splits --known tests/known_splits.txt
       - run: |
-          python3 -u -m fetcher.iex.splits; cat us-data/splits.json
+          python3 -u -m fetcher.iex.splits --known tests/known_splits.txt | tail -3
+          for x in "RETO 2026-12-18 2026-12-21" "SXTC 2026-12-18 2026-12-21" "TRNR 2026-12-21 2026-12-22" "IRE 2026-12-22 2026-12-23" "FRGT 2026-12-21 2026-12-22" "SGLY 2026-12-23 2026-12-24" "CRIS 2026-12-18 2026-12-21"; do echo "=== $x"; python3 -u -m fetcher.iex.splits --why $x | cut -c1-420 | head -24; done

@@ -7,6 +7,7 @@ IEX 只占全美成交量的一小部分，冷門股可能一整天沒有成交�
 import csv
 import gzip
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ from fetcher.iex.collect import STORE
 DAYS = 5
 MIN_AMOUNT = 50_000          # IEX 一天的成交值中位數（美元）
 INTRADAY = 300               # 30 分 K 只做 IEX 成交值最大的幾檔
-JUMP = 3                     # 前後兩天收盤差三倍以上，多半是拆股或併股。IEX 的檔案沒有拆股資料，先不放
+JUMP = 1.5                   # 還原拆股之後，前後兩天收盤還差這麼多倍，就在線圖上標「原因不明的大跳動」
 OHLC = ("open", "high", "low", "close")
 
 
@@ -29,30 +30,43 @@ def read(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def num(v: str):
+def num(v):
     x = float(v)
     return int(x) if x == int(x) else round(x, 2 if x >= 1 else 4)
 
 
-def build(files: list[Path], names: dict) -> tuple[dict, dict]:
+def factors(dates: list[str], splits: list[dict]) -> list[float]:
+    """每一天的價格要除以多少。拆股當天和之後是 1，之前的要還原"""
+    return [math.prod(s["factor"] for s in splits if d < s["date"]) for d in dates]
+
+
+def adjust(bar: list, f: float) -> list:
+    """bar：[開, 高, 低, 收, 量]"""
+    return bar if f == 1 else [*(num(v / f) for v in bar[:4]), round(bar[4] * f)]
+
+
+def build(files: list[Path], names: dict, splits: list[dict] = ()) -> tuple[dict, dict]:
+    """splits：確認過的拆股（splits.py）。原始檔不改，還原只做在這裡輸出的檔案"""
     days = [{r["code"]: r for r in read(p)} for p in files]
     dates = [p.name[:10] for p in files]
-    stocks = []
+    stocks, scale = [], {}
     for code in sorted(set.intersection(*(set(d) for d in days))):
         amount = statistics.median(float(d[code]["amount"]) for d in days)
         if amount < MIN_AMOUNT:
             continue
-        bars = [[*(num(d[code][k]) for k in OHLC), int(d[code]["volume"])] for d in days]
-        if any(max(a[3], b[3]) >= JUMP * min(a[3], b[3]) for a, b in zip(bars, bars[1:])):
-            print(f"疑似拆股，先不放：{code}")
-            continue
-        stocks.append({"code": code, "name": names.get(code, ""), "amt": round(amount), "bars": bars})
+        mine = [x for x in splits if x["code"] == code and dates[0] < x["date"] <= dates[-1]]
+        scale[code] = factors(dates, mine)
+        bars = [adjust([*(num(d[code][k]) for k in OHLC), int(d[code]["volume"])], f) for d, f in zip(days, scale[code])]
+        # 從第幾天開始是新價格。那天可能沒有 IEX 資料，所以找第一個不早於它的日子
+        done = [[next(i for i, d in enumerate(dates) if d >= x["date"]), x["factor"], x["url"]] for x in mine]
+        jumps = [[i, round(b[3] / a[3], 3)] for i, (a, b) in enumerate(zip(bars, bars[1:]), 1) if max(a[3], b[3]) >= JUMP * min(a[3], b[3])]
+        stocks.append({"code": code, "name": names.get(code, ""), "amt": round(amount), "bars": bars, **({"splits": done} if done else {}), **({"jumps": jumps} if jumps else {})})
     top = {s["code"] for s in sorted(stocks, key=lambda s: -s["amt"])[:INTRADAY]}
     m30 = {c: [] for c in sorted(top)}
     for i, p in enumerate(files):
         for r in read(p.parents[2] / "m30" / p.parent.name / p.name):
             if r["code"] in top:
-                m30[r["code"]].append([i, int(r["slot"]), *(num(r[k]) for k in OHLC), int(r["volume"])])
+                m30[r["code"]].append([i, int(r["slot"]), *adjust([*(num(r[k]) for k in OHLC), int(r["volume"])], scale[r["code"]][i])])
     m30 = {c: rows for c, rows in m30.items() if rows}
     return {"days": dates, "seen": len(set.union(*(set(d) for d in days))), "stocks": stocks}, {"days": dates, "stocks": m30}
 
@@ -60,7 +74,9 @@ def build(files: list[Path], names: dict) -> tuple[dict, dict]:
 def main(argv: list[str]) -> None:
     out = Path(argv[0])
     names = json.loads((Path(__file__).parent / "names.json").read_text(encoding="utf-8"))
-    daily, m30 = build(latest(int(argv[1]) if len(argv) > 1 else DAYS), names)
+    book = STORE / "splits.json"
+    splits = json.loads(book.read_text(encoding="utf-8"))["splits"] if book.exists() else []
+    daily, m30 = build(latest(int(argv[1]) if len(argv) > 1 else DAYS), names, splits)
     out.mkdir(parents=True, exist_ok=True)
     for name, doc in (("daily.json", daily), ("m30.json", m30)):
         (out / name).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

@@ -22,6 +22,11 @@ jobs:
           ref: main
       - name: Fetch missing days
         run: python3 -m fetcher.iex.collect
+      # 查不到或 SEC 連不上，不影響存股價。下次會再查
+      - name: Check splits
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python3 -m fetcher.iex.splits
       # 有一天失敗時，其他抓到的日子還是要存
       - name: Commit data
         if: ${{ !cancelled() }}

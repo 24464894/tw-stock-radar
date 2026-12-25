@@ -155,7 +155,7 @@ def dates(text: str) -> list[tuple[int, dt.date]]:
 
 def agrees(seen: float, f: float) -> bool:
     """價格跳動跟比例對不對得上。拆股當天股價本來也會漲跌，比例越小要越準"""
-    return abs(math.log(seen / f)) <= min(0.35, abs(math.log(f)) * 0.5)
+    return abs(math.log(seen / f)) <= min(0.4, abs(math.log(f)) * 0.35)
 
 
 def nearest(seen: float, found: list[float]) -> float | None:
@@ -277,6 +277,16 @@ def eval_ratio(s: str) -> float:
 def main(argv: list[str]) -> None:
     if argv[:1] == ["--known"]:
         return known(Path(argv[1]))
+    if argv[:1] == ["--why"]:                     # 看某一檔為什麼沒查到：--why 代號 前一交易日 當天
+        code, before, day = argv[1:4]
+        sec = Sec()
+        cik = sec.cik(code)
+        for f in sec.filings(cik, dt.date.fromisoformat(day)) if cik else []:
+            t = around(sec.text(f))
+            print(f["form"], f["filed"], page(f), "比例", sorted({round(x, 4) for _, x in ratios(t)})[:12], "日期", sorted({str(d) for _, d in dates(t)})[:12], "有代號" if re.search(rf"\b{code}\b", t) else "")
+            for m in list(re.finditer(r"split|consolidation", t))[:3]:
+                print("    ", t[max(0, m.start() - 90):m.end() + 110])
+        return print(code, "CIK", cik)
     files = latest(40)
     days = [(p.name[:10], {r["code"]: r for r in read(p)}) for p in files]
     sec = Sec()

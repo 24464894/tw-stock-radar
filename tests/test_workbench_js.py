@@ -50,6 +50,20 @@ class WorkbenchJsTest(unittest.TestCase):
         self.assertEqual(out["errors"], [])
         self.assertEqual((out["weekSum"], out["weekLast"], out["replay"]), (160, 179, [10, 10]))
 
+    def test_spans_and_missing_days(self):
+        out = self.run_js('''
+        const W = await import(B + 'workbench.js');
+        const days = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2024, 4, 31 - 799 + i)).toISOString().slice(0, 10));   // 每天一根，到 2024-05-31
+        out.span = W.SPANS.map(([k, , n]) => W.spanBars(days, n));
+        out.month = days.at(-W.spanBars(days, 3));
+        const bars = ['2026-08-04', '2026-08-05', '2026-08-07', '2026-08-10'].map(d => [d, 1, 1, 1, 1, 1]);
+        out.gap = W.missingDays(bars, ['2026-08-01', '2026-08-06', '2026-08-10', '2026-09-01']);
+        out.none = W.missingDays([], ['2026-08-06']);''')
+        self.assertEqual(out["month"], "2024-03-01")            # 2 月沒有 31 日
+        self.assertEqual(out["span"], [92, 183, 366, 800, 800, 800, 800])
+        self.assertEqual(out["gap"], [{"i": 2, "days": ["2026-08-06"]}])   # 有資料的日子、範圍外的不算
+        self.assertEqual(out["none"], [])
+
     def test_drawings(self):
         out = self.run_js("""
         const { Drawings, cleanShapes, COLORS } = await import(B + 'drawings.js');

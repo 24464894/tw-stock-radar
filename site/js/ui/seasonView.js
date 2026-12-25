@@ -1,11 +1,11 @@
 // 季節性頁的畫面：每個月過去漲跌的分布圖、單月摘要、統計表、逐年表。計算在 seasonality.js。
-// 要多年日 K，所以跟線圖、財報一樣，使用者打開「完整歷史」後才由瀏覽器直接向 FinMind 查。
+// 要多年日 K，所以跟線圖、財報一樣，由瀏覽器直接向 FinMind 查（使用者可以關掉「完整歷史」）。
 import { monthly, recent, byMonth, byYear, summary, MIN_YEARS, FEW_YEARS } from '../seasonality.js';
 import * as longHistory from '../longHistory.js';
 import { has } from '../format.js';
 import { esc, cls } from './html.js';
 import { ticks } from './miniChart.js';
-import { askLong } from './longDialog.js';
+import { askLong, aboutLong } from './longDialog.js';
 
 // years: 20 年可以避開除權息紀錄不全的早年，每個月的年數也一樣多；0 = 全部
 const st = { key: 'adj', years: 20, month: null };
@@ -47,6 +47,7 @@ async function load(root, token, x) {
   }
   if (!alive()) return;
   if (!months.some(m => has(m.adj))) { box.innerHTML = '<div class="card center"><h3>還沒有完整的月份</h3><p class="muted">這檔的股價太短，至少要有一個從頭到尾都過完的月份才能算。</p></div>'; return; }
+  box.reload = () => { if (alive()) load(root, token, x); };
   draw(box, months);
 }
 
@@ -70,7 +71,8 @@ function draw(box, months) {
     <div class="card"><h3>每個月的統計</h3><div class="table-wrap sn-table"><table class="grid" data-hook="season-stats"><thead><tr><th>月份</th><th>年數</th><th>上漲</th><th>上漲比例</th><th>平均</th><th>中位數</th><th>最好</th><th>最差</th></tr></thead><tbody>${stats.map(m => `<tr data-hook="season-stat" data-m="${m.month}" data-years="${m.n}" data-up="${m.up}" data-avg="${has(m.avg) ? m.avg.toFixed(4) : ''}" data-median="${has(m.median) ? m.median.toFixed(4) : ''}"><td>${m.month} 月</td><td>${m.n}</td><td>${m.up}</td><td>${share(m.share)}</td><td>${colored(m.avg)}</td><td>${colored(m.median)}</td><td>${m.best ? `${colored(m.best.v)} <small>${m.best.year}</small>` : '—'}</td><td>${m.worst ? `${colored(m.worst.v)} <small>${m.worst.year}</small>` : '—'}</td></tr>`).join('')}</tbody></table></div></div>
     <div class="card"><h3>每一年 <small class="muted">單位是 %，左右可以捲動</small></h3><div class="table-wrap sn-table sn-years"><table class="grid" data-hook="season-years"><thead><tr><th>年</th>${stats.map(m => `<th>${m.month}月</th>`).join('')}<th>全年</th></tr></thead><tbody>${byYear(list, st.key).map(r => `<tr data-hook="season-year" data-year="${r.year}"><th scope="row">${r.year}</th>${r.cells.map(heat).join('')}<td class="sn-total">${has(r.total) ? num(r.total) : ''}</td></tr>`).join('')}</tbody></table></div>
       <p class="muted small">空白是還沒過完、還沒上市，或不在選的期間裡。「—」是那個月股價換過基準，停牌過，或那時還在興櫃，查不到參考價，所以不算進去。</p></div>
-    <p class="muted small">這一頁的資料由 FinMind 提供，原始來源是證交所、櫃買中心，限個人非商業使用。本站的數字從 1994 年 11 月起算。</p>`;
+    <p class="muted small">這一頁的資料由 FinMind 提供，原始來源是證交所、櫃買中心，由你的瀏覽器直接查，限個人非商業使用。本站的數字從 1994 年 11 月起算。<button class="link-btn" data-about data-hook="long-about">說明</button></p>`;
+  box.querySelector('[data-about]').onclick = async () => { if (await aboutLong()) box.reload(); };
   drawPlot(box.querySelector('.sn-plot'), stats);
   pickMonth(box, stats, st.month);
   box.onclick = e => {

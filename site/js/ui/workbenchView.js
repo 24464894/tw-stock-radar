@@ -1,5 +1,5 @@
 // 個股頁線圖工作台的畫面：工具列、畫線工具、選單、每一格線圖。狀態和計算在 workbench.js。
-import { TF, TYPES, SCALES, GRIDS, INDEXES, toTick, makeContext, chartContext, priceSeries, buildStudies, canStudy, canDraw, canCompare, changeFrom, csvRows, Replay, Desk } from '../workbench.js';
+import { TF, TYPES, SCALES, GRIDS, INDEXES, toTick, makeContext, chartContext, priceSeries, buildStudies, canStudy, canDraw, canCompare, changeFrom, csvRows, SPANS, spanBars, missingDays, Replay, Desk } from '../workbench.js';
 import { isPriceType, priceNote, cleanPriceOpts, PRICE_DEFAULTS, UNIT } from '../priceCharts.js';
 import { STUDIES, STUDY, cleanParams } from '../studies.js';
 import { Drawings, TOOLS, HINT, COLORS } from '../drawings.js';
@@ -11,7 +11,7 @@ import { esc, cls, legendHtml } from './html.js';
 import { KChart } from './kchart.js';
 import { renderDrawings } from './drawingsView.js';
 import { popover, closePopover, dialog, askText, toast, download, downloadCSV } from './widgets.js';
-import { askLong } from './longDialog.js';
+import { askLong, aboutLong } from './longDialog.js';
 
 const ICON = {
   cursor: 'M4 2l10 8-5 .6L12 16l-2 1-3-5.4L4 15z', trend: 'M3 15L15 3M3 15h.01M15 3h.01', ray: 'M3 15L16 4M3 15h.01M9 10h.01', extend: 'M1 17L17 1M6 12h.01M12 6h.01', arrow: 'M3 15L15 3M8 3h7v7',
@@ -23,13 +23,13 @@ const icon = k => `<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="
 
 export class Workbench {
   /**
-   * els: { toolbar, rail, area }；ctx: { load(code), byCode, exdiv(code), market(), alertLines(code), onActive(code, doc), onAlert(code, price), pickSymbol }
+   * els: { toolbar, rail, area, foot }；ctx: { load(code), byCode, gaps(market), exdiv(code), market(), alertLines(code), onActive(code, doc), onLong(code, doc), onAlert(code, price), pickSymbol }
    */
   constructor(els, ctx) {
     Object.assign(this, els, { ctx });
     this.desk = new Desk(ctx);
     this.cells = [];
-    this.buildRail(); this.buildToolbar(); this.buildGrid();
+    this.buildRail(); this.buildToolbar(); this.buildFoot(); this.buildGrid();
     this.toolbar.addEventListener('click', e => this.onToolbar(e));
     this.toolbar.addEventListener('change', e => this.onToolbar(e));
     document.addEventListener('keydown', e => {
@@ -60,7 +60,7 @@ export class Workbench {
     if (i === this.active) return;
     const tool = this.cell()?.draw.tool;
     this.cell()?.draw.setTool('cursor');
-    this.desk.active = i; this.markActive(); this.syncToolbar(); this.syncRail();
+    this.desk.active = i; this.markActive(); this.syncToolbar(); this.syncRail(); this.syncFoot();
     if (tool && tool !== 'cursor') this.cell().draw.setTool(tool);
     const c = this.cell();
     if (notify && c.doc) this.ctx.onActive(c.code, c.doc);
@@ -116,14 +116,39 @@ export class Workbench {
     this.toolbar.querySelector('[data-act=replay]').classList.toggle('on', Boolean(this.desk.replay));
     longHistory.isOn().then(v => { const b = this.toolbar.querySelector('[data-act=long]'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
   }
+  // ---------- 下方：看多久、歷史從哪裡來 ----------
+  buildFoot() {
+    this.foot.innerHTML = `<div class="seg" role="group" aria-label="看多久">${SPANS.map(([k, t, n]) => `<button data-hook="span-${k}" data-span="${n}" title="${n ? `最近${t}` : '從第一天看到現在'}">${t}</button>`).join('')}</div><p data-hook="history-note" aria-live="polite"></p>`;
+    this.foot.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.span) { for (const c of this.cells) c.showSpan(Number(b.dataset.span)); return; }
+      if (b.dataset.a === 'about') aboutLong().then(off => { if (off) this.reloadAll('已關掉完整歷史'); });
+      if (b.dataset.a === 'open') this.toggleLong();
+      if (b.dataset.a === 'retry') { longHistory.retry(); this.cell().loadLong(this.cell().code); }
+    });
+  }
+  /** 右下角說明目前這格的資料從哪天開始、由誰提供 */
+  syncFoot() {
+    const c = this.cell(), el = this.foot.querySelector('p'); if (!el) return;
+    if (!c?.doc?.bars.length) { el.innerHTML = ''; return; }
+    const { bars, long } = c.doc, from = `${esc(bars[0][0])} 起，${bars.length.toLocaleString()} 天`, btn = (a, t) => `<button class="link-btn" data-a="${a}" data-hook="long-${a}">${t}</button>`;
+    el.dataset.state = long ? 'on' : c.long;
+    el.dataset.days = bars.length;
+    el.innerHTML = long ? `${from}。多年歷史由你的瀏覽器向 FinMind 查 ${btn('about', '說明')}`
+      : c.long === 'loading' ? `正在向 FinMind 查多年歷史，先看本站的 ${from}`
+        : c.long === 'failed' ? `<span class="warn-text">${esc(c.longError)}</span>，先看本站的 ${from} ${btn('retry', '再試一次')}`
+          : `${from} ${btn('open', '載入多年歷史')}`;
+  }
+
   // ---------- 完整歷史 ----------
   async toggleLong() {
-    if (await longHistory.isOn()) { await longHistory.setOn(false); toast('已關閉完整歷史'); } else {
-      if (!await askLong()) return;
-    }
+    if (await longHistory.isOn()) { await longHistory.setOn(false); this.reloadAll('已關掉完整歷史'); } else if (await askLong()) this.reloadAll();
+  }
+  async reloadAll(say) {
+    if (say) toast(say);
     this.stopReplay(false); this.desk.cache.clear(); this.syncToolbar();
     await Promise.allSettled(this.cells.filter(c => c.code).map(c => c.load(c.code)));
-    const c = this.cell(); if (c.doc) this.ctx.onActive(c.code, c.doc);
+    const c = this.cell(); if (c.doc) this.ctx.onLong(c.code, c.doc);
   }
   onToolbar(e) {
     const b = e.target.closest('button'), k = e.target.dataset?.k;
@@ -370,6 +395,7 @@ class Cell {
     });
   }
   get tf() { return this.wb.desk.tf(this.i); }
+  showSpan(months) { if (this.x?.bars.length) this.chart.showLast(Math.max(5, spanBars(this.x.times, months))); }
   destroy() { this.chart.destroy(); this.el.remove(); }
 
   async load(code) {
@@ -381,28 +407,29 @@ class Cell {
     }
     if (this.want !== code) return;       // 使用者已經切到別檔
     const fresh = this.code !== code;
-    this.code = code; this.doc = doc;
+    this.code = code; this.doc = doc; this.long = 'off';
     this.reloadDrawings();
     this.render({ keepView: !fresh });
     if (this === this.wb.cell()) { this.wb.syncToolbar(); this.wb.syncRail(); }
     this.loadLong(code);
   }
-  /** 先畫本站的資料，完整歷史查到了再換上去 */
+  /** 先畫本站的資料，完整歷史查到了再換上去。查不到不擋畫面，說明寫在線圖下方 */
   async loadLong(code) {
-    this.el.querySelector('.long-hint')?.remove();
-    if (!await longHistory.isOn()) return;
-    const doc = this.doc, hint = document.createElement('div');
-    hint.className = 'draw-hint long-hint'; hint.dataset.hook = 'long-loading'; hint.textContent = '載入完整歷史…';
-    this.el.appendChild(hint);
+    const doc = this.doc, still = () => this.want === code && this.doc === doc, state = (s, why = '') => { this.long = s; this.longError = why; if (this === this.wb.cell()) this.wb.syncFoot(); };
+    state('off');
+    if (!await longHistory.isOn() || !still()) return;
+    state('loading');
+    // 連續切換股票時，停下來看的那一檔才查，不浪費每小時的次數
+    if (!await longHistory.isCached(code)) await new Promise(r => { setTimeout(r, 400); });
+    if (!still()) return;
     try {
       const long = await longHistory.extend(doc);
-      if (this.want !== code || this.doc !== doc) return;
+      if (!still()) return;
       this.doc = long;
       this.render({ keepView: true });
-      if (this === this.wb.cell() && !this.wb.desk.replay) this.wb.ctx.onActive(code, long);
-    } catch (err) {
-      if (this.want === code) toast(`完整歷史沒載入：${err.message}。先顯示本站的資料`, true);
-    } finally { hint.remove(); }
+      state('on');
+      if (this === this.wb.cell() && !this.wb.desk.replay) this.wb.ctx.onLong(code, long);
+    } catch (err) { if (still()) state('failed', err.message); }
   }
   reloadDrawings() {
     if (!this.code || this.saving) return;
@@ -441,6 +468,10 @@ class Cell {
     if (sum > room) panes.forEach(p => { p.height = Math.max(48, p.height * room / sum); });
 
     for (const c of cmp) main.push({ type: 'compare', values: c.values, color: c.color, ref: c });
+    // 本站整個市場都缺檔的日子：在缺口畫虛線，不要看起來像跳空
+    const lost = this.tf === 'D' && !x.byPrice ? missingDays(raw.bars, wb.ctx.gaps(doc.market)) : [], lostAt = new Map(lost.map(g => [g.i, g.days]));
+    this.gapDays = lost.flatMap(g => g.days).join(' ');
+    if (lost.length) main.push({ type: 'gap', items: lost.map(g => ({ i: g.i, text: `缺 ${g.days.map(d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`).join('、')}` })) });
     for (const a of wb.ctx.alertLines(this.code)) main.push({ type: 'hline', value: a.value, color: ALERT, label: `警示 ${a.value}` });
     if (cmp.length) {
       rows.push(i => {
@@ -462,6 +493,7 @@ const note = `${priceNote(s.type, s.price[s.type], x.box)}，只看收盤價${ov
         return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${x.byPrice ? `<span class="pill">${type[1]}</span>` : ''}${multi ? '' : `<span class="pill">${market}</span>`}${replay ? '<span class="pill replay">回放中</span>' : ''}${doc.long ? '<span class="pill" title="本站沒有的日子由 FinMind 提供">資料來源 FinMind</span>' : ''}</div>
           ${x.byPrice ? priceLegend(s.type, x, i) : `<div class="lg-ohlc ${cls(g ?? 0)}"><span><em>開</em>${b[1]}</span><span><em>高</em>${b[2]}</span><span><em>低</em>${b[3]}</span><span data-hook="legend-close"><em>收</em>${b[4]}</span>
           <span>${g === null ? '' : `${sign(g)}${fmt(g)} (${sign(g)}${fmt(x.pct(i))}%)`}</span><span><em>量</em>${b[5].toLocaleString()} 張</span><span class="date">${esc(b[0])}</span></div>`}
+          ${lostAt.has(i) ? `<div class="lg-row"><span class="lg-muted" data-hook="legend-gap">前面少一天：${esc(lostAt.get(i).join('、'))} 本站沒有資料</span></div>` : ''}
           ${rows.map(r => r(i)).join('')}`;
       } });
     this.chart.scaleMode = cmp.length ? 'pct' : s.scale;
@@ -473,7 +505,7 @@ const note = `${priceNote(s.type, s.price[s.type], x.box)}，只看收盤價${ov
   /** 自動測試讀的狀態 */
   mark() {
     const s = this.wb.s;
-    Object.assign(this.el.dataset, { code: this.code || '', tf: this.tf, bars: this.x?.bars.length ?? 0, last: this.raw?.times.at(-1) ?? '', type: s.type, scale: this.chart.scaleMode,
+    Object.assign(this.el.dataset, { code: this.code || '', tf: this.tf, bars: this.x?.bars.length ?? 0, last: this.raw?.times.at(-1) ?? '', gaps: this.gapDays || '', type: s.type, scale: this.chart.scaleMode,
       studies: s.studies.map(q => q.key).join(' '), compare: s.compare.join(' '), shapes: this.draw.shapes.length });
   }
 

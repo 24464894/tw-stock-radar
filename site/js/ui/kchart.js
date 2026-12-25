@@ -12,6 +12,7 @@
 //   profile 右側分價量：calc(from, to) => { lo, step, up, down, total, poc }
 //   compare 比較用的另一檔：values (收盤價)。主圖會強制用百分比座標
 //   hline   水平線：value, color, label
+//   gap     本站缺資料的日子，在兩根 K 棒中間畫虛線：items: [{ i 缺口後面那一根, text }]
 // 主圖座標 scaleMode：'linear' | 'log' | 'pct'。overlay 是畫線工具 (drawings.js)。
 import { paint, token } from './theme.js';
 
@@ -95,6 +96,15 @@ export class KChart {
     const plotW = Math.max(50, (this.w || 800) - AXIS_W);
     this.spacing = Math.max(4, Math.min(26, plotW / Math.min(Math.max(n + 6, this.byPrice ? 16 : 36), 140)));
     this.end = n - 1 + 3;
+    this.yZoom = 1;
+    this.draw();
+  }
+
+  /** 只看最後 n 根，剛好填滿畫面 */
+  showLast(n) {
+    const plotW = Math.max(50, (this.w || 800) - AXIS_W), room = Math.max(1, Math.round(n * 0.02));
+    this.spacing = Math.min(40, plotW / (n + room + 0.5));
+    this.end = this.bars.length - 1 + room;
     this.yZoom = 1;
     this.draw();
   }
@@ -448,6 +458,16 @@ export class KChart {
   // 後來加的幾種 series。畫了就回 true。
   _drawExtra(s, sc, from, to, bw) {
     const { ctx } = this;
+    if (s.type === 'gap') {
+      ctx.strokeStyle = THEME.axisText; ctx.fillStyle = THEME.axisText; ctx.lineWidth = 1; ctx.textAlign = 'center';
+      for (const { i, text } of s.items) {
+        if (i <= from || i > to) continue;
+        const x = Math.round(this.xOf(i) - this.spacing / 2) + 0.5;
+        ctx.globalAlpha = 0.6; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x, sc.top); ctx.lineTo(x, sc.bot - 16); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        if (this.spacing >= 3) ctx.fillText(text, x, sc.bot - 8);
+      }
+      return true;
+    }
     if (s.type === 'dots') {
       for (let i = from; i <= to; i++) {
         const v = s.values[i]; if (v === null || v === undefined) continue;
@@ -730,7 +750,8 @@ export class KChart {
   _zoom(x, factor) { this._zoomTo(x, this.spacing * factor); }
   _zoomTo(x, spacing) {
     const idx = this.end - (this.plotRight - x) / this.spacing;
-    this.spacing = Math.max(this.bars.length > 1000 ? 0.5 : 2, Math.min(40, spacing));   // 資料很長時可以縮到看完整走勢
+    const whole = this.plotRight / (this.bars.length * 1.02 + 0.5);                       // 最小縮到剛好看完整走勢
+    this.spacing = Math.max(Math.min(2, whole), Math.min(40, spacing));
     this.end = idx + (this.plotRight - x) / this.spacing;
     this.draw();
   }

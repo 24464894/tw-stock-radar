@@ -233,6 +233,20 @@ test('設定只留合理的值', () => {
     { universe: 'all', code: '2330', capital: 10000, positions: 50, discount: 60, slippage: 5 });
 });
 
+test('只回測一檔時從那一檔的第一天算起；一起回測時說明哪個市場比較晚', async () => {
+  const flat5 = (code, n, from, market) => ({ c: code, n: code, m: market, d: Array.from({ length: n }, (_, i) => (i ? 1 : from)), p: Array.from({ length: n }, (_, i) => (i ? 0 : 1000)), o: Array(n).fill(0), h: Array(n).fill(0), l: Array(n).fill(0), v: Array(n).fill(900), g: Array(n).fill(0) });
+  const b = { version: 1, dates: Array.from({ length: 40 }, (_, i) => date(i)), stocks: [flat5('0050', 40, 0, 'TWSE'), flat5('1101', 40, 0, 'TWSE'), flat5('6488', 15, 25, 'TPEx')] };
+  const load1 = makeLoader('x/', async u => (u.endsWith('history.json') ? { ok: true, json: async () => b } : { ok: false }));
+  const p = prog('買進: 收盤 > 1\n賣出: 收盤 < 1'), one = await load1(['6488', '0050']);
+  assert.equal(one.dates.length, 15); assert.equal(one.dates[0], date(25));
+  assert.deepEqual(one.stocks.map(s => [s.code, s.n, s.day[0], s.close.length]), [['0050', 15, 0, 15], ['6488', 15, 0, 15]]);
+  const r = backtest(p, one, { ...FREE, universe: 'single', code: '6488' });
+  assert.equal(r.dates[0], date(25)); assert.equal(r.late, null);
+  const all = await load1(null);
+  assert.equal(all.dates.length, 40);
+  assert.deepEqual(backtest(p, all, FREE).late, { market: 'TPEx', date: date(25) });
+});
+
 test('沒有打包檔時改讀單檔，全市場則說明原因', async () => {
   const get = async u => (u.endsWith('daily/1111.json') ? { ok: true, json: async () => doc('1111', flat([1, 2])) } : { ok: false });
   const data = await makeLoader('x/', get)(['1111', '0050']);

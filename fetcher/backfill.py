@@ -9,14 +9,17 @@
   --archive   https://github.com/88jiayu/tw-chip-open-data          行情、融資融券、上櫃三大法人（主要來源）
   --raw       https://github.com/johnsophia-hub/tw-market-opendata-daily  官方原始檔（補漏、官方漲跌、股票名稱）
   --twse-raw  https://github.com/isdnhinet/twse-data                上市原始檔（補漏、官方漲跌）
+  --twse-long https://github.com/mayfish/Dashboard                  上市原始檔，存得最久 (data/STOCK_DAY_ALL)
 
 用法：
-  python -m fetcher.backfill --archive DIR [--raw DIR] [--twse-raw DIR]
+  python -m fetcher.backfill --archive DIR [--raw DIR] [--twse-raw DIR] [--twse-long DIR]
 
 原則：
   - 已經有的日子不覆蓋（我們自己直接從官方抓的優先）。
   - 每個檔案先驗 checksum，不符就停下來。
-  - 三個存檔都沒有的日子就留空，不推算、不拿非開放授權的資料補。
+  - 沒有 checksum 的存檔 (--twse-raw、--twse-long)，每個檔案都要符合官方 OpenAPI 的欄位和寫法才收，
+    免得混進從證交所網頁抓的檔案。
+  - 存檔都沒有的日子就留空，不推算、不拿非開放授權的資料補。
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from .fetch_daily import ROOT, write_outputs
@@ -41,9 +45,13 @@ ARCHIVES = [
     {"name": "88jiayu/tw-chip-open-data", "url": "https://github.com/88jiayu/tw-chip-open-data"},
     {"name": "johnsophia-hub/tw-market-opendata-daily", "url": "https://github.com/johnsophia-hub/tw-market-opendata-daily"},
     {"name": "isdnhinet/twse-data", "url": "https://github.com/isdnhinet/twse-data"},
+    {"name": "mayfish/Dashboard", "url": "https://github.com/mayfish/Dashboard"},
 ]
-# isdnhinet 的存檔在這天之前還沒全面改用 OpenAPI，來源不夠明確，所以不用。
-TWSE_RAW_FROM = "2026-07-27"
+# 上市從這天開始每個交易日都有存檔。更早的 (2025-11-25 起) 缺十幾天，補進來線圖會到處斷開，所以不收。
+TWSE_FROM = "2026-01-26"
+# 證交所 OpenAPI (STOCK_DAY_ALL) 的欄位；從網頁下載的版本欄位一樣，但漲跌會寫成 X0.00 或 +1.00，不是四位小數
+TWSE_KEYS = ("Date", "Code", "Name", "TradeVolume", "TradeValue", "OpeningPrice", "HighestPrice", "LowestPrice", "ClosingPrice", "Change", "Transaction")
+TWSE_CHANGE = re.compile(r"-?\d+\.\d{4}|")
 RECENT_DAYS = 10  # 我們還沒有的代號，最近幾個交易日有出現才新增（避免加進已下市的）
 
 
@@ -88,14 +96,23 @@ def read_raw_quotes(rows: list[dict], market: str) -> tuple[str, dict]:
     return day, out
 
 
-def load_raw(raw: Path | None, twse_raw: Path | None) -> dict[str, dict[str, dict]]:
+def from_openapi(rows: list[dict]) -> bool:
+    """是不是證交所 OpenAPI 的檔案（開放資料），而不是從網頁下載的版本。"""
+    return bool(rows) and all(tuple(r) == TWSE_KEYS and TWSE_CHANGE.fullmatch(r["Change"]) for r in rows)
+
+
+def load_raw(raw: Path | None, twse_raw: Path | None, twse_long: Path | None = None) -> dict[str, dict[str, dict]]:
     """{市場: {交易日: {代號: 行情}}}，來自官方原始檔。"""
     out: dict[str, dict[str, dict]] = {"TWSE": {}, "TPEx": {}}
-    if twse_raw:
-        for f in sorted((twse_raw / "data" / "dayall").glob("*.json")):
-            day, rows = read_raw_quotes(json.loads(f.read_text(encoding="utf-8")), "TWSE")
-            if day >= TWSE_RAW_FROM:
-                out["TWSE"][day] = rows
+    for folder in (twse_long and twse_long / "data" / "STOCK_DAY_ALL", twse_raw and twse_raw / "data" / "dayall"):
+        for f in sorted(folder.glob("2*.json")) if folder else ():
+            blob = json.loads(f.read_text(encoding="utf-8"))
+            if f.stem.replace("-", "") < TWSE_FROM.replace("-", "") or not from_openapi(blob):
+                continue
+            day, rows = read_raw_quotes(blob, "TWSE")
+            if day.replace("-", "") != f.stem.replace("-", ""):
+                raise ValueError(f"{f}: 檔名跟交易日不同")
+            out["TWSE"].setdefault(day, rows)
     if raw:
         for market, folder in (("TWSE", "TWSE-STOCK_DAY_ALL"), ("TPEx", "TPEx-mainboard_quotes")):
             for f in sorted((raw / "snapshots").glob(f"*/{folder}/*.json")):
@@ -109,9 +126,9 @@ def load_raw(raw: Path | None, twse_raw: Path | None) -> dict[str, dict[str, dic
     return out
 
 
-def run(data_dir: Path, archive: Path, raw: Path | None = None, twse_raw: Path | None = None) -> dict:
+def run(data_dir: Path, archive: Path, raw: Path | None = None, twse_raw: Path | None = None, twse_long: Path | None = None) -> dict:
     store = Store(data_dir)
-    raw_quotes = load_raw(raw, twse_raw)
+    raw_quotes = load_raw(raw, twse_raw, twse_long)
     known = set(store.codes())
     own = {kind: _own_days(store, kind) for kind in ("bars", "insti", "margin")}
     base = archive / "data" / "official"
@@ -131,7 +148,9 @@ def run(data_dir: Path, archive: Path, raw: Path | None = None, twse_raw: Path |
                     names[code] = r["name"]
 
     all_days = sorted(set(prices["TWSE"]) | set(prices["TPEx"]))
-    store.gaps = gaps = {m: [d for d in all_days if d not in prices[m]] for m in prices}
+    since = {m: min(days) for m, days in prices.items() if days}
+    # 缺的日子：從那個市場的第一天算起，之前是「還沒開始」，不是缺
+    store.gaps = gaps = {m: [d for d in all_days if d not in prices[m] and d >= since.get(m, "")] for m in prices}
     added = 0
     skipped_codes = set()
     for market, days in prices.items():
@@ -169,12 +188,6 @@ def run(data_dir: Path, archive: Path, raw: Path | None = None, twse_raw: Path |
                     {"code": code, "foreign": r["foreign_net"], "trust": r["trust_net"], "dealer": r["dealer_net"], "total": r["total_net"]}, day
                 )
 
-    # 早期抓的上市融資融券把空白（官方的 0）存成 null，一併改正
-    for code in known:
-        doc = store.load(code)
-        if doc["market"] == "TWSE":
-            doc["margin"] = [[r[0], *(0 if v is None else v for v in r[1:])] for r in doc["margin"]]
-
     # 3) 融資融券：存檔只有餘額，「前日餘額」取前一個交易日的檔；中間缺一天就留空
     for market, kind in (("TWSE", "margin_twse"), ("TPEx", "margin_tpex")):
         days = dict(read_archive_day(f, kind) for f in sorted((base / kind).glob("*.json")))
@@ -198,6 +211,7 @@ def run(data_dir: Path, archive: Path, raw: Path | None = None, twse_raw: Path |
     store.save_all()
     return {
         "first_date": all_days[0],
+        "since": since,
         "last_date": all_days[-1],
         "bars_added": added,
         "codes_skipped": sorted(skipped_codes),  # 期間內出現過、但最近已不在行情表（多半已下市）
@@ -220,15 +234,17 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--archive", required=True, type=Path, help="tw-chip-open-data 的資料夾")
     ap.add_argument("--raw", type=Path, help="tw-market-opendata-daily 的資料夾")
     ap.add_argument("--twse-raw", type=Path, help="twse-data 的資料夾")
+    ap.add_argument("--twse-long", type=Path, help="mayfish/Dashboard 的資料夾")
     args = ap.parse_args(argv)
     data_dir = Path(args.data_dir)
-    info = run(data_dir, args.archive, args.raw, args.twse_raw)
+    info = run(data_dir, args.archive, args.raw, args.twse_raw, args.twse_long)
     print(json.dumps({**info, "codes_skipped": len(info["codes_skipped"])}, ensure_ascii=False, indent=1))
-    write_outputs(data_dir, None)
+    # 先寫缺了哪幾天，全市場統計要用；每日更新會保留這個欄位
     meta_path = data_dir / "meta.json"
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    meta["backfill"] = info  # 每日更新會保留這個欄位
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    meta["backfill"] = info
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_outputs(data_dir, None)
 
 
 if __name__ == "__main__":

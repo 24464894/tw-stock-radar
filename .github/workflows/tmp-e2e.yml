@@ -1,0 +1,23 @@
+name: tmp-e2e
+on:
+  push:
+    branches: [claude/project-thread-f6q4o5]
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: |
+          python3 -m fetcher.bundle
+          cp tests/browser/package*.json tmp_e2e/ && cd tmp_e2e && npm ci && npx playwright install --with-deps --only-shell chromium && sudo apt-get install -y -q fonts-noto-cjk
+      - run: |
+          (cd site && python3 -m http.server 8000 >/dev/null 2>&1 &)
+          sleep 2; cd tmp_e2e && node run.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: tmp_e2e/shots, retention-days: 3 }

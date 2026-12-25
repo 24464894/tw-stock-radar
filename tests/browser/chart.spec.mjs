@@ -1,5 +1,5 @@
 // 個股線圖：週期、指標、比較、畫線、多圖、回放、版面、匯出、完整歷史。
-import { test, expect, open, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind } from './helpers.mjs';
+import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind } from './helpers.mjs';
 
 const canvas = (page, n = 0) => hook(page, 'chart-canvas').nth(n);
 const has = (page, name, word) => expect(cell(page)).toHaveAttribute(`data-${name}`, new RegExp(`(^| )${word}( |$)`));
@@ -301,16 +301,92 @@ test('從線圖加價位警示', async ({ page }) => {
   expect(a).toMatchObject({ kind: 'price', code: '2330', op: '>=', value: 999, on: true });
 });
 
-test('完整歷史：同意後補上多年資料，關掉就回來', async ({ page }) => {
+const bars = page => cell(page).getAttribute('data-bars').then(Number);
+
+test('完整歷史：打開個股就自動載入，關掉會記得，也能再打開 @phone', async ({ page }) => {
   const asked = await finmind(page, '2330');
   await openChart(page, '2330');
-  expect(asked).toEqual([]);                       // 沒同意以前不能連出去
-  await hook(page, 'toggle-long').click();
-  await hook(page, 'dialog-ok').click();
-  await expect.poll(async () => Number(await cell(page).getAttribute('data-bars'))).toBeGreaterThan(1000);
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
+  expect(await bars(page)).toBeGreaterThan(1000);
+  expect(asked.filter(a => a.startsWith('TaiwanStockPrice'))).toEqual(['TaiwanStockPrice 2330']);
+  await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'true');
   await painted(canvas(page));
-  await hook(page, 'toggle-long').click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  await page.reload();                              // 暫存過的不再查
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
+  expect(asked).toHaveLength(3);
+  await hook(page, 'long-about').click();
+  await hook(page, 'long-off').click();
   await expect(cell(page)).toHaveAttribute('data-bars', '130');
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'off');
+  await page.reload();
+  await expect(cell(page)).toHaveAttribute('data-bars', '130');
+  await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'false');
+  expect(asked).toHaveLength(3);                     // 關掉之後不能連出去
+  await hook(page, 'long-open').click();
+  await hook(page, 'dialog-ok').click();
+  await expect.poll(() => bars(page)).toBeGreaterThan(1000);
+});
+
+test('完整歷史查不到：先顯示本站的資料，次數用完不再一直查，可以再試', async ({ page }) => {
+  await finmind(page, '2330');
+  let block = true, tried = 0;
+  await page.route(/api\.finmindtrade\.com/, r => { tried++; return block ? r.fulfill({ status: 402, json: { status: 402 }, headers: { 'access-control-allow-origin': '*' } }) : r.fallback(); });
+  await openChart(page, '2330');
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'failed');
+  await expect(cell(page)).toHaveAttribute('data-bars', '130');
+  await painted(canvas(page), 8);
+  const n = tried;
+  await openChartFromSearch(page, '2317');
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'failed');
+  expect(tried).toBe(n);
+  await openChartFromSearch(page, '2330');
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'failed');
+  block = false;
+  await hook(page, 'long-retry').click();
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
+});
+
+test('多年歷史載入到一半就離開線圖，不會把人拉回來', async ({ page }) => {
+  await finmind(page, '2330');
+  let go1; const wait = new Promise(r => { go1 = r; });
+  await page.route(/api\.finmindtrade\.com/, async r => { await wait; await r.fallback(); });
+  await openChart(page, '2330');
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'loading');
+  await go(page, '#/screener');
+  await expect(hook(page, 'page-screener')).toBeVisible();
+  const title = await page.title();
+  go1();
+  await expect.poll(() => bars(page)).toBeGreaterThan(1000);
+  expect(await page.evaluate(() => location.hash)).toBe('#/screener');
+  expect(await page.title()).toBe(title);
+});
+
+test('期間按鈕：看多久就有多久 @phone', async ({ page }) => {
+  await finmind(page, '2330');
+  await openChart(page, '2330');
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
+  const b = await canvas(page).boundingBox(), first = async () => { await page.mouse.move(b.x + 2, b.y + b.height * 0.4); return (await cell(page).locator('.lg-ohlc .date').first().textContent()).trim(); };
+  const seen = [];
+  for (const k of ['all', '5y', '3y', '1y', '3m']) { await hook(page, `span-${k}`).click(); await expect.poll(first).not.toBe(seen.at(-1)); seen.push(await first()); }
+  expect(seen[0]).toBe('2021-01-04');
+  expect([...seen].sort()).toEqual(seen);           // 期間越短，畫面最左邊越近
+  expect(seen[4] >= '2026-09-15').toBe(true);
+  await painted(canvas(page));
+});
+
+test('本站缺一天資料：線圖標出來，多年歷史補上就不標', async ({ page }) => {
+  const day = daily('2330').bars[60][0];
+  await page.route('**/data/meta.json', async r => { const x = await r.fetch(), j = await x.json(); j.backfill = { gaps: { TWSE: [day], TPEx: [] } }; await r.fulfill({ response: x, json: j }); });
+  await page.route('**/data/daily/2330.json', async r => { const x = await r.fetch(), j = await x.json(); j.bars = j.bars.filter(b => b[0] !== day); await r.fulfill({ response: x, json: j }); });
+  await openChart(page, '2330');
+  await expect(cell(page)).toHaveAttribute('data-bars', '129');
+  await expect(cell(page)).toHaveAttribute('data-gaps', day);
+  await hook(page, 'tf-W').click();
+  await expect(cell(page)).toHaveAttribute('data-gaps', '');
+  await hook(page, 'tf-D').click();
+  await openChartFromSearch(page, '6488');
+  await expect(cell(page)).toHaveAttribute('data-gaps', '');
 });
 
 test('滑鼠滾輪縮放、拖曳、十字線', async ({ page }) => {

@@ -1,5 +1,6 @@
 """IEX 歷史檔：用自己組的小檔案檢查讀檔程式和每天存資料的規則。不連網，也不讀 us-data/。"""
 import csv
+import datetime
 import gzip
 import io
 import shutil
@@ -102,9 +103,14 @@ class TopsTest(unittest.TestCase):
 
 class DaysTest(unittest.TestCase):
     def test_missing_days(self):
-        page = "".join(f'<a href="2026/12/{d}_IEXTP1_{k}.pcap.gz">{d}_IEXTP1_{k}.pcap.gz</a>' for d in ("20261224", "20261223") for k in ("TOPS1.6", "DEEP1.0"))
-        days = collect.offered(page)
+        have = {"20261223": 200, "20261224": 200}
+        days = collect.offered(datetime.date(2026, 12, 28), lambda d: have.get(d, 404))
         self.assertEqual(days, ["20261223", "20261224"])
+        for bad in (403, 0):                                 # 問不到不能當成休市
+            with self.assertRaises(SystemExit):
+                collect.offered(datetime.date(2026, 12, 28), lambda d: have.get(d, bad))
+        with self.assertRaises(SystemExit):
+            collect.offered(datetime.date(2026, 12, 28), lambda d: 404)
         with tempfile.TemporaryDirectory() as tmp:
             daily, m30 = collect.paths("20261223", Path(tmp))
             daily.parent.mkdir(parents=True)

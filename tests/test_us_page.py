@@ -43,12 +43,14 @@ class UsJsTest(unittest.TestCase):
         out.filters = [codes({ chg: '0' }, 'up'), codes({ price: '20' }, 'up'), codes({ amt: '2' }, 'amt'), codes({ q: 'a' }, 'up'), codes({ q: '蘋' }, 'up'), codes({ q: 'zz' }, 'up')];
         out.day = U.dayBars(doc, 'A').at(-1);
         out.half = U.halfHours({ days: doc.days, stocks: { A: [[0, 0, 1, 2, 1, 2, 5], [2, 12, 2, 2, 2, 2, 6]] } }, 'A');
+        out.yahoo = ['NVDA', 'BRK.B', 'JPM-D', 'SKYD+'].map(U.yahoo);
         out.none = [U.halfHours({ days: [], stocks: {} }, 'X'), U.dayBars(doc, 'X')];""")
         self.assertEqual(out["first"], [5, 10, 110, None])
         self.assertEqual(out["sorts"], [["AAPL", "A", "NEW"], ["A", "AAPL", "NEW"], ["NEW", "AAPL", "A"]])
         self.assertEqual(out["filters"], [["AAPL"], ["AAPL", "NEW"], ["NEW", "AAPL"], ["A", "AAPL"], ["AAPL"], []])
         self.assertEqual(out["day"], ["2026-12-23", 1, 1, 1, 9, 9])
         self.assertEqual(out["half"], [["2026-12-21 09:30", 1, 2, 1, 2, 5], ["2026-12-23 15:30", 2, 2, 2, 2, 6]])
+        self.assertEqual(out["yahoo"], [f"https://finance.yahoo.com/quote/{c}/" for c in ("NVDA", "BRK-B", "JPM-PD")] + [None])
         self.assertEqual(out["none"], [[], []])
 
 

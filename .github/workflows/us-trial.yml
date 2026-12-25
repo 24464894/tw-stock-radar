@@ -1,4 +1,4 @@
-# 美股試用：只在試用分支上跑。先看下載頁讀不讀得到、一天存起來多大（不提交）。
+# 美股試用：只在試用分支上跑。試存一天，不提交。
 name: us-trial
 on:
   push:
@@ -12,8 +12,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m fetcher.iex.collect --list
       - run: |
-          curl -sS -m 20 https://marketdata.iex.io/robots.txt | grep -v '^#' ; echo ---
-          for d in 20261217 20261218 20261221 20261222 20261223 20261224 20261225; do
-            echo "$d $(curl -sS -m 20 -o /dev/null -I -w '%{http_code} %{size_download} %header{content-length} %header{last-modified}' https://marketdata.iex.io/equities/pcaps/2026/12/${d}_IEXTP1_TOPS1.6.pcap.gz)"
-          done
+          sed -i 's/todo = missing(days)/todo = ["20261224"]/' fetcher/iex/collect.py
+          python3 -m fetcher.iex.collect; ls -lR us-data | grep gz
+          for f in us-data/*/2026/*.gz; do gzip -dc $f | wc -l; gzip -dc $f | grep -E '^(code|AAPL),' | sed -n 1,4p; done

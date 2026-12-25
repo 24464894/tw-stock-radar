@@ -1,15 +1,16 @@
 """每天把 IEX 的歷史檔整理成小檔案存起來（us-data/）。
 
-IEX 官方下載頁只留最近五個交易日，所以每次都看頁面上有哪幾天、我們缺哪幾天，缺的全部補上。
+IEX 只留最近五個交易日的檔案，所以每次都問最近十天有哪幾天、我們缺哪幾天，缺的全部補上。
 一天的原始檔有 4 到 10 GB：邊下載邊整理，不存原始檔。沒讀完整的一天不存，下次再抓。
 
     python -m fetcher.iex.collect            補齊缺的日子
-    python -m fetcher.iex.collect --list     只列出頁面上有哪幾天、缺哪幾天
+    python -m fetcher.iex.collect --list     只列出 IEX 上有哪幾天、缺哪幾天
 
 一天兩個檔案，存了就不再改：
     us-data/daily/2026/2026-12-24.csv.gz   有成交的每一檔：code,open,high,low,close,volume,amount,trades
     us-data/m30/2026/2026-12-24.csv.gz     IEX 成交值最大的 1000 檔，每 30 分鐘一根：code,slot,open,high,low,close,volume
 """
+import datetime
 import gzip
 import io
 import re
@@ -17,13 +18,12 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STORE = ROOT / "us-data"
 SITE = "https://marketdata.iex.io/equities/pcaps/"
-FILE = re.compile(r"\b(20\d{6})_IEXTP1_TOPS1\.6\.pcap\.gz")
+LOOK_BACK = 10               # 往前問幾天。五個交易日加上週末和連假
 INTRADAY = 1000              # 30 分 K 只存 IEX 成交值最大的幾檔
 FEWEST = 5000                # 正常一天有九千多檔成交。少這麼多，多半是檔案有問題
 LIMIT = 1800                 # 一天最多抓幾秒
@@ -38,9 +38,28 @@ def paths(day: str, store: Path = STORE) -> tuple[Path, Path]:
     return tuple(store / kind / day[:4] / f"{iso(day)}.csv.gz" for kind in ("daily", "m30"))
 
 
-def offered(html: str) -> list[str]:
-    """下載頁上有哪幾天"""
-    return sorted(set(FILE.findall(html)))
+def url(day: str) -> str:
+    return f"{SITE}{day[:4]}/{day[4:6]}/{day}_IEXTP1_TOPS1.6.pcap.gz"
+
+
+def ask(day: str) -> int:
+    """只問檔案在不在，不下載。200 有，404 沒有（休市，或超過五個交易日）"""
+    for wait in (5, 30, 0):
+        r = subprocess.run(["curl", "-sS", "-I", "-m", "30", "-o", "/dev/null", "-w", "%{http_code}", url(day)], capture_output=True, text=True)
+        if r.stdout in ("200", "404"):
+            break
+        time.sleep(wait)
+    return int(r.stdout or 0)
+
+
+def offered(today: datetime.date, ask=ask) -> list[str]:
+    """IEX 上現在有哪幾天。問不到，或一天都沒有，就是下載站有變動，要讓排程失敗才會有人知道。"""
+    days = [f"{today - datetime.timedelta(days=i):%Y%m%d}" for i in range(LOOK_BACK, 0, -1)]
+    codes = {d: ask(d) for d in days}
+    odd = {d: c for d, c in codes.items() if c not in (200, 404)}
+    if odd or 200 not in codes.values():
+        raise SystemExit(f"IEX 下載站回應不正常：{odd or '最近十天都沒有檔案'}")
+    return [d for d in days if codes[d] == 200]
 
 
 def missing(days: list[str], store: Path = STORE) -> list[str]:
@@ -78,32 +97,16 @@ def shrink(tsv: str, bars: str, fewest: int = FEWEST) -> tuple[bytes, bytes, int
 
 def fetch(day: str, tops: Path, work: Path) -> tuple[str, str]:
     """下載一天，直接餵給 tops，原始檔不落地"""
-    url = f"{SITE}{day[:4]}/{day[4:6]}/{day}_IEXTP1_TOPS1.6.pcap.gz"
     bars = work / f"{day}.bars"
-    r = subprocess.run(["bash", "-c", 'set -o pipefail; curl -sS --fail --connect-timeout 30 "$1" | gzip -dc | "$2" "$3"', "-", url, tops, bars],
+    r = subprocess.run(["bash", "-c", 'set -o pipefail; curl -sS --fail --connect-timeout 30 "$1" | gzip -dc | "$2" "$3"', "-", url(day), tops, bars],
                        capture_output=True, text=True, timeout=LIMIT)
     if r.returncode:
         raise RuntimeError(f"結束代碼 {r.returncode}：{r.stderr.strip()[-300:]}")
     return r.stdout, bars.read_text(encoding="utf-8")
 
 
-def index() -> list[str]:
-    for wait in (5, 30, None):
-        try:
-            with urllib.request.urlopen(SITE + "index.html", timeout=60) as r:
-                days = offered(r.read().decode("utf-8", "replace"))
-            if days:
-                return days
-            raise SystemExit("下載頁上找不到檔案，頁面可能改版了")
-        except OSError as e:
-            print(f"下載頁打不開：{e}", flush=True)
-            if wait is None:
-                raise SystemExit("下載頁打不開") from e
-            time.sleep(wait)
-
-
 def main(argv: list[str]) -> None:
-    days = index()
+    days = offered(datetime.datetime.now(datetime.timezone.utc).date())
     todo = missing(days)
     print(f"IEX 有 {', '.join(map(iso, days))}；要補 {', '.join(map(iso, todo)) or '無'}", flush=True)
     if "--list" in argv or not todo:

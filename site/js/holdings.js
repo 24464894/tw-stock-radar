@@ -93,8 +93,9 @@ export function toEvents(rec) {
   const pays = rec.pay.flatMap(([cashDay, cash, stockDay, stock, rights]) => [cash > 0 && cashDay ? { d: cashDay, cash } : null, stock > 0 && stockDay ? { d: stockDay, stock } : null, rights > 0 && (stockDay || cashDay) ? { d: stockDay || cashDay, rights } : null].filter(Boolean));
   const used = new Set();
   const seen = new Set();
-  for (const [d, before, after, value, what] of rec.res) {
+  for (const [d, before, after, value, kind] of rec.res) {
     if (seen.has(d)) continue; seen.add(d);
+    const what = kind.replace('除', '');                      // 上市寫「權息」，上櫃寫「除權息」
     // 同一天的優先，沒有才找前後 7 天（順延）
     const match = key => { const l = pays.filter(p => p[key] && !used.has(p) && daysBetween(p.d, d) <= 7), exact = l.filter(p => p.d === d); const got = exact.length ? exact : l.slice(0, 1); got.forEach(p => used.add(p)); return got.reduce((a, p) => a + p[key], 0); };
     const cash = what.includes('息') ? match('cash') : 0, stock = what.includes('權') ? match('stock') : 0, rights = what.includes('權') ? match('rights') : 0;
@@ -102,25 +103,25 @@ export function toEvents(rec) {
     if (rights) ev.rights = true;
     if (what === '息' && !cash) { ev.cash = value; }                                      // 只有息，參考價差就是股利
     else if (what === '權' && !stock && !rights) { ev.stock = before / after - 1; ev.guess = true; }
-    else if (what === '權息' && !cash && !stock) { ev.cash = value; ev.guess = true; }    // 分不出現金和股票，先整筆當現金
+    else if (what === '權息' && !cash && !stock) { ev.cash = value; ev.whole = true; }    // 公告從 2005 年才有，更早的分不出現金和股票，先整筆當現金
     else if (stock && !rights && d >= '2010-01-01') {                                     // 面額不是 10 元的公司，用參考價換算
       const real = (before - cash) / after - 1;
       if (Math.abs(real - ev.stock) > 0.03 && real > 0) { ev.stock = real; ev.guess = true; }
     }
     if (ev.cash || ev.stock || ev.rights) out.push(ev);
   }
-  // 有公告、沒有登記結果的：最近的是還沒登記，照公告算；更早的也照公告算，但標成不確定
-  const last = rec.res.at(-1)?.[0] ?? '', extra = new Map();
+  // 有公告、沒有登記結果的：剛除息還沒登記，或上櫃在 2008 年以前沒有登記，照公告算；夾在中間的也照公告算，但標成不確定
+  const first = rec.res[0]?.[0] ?? '9999', last = rec.res.at(-1)?.[0] ?? '', extra = new Map();
   for (const p of pays) if (!used.has(p) && !p.rights) {
-    const e = extra.get(p.d) || { d: p.d, kind: 'div', cash: 0, stock: 0, mult: 1, back: 0, ...(p.d > last ? {} : { guess: true }) };
+    const e = extra.get(p.d) || { d: p.d, kind: 'div', cash: 0, stock: 0, mult: 1, back: 0, ...(p.d > last || p.d < first ? {} : { guess: true }) };
     e.cash += p.cash || 0; e.stock += (p.stock || 0) / 10; extra.set(p.d, e);
   }
   out.push(...extra.values());
   for (const [d, before, after, refund] of rec.cut) {
-    if (refund && after > 10.5) {                      // 參考價 = (收盤 − 10x) ÷ (1 − x)，面額 10 元，解出減資比例 x
+    if (refund && Math.abs(after - 10) > 0.15 && (after - before) / (after - 10) > 0 && (after - before) / (after - 10) < 1) {      // 參考價 = (收盤 − 10x) ÷ (1 − x)，面額 10 元，解出減資比例 x
       const at = a => (a - before) / (a - 10), lo = Math.min(at(after - 0.005), at(after + 0.005)), hi = Math.max(at(after - 0.005), at(after + 0.005)), round = Math.round(at(after) * 100) / 100;
       const x = round >= lo && round <= hi ? round : at(after);
-      if (x > 0 && x < 1) out.push({ d, kind: 'cut', cash: 0, stock: 0, mult: 1 - x, back: 10 * x, guess: true });
+      out.push({ d, kind: 'cut', cash: 0, stock: 0, mult: 1 - x, back: 10 * x, guess: true });
     } else if (before / after < 1) out.push({ d, kind: 'cut', cash: 0, stock: 0, mult: before / after, back: 0, guess: true });
   }
   for (const [d, before, after] of rec.split) {
@@ -269,6 +270,7 @@ function gaps(stocks, { exdiv, long, day }) {
   add('long', stocks.filter(s => !long.has(s.code) && s.first < own), { since: own });
   add('div', stocks.filter(s => long.has(s.code) && s.first < DIV_SINCE));
   add('cut', stocks.filter(s => long.has(s.code) && s.first >= DIV_SINCE && s.first < CUT_SINCE));
+  add('whole', stocks.filter(s => s.log.some(l => l.e?.whole)));
   add('guess', stocks.filter(s => s.log.some(l => l.e?.guess)));
   add('rights', stocks.filter(s => s.log.some(l => l.e?.rights)));
   return out;

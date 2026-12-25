@@ -13,7 +13,7 @@ const work = async () => { for (let c = codes.shift(); c; c = codes.shift()) {
     if (e?.rights) { rights.push(`${c} ${d}`); continue; }
     const p = e ? (before - e.cash - e.back) / (e.mult * (1 + e.stock)) : null;
     if (e && Math.abs(p / after - 1) < 0.004) ok++; else bad.push([c, d, kind, what, before, after, p && +p.toFixed(2), e && [e.cash, +e.stock.toFixed(5), e.guess || false]].join(' '));
-    if (e?.guess) guess.push(`${c} ${d} ${kind} ${what} mult=${e.mult.toFixed(5)} back=${e.back.toFixed(3)} stock=${e.stock.toFixed(5)} cash=${e.cash}`);
+    if (e?.guess) guess.push(`${c} ${d} ${kind} ${what} mult=${e.mult.toFixed(5)} back=${e.back.toFixed(3)} before=${before} after=${after} stock=${e.stock.toFixed(5)} cash=${e.cash}`);
   }
   for (const e of ev) if (!ref.some(r => r[0] === e.d)) orphan.push(`${c} ${e.d} cash=${e.cash} stock=${e.stock} ${e.guess || ''}`);
 } };

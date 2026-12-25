@@ -57,6 +57,7 @@ const GAP = {
   long: g => `${g.since} 以前的股利、配股、減資和分割還沒算進去`,
   div: () => '2003 年 5 月以前的股利和配股查不到，2011 年以前的減資也查不到，要自己補',
   cut: () => '2011 年以前的減資查不到，要自己補',
+  whole: () => '2005 年以前的除權息查不到配了幾股，先整筆當成現金，實際股數會比較多，要自己補',
   guess: () => '有減資或配股的股數是用官方參考價推算的，可能差幾股。紀錄裡標「推算」的那筆，可以按「修改」換成實際數字',
   rights: () => '有過現金增資。有認購的話，請自己記一筆買進',
 };
@@ -97,7 +98,7 @@ function logRow(l, name) {
   const who = `<td>${esc(l.d)}</td><td>${esc(l.code)} ${esc(name(l.code) === l.code ? '' : name(l.code))}</td>`, btn = (a, t) => `<button class="btn sm" data-log="${a}" data-hook="hd-${a}">${t}</button>`;
   if (l.e) {
     const got = [l.cash ? `股利 ${n0(l.cash)}` : '', l.back ? `退回 ${n0(l.back)}` : ''].filter(Boolean).join('，');
-    return `<tr data-hook="hd-log" data-auto="1" data-code="${esc(l.code)}" data-d="${esc(l.d)}">${who}<td>${l.e.rights && !l.cash && !l.shares ? '現金增資' : EV[l.e.kind]}${l.e.guess ? '<span class="tag warn">推算</span>' : ''}</td><td>${l.shares ? `${l.shares > 0 ? '+' : ''}${l.shares.toLocaleString()} 股` : ''}</td><td>${l.e.cash ? `每股 ${+l.e.cash.toFixed(4)}` : ''}</td><td></td><td class="${got ? 'up' : ''}">${got}</td><td>${btn('fix', '修改')}</td></tr>`;
+    return `<tr data-hook="hd-log" data-auto="1" data-code="${esc(l.code)}" data-d="${esc(l.d)}">${who}<td>${l.e.rights && !l.cash && !l.shares ? '現金增資' : EV[l.e.kind]}${l.e.guess || l.e.whole ? '<span class="tag warn">推算</span>' : ''}</td><td>${l.shares ? `${l.shares > 0 ? '+' : ''}${l.shares.toLocaleString()} 股` : ''}</td><td>${l.e.cash ? `每股 ${+l.e.cash.toFixed(4)}` : ''}</td><td></td><td class="${got ? 'up' : ''}">${got}</td><td>${btn('fix', '修改')}</td></tr>`;
   }
   const r = l.r, adj = r.k === 'a';
   return `<tr data-hook="hd-log" data-k="${r.k}" data-code="${esc(l.code)}" data-d="${esc(l.d)}" data-pl="${has(l.pl) ? Math.round(l.pl) : ''}">${who}<td class="${{ b: 'up', s: 'down' }[r.k] || ''}">${H.KINDS[r.k]}</td><td>${adj ? (r.qty ? `${r.qty > 0 ? '+' : ''}${r.qty.toLocaleString()} 股` : '') : shares(r.qty)}</td><td>${adj ? '' : fmt(r.px)}</td><td>${r.fee + r.tax ? n0(r.fee + r.tax) : ''}</td><td>${adj ? (r.px ? `<span class="up">股利 ${n0(r.px)}</span>` : '') : has(l.pl) ? `${money(l.pl)} <small>${pc(l.plPct)}</small>` : ''}${l.short ? `<span class="tag warn">多賣 ${l.short.toLocaleString()} 股</span>` : ''}</td><td class="hd-two">${btn('edit', '修改')}${btn('del', '刪除')}</td></tr>`;

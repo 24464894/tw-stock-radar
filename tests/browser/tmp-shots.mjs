@@ -7,15 +7,15 @@ const b = await chromium.launch();
 for (const [name, w, h, mobile] of [['desktop', 1440, 900, false], ['phone', 390, 844, true]]) {
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile, locale: 'zh-TW', timezoneId: 'Asia/Taipei' }), p = await c.newPage(), err = [];
   p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
-  const tall = async f => { const H = await p.evaluate(() => document.querySelector('.view:not([hidden])').scrollHeight + 170); await p.setViewportSize({ width: w, height: Math.min(4500, Math.max(h, H)) }); await p.waitForTimeout(700); await p.screenshot({ path: `out/${name}-${f}.png` }); await p.setViewportSize({ width: w, height: h }); };
-  await p.goto('http://127.0.0.1:8000/#/holdings'); await p.waitForSelector('[data-hook=holdings-add]'); await p.waitForTimeout(500); await p.screenshot({ path: `out/${name}-1-empty.png` });
+  const tall = async f => { const H = await p.evaluate(() => document.querySelector('.view:not([hidden])').scrollHeight + 170); await p.setViewportSize({ width: w, height: Math.min(4500, Math.max(h, H)) }); await p.waitForTimeout(700); await p.screenshot({ path: `out/${name}-${f}.jpg`, type: 'jpeg', quality: 72 }); await p.setViewportSize({ width: w, height: h }); };
+  await p.goto('http://127.0.0.1:8000/#/holdings'); await p.waitForSelector('[data-hook=holdings-add]'); await p.waitForTimeout(500); await p.screenshot({ path: `out/${name}-1-empty.jpg`, type: 'jpeg', quality: 72 });
   await p.evaluate(r => localStorage.setItem('tw-stock-radar.doc.holdings/main', JSON.stringify({ v: 1, discount: 60, rows: r })), rows);
   await p.reload(); await p.waitForSelector('[data-hook=hd-pos]'); await tall('2-before');
-  await p.click('[data-hook=holdings-add]'); await p.fill('[name=d]', '2026-12-22'); await p.fill('[name=code]', '2330'); await p.fill('[name=qty]', '100'); await p.fill('[name=px]', '2100'); await p.waitForTimeout(900); await p.screenshot({ path: `out/${name}-3-form.png` }); await p.click('[data-hook=dialog-cancel]');
+  await p.click('[data-hook=holdings-add]'); await p.fill('[name=d]', '2026-12-22'); await p.fill('[name=code]', '2330'); await p.fill('[name=qty]', '100'); await p.fill('[name=px]', '2100'); await p.waitForTimeout(900); await p.screenshot({ path: `out/${name}-3-form.jpg`, type: 'jpeg', quality: 72 }); await p.click('[data-hook=dialog-cancel]');
   await p.click('[data-hook=holdings-long]'); await p.click('[data-hook=dialog-ok]');
   await p.waitForSelector('[data-hook=hd-me], [data-hook=holdings-bad]', { timeout: 90000 }); await p.waitForTimeout(1500); await tall('4-full');
   writeFileSync(`out/${name}.txt`, await p.innerText('#view-holdings') + '\n\nERR ' + JSON.stringify(err));
-  if (!mobile) { await p.goto('http://127.0.0.1:8000/#/chart/2330'); await p.waitForTimeout(2500); await p.screenshot({ path: `out/${name}-5-chart.png` }); }
+  if (!mobile) { await p.goto('http://127.0.0.1:8000/#/chart/2330'); await p.waitForTimeout(2500); await p.screenshot({ path: `out/${name}-5-chart.jpg`, type: 'jpeg', quality: 72 }); }
   await c.close();
 }
 await b.close();

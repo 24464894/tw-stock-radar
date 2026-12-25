@@ -48,7 +48,7 @@ export function renderAbout(root, meta) {
           </div>
           <div class="card">
             <h3>聯絡我們</h3>
-            <p class="muted">資料有錯、帳號問題或其他建議，請寄到 <a href="mailto:tradeniu@gmail.com">tradeniu@gmail.com</a>。</p>
+            <p class="muted">資料有錯、帳號問題或其他建議，請寄到 <a href="mailto:dagudong4@gmail.com">dagudong4@gmail.com</a>。</p>
           </div>
           ${runs ? `<div class="card"><h3>最近一次抓資料</h3><ul>${runs}</ul></div>` : ''}
         </div>

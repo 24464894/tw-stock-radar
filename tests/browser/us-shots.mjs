@@ -15,9 +15,11 @@ async function shot(name, opt, hash, act, full) {
 const h = (p, k) => p.locator(`[data-hook="${k}"]`);
 const key = async p => { await h(p, 'own-key').fill('MADE_UP_KEY_12345'); await h(p, 'own-key-ok').click(); await h(p, 'own-get').click(); await h(p, 'ut-run').click(); await h(p, 'ut-return').waitFor(); };
 const desk = { viewport: { width: 1440, height: 900 } }, phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
-await shot('04', desk, '#/us/IRE', p => h(p, 'us-tf-day').count().then(n => n && h(p, 'us-tf-day').click()));
-await shot('05', desk, '#/us/NVDA', key, true);
-await shot('06', phone, '#/us/NVDA', key, true);
-await shot('07', desk, '#/us/NVDA', async p => { await h(p, 'own-file').setInputFiles({ name: '我的股價.csv', mimeType: 'text/csv', buffer: Buffer.from('when,first,top,bottom,last,shares\n02/01/2026,180,184,179,183,1000\n03/01/2026,183,186,181,185,1200\n') }); });
-await shot('08', phone, '#/us/NVDA', null, true);
+const bottom = (p, k) => h(p, k).evaluate(e => scrollTo(0, scrollY + e.getBoundingClientRect().top - (innerWidth < 700 ? 120 : 70)));
+await shot('04', desk, '#/us/IRE');
+await shot('05', desk, '#/us/NVDA', async p => { await key(p); await h(p, 'us-canvas').evaluate(e => scrollTo(0, scrollY + e.getBoundingClientRect().top - 170)); });
+await shot('06', desk, '#/us/NVDA', async p => { await key(p); await bottom(p, 'us-own'); });
+await shot('07', phone, '#/us/NVDA', async p => { await key(p); await h(p, 'us-canvas').evaluate(e => scrollTo(0, scrollY + e.getBoundingClientRect().top - 250)); });
+await shot('08', phone, '#/us/NVDA', async p => { await bottom(p, 'us-own'); });
+await shot('09', phone, '#/us/NVDA');
 await b.close();

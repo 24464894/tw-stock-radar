@@ -197,7 +197,7 @@ export class KChart {
       if (p.key === 'main' && this.yZoom !== 1) { const m = (lo + hi) / 2, d = (hi - lo) / 2 * this.yZoom; lo = m - d; hi = m + d; }
       if (p.key === 'main') lo = Math.max(lo, 0.01);
     }
-    const top = p.top + PAD_TOP + (p.key === 'main' ? 44 : 18), bottom = p.bottom - (p.key === 'main' ? 6 : 4);
+    const top = p.top + PAD_TOP + (p.key === 'main' ? this._headroom(p) : 18), bottom = p.bottom - (p.key === 'main' ? 6 : 4);
     const volBand = p.series.some(s => s.type === 'vol') ? (bottom - top) * 0.2 : 0;
     const bot = bottom - volBand;
     if (p.key === 'main' && this.scaleMode === 'log') {
@@ -209,6 +209,9 @@ export class KChart {
     return { lo, hi, top, bot: bottom, priceBot: bot, volBand, base,
       y: v => bot - (v - lo) / (hi - lo) * (bot - top), inv: yy => lo + (bot - yy) / (bot - top) * (hi - lo) };
   }
+
+  // 左上角說明文字佔的高度。只看價格的線圖多一行說明，手機上還會換行，要讓開才不會蓋到圖；最多讓三分之一
+  _headroom(p) { return this.byPrice ? Math.max(44, Math.min(this._legendH || 0, (p.bottom - p.top) / 3)) : 44; }
 
   // 百分比座標的基準：畫面上第一根的收盤價
   _base(from, to) { for (let i = from; i <= to; i++) if (this.bars[i]?.[4]) return this.bars[i][4]; return null; }
@@ -616,6 +619,7 @@ export class KChart {
       p.legendEl.style.top = `${p.top + (p.key === 'main' ? 8 : 4)}px`;
       const html = p.legend ? p.legend(i) : '';
       if (p._lastLegend !== html) { p.legendEl.innerHTML = html; p._lastLegend = html; }
+      if (p.key === 'main' && this.byPrice) { const h = p.legendEl.offsetHeight + 4; if (h !== this._legendH) { this._legendH = h; this.draw(); } }
     }
     if (this.onHover && this.hover) this.onHover(i, this.times[i]);
   }

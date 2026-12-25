@@ -52,6 +52,13 @@ test('磚形圖、新價線、卡吉圖、圈叉圖：畫得出來，設定會�
     seen[t] = Number(await cell(page).getAttribute('data-bars'));
     expect(seen[t], t).toBeGreaterThan(2); expect(seen[t], t).toBeLessThan(130);
     await painted(canvas(page));
+    // 左上角的說明不能蓋到圖：說明那一塊範圍裡不能有漲跌的顏色
+    await expect.poll(() => canvas(page).evaluate(c => {
+      const box = c.parentElement.querySelector('.kchart-legend.main').getBoundingClientRect(), at = c.getBoundingClientRect(), k = c.width / at.width;
+      const d = c.getContext('2d').getImageData((box.left - at.left) * k, (box.top - at.top) * k, box.width * k, box.height * k).data;
+      let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 150) n++;
+      return n;
+    }), t).toBe(0);
   }
   await hook(page, 'open-price-set').click();
   await hook(page, 'dialog').locator('[name=m]').selectOption('pct');

@@ -451,7 +451,7 @@ class Cell {
     }
     if (x.byPrice) {
       const off = [...unfit, ...(s.compare.length ? ['比較'] : [])];
-const note = `${priceNote(s.type, s.price[s.type], x.box)}，只看收盤價${overlays.length + subs.length ? `，指標也是一${UNIT[s.type]}算一次` : ''}`;
+const note = `${priceNote(s.type, s.price[s.type], x.box)}，只看收盤價${overlays.length + subs.length ? `，指標每${UNIT[s.type]}算一次` : ''}`;
       rows.push(() => `<div class="lg-row lg-wrap"><span class="lg-muted" data-hook="price-note">${note}${x.fresh ? `。分割或減資後，還沒走出新的一${UNIT[s.type]}` : ''}</span>${off.length ? `<span class="lg-muted" data-hook="price-off">先收起：${off.join('、')}</span>` : ''}</div>`);
     }
     const tfName = TF.find(t => t[0] === this.tf)[1], market = doc.market === 'TWSE' ? '上市' : doc.market === 'TPEx' ? '上櫃' : '';

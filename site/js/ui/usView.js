@@ -58,7 +58,7 @@ export async function renderUs(root, { code, daily, m30 }) {
         <div class="us-canvas" data-hook="us-canvas"></div>
         <p class="muted small" data-hook="us-tip"></p>
         ${yahoo(now.code) ? `<p class="small"><a href="${yahoo(now.code)}" target="_blank" rel="noopener noreferrer" data-hook="us-yahoo">到雅虎財經看 ${esc(now.code)} 更早的走勢 ↗</a></p>` : ''}
-@@, fmt(now.open)], ['高', fmt(now.high)], ['低', fmt(now.low)], ['IEX 成交值中位數', `${money(now.amt)}美元`]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+        <div class="kv">${[['開', fmt(now.open)], ['高', fmt(now.high)], ['低', fmt(now.low)], ['IEX 成交值中位數', `${money(now.amt)}美元`]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
       </div>
     </div>
     <p class="muted small" data-hook="us-credit">${CREDIT}<a href="${TERMS}" target="_blank" rel="noopener">${CREDIT_LINK}</a>.</p></div>`;

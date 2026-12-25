@@ -1,5 +1,6 @@
 // 讀 IEX 的歷史檔（TOPS 1.6，pcap 或 pcap-ng，從標準輸入），把一天的成交整理成每檔一列。
 //   gcc -O2 -o tops tops.c;  curl ... | gzip -dc | ./tops > day.tsv
+//   ./tops bars.tsv 另外把每 30 分鐘的開高低收寫到 bars.tsv
 //   ./tops --head 只讀到開盤前的股票清單就停（前一天的官方收盤價在那裡）
 // 規格：IEX TOPS Specification v1.66。只有 IEX 一家的成交，不是全市場。
 #include <stdint.h>
@@ -95,6 +96,25 @@ int main(int argc, char **argv) {
     if (t->px > s->high) s->high = t->px;
     if (t->px < s->low) s->low = t->px;
     s->close = t->px; s->last_ts = t->ts;
+  }
+  if (!head && argc > 1 && t_open) {                      // 每 30 分鐘一根，跟日 K 用一樣的規則
+    enum { SLOTS = 13 }; const uint64_t W = 1800ull * 1000000000ull;
+    typedef struct { int64_t o, h, l, c; uint64_t v; } Bar;
+    Bar *b = calloc((size_t)nsy * SLOTS, sizeof *b); FILE *f = fopen(argv[1], "w");
+    if (!b || !f) { fprintf(stderr, "cannot write bars\n"); return 2; }
+    for (size_t i = 0; i < ntr; i++) {
+      Trade *t = &tr[i]; if (t->broken || t->flags & 0x60 || t->ts < t_open) continue;
+      uint64_t k = (t->ts - t_open) / W; if (t_close && t->ts >= t_close) k = (t_close - 1 - t_open) / W;   // 收盤競價算在最後一根
+      if (k >= SLOTS) k = SLOTS - 1;
+      Bar *x = &b[t->sym * (size_t)SLOTS + k];
+      if (!x->o) { x->o = x->h = x->l = t->px; }
+      if (t->px > x->h) x->h = t->px;
+      if (t->px < x->l) x->l = t->px;
+      x->c = t->px; x->v += t->size;
+    }
+    for (uint32_t s = 0; s < nsy; s++) for (int k = 0; k < SLOTS; k++) { Bar *x = &b[s * (size_t)SLOTS + k]; char nm[9]; if (!x->o) continue; memcpy(nm, sy[s].name, 9); for (int q = 7; q >= 0 && nm[q] == ' '; q--) nm[q] = 0;
+      fprintf(f, "%s\t%d\t%lld\t%lld\t%lld\t%lld\t%llu\n", nm, k, (long long)x->o, (long long)x->h, (long long)x->l, (long long)x->c, (unsigned long long)x->v); }
+    fclose(f); free(b);
   }
   if (!head && (!t_open || !t_close || !t_end)) complete = 0;
   printf("#complete=%d bytes=%llu packets=%llu messages=%llu trades=%zu breaks=%llu gaps=%llu symbols=%u open=%llu close=%llu system=%llu dir_bytes=%llu\n", complete, (unsigned long long)bytes, (unsigned long long)packets, (unsigned long long)msgs, ntr, (unsigned long long)breaks_n, (unsigned long long)gaps, nsy, (unsigned long long)t_open, (unsigned long long)t_close, (unsigned long long)t_system, (unsigned long long)dir_bytes);

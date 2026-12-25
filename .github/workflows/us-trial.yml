@@ -24,10 +24,18 @@ jobs:
           gcc -O2 -o tops fetcher/iex/tops.c
           curl -sSI "$URL" | tr -d '\r' | grep -iE '^(HTTP|content-length|content-type|last-modified|accept-ranges)'
           set -o pipefail; s=$(date +%s)
-          curl -sS --fail --retry 3 "$URL" | tee >(wc -c > got) | gzip -dc | ./tops > "$D.tsv" 2> tops.err; rc=$?
+          curl -sS --fail --retry 3 "$URL" | tee >(wc -c > got) | gzip -dc | ./tops "$D.bars" > "$D.tsv" 2> tops.err; rc=$?
           sleep 1; echo "RESULT $D rc=$rc seconds=$(( $(date +%s) - s )) compressed=$(cat got) $(head -1 $D.tsv)"
           grep -v '	' tops.err | head -5; cat tops.err | head -5
           grep -P '^(symbol|AAPL|NVDA|TSM|SPY|MSFT|TSLA|JPM|BRK\.B|KO|IBKR)\t' "$D.tsv"
           exit $rc
       - uses: actions/upload-artifact@v4
-        with: { name: "day-${{ matrix.day }}", path: "${{ matrix.day }}.tsv", retention-days: 7 }
+        with: { name: "day-${{ matrix.day }}", path: "${{ matrix.day }}.*", retention-days: 14 }
+  compare:
+    needs: day
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: days, merge-multiple: true }
+      - run: python3 -m fetcher.iex.compare days/*.tsv

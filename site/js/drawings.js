@@ -90,7 +90,14 @@ export class Drawings {
     const k = Math.max(0, Math.min(n - 1, i));
     return { d: chart.times[k], p: round(p), ...(i > n - 1 ? { f: i - n + 1 } : {}) };
   }
-  _idx(chart, p) { const i = chart.indexOfTime(p.d); return (i === null ? chart.bars.length - 1 : i) + (p.f || 0); }
+  _idx(chart, p) {
+    let i = chart.indexOfTime(p.d);
+    if (i === null) return chart.bars.length - 1 + (p.f || 0);
+    // 磚形圖同一天可能有好幾塊，挑價格最近的那一塊
+    const off = k => { const b = chart.bars[k]; return Math.max(0, b[3] - p.p, p.p - b[2]); };
+    for (let k = i + 1; chart.times[k] === chart.times[i]; k++) if (off(k) < off(i)) i = k;
+    return i + (p.f || 0);
+  }
   _xy(chart, p) { return [chart.xOf(this._idx(chart, p)), chart.yOf(p.p)]; }
 
   // ---------- 滑鼠 / 觸控，回傳 true 代表畫線工具接手 ----------
@@ -176,7 +183,7 @@ export class Drawings {
     if (this.hidden) return null;
     for (let k = this.shapes.length - 1; k >= 0; k--) {
       const s = this.shapes[k], P = s.pts.map(p => this._xy(chart, p));
-      if (this.sel === s.id && s.t !== 'brush') { const h = P.findIndex(q => Math.hypot(q[0] - x, q[1] - y) <= HIT + 2); if (h >= 0) return { shape: s, handle: h }; }
+      if (this.sel === s.id && s.t !== 'brush' && !(chart.byPrice && s.t === 'avwap')) { const h = P.findIndex(q => Math.hypot(q[0] - x, q[1] - y) <= HIT + 2); if (h >= 0) return { shape: s, handle: h }; }
       if (this._near(chart, s, P, x, y)) return { shape: s, handle: null };
     }
     return null;
@@ -187,7 +194,7 @@ export class Drawings {
     if (s.t === 'vline') return Math.abs(x - a[0]) <= HIT;
     if (s.t === 'text') { const w = (s.s || '').length * 13 + 12; return x >= a[0] - 4 && x <= a[0] + w && Math.abs(y - a[1]) <= 12; }
     if (s.t === 'brush') return P.some((q, i) => i && segDist(x, y, ...P[i - 1], ...q) <= HIT);
-    if (s.t === 'avwap') { const v = this.avwap(chart, s), i = chart.indexAt(x); return Math.hypot(a[0] - x, a[1] - y) <= HIT + 2 || (v && v[i] !== null && v[i] !== undefined && Math.abs(chart.yOf(v[i]) - y) <= HIT); }
+    if (s.t === 'avwap') { if (chart.byPrice) return false; const v = this.avwap(chart, s), i = chart.indexAt(x); return Math.hypot(a[0] - x, a[1] - y) <= HIT + 2 || (v && v[i] !== null && v[i] !== undefined && Math.abs(chart.yOf(v[i]) - y) <= HIT); }
     if (s.t === 'rect' || s.t === 'range') {
       const [x0, x1] = [a[0], b[0]].sort((m, n) => m - n), [y0, y1] = [a[1], b[1]].sort((m, n) => m - n);
       if (x < x0 - HIT || x > x1 + HIT || y < y0 - HIT || y > y1 + HIT) return false;

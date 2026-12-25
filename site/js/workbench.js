@@ -5,10 +5,19 @@ import { STUDY, cleanStudies, cleanParams, DEFAULT_STUDIES } from './studies.js'
 import { has } from './format.js';
 import * as userdata from './userdata.js';
 import * as longHistory from './longHistory.js';
+import { isPriceType, buildPrice, cleanPriceOpts } from './priceCharts.js';
 
 const STORE = 'tw-stock-radar.workbench';
 export const TF = [['D', '日'], ['W', '週'], ['M', '月']];
-export const TYPES = [['candle', 'K 線'], ['hollow', '空心 K 線'], ['heikin', '平均 K 線'], ['bar', '美國線'], ['line', '收盤線'], ['area', '面積圖'], ['baseline', '基準線']];
+/** 線圖類型：[代號, 名稱, 分類, 適合看什麼] */
+const BARS = 'K 線', LINES = '線和面積', PRICE = '只看價格，不看時間';
+export const TYPES = [
+  ['candle', 'K 線', BARS, '每天的開高低收'], ['hollow', '空心 K 線', BARS, '收紅的畫成空心'], ['volcandle', '量能 K 線', BARS, 'K 棒越寬，成交量越大'],
+  ['heikin', '平均 K 線', BARS, '把 K 線平滑過，比較容易看出趨勢'], ['bar', '美國線', BARS, '用短橫線標開盤和收盤'], ['highlow', '高低區間', BARS, '只看每天波動多大'],
+  ['line', '收盤線', LINES, '只看收盤價'], ['markers', '收盤線加圓點', LINES, '看得出每一天在哪裡'], ['step', '階梯線', LINES, '看得出哪一天換了價位'],
+  ['area', '面積圖', LINES, '看大方向'], ['hlc', '高低收面積', LINES, '收盤線加上當天的高低範圍'], ['baseline', '基準線', LINES, '比畫面第一天漲或跌'], ['columns', '柱狀圖', LINES, '一根一根比高低，底部不是 0 元'],
+  ['renko', '磚形圖', PRICE, '濾掉小波動，看趨勢'], ['break', '新價線', PRICE, '看有沒有創新高或新低'], ['kagi', '卡吉圖', PRICE, '看漲跌的力道有沒有換邊'], ['pf', '圈叉圖', PRICE, '看支撐、壓力和突破'],
+];
 export const SCALES = [['linear', '一般座標'], ['log', '對數座標'], ['pct', '漲跌幅 %']];
 export const GRIDS = [['1', '單圖', 1], ['2h', '左右兩圖', 2], ['2v', '上下兩圖', 2], ['4', '四圖', 4]];
 /** 大盤與產業的比較對象：[代號, 名稱, 說明] */
@@ -28,7 +37,7 @@ export function cleanLayout(s) {
   const grid = pick(GRIDS, s.grid), n = GRIDS.find(g => g[0] === grid)[2];
   const cells = (Array.isArray(s.cells) ? s.cells : []).slice(0, 4).map(c => ({ code: CODE.test(c?.code) ? c.code : null, tf: pick(TF, c?.tf) }));
   while (cells.length < n) cells.push({ code: null, tf: 'D' });
-  return { grid, cells, type: pick(TYPES, s.type), scale: pick(SCALES, s.scale), studies: cleanStudies(s.studies),
+  return { grid, cells, type: pick(TYPES, s.type), price: cleanPriceOpts(s.price), scale: pick(SCALES, s.scale), studies: cleanStudies(s.studies),
     compare: (Array.isArray(s.compare) ? s.compare : []).filter(c => CODE.test(c) || SPECIAL.test(c)).slice(0, MAX_COMPARE) };
 }
 
@@ -60,20 +69,37 @@ export function makeContext(doc, tf, upto = null, exdiv = []) {
   };
 }
 
-/** 主圖的價格線。平均 K 線要另外算一份 */
-export const priceSeries = (x, type) => ({ type: 'candle', style: type === 'heikin' ? 'candle' : type, bars: type === 'heikin' ? heikin(x.bars) : null });
+/** 線圖類型不看時間的話，把 K 棒換成磚塊、線段或 X、O 欄，其他照舊。raw 是原本的 K 棒 */
+export function chartContext(raw, type, price, whole) {
+  if (!isPriceType(type)) return raw;
+  const p = buildPrice(raw, type, price[type], whole), { bars } = p, col = k => bars.map(b => b[k]), chg = bars.map(b => b[4] - b[1]);
+  return { ...raw, ...p, raw, byPrice: true, times: col(0), o: col(1), h: col(2), l: col(3), c: col(4), v: col(5), chg, pct: i => chg[i] / bars[i][1] * 100 };
+}
 
-/** 開著的指標 → { overlays 疊在主圖上, panes 副圖, folded 比較時收起幾個 }。legend(i) 回傳第 i 根的說明（見 studies.js） */
-export function buildStudies(x, studies, comparing) {
-  const overlays = [], panes = [];
+/** 主圖的價格線。平均 K 線要另外算一份 */
+export const priceSeries = (x, type) => ({ type: 'candle', style: type === 'heikin' ? 'candle' : type, bars: type === 'heikin' ? heikin(x.bars) : null, cols: x.cols, level: x.box?.level });
+
+// 磚形圖和新價線每一格都有起點和終點，只看價格的指標還算得出來；量和籌碼分不到每一格。
+// 卡吉圖、圈叉圖一格的長短差很多，套指標沒有意義，全部收起來。
+const PRICE_GROUPS = ['趨勢', '動能', '波動'];
+/** 這種線圖能不能用這個指標 */
+export const canStudy = (type, key) => !isPriceType(type) || (['renko', 'break'].includes(type) && PRICE_GROUPS.includes(STUDY[key].group));
+/** 這種線圖能不能用這個畫線工具、能不能比較 */
+export const canDraw = (type, tool) => !(isPriceType(type) && tool === 'avwap');
+export const canCompare = type => !isPriceType(type);
+
+/** 開著的指標 → { overlays 疊在主圖上, panes 副圖, folded 比較時收起幾個, unfit 這種線圖用不到的 }。legend(i) 回傳第 i 根的說明（見 studies.js） */
+export function buildStudies(x, studies, comparing, type = 'candle') {
+  const overlays = [], panes = [], unfit = [];
   let folded = 0;
   for (const st of studies) {
+    if (!canStudy(type, st.key)) { unfit.push(STUDY[st.key].label); continue; }
     // 比較時主圖已經有好幾條線，疊在 K 線上的指標先收起來，免得顏色混在一起
     if (comparing && !STUDY[st.key].pane && st.key !== 'vol') { folded++; continue; }
     const def = STUDY[st.key], r = def.build(x, cleanParams(st.key, st.p));
     (def.pane ? panes : overlays).push({ ...r, key: st.key, label: def.label, height: st.h, hasParams: def.params.length > 0 });
   }
-  return { overlays, panes, folded };
+  return { overlays, panes, folded, unfit };
 }
 
 /** 從第 from 根（往後第一個有值的）到第 i 根漲跌幾 % */
@@ -127,6 +153,8 @@ export class Desk {
   setTf(tf) { this.s.cells[this.active].tf = tf; this.save(); }
   /** k: type 線圖類型、scale 座標、grid 圖表數量 */
   setOption(k, v) { this.s[k] = v; if (k === 'grid') this.s = cleanLayout(this.s); this.save(); }
+  /** 磚形圖、圈叉圖這幾種的格子大小 */
+  setPrice(type, opts) { this.s.price = cleanPriceOpts({ ...this.s.price, [type]: opts }); this.save(); }
   get upto() { return this.replay ? this.replay.date : null; }
 
   /** 目前這一格換股票；其他空的格子補上自選清單的股票 */
@@ -194,6 +222,7 @@ export class Desk {
 
   /** 目前這格要畫的比較線：[{ code, k 第幾個, values }] */
   compareLines(own, x) {
+    if (!canCompare(this.s.type)) return [];
     return this.s.compare.map((code, k) => ({ code, k, map: this.compareSeries(code, own) })).filter(c => c.map && c.code !== own)
       .map(({ code, k, map }) => ({ code, k, values: x.group([...map], g => g[g.length - 1][1]) }));
   }

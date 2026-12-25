@@ -2,7 +2,7 @@
 //
 // 送回來的東西當作不可信：每個數字都要是合理的數字、日期要在範圍內，文字截短，股票代號要在清單裡。
 // 進出場的價格和股數由 PineTS 決定（規則跟 TradingView 一樣）；損益、手續費、稅、資產曲線都在這裡自己算。
-import { COST, VOLUME_CAP, cleanSettings, pickUniverse, stats, taxRate, lockedUp, lockedDown } from '../backtest.js';
+import { COST, VOLUME_CAP, cleanSettings, pickUniverse, stats, taxRate, lockedUp, lockedDown, lateMarket } from '../backtest.js';
 import { adjusted } from './market.js';
 
 const MAX_TRADES = 200000;
@@ -110,7 +110,7 @@ export function summarize(data, settings, rows, mode) {
   const st = stats(trades, equity, capital, costs, exposure / used / D, bench);
   const single = set.universe === 'single', name = [...byCode.values()][0].name;
   return {
-    settings: { ...set, capital }, dates, equity, trades, open, stocks: used, price, stats: st,
+    settings: { ...set, capital }, dates, equity, trades, open, stocks: used, late: lateMarket(data, [...byCode.values()]), price, stats: st,
     skipped: { slots: 0, limitUp, noTrade: 0, cash: 0 }, sellBlocked: limitDown,
     bench: { name: single ? `一直抱著${name}` : '一直抱著這些股票（平均）', equity: bench },
     failed, warnings: [...warnings],

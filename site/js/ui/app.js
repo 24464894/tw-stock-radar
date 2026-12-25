@@ -52,11 +52,13 @@ function show(name) {
 }
 
 function workbench() {
-  return (wb ||= new Workbench({ toolbar: $('wb-toolbar'), rail: $('wb-rail'), area: $('chart-area') }, {
+  return (wb ||= new Workbench({ toolbar: $('wb-toolbar'), rail: $('wb-rail'), area: $('chart-area'), foot: $('wb-foot') || document.createElement('div') }, {
     byCode, market: data.market, load: data.stock, find: q => findStocks(stocks, q),
-    exdiv: code => exdivOf.get(code) || [], alertLines: code => alerts.priceLines(code),
+    gaps: market => meta?.backfill?.gaps?.[market] || [], exdiv: code => exdivOf.get(code) || [], alertLines: code => alerts.priceLines(code),
     current: () => current || defaultCode(), others: watchCodes, go: code => { if (location.hash === `#/chart/${code}`) openChart(code); else location.hash = `#/chart/${code}`; },
     onActive: (code, doc) => { setCurrent(code); history.replaceState(null, '', `#/chart/${code}`); drawSide(doc); },
+    // 多年歷史慢慢載進來時，使用者可能已經到別頁了，不能動網址和標題
+    onLong: (code, doc) => { if (!views.chart.hidden && current === code) drawSide(doc); },
     onAlert: (code, price) => priceDialog(code, price, byCode, snapshot.date),
   }));
 }

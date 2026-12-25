@@ -196,7 +196,7 @@ test('損益跟 PineTS 自己算的一樣（照程式碼的成本）', { skip: !
 });
 
 test('不偷看未來：砍掉後面的資料，前面的交易不會變', { skip: !real }, async () => {
-  const cut = 70, days = real.dates.slice(0, cut);
+  const cut = Math.max(...Object.values(real.trading).map(c => c.indexOf(1))) + 70, days = real.dates.slice(0, cut);
   const some = real.stocks.filter(s => ['2330', '2317', '0050', '2603', '1101', '6488'].includes(s.code));
   const short = { dates: days, trading: Object.fromEntries(Object.entries(real.trading).map(([m, c]) => [m, c.slice(0, cut)])), stocks: some.map(s => { const n = s.day.findIndex(d => d >= cut), k = n < 0 ? s.n : n, o = { ...s, n: k }; for (const [key, v] of Object.entries(s)) if (ArrayBuffer.isView(v)) o[key] = v.subarray(0, k); return o; }) };
   for (const e of [...PINE_EXAMPLES.filter(x => lintPine(x.source).pine.kind === 'strategy').map(x => x.source), CROSS]) for (const s of some) {

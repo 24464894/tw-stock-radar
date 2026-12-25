@@ -26,6 +26,27 @@ const MAX_STUDIES = 16, MAX_COMPARE = 5;
 const CODE = /^[0-9A-Z]{1,8}$/, SPECIAL = /^@(TAIEX|EW|IND)$/;
 const pick = (list, v) => (list.some(x => x[0] === v) ? v : list[0][0]);
 
+/** 線圖下方的期間按鈕：[代號, 名稱, 幾個月]。0 = 全部 */
+export const SPANS = [['3m', '3 月', 3], ['6m', '6 月', 6], ['1y', '1 年', 12], ['3y', '3 年', 36], ['5y', '5 年', 60], ['10y', '10 年', 120], ['all', '全部', 0]];
+/** 最近幾個月有幾根 K 棒。times 照日期排 */
+export function spanBars(times, months) {
+  if (!months || !times.length) return times.length;
+  const [y, m, d] = times.at(-1).split('-').map(Number), from = new Date(Date.UTC(y, m - 1 - months, 1));
+  const last = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 0)).getUTCDate();
+  from.setUTCDate(Math.min(d, last));                 // 5/31 往前三個月是 2/28
+  const iso = from.toISOString().slice(0, 10), i = times.findIndex(t => t > iso);
+  return times.length - Math.max(0, i);
+}
+/** 本站缺檔的日子落在哪兩根日 K 中間：[{ i 缺口後面那一根, days }]。gaps 是整個市場都沒有存檔的日子 */
+export function missingDays(bars, gaps) {
+  const by = new Map();
+  for (const g of gaps) {
+    const i = bars.findIndex(b => b[0] >= g);
+    if (i > 0 && bars[i][0] !== g) by.set(i, [...(by.get(i) || []), g]);
+  }
+  return [...by].map(([i, days]) => ({ i, days }));
+}
+
 /** 靠到台股的升降單位 (tick) */
 export function toTick(p) {
   const t = p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5;

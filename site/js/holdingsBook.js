@@ -8,9 +8,9 @@ const KIND = 'holdings', KEY = 'main';
 export const load = () => H.clean(userdata.get(KIND, KEY));
 // 登入時，沒登入前記的和帳號裡的合在一起，一筆都不丟
 userdata.onMerge(KIND, (cloud, local) => { 
-  const a = H.clean(cloud), { rows } = H.union(a.rows, H.clean(local).rows);
+  const a = H.clean(cloud), b = H.clean(local), { rows } = H.union(a.rows, b.rows);
   if (rows.length > H.LIMIT_ROWS) throw new Error('兩邊加起來太多筆');       // 不合併，這台裝置的先留著
-  return H.dump({ ...a, rows });
+  return H.dump({ ...a, look: a.look || b.look, rows });
 });
 export const where = () => userdata.syncStatus(KIND);
 export const refresh = () => userdata.refresh(KIND);
@@ -27,6 +27,9 @@ export const today = (now = Date.now()) => new Date(now + 8 * 3600e3).toISOStrin
 /** 新增一筆；給 old 就是修改那一筆 */
 export const put = (form, old = null) => { const row = H.makeRow(form, today()); return change(s => { if (old) s.rows.splice(find(s, old), 1, row); else s.rows.push(row); if (Number.isFinite(form.discount)) s.discount = Math.min(100, Math.max(0, form.discount)); }); };
 export const remove = row => change(s => { s.rows.splice(find(s, row), 1); });
+/** 要不要查。持股清單比單看一檔更私密，所以就算「完整歷史」本來就開著，也要在這一頁同意過才查 */
+export const setLook = v => change(s => { s.look = v; });
+export const mayLook = async () => load().look && await longHistory.isOn(true);
 export const clear = () => userdata.set(KIND, KEY, null, { silent: true });
 /** 匯入。replace = 換掉現在的；不然就合併，完全一樣的不重複加。回傳真的加了幾筆 */
 export async function add(rows, replace = false) { let n = rows.length; await change(s => { if (replace) s.rows = [...rows]; else { const u = H.union(s.rows, rows); s.rows = u.rows; n = u.added; } }); return n; }
@@ -34,7 +37,7 @@ export async function add(rows, replace = false) { let n = rows.length; await ch
 export function decode(buf) { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('big5').decode(buf); } }
 
 /**
- * 查每一檔從第一次買進起的收盤價和除權息，加上比較用的 0050。使用者打開「完整歷史」才會查。
+ * 查每一檔從第一次買進起的收盤價和除權息，加上比較用的 0050。使用者在這一頁同意才會查。
  * FinMind 會看到查了哪些代號，不會看到股數和金額。回傳 { long: Map, bad: [代號], limit }。
  */
 export async function loadLong(rows, onStep = () => {}) {

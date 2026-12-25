@@ -119,7 +119,7 @@ test('稅率：股票、ETF、債券 ETF、主動式債券 ETF、REITs', () => {
 });
 
 test('存檔：來回一樣，看不懂的丟掉', () => {
-  const s = { discount: 28, rows: [row('b', '2026-01-05', '2330', 1000, 100.5, 20), row('a', '2026-02-05', '2330', -5, 10)] };
+  const s = { discount: 28, look: true, rows: [row('b', '2026-01-05', '2330', 1000, 100.5, 20), row('a', '2026-02-05', '2330', -5, 10)] };
   assert.deepEqual(H.clean(JSON.parse(JSON.stringify(H.dump(s)))), s);
   assert.deepEqual(H.clean({ discount: 'x', rows: [['2026-02-30', '2330', 'b', 1, 1, 0, 0], ['2026-01-05', '<b>', 'b', 1, 1, 0, 0], ['2026-01-05', '2330', 'b', -1, 1, 0, 0], null, ['2026-01-05', '2330', 'b', 1.5, 1, 0, 0]] }), H.fresh());
   assert.ok(JSON.stringify(H.dump({ discount: 60, rows: Array(H.LIMIT_ROWS).fill(row('s', '2026-01-05', '00878B', 123000, 1234.55, 1234, 12345)) })).length < 60000);

@@ -91,7 +91,7 @@ test('匯出再匯入：一樣的不重複；別的檔案看不懂的行會說',
   await expect(hook(page, 'hd-pos')).toHaveAttribute('data-qty', '2000');
 });
 
-test('完整歷史：同意前不連出去；同意後算進股利、分割，跟 0050 比 @phone', async ({ page }) => {
+test('在這一頁同意前不連出去；同意後算進股利、分割，跟 0050 比；可以反悔 @phone', async ({ page }) => {
   const asked = await finmind(page, '2330');
   const cors = { 'access-control-allow-origin': '*' }, reply = (re, rows) => page.route(re, r => (r.request().url().includes('data_id=2330') ? r.fulfill({ json: { status: 200, data: rows }, headers: cors }) : r.fallback()));
   await reply(/TaiwanStockDividendResult/, [{ date: '2024-07-01', before_price: 100, after_price: 97, stock_and_cache_dividend: 3, stock_or_cache_dividend: '息' }]);
@@ -115,6 +115,9 @@ test('完整歷史：同意前不連出去；同意後算進股利、分割，�
   await form(page).locator('[name=px]').fill('2990');
   await hook(page, 'dialog-ok').click();
   await expect(hook(page, 'hd-divs')).toHaveAttribute('data-n', '2990');
+  await hook(page, 'holdings-nolook').click();
+  await expect(hook(page, 'holdings-long')).toBeVisible();
+  expect((await stored(page, KEY)).look).toBe(false);
 });
 
 test('查不到歷史資料時說清楚，可以再查', async ({ page }) => {

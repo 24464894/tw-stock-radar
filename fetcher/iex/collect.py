@@ -26,7 +26,8 @@ SITE = "https://marketdata.iex.io/equities/pcaps/"
 LOOK_BACK = 10               # 往前問幾天。五個交易日加上週末和連假
 INTRADAY = 1000              # 30 分 K 只存 IEX 成交值最大的幾檔
 FEWEST = 5000                # 正常一天有九千多檔成交。少這麼多，多半是檔案有問題
-LIMIT = 1800                 # 一天最多抓幾秒
+LIMIT = 1500                 # 一天最多抓幾秒
+BUDGET = 3600                # 開始超過這麼久，就不再抓新的一天，先把抓到的存起來。剩下的下次補
 TEST = re.compile(r"Z[A-Z]ZZT|Z(IEXT|EXIT|XIET|TEST|BZX|VV|TST)")      # 交易所測試用的代號
 
 
@@ -98,8 +99,8 @@ def shrink(tsv: str, bars: str, fewest: int = FEWEST) -> tuple[bytes, bytes, int
 def fetch(day: str, tops: Path, work: Path) -> tuple[str, str]:
     """下載一天，直接餵給 tops，原始檔不落地"""
     bars = work / f"{day}.bars"
-    r = subprocess.run(["bash", "-c", 'set -o pipefail; curl -sS --fail --connect-timeout 30 "$1" | gzip -dc | "$2" "$3"', "-", url(day), tops, bars],
-                       capture_output=True, text=True, timeout=LIMIT)
+    r = subprocess.run(["bash", "-c", 'set -o pipefail; curl -sS --fail --connect-timeout 30 --speed-limit 100000 --speed-time 60 --max-time "$4" "$1" | gzip -dc | "$2" "$3"', "-", url(day), tops, bars, str(LIMIT)],
+                       capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError(f"結束代碼 {r.returncode}：{r.stderr.strip()[-300:]}")
     return r.stdout, bars.read_text(encoding="utf-8")
@@ -111,17 +112,19 @@ def main(argv: list[str]) -> None:
     print(f"IEX 有 {', '.join(map(iso, days))}；要補 {', '.join(map(iso, todo)) or '無'}", flush=True)
     if "--list" in argv or not todo:
         return
-    failed = []
+    failed, start = [], time.time()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         tops = work / "tops"
         subprocess.run(["gcc", "-O2", "-o", tops, Path(__file__).with_name("tops.c")], check=True)
         for day in todo:                               # 最舊的先抓，因為它最先消失
             for attempt in (1, 2):
+                if time.time() - start > BUDGET:
+                    break
                 begin = time.time()
                 try:
                     daily, m30, count = shrink(*fetch(day, tops, work))
-                except (ValueError, RuntimeError, subprocess.TimeoutExpired) as e:
+                except (ValueError, RuntimeError) as e:
                     print(f"{iso(day)} 第 {attempt} 次沒成功：{e}", flush=True)
                     continue
                 for path, data in zip(paths(day), (daily, m30)):
@@ -129,7 +132,7 @@ def main(argv: list[str]) -> None:
                     path.write_bytes(data)
                 print(f"{iso(day)} 存好了：{count} 檔，日 K {len(daily):,} bytes，30 分 K {len(m30):,} bytes，{time.time() - begin:.0f} 秒", flush=True)
                 break
-            else:
+            if missing([day]):
                 failed.append(iso(day))
     if failed:
         raise SystemExit(f"沒存到：{', '.join(failed)}。下次會再抓。")

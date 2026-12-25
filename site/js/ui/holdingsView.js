@@ -7,7 +7,6 @@ import { fmt, has } from '../format.js';
 import { esc, cls } from './html.js';
 import { KChart } from './kchart.js';
 import { miniChart } from './miniChart.js';
-import { askLong } from './longDialog.js';
 import { dialog, toast, downloadCSV } from './widgets.js';
 
 const n0 = v => (has(v) ? (Math.round(v) || 0).toLocaleString() : '—'), sg = v => `${Math.round(v) > 0 ? '+' : ''}${n0(v)}`;
@@ -25,7 +24,7 @@ const saved = () => ({ cloud: '存在你的帳號，登入後換裝置也看得�
 export async function renderHoldings(root, ctx) {
   const my = ++drawn;
   if (!root.querySelector('[data-hook="holdings"]')) root.innerHTML = '<div class="wrap"><p class="muted">載入中…</p></div>';
-  const [exdiv, isOn] = await Promise.all([ctx.exdiv(), longHistory.isOn(true), B.refresh()]);
+  const [exdiv, isOn] = await Promise.all([ctx.exdiv(), B.refresh().then(B.mayLook)]);
   if (my !== drawn || root.hidden) return;
   on = isOn; if (!on) long = { key: null, ...NO_LONG };
   const x = { ...ctx, exdiv, again: () => { if (!root.hidden) renderHoldings(root, { ...ctx, code: null }); } };
@@ -34,7 +33,7 @@ export async function renderHoldings(root, ctx) {
   fetchLong(root, x);
 }
 
-/** 打開過完整歷史的話，在背景查，查好再重畫 */
+/** 同意過的話，在背景查，查好再重畫 */
 async function fetchLong(root, x, force = false) {
   const s = B.load(); if (!s.rows.length || !on) return;
   const key = JSON.stringify([...new Set(s.rows.map(r => r.code))].sort().map(c => [c, s.rows.find(r => r.code === c).d]));
@@ -79,14 +78,14 @@ function draw(root, x) {
       ${tile('hd-float', '未實現損益', sg(sum.float), `${pc(sum.floatPct)}　成本 ${n0(sum.cost)}`, cls(sum.float), Math.round(sum.float))}
       ${tile('hd-divs', '領到的股利', n0(sum.divs), `已實現損益 ${money(sum.realized)}`, '', Math.round(sum.divs))}
       ${tile('hd-total', '總損益', sg(sum.total), `報酬率 ${pc(sum.ret)}　最多投入 ${n0(sum.base)}`, cls(sum.total), Math.round(sum.total))}</section>
-    ${gaps.length ? `<div class="note hd-gaps" data-hook="holdings-gaps">${gaps.map(g => `<p data-k="${g.k}"><b>${names(g.codes, byCode)}</b>：${GAP[g.k](g)}。${g.k === 'long' && !on ? '<button class="btn sm" data-a="long">打開完整歷史</button>' : ''}</p>`).join('')}</div>` : ''}
+    ${gaps.length ? `<div class="note hd-gaps" data-hook="holdings-gaps">${gaps.map(g => `<p data-k="${g.k}"><b>${names(g.codes, byCode)}</b>：${GAP[g.k](g)}。${g.k === 'long' && !on ? '<button class="btn sm" data-a="long">幫我查</button>' : ''}</p>`).join('')}</div>` : ''}
     <div class="card flush"><header><h3>庫存 <small class="muted">${held.length} 檔</small></h3></header>${held.length ? `<div class="table-wrap"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>當天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code"><b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${early.has(s.code) ? '<span class="tag warn">還沒算分割和股利</span>' : ''}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
         ${td('數量', shares(s.qty))}${td('均價', fmt(s.cost / s.qty))}${td('現價', fmt(s.price))}${td('當天', money(s.today))}${td('市值', `${n0(s.mv)}${has(s.weight) ? ` <small>${s.weight.toFixed(0)}%</small>` : ''}`)}${td('未實現', `${money(s.float)} <small>${pc(s.floatPct)}</small>`)}${td('股利', n0(s.divs))}${td('總損益', money(s.total))}<td class="hd-act"><button class="btn sm" data-hook="hd-sell" data-sell="${esc(s.code)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">現在沒有庫存。</p>'}</div>
     ${versusCard(sum, byCode)}
     ${divCard(sum, name)}
     ${gone.length ? `<div class="card flush"><header><h3>已經賣光 <small class="muted">${gone.length} 檔</small></h3></header><div class="table-wrap"><table class="grid"><thead><tr><th>股票</th><th></th><th>已實現</th><th>股利</th><th>總損益</th></tr></thead><tbody>${gone.map(s => `<tr data-hook="hd-gone" data-code="${esc(s.code)}"><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}</td><td>${money(s.realized)}</td><td>${n0(s.divs)}</td><td>${money(s.total)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
     <div class="card flush"><header class="row"><h3>紀錄 <small class="muted">自己記的 ${state.rows.length} 筆</small></h3><button class="btn sm danger" data-a="clear" data-hook="holdings-clear">全部刪除</button></header><div class="table-wrap"><table class="grid hd-log"><thead><tr><th>日期</th><th>股票</th><th>內容</th><th>股數</th><th>價格</th><th>費用</th><th>結果</th><th></th></tr></thead><tbody>${list.map(l => logRow(l, name)).join('')}</tbody></table></div>${log.length > list.length ? `<p class="pad-x"><button class="btn sm" data-a="all" data-hook="hd-all">顯示全部 ${log.length} 筆</button></p>` : ''}</div>
-    <p class="muted small">成本用平均成本法，買進手續費算在成本裡。未實現損益還沒扣賣出時的手續費和稅。股利在除息那天就算進來，沒有扣匯費和二代健保補充保費。沒有算融資利息，也不支援融券。${on ? '歷史股價和股利由 FinMind 提供，限個人非商業使用；它看得到你查了哪些股票代號，看不到股數和金額。' : ''}這裡只是記帳，不是投資建議。</p></div>`;
+    <p class="muted small">成本用平均成本法，買進手續費算在成本裡。未實現損益還沒扣賣出時的手續費和稅。股利在除息那天就算進來，沒有扣匯費和二代健保補充保費。沒有算融資利息，也不支援融券。${on ? '歷史股價和股利由 FinMind 提供，限個人非商業使用；它看得到你查了哪些股票代號，看不到股數和金額。<button class="link-btn" data-a="nolook" data-hook="holdings-nolook">不要再查</button>　' : ''}這裡只是記帳，不是投資建議。</p></div>`;
   drawVersus(root, sum.versus);
   const years = root.querySelector('.hd-years');
   if (years) miniChart(years, { title: '每年領到的股利', sub: '元', labels: sum.byYear.map(y => String(y[0])), series: [{ name: '股利', values: sum.byYear.map(y => y[1]), color: PAL[3] }], fmt: v => (v >= 1e4 ? `${+(v / 1e4).toFixed(1)}萬` : n0(v)), height: 170 });
@@ -107,9 +106,9 @@ function logRow(l, name) {
 const WHY = { init: '用「已經持有」記的，不知道當初哪天買', short: '賣出比庫存多', data: '沒有歷史股價或現價', old: '買的時候還沒有 0050' };
 function versusCard(sum, byCode) {
   const v = sum.versus, card = body => `<div class="card" data-hook="hd-versus"><h3>同樣的錢，如果都買 0050</h3>${body}</div>`;
-  if (!on) return card(`<p class="muted">要有多年的股價和股利才能算。打開「完整歷史」後，由你的瀏覽器直接向 FinMind 查你記過的股票，以前的股利、配股、減資和分割也會自動算進來。FinMind 會看到股票代號，不會看到股數和金額。</p><button class="btn primary" data-a="long" data-hook="holdings-long">打開完整歷史</button>`);
+  if (!on) return card(`<p class="muted">要先查你記過的股票多年的股價和股利才能算。查好以後，以前的股利、配股、減資和分割也會自動算進來。</p><button class="btn primary" data-a="long" data-hook="holdings-long">查股利和歷史股價</button>`);
   if (busy) return card('<p class="muted" data-hook="holdings-loading">查股利和歷史股價…</p>');
-  const failed = long.bad.length ? `<p class="warn-text" data-hook="holdings-bad">${names(long.bad, byCode)} 沒查到歷史資料${long.limit ? '，因為這個小時的 FinMind 免費查詢次數用完了' : ''}。<button class="btn sm" data-a="retry" data-hook="holdings-retry">再查一次</button></p>` : '';
+  const failed = long.bad.length ? `<p class="warn-text" data-hook="holdings-bad">${names(long.bad, byCode)} 沒查到歷史資料${long.limit ? '，因為 FinMind 的免費查詢次數用完了，半小時後再試' : ''}。<button class="btn sm" data-a="retry" data-hook="holdings-retry">再查一次</button></p>` : '';
   if (!v) return card(failed || '<p class="muted">0050 的歷史股價沒查到，先不能比。</p>');
   const left = v.left.length ? `<p class="muted small">沒放進來比的：${Object.entries(WHY).map(([k, t]) => { const l = v.left.filter(s => s.why === k); return l.length ? `${names(l.map(s => s.code), byCode)}（${t}）` : ''; }).filter(Boolean).join('；')}。</p>` : '';
   if (!v.use) return card(`${failed}<p class="muted">還沒有可以比的買賣。</p>${left}`);
@@ -201,8 +200,10 @@ function bind(root, x, state, sum) {
       if (a === 'add') await entry(x);
       else if (a === 'import') await importFile(x);
       else if (a === 'csv') downloadCSV('我的持股.csv', H.csvRows(sum, x.byCode));
-      else if (a === 'long') { if (await askLong()) x.again(); }
-      else if (a === 'retry') fetchLong(root, x, true);
+      else if (a === 'long') {
+        if (await dialog({ title: '查股利和歷史股價', ok: '開始查', body: `<p>由你的瀏覽器直接向 FinMind 查你記過的每一檔，和比較用的 0050。</p><ul class="muted small"><li>FinMind 會看到這些股票代號和你的 IP，看不到股數、成本和金額。</li><li>一檔用 5 次查詢，免費的每小時約 300 次。查過的 6 小時內不用再查。</li><li>資料只限個人、非商業使用，<a href="${longHistory.TERMS}" target="_blank" rel="noopener">看條款</a>。</li></ul>` })) { await longHistory.setOn(true); await B.setLook(true); x.again(); }
+      } else if (a === 'nolook') { await B.setLook(false); toast('好，之後不會再查'); x.again(); }
+      else if (a === 'retry') { longHistory.retry(); fetchLong(root, x, true); }
       else if (a === 'all') { all = true; draw(root, x); }
       else if (a === 'clear') {
         if (await dialog({ title: '全部刪除', ok: '刪除', body: `<p>自己記的 ${state.rows.length} 筆買賣都會刪掉${B.where() === 'cloud' ? '，帳號裡的也會' : ''}，不能復原。要留的話先匯出。</p>` })) { B.clear(); x.again(); }

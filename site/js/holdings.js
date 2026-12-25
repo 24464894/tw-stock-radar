@@ -26,9 +26,10 @@ const byDay = (a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 // ---------- 紀錄 ----------
 // 記憶體裡的一筆：{ d 日期, code, k 類別, qty 股數, px 成交價, fee, tax }。
 // 股利調整的 qty 是增減的股數，px 是總共收到的現金。存檔時壓成陣列，1000 筆才放得進一份文件。
-export const fresh = () => ({ discount: 60, rows: [] });
+// look：使用者同意用持股的代號去查股利和歷史股價。
+export const fresh = () => ({ discount: 60, look: false, rows: [] });
 const pack = r => [r.d, r.code, r.k, r.qty, r.px, r.fee, r.tax];
-export const dump = s => ({ v: 1, discount: s.discount, rows: s.rows.map(pack) });
+export const dump = s => ({ v: 1, discount: s.discount, look: s.look, rows: s.rows.map(pack) });
 
 /** 檢查一筆，回傳乾淨的；有問題就丟錯。today 之後的不收 */
 export function makeRow(x, today = '9999-12-31') {
@@ -53,7 +54,7 @@ export function makeRow(x, today = '9999-12-31') {
 export function clean(s) {
   const out = fresh();
   if (!s || typeof s !== 'object') return out;
-  out.discount = num(s.discount, 0, 100) ?? 60;
+  out.discount = num(s.discount, 0, 100) ?? 60; out.look = s.look === true;
   for (const r of Array.isArray(s.rows) ? s.rows : []) {
     if (!Array.isArray(r) || out.rows.length >= LIMIT_ROWS) continue;
     const [d, code, k, qty, px, fee, tax] = r;

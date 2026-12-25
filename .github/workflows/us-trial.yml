@@ -9,18 +9,9 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u -m fetcher.iex.splits --known tests/known_splits.txt
       - run: |
-          O="Origin: https://24464894.github.io"
-          t() { echo "== $1"; curl -sS -m 20 -o /dev/null -D - -H "$O" "${@:2}" "$1" | tr -d '\r' | grep -iE '^HTTP|access-control'; }
-          for u in "https://api.massive.com/v2/aggs/ticker/AAPL/range/1/day/2026-12-01/2026-12-24" "https://api.twelvedata.com/time_series?symbol=AAPL&interval=1day" "https://api.tiingo.com/tiingo/daily/aapl/prices"; do
-            t "$u"; t "$u" -X OPTIONS -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: authorization"
-          done
-          U="User-Agent: TradeNiu tradeniu@gmail.com"
-          curl -sS -m 20 -H "$U" https://www.sec.gov/files/company_tickers.json | head -c 300; echo
-          curl -sS -m 20 -H "$U" https://www.sec.gov/files/company_tickers_mf.json | head -c 300; echo
-          curl -sS -m 20 -H "$U" https://www.sec.gov/files/company_tickers.json | python3 -c "
-          import json,sys; d=json.load(sys.stdin); print(len(d)); [print(v) for v in d.values() if v['ticker'] in ('GLTR','IRE','FLD','OMSW','XIFR','NVDA')]"
-          curl -sS -m 20 -H "$U" https://www.sec.gov/files/company_tickers_mf.json | python3 -c "
-          import json,sys; d=json.load(sys.stdin); print(d['fields'],len(d['data'])); [print(v) for v in d['data'] if v[3] in ('GLTR','IRE','FLD','OMSW','XIFR','SOXS')]"
+          python3 -u -m fetcher.iex.splits; cat us-data/splits.json

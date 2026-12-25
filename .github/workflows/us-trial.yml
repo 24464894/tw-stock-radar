@@ -18,15 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: stream one day
-        shell: bash
+        shell: bash --noprofile --norc {0}
         run: |
           D=${{ matrix.day }}; URL=https://marketdata.iex.io/equities/pcaps/${D:0:4}/${D:4:2}/${D}_IEXTP1_TOPS1.6.pcap.gz
           gcc -O2 -o tops fetcher/iex/tops.c
           curl -sSI "$URL" | tr -d '\r' | grep -iE '^(HTTP|content-length|content-type|last-modified|accept-ranges)'
           set -o pipefail; s=$(date +%s)
-          curl -sS --fail --retry 3 "$URL" | tee >(wc -c > got) | gzip -dc | /usr/bin/time -v ./tops > "$D.tsv" 2> tops.err; rc=$?
+          curl -sS --fail --retry 3 "$URL" | tee >(wc -c > got) | gzip -dc | ./tops > "$D.tsv" 2> tops.err; rc=$?
           sleep 1; echo "RESULT $D rc=$rc seconds=$(( $(date +%s) - s )) compressed=$(cat got) $(head -1 $D.tsv)"
-          grep -E 'Maximum resident|Elapsed|User time' tops.err; grep -v '	' tops.err | head -3
+          grep -v '	' tops.err | head -5; cat tops.err | head -5
           grep -P '^(symbol|AAPL|NVDA|TSM|SPY|MSFT|TSLA|JPM|BRK\.B|KO|IBKR)\t' "$D.tsv"
           exit $rc
       - uses: actions/upload-artifact@v4

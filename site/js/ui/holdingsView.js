@@ -54,11 +54,11 @@ const empty = () => `<div class="wrap" data-hook="holdings" data-n="0"><div clas
 const GAP = {
   short: () => '賣出的股數比算得到的庫存多，多的部分沒有算進損益。可能漏記買進，或有配股、分割沒算到',
   price: () => '沒有現價，市值和未實現損益沒有算進去',
-  long: g => `${g.since} 以前的股利、配股、減資和分割還沒算進去`,
+  long: g => `${g.since} 以前的股利、配股、減資和分割還沒算進去，股數和損益可能差很多`,
   div: () => '2003 年 5 月以前的股利和配股查不到，2011 年以前的減資也查不到，要自己補',
   cut: () => '2011 年以前的減資查不到，要自己補',
   whole: () => '2005 年以前的除權息查不到配了幾股，先整筆當成現金，實際股數會比較多，要自己補',
-  guess: () => '有減資或配股的股數是用官方參考價推算的，可能差幾股。紀錄裡標「推算」的那筆，可以按「修改」換成實際數字',
+  guess: () => '有減資或配股的股數是用官方參考價推算的，可能和實際差一點，股價接近 10 元的減資會差比較多。紀錄裡標「推算」的那筆，可以按「修改」換成實際數字',
   rights: () => '有過現金增資。有認購的話，請自己記一筆買進',
 };
 const names = (codes, byCode) => `${codes.slice(0, 6).map(c => esc(byCode.get(c)?.name || c)).join('、')}${codes.length > 6 ? ` 等 ${codes.length} 檔` : ''}`;
@@ -72,16 +72,16 @@ function draw(root, x) {
   const tile = (hook, k, v, sub, c = '', n = null) => `<div class="tile"><em>${k}</em><b class="${c}" data-hook="${hook}" data-n="${n ?? ''}">${v}</b><span>${sub}</span></div>`;
   const td = (l, v, c = '') => `<td data-l="${l}" class="${c}">${v}</td>`;
   const list = all ? log : log.slice(0, 50);
-  const gaps = sum.gaps.filter(g => g.k !== 'long' || !busy);
+  const gaps = sum.gaps.filter(g => g.k !== 'long' || !busy), early = new Set(gaps.find(g => g.k === 'long')?.codes);
   root.innerHTML = `<div class="wrap holdings" data-hook="holdings" data-n="${state.rows.length}"><div class="page-head"><div><h2>我的持股</h2><p>算到 ${esc(day)} 收盤。${saved()}</p></div>
       <div class="head-act"><button class="btn primary" data-a="add" data-hook="holdings-add">記一筆</button><button class="btn" data-a="import" data-hook="holdings-import">匯入</button><button class="btn" data-a="csv" data-hook="holdings-csv">匯出</button></div></div>
-    <section class="tiles">${tile('hd-mv', '市值', `${n0(sum.mv)}<small> 元</small>`, has(sum.today) ? `今天 ${money(sum.today)}（${pc(sum.todayPct)}）` : '今天沒有漲跌資料', '', Math.round(sum.mv))}
+    <section class="tiles">${tile('hd-mv', '市值', `${n0(sum.mv)}<small> 元</small>`, has(sum.today) ? `${day.slice(5).replace('-', '/')} 當天 ${money(sum.today)}（${pc(sum.todayPct)}）` : '沒有當天的漲跌資料', '', Math.round(sum.mv))}
       ${tile('hd-float', '未實現損益', sg(sum.float), `${pc(sum.floatPct)}　成本 ${n0(sum.cost)}`, cls(sum.float), Math.round(sum.float))}
       ${tile('hd-divs', '領到的股利', n0(sum.divs), `已實現損益 ${money(sum.realized)}`, '', Math.round(sum.divs))}
       ${tile('hd-total', '總損益', sg(sum.total), `報酬率 ${pc(sum.ret)}　最多投入 ${n0(sum.base)}`, cls(sum.total), Math.round(sum.total))}</section>
-    ${gaps.length ? `<div class="note hd-gaps" data-hook="holdings-gaps">${gaps.map(g => `<p data-k="${g.k}"><b>${names(g.codes, byCode)}</b>：${GAP[g.k](g)}。</p>`).join('')}</div>` : ''}
-    <div class="card flush"><header><h3>庫存 <small class="muted">${held.length} 檔</small></h3></header>${held.length ? `<div class="table-wrap"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>今天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code"><b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
-        ${td('數量', shares(s.qty))}${td('均價', fmt(s.cost / s.qty))}${td('現價', fmt(s.price))}${td('今天', money(s.today))}${td('市值', `${n0(s.mv)}${has(s.weight) ? ` <small>${s.weight.toFixed(0)}%</small>` : ''}`)}${td('未實現', `${money(s.float)} <small>${pc(s.floatPct)}</small>`)}${td('股利', n0(s.divs))}${td('總損益', money(s.total))}<td class="hd-act"><button class="btn sm" data-hook="hd-sell" data-sell="${esc(s.code)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">現在沒有庫存。</p>'}</div>
+    ${gaps.length ? `<div class="note hd-gaps" data-hook="holdings-gaps">${gaps.map(g => `<p data-k="${g.k}"><b>${names(g.codes, byCode)}</b>：${GAP[g.k](g)}。${g.k === 'long' && !on ? '<button class="btn sm" data-a="long">打開完整歷史</button>' : ''}</p>`).join('')}</div>` : ''}
+    <div class="card flush"><header><h3>庫存 <small class="muted">${held.length} 檔</small></h3></header>${held.length ? `<div class="table-wrap"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>當天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code"><b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${early.has(s.code) ? '<span class="tag warn">還沒算分割和股利</span>' : ''}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
+        ${td('數量', shares(s.qty))}${td('均價', fmt(s.cost / s.qty))}${td('現價', fmt(s.price))}${td('當天', money(s.today))}${td('市值', `${n0(s.mv)}${has(s.weight) ? ` <small>${s.weight.toFixed(0)}%</small>` : ''}`)}${td('未實現', `${money(s.float)} <small>${pc(s.floatPct)}</small>`)}${td('股利', n0(s.divs))}${td('總損益', money(s.total))}<td class="hd-act"><button class="btn sm" data-hook="hd-sell" data-sell="${esc(s.code)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">現在沒有庫存。</p>'}</div>
     ${versusCard(sum, byCode)}
     ${divCard(sum, name)}
     ${gone.length ? `<div class="card flush"><header><h3>已經賣光 <small class="muted">${gone.length} 檔</small></h3></header><div class="table-wrap"><table class="grid"><thead><tr><th>股票</th><th></th><th>已實現</th><th>股利</th><th>總損益</th></tr></thead><tbody>${gone.map(s => `<tr data-hook="hd-gone" data-code="${esc(s.code)}"><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}</td><td>${money(s.realized)}</td><td>${n0(s.divs)}</td><td>${money(s.total)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
@@ -93,12 +93,12 @@ function draw(root, x) {
   bind(root, x, state, sum);
 }
 
-const EV = { div: '除權息', cut: '減資', split: '分割' };
+const EV = { cut: '減資', split: '分割' }, evName = l => (l.e.kind !== 'div' ? EV[l.e.kind] : l.e.rights && !l.cash && !l.shares ? '現金增資' : l.cash && l.shares ? '除權息' : l.shares ? '除權' : '除息');
 function logRow(l, name) {
   const who = `<td>${esc(l.d)}</td><td>${esc(l.code)} ${esc(name(l.code) === l.code ? '' : name(l.code))}</td>`, btn = (a, t) => `<button class="btn sm" data-log="${a}" data-hook="hd-${a}">${t}</button>`;
   if (l.e) {
     const got = [l.cash ? `股利 ${n0(l.cash)}` : '', l.back ? `退回 ${n0(l.back)}` : ''].filter(Boolean).join('，');
-    return `<tr data-hook="hd-log" data-auto="1" data-code="${esc(l.code)}" data-d="${esc(l.d)}">${who}<td>${l.e.rights && !l.cash && !l.shares ? '現金增資' : EV[l.e.kind]}${l.e.guess || l.e.whole ? '<span class="tag warn">推算</span>' : ''}</td><td>${l.shares ? `${l.shares > 0 ? '+' : ''}${l.shares.toLocaleString()} 股` : ''}</td><td>${l.e.cash ? `每股 ${+l.e.cash.toFixed(4)}` : ''}</td><td></td><td class="${got ? 'up' : ''}">${got}</td><td>${btn('fix', '修改')}</td></tr>`;
+    return `<tr data-hook="hd-log" data-auto="1" data-code="${esc(l.code)}" data-d="${esc(l.d)}">${who}<td>${evName(l)}${l.e.guess || l.e.whole ? '<span class="tag warn">推算</span>' : ''}</td><td>${l.shares ? `${l.shares > 0 ? '+' : ''}${l.shares.toLocaleString()} 股` : ''}</td><td>${l.e.cash ? `每股 ${+l.e.cash.toFixed(4)}` : ''}</td><td></td><td class="${got ? 'up' : ''}">${got}</td><td>${btn('fix', '修改')}</td></tr>`;
   }
   const r = l.r, adj = r.k === 'a';
   return `<tr data-hook="hd-log" data-k="${r.k}" data-code="${esc(l.code)}" data-d="${esc(l.d)}" data-pl="${has(l.pl) ? Math.round(l.pl) : ''}">${who}<td class="${{ b: 'up', s: 'down' }[r.k] || ''}">${H.KINDS[r.k]}</td><td>${adj ? (r.qty ? `${r.qty > 0 ? '+' : ''}${r.qty.toLocaleString()} 股` : '') : shares(r.qty)}</td><td>${adj ? '' : fmt(r.px)}</td><td>${r.fee + r.tax ? n0(r.fee + r.tax) : ''}</td><td>${adj ? (r.px ? `<span class="up">股利 ${n0(r.px)}</span>` : '') : has(l.pl) ? `${money(l.pl)} <small>${pc(l.plPct)}</small>` : ''}${l.short ? `<span class="tag warn">多賣 ${l.short.toLocaleString()} 股</span>` : ''}</td><td class="hd-two">${btn('edit', '修改')}${btn('del', '刪除')}</td></tr>`;
@@ -125,7 +125,7 @@ function drawVersus(root, v) {
   const pick = l => l.filter((_, i) => (l.length - 1 - i) % step === 0), days = pick(v.days), mine = pick(v.mine), other = pick(v.other), n = days.length;
   chart = new KChart(el);
   chart.setData(days.map((d, i) => { const m = mine[i]; return [d, m, m, m, m, 0]; }), [{ key: 'main', series: [{ type: 'line', values: other, color: PAL[0], width: 1.5, connect: true }, { type: 'line', values: mine, color: PAL[3], width: 2.2 }], lastTag: () => ({ value: mine[n - 1], color: 'var(--accent-tag)' }), fmt: y => (Math.abs(y) >= 1e4 ? `${(y / 1e4).toFixed(1)}萬` : n0(y)),
-    legend: i => `<div class="lg-row">${it(PAL[3], '我的損益', mine[i])}${it(PAL[0], '都買 0050', other[i])}<span class="lg-muted">${esc(days[i])}</span></div>` }]);
+    legend: i => `<div class="lg-row lg-wrap">${it(PAL[3], '我的損益', mine[i])}${it(PAL[0], '都買 0050', other[i])}<span class="lg-muted">${esc(days[i])}</span></div>` }]);
 }
 
 function divCard(sum, name) {

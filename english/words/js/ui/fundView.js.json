@@ -19,7 +19,7 @@
  "{0} {1} 財報 · 尋牛 TradeNiu": "{0} {1} financials · TradeNiu",
  "{0}　": "{0} · ",
  "市值 {0} 億": "Market cap NT${0:yi}",
- "{0}其他公司": "other {0} companies",
+ "{0}其他公司": "others in {0}",
  "同產業": "its sector",
  "ETF 沒有同產業比較。": "ETFs have no sector comparison.",
  "{0}收盤": "{0}Close",

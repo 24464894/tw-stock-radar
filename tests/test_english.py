@@ -66,7 +66,7 @@ class Terms(unittest.TestCase):
         self.need([s["name"] for s in (extras.SOURCES | sources.SOURCES).values()] + [meta["license"]["name"], meta["coverage"]["note"]])
 
     def test_database_messages(self):
-        sql = "\n".join(p.read_text("utf-8") for p in (ROOT / "supabase").rglob("*.sql"))
+        sql = "\n".join(p.read_text("utf-8") for p in (ROOT / "supabase").rglob("*.sql") if p.name != "nightly_timer.sql")   # 那一份只有站長在 Supabase 裡執行，網站上看不到
         self.need(m for m in re.findall(r"raise exception '([^']+)'", sql) if "%" not in m)
 
     def test_kept_notes(self):

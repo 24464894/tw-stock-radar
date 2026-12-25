@@ -10,8 +10,8 @@
  "籌碼": "Flows",
  "警示": "Alerts",
  "策略": "Strategies",
- "模擬": "Paper trading",
- "美股": "US stocks",
+ "模擬": "Paper",
+ "美股": "US",
  "資料": "Data",
  "管理": "Admin",
  "搜尋代號或名稱": "Search code or name",
@@ -31,5 +31,5 @@
  "使用": ".",
  "聯絡我們：": "Contact: ",
  "原始碼": "Source code",
- "（AGPL-3.0）": "(AGPL-3.0)"
+ "（AGPL-3.0）": " (AGPL-3.0)"
 }

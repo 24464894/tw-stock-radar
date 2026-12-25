@@ -120,5 +120,6 @@
  "接下來：{0}。": "Coming up: {0}.",
  "成交值和台積電點數是估算": "Turnover and TSMC's index points are estimates",
  "成交值是估算": "Turnover is an estimate",
- "資料：證交所、櫃買中心 {0} 盤後公開資料，尋牛 TradeNiu 整理。{1}。只整理數字，不構成投資建議。": "Data: TWSE and TPEx end-of-day open data for {0}, compiled by TradeNiu. {1}. Figures only, not investment advice."
+ "資料：證交所、櫃買中心 {0} 盤後公開資料，尋牛 TradeNiu 整理。{1}。只整理數字，不構成投資建議。": "Data: TWSE and TPEx end-of-day open data for {0}, compiled by TradeNiu. {1}. Figures only, not investment advice.",
+ "， @@ t.join('，')": ". "
 }

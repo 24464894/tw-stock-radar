@@ -116,7 +116,7 @@ for (const on of [false, true]) test(`美股：匯入自己的 CSV，重新整�
   const rows = history().results.slice(0, 120).map(r => [new Date(r.t).toISOString().slice(0, 10), r.o, r.h, r.l, r.c, r.v].join());
   await hook(page, 'own-file').setInputFiles({ name: 'a<b>.csv', mimeType: 'text/csv', buffer: Buffer.from(`Date,Open,High,Low,Close,Volume\n${rows.join('\n')}\n<img src=x onerror=window.bad=1>,1,1,1,1,1\n`) });
   await expect(hook(page, 'own-skipped')).toHaveText(isEnglish() ? "Row 122: The date can't be read" : '第 122 列：日期看不懂');
-  await page.getByRole('button', { name: isEnglish() ? 'OK' : '知道了' }).click();
+  await page.getByRole('button', { name: isEnglish() ? 'Got it' : '知道了' }).click();
   const canvas = hook(page, 'us-canvas');
   await expect(canvas).toHaveAttribute('data-src', 'file'); await expect(canvas).toHaveAttribute('data-n', '120');
   await page.reload();

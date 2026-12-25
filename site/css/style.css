@@ -267,6 +267,7 @@ table.grid tbody tr:hover { background: var(--surface-3); cursor: pointer; }
 /* ---- 帳號 / 管理後台 ---- */
 .account-link { margin-left: var(--gap-5); padding: 5px var(--gap-5); border: 1px solid var(--line-2); border-radius: var(--r-md); color: var(--text-2); font-weight: 600; white-space: nowrap; }
 .account-link:hover, .account-link.active { border-color: var(--accent); color: var(--accent); }
+.lang-link { color: var(--muted); font-weight: 600; white-space: nowrap; padding: 5px var(--gap-2); } .lang-link:hover { color: var(--accent); }
 .wrap.narrow { max-width: 620px; }
 .small { font-size: var(--fs-3); }
 .form { display: flex; flex-direction: column; gap: var(--gap-4); margin-top: var(--gap-5); }

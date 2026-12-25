@@ -30,9 +30,9 @@
  "，每年第 1 季會重新算起。公布期間每家公司快慢不同，選股結果會列出每檔累計到哪一季。銀行、金控、保險、證券的報表沒有毛利率，欄位會空著。": " and start again in Q1 each year. Companies report at different speeds, so screener results show which quarter each one covers. Banks, financial holding companies, insurers and brokers don't report a gross margin, so that field is blank.",
  "官方開放資料只給最新一季，本站從 2026-12-24 開始把每一季留下來，也記下第一次看到的日期。單季數字和年增率要等累積到前一季、去年同季才算得出來；單季 EPS 是累計相減，公司配股或增資時會有一點誤差。季底之後 8 個月還沒有新季報的公司，舊數字不再列入選股。": "Official open data only has the latest quarter. This site has kept every quarter since 2026-12-24, along with the date it first saw each one. Single-quarter figures and yearly growth need the previous quarter and the same quarter last year before they can be worked out. Quarterly EPS is the difference between two running totals, so it can be slightly off when a company issues shares. If a company has no new report 8 months after the quarter ends, its old figures are left out of the screener.",
  "免責聲明": "Disclaimer",
- "本網站僅為公開資訊整理與技術分析工具，所有內容": "This site only organizes public information and provides technical analysis tools. Nothing here is ",
- "不構成投資建議": "investment advice",
- "，亦非證券投資顧問服務；不保證資料正確、完整或即時。投資前請自行判斷並承擔風險。": ", and this is not a securities investment advisory service. The data is not guaranteed to be correct, complete or timely. Make your own judgment before investing, and bear your own risk.",
+ "本網站僅為公開資訊整理與技術分析工具，所有內容": "This site only organizes public information and provides technical analysis tools. Its content is ",
+ "不構成投資建議": "not investment advice",
+ "，亦非證券投資顧問服務；不保證資料正確、完整或即時。投資前請自行判斷並承擔風險。": ", and it is not a securities investment advisory service. The data is not guaranteed to be correct, complete or timely. Make your own judgment before investing, and bear your own risk.",
  "聯絡我們": "Contact us",
  "資料有錯、帳號問題或其他建議，請寄到": "For wrong data, account problems or other suggestions, write to "
 }

@@ -154,9 +154,9 @@ export class Workbench {
     const what = type === 'kagi' ? '反向多少才轉彎' : type === 'renko' ? '每塊多大' : '每格多大', num = (k, label, step) => `<label>${label}<input type="number" name="${k}" value="${p[k]}" step="${step}"></label>`;
     const res = await dialog({ title: `${name} 設定`, extra: '<button type="button" class="btn" data-def>預設值</button>',
       body: `<p class="muted small">${desc}。只看${this.desk.tf() === 'D' ? '每天' : this.desk.tf() === 'W' ? '每週' : '每月'}的收盤價，盤中碰到不算。</p><div class="dlg-grid">${def.m ? `<label>${what}<select name="m">${[['auto', '自動'], ['pct', '固定 %'], ['fix', '固定金額']].map(([v, t]) => `<option value="${v}" ${v === p.m ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${num('pct', '固定 %', 'any')}${num('fix', '固定金額（元）', 'any')}` : ''}
-        ${def.rev ? num('rev', '反向幾格換欄', 1) : ''}${def.n ? num('n', '突破前幾條才反轉', 1) : ''}</div>${def.m ? '<p class="muted small">「自動」依這檔最近一年平常的波動決定，波動大的股票格子就大。</p>' : ''}`,
+        ${def.rev ? num('rev', '反向幾格換欄', 1) : ''}${def.n ? num('n', '突破前幾條才反轉', 1) : ''}</div>${def.m ? '<p class="muted small">「自動」依這檔平常的波動決定，波動大的股票，格子就大。</p>' : ''}`,
       onReady: d => {
-        const f = d.querySelector('form'), sync = () => { if (def.m) for (const k of ['pct', 'fix']) f.elements[k].disabled = f.elements.m.value !== k; };
+        const f = d.querySelector('form'), sync = () => { if (def.m) for (const k of ['pct', 'fix']) f.elements[k].closest('label').hidden = f.elements.m.value !== k; };
         f.addEventListener('change', sync); sync();
         d.querySelector('[data-def]').onclick = () => { for (const k of Object.keys(def)) f.elements[k].value = def[k]; sync(); };
       },

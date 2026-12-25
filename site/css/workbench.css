@@ -73,8 +73,9 @@
 .dlg { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r-panel); padding: var(--gap-8); width: 400px; max-width: calc(100vw - 24px); box-shadow: 0 30px 80px var(--shade-70); }
 .dlg::backdrop { background: var(--backdrop); }
 .dlg h3 { margin: 0 0 var(--gap-5); font-size: var(--fs-7); }
-.dlg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-4); }
+.dlg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-4); }
 .dlg-grid label { display: flex; flex-direction: column; gap: var(--gap-1); color: var(--muted); font-size: var(--fs-3); }
+.dlg-grid input, .dlg-grid select { width: 100%; min-width: 0; }
 .dlg-row { display: flex; align-items: center; gap: var(--gap-4); margin-top: var(--gap-4); } .dlg-row input { flex: 1; }
 .dlg-msg { color: var(--up); min-height: 18px; margin-top: var(--gap-3); font-size: var(--fs-3); }
 .dlg-foot { display: flex; gap: var(--gap-3); margin-top: var(--gap-2); }

@@ -31,6 +31,7 @@ export function renderOverview(root, snapshot) {
           <div class="eyebrow">${esc(snapshot.date || '—')} 盤後 · ${o.count.toLocaleString()} 檔</div>
           <h1>${b.up >= b.down ? '<span class="up">漲多跌少</span>' : '<span class="down">跌多漲少</span>'}<br>${b.up.toLocaleString()} 家上漲、${b.down.toLocaleString()} 家下跌</h1>
           <p>用證交所、櫃買中心的免費開放資料，每個交易日晚上自動更新。點任何一檔就能看 K 線、指標和籌碼。</p>
+          <a class="btn primary rc-open" href="#/recap" data-hook="open-recap">一分鐘看完盤後重點</a>
         </div>
         <div class="breadth">
           <div class="b-bar"><i class="up" style="width:${seg(b.up, b.total)}%"></i><i class="flat" style="width:${seg(b.flat, b.total)}%"></i><i class="down" style="width:${seg(b.down, b.total)}%"></i></div>

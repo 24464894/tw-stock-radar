@@ -6,7 +6,7 @@ import { esc, cls } from './html.js';
 import { paint, token, rgb } from './theme.js';
 import { KChart } from './kchart.js';
 
-export const SUBNAV = [['', '今日'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆'], ['news', '公告']];
+export const SUBNAV = [['', '今日'], ['recap', '盤後重點'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆'], ['news', '公告']];
 export const subnav = on => `<nav class="subnav" aria-label="市場">${SUBNAV.map(([k, t]) => `<a href="#/${k}" class="${k === on ? 'active' : ''}">${t}</a>`).join('')}</nav>`;
 
 // ---------- 熱力圖 ----------

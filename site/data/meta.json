@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-24",
- "generated_at": "2026-12-25T00:18:29+08:00",
+ "generated_at": "2026-12-25T22:44:08+08:00",
  "stock_count": 2373,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -273,24 +273,28 @@
   }
  },
  "backfill": {
-  "first_date": "2026-07-27",
-  "last_date": "2026-12-23",
-  "bars_added": 231846,
+  "first_date": "2026-01-26",
+  "since": {
+   "TWSE": "2026-01-26",
+   "TPEx": "2026-07-27"
+  },
+  "last_date": "2026-12-24",
+  "bars_added": 153847,
   "codes_skipped": [
    "00625K",
    "00643K",
    "00793B",
    "00847B",
+   "1589",
    "2867",
+   "3454",
    "5371",
+   "6806",
    "8084",
    "8183"
   ],
   "gaps": {
-   "TWSE": [
-    "2026-08-26",
-    "2026-11-06"
-   ],
+   "TWSE": [],
    "TPEx": [
     "2026-08-06"
    ]
@@ -307,6 +311,10 @@
    {
     "name": "isdnhinet/twse-data",
     "url": "https://github.com/isdnhinet/twse-data"
+   },
+   {
+    "name": "mayfish/Dashboard",
+    "url": "https://github.com/mayfish/Dashboard"
    }
   ]
  }

@@ -49,6 +49,15 @@ export const lockedDown = (s, i) => i > 0 && s.high[i] === s.low[i] && s.open[i]
 
 export const REASON = { sell: '賣出條件', stop: '停損', take: '停利', trail: '移動停損', hold: '持有期滿', rebase: '價格基準改變', open: '還沒賣' };
 
+/** 有的市場歷史比較短：回測開始之後才有資料的，回傳 { market, date }；沒有就是 null */
+export function lateMarket(data, stocks, from = 0) {
+  for (const m of new Set(stocks.map(s => s.market))) {
+    const first = data.trading[m]?.indexOf(1) ?? -1;
+    if (first > from + 5) return { market: m, date: data.dates[first] };
+  }
+  return null;
+}
+
 export function backtest(prog, data, settings) {
   const set = { ...cleanSettings(settings), codes: settings?.codes };
   const { dates, trading } = data, D = dates.length;
@@ -170,7 +179,7 @@ export function backtest(prog, data, settings) {
   const benchStock = data.stocks.find(s => s.code === (set.universe === 'single' ? set.code : '0050'));
   const bench = benchStock ? buyAndHold(benchStock, from, D, set.capital) : null;
   const out = {
-    settings: set, dates: period, equity, trades, open, skipped, sellBlocked, signals: signalsTotal, stocks: stocks.length, need: prog.need,
+    settings: set, dates: period, equity, trades, open, skipped, sellBlocked, signals: signalsTotal, stocks: stocks.length, need: prog.need, late: lateMarket(data, stocks, from),
     bench: bench && { name: set.universe === 'single' ? `一直抱著${benchStock.name}` : '一直抱著 0050', equity: bench },
     stats: stats(trades, equity, set.capital, costs, exposure / equity.length, bench),
   };

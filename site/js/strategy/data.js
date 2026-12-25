@@ -70,6 +70,18 @@ function withCalendar(dates, stocks) {
   return { dates, stocks, trading };
 }
 
+/** 只看幾檔時，從這幾檔有資料的第一天算起（對照用的 0050 不算）。上市的歷史比上櫃長，不切掉的話前面會空一大段 */
+export function sinceFirst(data) {
+  const own = data.stocks.filter(s => s.code !== '0050'), k = Math.min(...(own.length ? own : data.stocks).map(s => s.day[0]));
+  if (!(k > 0 && k < Infinity)) return data;
+  const dates = data.dates.slice(k);
+  const stocks = data.stocks.map(s => {
+    const i0 = s.day.findIndex(d => d >= k), cut = Object.fromEntries(Object.entries(s).map(([key, v]) => [key, ArrayBuffer.isView(v) ? v.slice(i0 < 0 ? s.n : i0) : v]));
+    return { ...cut, n: cut.day.length, day: cut.day.map(d => d - k), dates };
+  }).filter(s => s.n);
+  return { ...data, dates, stocks, trading: Object.fromEntries(Object.entries(data.trading).map(([m, cal]) => [m, cal.slice(k)])) };
+}
+
 export function decode(bundle) {
   if (bundle?.version !== 1) throw new Error('歷史資料的格式不對，請重新整理網頁');
   return withCalendar(bundle.dates, bundle.stocks.map(unpack));
@@ -109,7 +121,7 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
     if (all) {
       if (!codes) return all;
       const want = new Set(codes);
-      return { ...all, stocks: all.stocks.filter(s => want.has(s.code)) };
+      return sinceFirst({ ...all, stocks: all.stocks.filter(s => want.has(s.code)) });
     }
     if (!codes || codes.length > MAX_SINGLE) throw new Error('全市場的歷史資料還沒準備好，請先選「單一股票」或「自選清單」');
     return fromDailyDocs(await Promise.all(codes.map(daily)));

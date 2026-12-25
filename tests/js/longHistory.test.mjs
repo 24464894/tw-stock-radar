@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toBars, toInsti, toMargin, mergeDoc } from '../../site/js/longHistory.js';
+import { toBars, toInsti, toMargin, mergeDoc, getLong, isOn, retry, LimitError } from '../../site/js/longHistory.js';
 
 const px = (date, close, spread, extra = {}) => ({ date, open: close, max: close + 1, min: close - 1, close, spread, Trading_Volume: 12_600, ...extra });
 
@@ -29,4 +29,28 @@ test('合併：同一天以本站為準、缺的日子補上、對不起來就�
   assert.equal(m.long, true);
   assert.equal(doc.bars.length, 2);   // 不改到原本的資料
   assert.throws(() => mergeDoc({ ...doc, bars: doc.bars.map(b => [b[0], 1, 1, 1, 1, 1]) }, long), /對不上/);
+});
+
+test('沒選過就是打開；開了省流量的人預設關閉', async () => {
+  assert.equal(await isOn(), true);
+  const { isOn: other } = await import('../../site/js/longHistory.js?save');
+  Object.defineProperty(globalThis.navigator, 'connection', { value: { saveData: true }, configurable: true });
+  assert.equal(await other(), false);
+  delete globalThis.navigator.connection;
+});
+
+test('次數用完就先停，不一直查；按再試一次才查', async t => {
+  let asked = 0, status = 402;
+  t.mock.method(globalThis, 'fetch', async () => { asked++; return { ok: status === 200, status, json: async () => ({ status, data: [px('2020-01-02', 10, 0)] }) }; });
+  await assert.rejects(getLong('2330'), LimitError);
+  const first = asked;
+  await assert.rejects(getLong('2317'), LimitError);
+  assert.equal(asked, first);
+  status = 200; retry();
+  assert.equal((await getLong('2317')).bars.length, 1);
+  status = 403;
+  await assert.rejects(getLong('6488'), LimitError);          // 網路位址被 FinMind 擋下
+  const blocked = asked;
+  await assert.rejects(getLong('6488'), LimitError);
+  assert.equal(asked, blocked); retry();
 });

@@ -1,4 +1,4 @@
-// 完整歷史：使用者自己打開後，瀏覽器直接向 FinMind 查「正在看的這一檔」，補上多年的日 K、三大法人、融資融券。
+// 完整歷史：瀏覽器直接向 FinMind 查「正在看的這一檔」，補上多年的日 K、三大法人、融資融券。預設打開，使用者可以關掉。
 // 資料只在使用者的瀏覽器裡（IndexedDB 暫存），不經過、也不存在本站：FinMind 的條款不允許再散布原始資料。
 // 不能加自訂標頭（對方只接受簡單的跨網域 GET），也不要在這裡內建任何人的 token。
 // 策略回測的背景執行緒也會用這個檔案，所以不能碰 document 和 localStorage。
@@ -7,7 +7,7 @@ const API = 'https://api.finmindtrade.com/api/v4/data';
 const SETS = { price: 'TaiwanStockPrice', insti: 'TaiwanStockInstitutionalInvestorsBuySell', margin: 'TaiwanStockMarginPurchaseShortSale' };
 const FUND = { per: 'TaiwanStockPER', fin: 'TaiwanStockFinancialStatements', rev: 'TaiwanStockMonthRevenue', div: 'TaiwanStockDividend' };
 const ACTS = { div: 'TaiwanStockDividendResult', cut: 'TaiwanStockCapitalReductionReferencePrice', split: 'TaiwanStockSplitPrice' };
-const START = '1990-01-01', FUND_START = '2013-01-01', STALE = 6 * 3600e3, KEEP = 60, TIMEOUT = 25000;
+const START = '1990-01-01', FUND_START = '2013-01-01', STALE = 6 * 3600e3, KEEP = 60, TIMEOUT = 25000, REST = 30 * 60e3;
 export const TERMS = 'https://finmind.github.io/Disclaimer/';
 
 // ---------- 整理成本站的格式 ----------
@@ -125,8 +125,10 @@ async function tx(store, mode, fn) {
 }
 
 let on = null;   // null = 還沒讀過設定
+/** 沒選過就是打開；手機開了「省流量」的人預設關閉 */
+const byDefault = () => !globalThis.navigator?.connection?.saveData;
 export async function isOn(fresh = false) {
-  if (on === null || fresh) { try { on = Boolean(await tx('meta', 'readonly', s => s.get('on'))); } catch { on = false; } }
+  if (on === null || fresh) { try { on = await tx('meta', 'readonly', s => s.get('on')) ?? byDefault(); } catch { on ??= byDefault(); } }
   return on;
 }
 export async function setOn(v) {
@@ -146,22 +148,34 @@ async function remember(rec) {
 
 // ---------- 查詢 ----------
 export class LimitError extends Error {}
+// 次數用完還一直查，FinMind 會把這個網路位址封鎖 30 分鐘。被擋一次就先停，讓線圖用本站的資料。
+let restUntil = 0;
+function refused(why) { restUntil = Date.now() + REST; return new LimitError(why); }
+const USED_UP = 'FinMind 的免費查詢次數用完了，半小時後會再試';
 async function query(dataset, code, from) {
+  if (Date.now() < restUntil) throw new LimitError(USED_UP);
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
     const r = await fetch(`${API}?${new URLSearchParams({ dataset, data_id: code, start_date: from })}`, { signal: ctl.signal, credentials: 'omit' });
-    if (r.status === 402 || r.status === 429) throw new LimitError('這個小時的 FinMind 免費查詢次數用完了');
+    if (r.status === 402 || r.status === 429) throw refused(USED_UP);
+    if (r.status === 403) throw refused('FinMind 暫時不讓這個網路查詢，半小時後會再試');
     if (!r.ok) throw new Error(`FinMind 沒有回應（${r.status}）`);
     const j = await r.json();
-    if (j.status === 402) throw new LimitError('這個小時的 FinMind 免費查詢次數用完了');
+    if (j.status === 402) throw refused(USED_UP);
     if (!Array.isArray(j.data)) throw new Error('FinMind 回傳的格式不對');
     return j.data;
   } catch (err) {
-    throw err.name === 'AbortError' ? new Error('FinMind 太久沒回應') : err;
+    throw err.name === 'AbortError' ? new Error('FinMind 太久沒回應') : err instanceof TypeError ? new Error('連不上 FinMind') : err;
   } finally { clearTimeout(timer); }
 }
 
 const pending = new Map();
+/** 這一檔是不是已經暫存、不用連線就能看 */
+export async function isCached(code) {
+  try { return Boolean(await tx('stock', 'readonly', s => s.get(code))); } catch { return false; }
+}
+/** 使用者按「再試一次」：不等半小時 */
+export function retry() { restUntil = 0; }
 /** 一檔股票的完整歷史 { bars, insti, margin }。暫存過的只查最後一天之後的新資料。 */
 export function getLong(code) {
   if (!pending.has(code)) pending.set(code, load(code).finally(() => pending.delete(code)));

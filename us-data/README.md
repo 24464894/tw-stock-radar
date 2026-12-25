@@ -1,0 +1,10 @@
+# 美股每日資料（IEX）
+
+[Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the IEX Historical Data Terms of Use.](https://www.iex.io/legal/hist-data-terms)
+
+- 由 IEX 歷史檔（TOPS 1.6）整理，只有 IEX 一家交易所的成交，不是全市場。收盤價是 IEX 的最後成交價，不是官方收盤價。僅供參考，不能當作買賣依據。
+- 價格沒有還原拆股和股利。
+- `daily/年/日期.csv.gz`：當天在 IEX 有成交的每一檔。`amount` 是 IEX 成交值（美元），`trades` 是筆數。
+- `m30/年/日期.csv.gz`：IEX 成交值最大的 1000 檔，每 30 分鐘一根。`slot` 0 是美東 09:30。
+- 由 `.github/workflows/us-data.yml` 每天自動存，程式在 `fetcher/iex/`。存了就不再改。原始檔不放在這裡。
+- 使用這些資料要遵守上面的 IEX 條款。本 repo 的 AGPL-3.0 只管程式碼，不包含這些資料。

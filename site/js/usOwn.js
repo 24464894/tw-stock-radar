@@ -13,7 +13,7 @@ const day = 86400e3, iso = t => new Date(t).toISOString().slice(0, 10);
 export class OwnError extends Error {}
 
 // ---------- 資料商 ----------
-/** 接 API 金鑰的總開關。false 時畫面上完全看不到這個功能，IEX 和匯入檔案照常。打開前要 Alex 說好 */
+/** 接 API 金鑰的總開關。false 時畫面上完全看不到這個功能，IEX 和匯入檔案照常。打開前要先問過 Massive，也要 Alex 說好 */
 export const KEY_CONNECTOR = false;
 /** 美東日期。資料商給的是當天零點的毫秒數 */
 const eastern = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -54,7 +54,8 @@ export function setKey(id, key, remember) {
 export function removeKey(id) { delete kept[id]; for (const s of stores()) guard(() => s.removeItem(SLOT(id))); }
 
 /** 用使用者的金鑰查一檔。get 測試時可以換掉 */
-export async function fetchOwn(id, code, years, { get = fetch, now = Date.now() } = {}) {
+export async function fetchOwn(id, code, years, { get = fetch, now = Date.now(), on = KEY_CONNECTOR } = {}) {
+  if (!on) throw new OwnError('接金鑰的功能還沒開放');          // 關著的時候，不管從哪裡叫都不會連到資料商
   const p = PROVIDERS[id], key = readKey(id), symbol = p.symbol(code);
   if (!key) throw new OwnError('還沒有金鑰');
   if (!symbol) throw new OwnError(`${p.name} 查不了 ${code} 這種代號`);

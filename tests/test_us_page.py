@@ -80,17 +80,18 @@ NODE_STORE = """
 class OwnDataTest(unittest.TestCase):
     def test_key_only_goes_to_the_provider(self):
         out = _Base.run_js(self, NODE_STORE + """
-        out.start = [O.keyState('massive'), await fails(() => O.fetchOwn('massive', 'NVDA', 2)), await fails(() => O.setKey('massive', 'bad key', true))];
+        out.start = [O.keyState('massive'), await fails(() => O.fetchOwn('massive', 'NVDA', 2, { on: true })), await fails(() => O.setKey('massive', 'bad key', true))];
         O.setKey('massive', ` ${KEY} `, false); out.tab = [O.keyState('massive'), local.length, session.length];
         O.setKey('massive', KEY, true); out.device = [O.keyState('massive'), local.length, session.length, [...local.m.keys()].some(k => k.startsWith('tw-stock-radar'))];
         const calls = [], now = Date.UTC(2026, 11, 25, 12), day = d => Date.parse(`${d}T05:00:00Z`);
         const reply = (status, body) => async (url, opt) => { calls.push([url, opt]); return { ok: status === 200, status, json: async () => body }; };
         const doc = { results: [{ t: day('2024-12-30'), o: 10, h: 12, l: 9, c: 11, v: 5000.5 }, { t: day('2024-12-31'), o: 11, h: 13, l: 10, c: 12.5, v: 6000 }, { t: day('2025-01-02'), o: 1, h: 1, l: 5, c: 9, v: 1 }] };
-        const got = await O.fetchOwn('massive', 'JPM-D', 2, { get: reply(200, doc), now });
+        const got = await O.fetchOwn('massive', 'JPM-D', 2, { get: reply(200, doc), now, on: true });
         out.got = [got.bars, got.skipped]; out.url = calls[0][0]; out.auth = calls[0][1].headers.Authorization === `Bearer ${KEY}`; out.opt = [calls[0][1].credentials, calls[0][1].referrerPolicy, calls[0][1].cache, calls[0][1].redirect];
         out.kept = Boolean((await O.ownData('JPM-D')).key);
-        const errors = []; for (const s of [401, 403, 429, 500]) errors.push(await fails(() => O.fetchOwn('massive', 'NVDA', 2, { get: reply(s, { error: KEY }), now })));
-        errors.push(await fails(() => O.fetchOwn('massive', 'NVDA', 2, { get: async () => { throw new Error(KEY); }, now })), await fails(() => O.fetchOwn('massive', 'NVDA', 2, { get: reply(200, {}), now })), await fails(() => O.fetchOwn('massive', 'SKYD+', 2, { get: reply(200, doc), now })));
+        const before = calls.length; out.off = [O.KEY_CONNECTOR, await fails(() => O.fetchOwn('massive', 'NVDA', 2, { get: reply(200, doc), now })), calls.length - before];
+        const errors = []; for (const s of [401, 403, 429, 500]) errors.push(await fails(() => O.fetchOwn('massive', 'NVDA', 2, { get: reply(s, { error: KEY }), now, on: true })));
+        errors.push(await fails(() => O.fetchOwn('massive', 'NVDA', 2, { get: async () => { throw new Error(KEY); }, now, on: true })), await fails(() => O.fetchOwn('massive', 'NVDA', 2, { get: reply(200, {}), now, on: true })), await fails(() => O.fetchOwn('massive', 'SKYD+', 2, { get: reply(200, doc), now, on: true })));
         out.errors = errors;
         out.leak = [JSON.stringify(got), JSON.stringify(O.saveRows(got)), errors.join(), calls.map(c => c[0]).join()].some(t => t.includes(KEY));
         O.removeKey('massive'); out.end = [O.keyState('massive'), local.length, session.length];""")
@@ -100,6 +101,7 @@ class OwnDataTest(unittest.TestCase):
         self.assertEqual(out["url"], "https://api.massive.com/v2/aggs/ticker/JPMpD/range/1/day/2024-12-28/2026-12-25?adjusted=true&sort=asc&limit=50000")
         self.assertTrue(out["auth"] and out["kept"])
         self.assertEqual(out["opt"], ["omit", "no-referrer", "no-store", "error"])
+        self.assertEqual(out["off"], [False, "接金鑰的功能還沒開放", 0], "還沒開放時不能連到 Massive")
         self.assertEqual(len({e for e in out["errors"] if e}), 7)
         self.assertFalse(out["leak"], "金鑰出現在網址、錯誤訊息或匯出的內容裡")
 

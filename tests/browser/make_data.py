@@ -32,6 +32,10 @@ def us(out: Path, rng: random.Random) -> None:
             o, p = p, max(1.0, p * (1 + rng.gauss(0, 0.02)))
             bars.append([round(o, 2), round(max(o, p) * 1.01, 2), round(min(o, p) * 0.99, 2), round(p, 2), rng.randint(1000, 900000)])
         stocks.append({"code": code, "name": {"NVDA": "測試輝", "TSM": "測試積 ADR"}.get(code, ""), "amt": rng.randint(50_000, 90_000_000), "bars": bars})
+        if i == 1:
+            stocks[-1]["splits"] = [[2, 10, "https://www.sec.gov/Archives/edgar/data/1/a-index.htm"]]
+        if i == 2:
+            stocks[-1]["jumps"] = [[3, 1.8]]
         if i < 3:
             m30[code] = [[d, k, *bars[d]] for d in range(5) for k in range(13)]
     (out / "daily.json").write_text(json.dumps({"days": days, "seen": 9000, "stocks": sorted(stocks, key=lambda s: s["code"])}, ensure_ascii=False), encoding="utf-8")

@@ -177,11 +177,13 @@ def around(text: str, width: int = 700) -> str:
 def confirm(text: str, code: str, form: str, seen: list[float], before: dt.date, day: dt.date) -> float | None:
     """這份公告證不證實 day 這天的拆股。before 是前一個交易日。
     seen：看到的跳動倍數（前一天收盤 ÷ 當天開盤、÷ 當天收盤）"""
-    if form.startswith("497"):                    # 一份基金公告會寫很多檔，只看代號旁邊寫的
+    found = [f for _, f in ratios(text)]
+    if form.startswith("497"):                    # 一份基金公告會寫很多檔。整份只有一種比例就用它，不然只看代號旁邊寫的
         spots = [m.start() for m in re.finditer(rf"(?<![\w.]){re.escape(code)}(?![\w])", text)]
-        found = [f for p, f in ratios(text) if any(-300 <= p - s <= 400 for s in spots)]
-    else:
-        found = [f for _, f in ratios(text)]
+        if not spots:
+            return None
+        if len({round(f, 6) for f in found}) > 1:
+            found = [f for p, f in ratios(text) if any(-300 <= p - s <= 400 for s in spots)]
     # 公告常寫「某日收盤後生效」，隔一個交易日才用新價格交易
     if not any(before <= d <= day for _, d in dates(text)):
         return None

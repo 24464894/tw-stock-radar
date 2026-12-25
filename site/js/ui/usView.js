@@ -95,7 +95,7 @@ export async function renderUs(root, { code, daily, m30 }) {
     if (!at.own[st.src]) st.src = 'iex';
     renderOwn(own, { code: now.code, name: now.name, own: at.own, src: st.src, changed });
     await drawChart(root, at);
-    if (kind && kind !== 'iex' && alive()) $('us-canvas').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (kind && kind !== 'iex' && alive()) root.querySelector('[data-hook="us-canvas"]').scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
   root.onclick = e => {
     const s = e.target.closest('[data-sort]'), t = e.target.closest('[data-tf]'), r = e.target.closest('[data-us]'), q = e.target.closest('[data-src]'), p = e.target.closest('[data-span]'), a = e.target.closest('[data-a="studies"]');

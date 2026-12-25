@@ -8,6 +8,7 @@
 
 - **線圖工作台**：日 / 週 / 月線、17 種線圖類型（含磚形圖、新價線、卡吉圖、圈叉圖）、30 種指標（多數可調參數）、14 種會自動存檔的畫線工具、跟其他股票或大盤比較、對數 / 百分比座標、1 到 4 張圖、歷史回放、版面存檔、匯出 PNG / CSV
 - **籌碼雷達**：集保大戶持股（上市、上櫃）、價資四象限、券資比、借券賣出、上櫃法人、產業資金移動、上櫃熱門股券商進出、個股籌碼健檢
+- **盤後重點**：每個交易日自動產生一頁，大盤一段話、三件跟平常最不一樣的事、不尋常的股票、籌碼異常、資金往哪些產業移動、接下來一週的日期，和一段可以直接複製的短影片文字；可以往回看每一天
 - **市場**：漲跌家數與排行、產業熱力圖、市場寬度（等權指數、站上均線比例、新高新低）、公司重大訊息、行事曆（除權息、股東會、財報與營收公布期限、處置股）
 - **財報與估值**：最新季報、跟同產業比較的位置；另外有多年季報、月營收、股利和本益比 / 淨值比區間圖
 - **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用「完整歷史」的多年股價；除權息、分割、減資都用參考價換算）
@@ -210,6 +211,16 @@ python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --tws
 
 K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD 也會受影響。股票分割、減資、大額除權（參考價跟前一天收盤差超過 20～25%）時，前後價格不能直接比，指標會從那一天重新算。
 
+## 盤後重點 (recap)
+
+`daily-data` 抓完資料後，另一個步驟跑 `python -m fetcher.recap`，寫出 `site/data/recap/日期.json`。這一步失敗或超過 5 分鐘都不會擋到資料更新，只是那天沒有重點頁。
+
+- **怎麼挑**：每一項都跟自己比。大盤、產業跟最近 60 個交易日比排名，個股跟自己的漲跌幅、成交量、融資、法人買賣比，越少見的分數越高。分數和門檻都在 `fetcher/recap.py`。
+- **句子**：`site/js/recap.js` 的固定句型，沒有用 AI，不花錢，也不會寫出資料裡沒有的原因。不寫漲跌原因、不給建議；公告只顯示標題原文，不放進要複製的文字。
+- **沒有當天資料就不放**：上市、上櫃都要有當天行情才產生；融資融券晚到的話先不放，隔天自動補進去。放假沒有新資料，就沒有新的一頁。
+- **估算**：成交值是收盤價 × 張數；台積電影響指數的點數用市值加權估，整體漲跌跟官方差超過 0.05 個百分點就不顯示。
+- 補做以前的日子：`python -m fetcher.recap --past 60`（已經有的不動）。補做的日子沒有公告和接下來的日期。
+
 ## 資料來源 (attribution)
 
 全部取自[政府資料開放平臺](https://data.gov.tw)，依[政府資料開放授權條款-第1版](https://data.gov.tw/license)使用：
@@ -260,6 +271,7 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   fetch_daily.py    每日抓資料主程式
   backfill.py       用官方開放資料的每日存檔補歷史
   extras.py         第二批開放資料（估值、集保、營收、除權息、處置、券商）
+  recap.py          盤後重點：挑出每天不尋常的數字
   ta.py             進階指標與 K 線型態（跟 site/js/ta.js 同一套）
   enrich.py         快照的進階欄位、market.json（市場寬度、產業）
   demo.py           產生示範資料
@@ -269,7 +281,7 @@ site/               網站（直接發佈這個資料夾）
   index.html
   css/theme.css     全部的顏色、字級、間距、圓角；其他 css 只用變數
   js/               功能：計算、存檔、連線，不碰網頁
-                    route.js（網址）、data.js（讀資料）、overview.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
+                    route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
                     alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、watchlist.js、search.js、
                     longHistory.js（完整歷史，瀏覽器直接查 FinMind）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、

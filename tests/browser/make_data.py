@@ -12,7 +12,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from fetcher import bundle
+from fetcher import bundle, recap
 from fetcher.demo import trading_days
 from fetcher.fetch_daily import write_outputs
 from fetcher.store import Store
@@ -98,6 +98,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write_outputs(data_dir, {"twse_quotes": {"ok": True, "rows": 80, "date": days[-1]}, "holders": {"ok": True, "rows": 124, "date": "2026-12-18"}})
     write("history.json", bundle.build(data_dir))
     us(data_dir / "us", rng)
+    recap.run(data_dir, past=5)
     meta = json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))
     write("meta.json", meta | {"generated_at": "2026-12-23T22:35:00+08:00"})
 

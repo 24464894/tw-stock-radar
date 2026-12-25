@@ -1,0 +1,14 @@
+{
+ "登入後，可以每晚收一封信，列出當天符合的警示。": "Once you're signed in, you can get one email a night listing the alerts that matched.",
+ "警示還沒存進你的帳號，所以還不能寄信。請重新整理再試一次。": "Your alerts aren't saved in your account yet, so emails can't be sent. Please refresh and try again.",
+ "上次寄信：{0}。": "Last email: {0}.",
+ "寄信程式上次執行 {0}": "The mail program last ran {0}",
+ "寄信程式還沒跑過": "The mail program hasn't run yet",
+ "還沒產生寄信金鑰": "No mail key has been created yet",
+ "已開放給所有會員": "open to all members",
+ "目前只有管理員能用": "admins only for now",
+ "管理員：{0}，{1}。{2} 人打開，今天寄了 {3}／{4} 封。": "Admin: {0}, {1}. {2} turned on, {3}/{4} sent today.",
+ "每晚寄信給我": "Email me every night",
+ "寄信通知": "Email notifications",
+ "到警示頁": "Go to alerts"
+}

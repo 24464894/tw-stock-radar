@@ -4,6 +4,7 @@ import { resample, heikin } from './ta.js';
 import { STUDY, cleanStudies, cleanParams, DEFAULT_STUDIES } from './studies.js';
 import { has } from './format.js';
 import * as userdata from './userdata.js';
+import { term } from './i18n.js';
 import * as longHistory from './longHistory.js';
 import { isPriceType, buildPrice, cleanPriceOpts } from './priceCharts.js';
 
@@ -217,7 +218,7 @@ export class Desk {
   removeCompare(code) { this.s.compare = this.s.compare.filter(c => c !== code); this.save(); }
   compareName(code, own) {
     if (code === '@TAIEX') return '加權指數'; if (code === '@EW') return '全市場等權';
-    if (code === '@IND') return `${this.ctx.byCode.get(own)?.industry || '同產業'} 等權`;
+    if (code === '@IND') return `${term(this.ctx.byCode.get(own)?.industry) || '同產業'} 等權`;
     return this.ctx.byCode.get(code)?.name || code;
   }
   /** 讀比較對象的收盤價。回傳讀不到的代號（已經從比較裡拿掉） */

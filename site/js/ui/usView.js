@@ -1,6 +1,7 @@
 // 美股頁（試用）的畫面：左邊排行和篩選，右邊線圖。計算在 us.js。使用者自己的歷史資料在 usOwnView.js。
 import { rows, pick, dayBars, halfHours, firstCode, SORTS, LIMIT, CREDIT, CREDIT_LINK, TERMS, yahoo, events } from '../us.js';
 import { fmt, pct, has } from '../format.js';
+import { term } from '../i18n.js';
 import { esc, cls, legendHtml } from './html.js';
 import { KChart } from './kchart.js';
 import { popover } from './widgets.js';
@@ -136,7 +137,7 @@ async function drawChart(root, at) {
   if (mine) {
     seg(root, 'us-tfs', 'tf', TF, st.ownTf);
     notes.hidden = true;
-    tip.textContent = `這張圖用的是你自己的資料：${mine.label}。${mine.note}。`;
+    tip.textContent = `這張圖用的是你自己的資料：${mine.label}。${term(mine.note)}。`;
     drawOwn(box, mine, name);
     return;
   }

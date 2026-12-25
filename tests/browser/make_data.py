@@ -96,6 +96,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write("brokers.json", [{"code": "6488", "date": days[-1], "rows": [["甲券商", 900, 100], ["乙券商", 300, 800], ["丙券商", 120, 80]]}])
     store.save_all()
     write_outputs(data_dir, {"twse_quotes": {"ok": True, "rows": 80, "date": days[-1]}, "holders": {"ok": True, "rows": 124, "date": "2026-12-18"}})
+    write("names_en.json", {c: f"TEST {c}" for c, _, _ in codes()})        # 英文版的公司名稱
     write("history.json", bundle.build(data_dir))
     us(data_dir / "us", rng)
     recap.run(data_dir, past=5)

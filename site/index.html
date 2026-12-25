@@ -3,10 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // 開哪個語言：上次選過的優先。沒選過時，只有瀏覽器不是中文、也不在台灣的新訪客先看英文版。
+    // 英文版 (en/) 的這一段會多一個 data-lang="en"。鍵的名字跟 js/i18n.js 一樣，要改一起改。
+    (function () {
+      try {
+        var en = document.currentScript.dataset.lang === 'en', key = 'tw-stock-radar.lang', want = localStorage.getItem(key);
+        if (!want && !/bot|crawl|spider|slurp|preview/i.test(navigator.userAgent)) {
+          var zh = (navigator.languages || [navigator.language]).some(function (l) { return /^zh/i.test(l); });
+          var here = /Taipei/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+          var known = Object.keys(localStorage).some(function (k) { return k.indexOf('tw-stock-radar.') === 0; });
+          if (!zh && !here && !known) localStorage.setItem(key, want = 'en');
+        }
+        if (want === (en ? 'zh' : 'en')) location.replace((en ? '../' : 'en/') + location.search + location.hash);
+      } catch (e) { /* 不能存資料的瀏覽器：留在這一版 */ }
+    })();
+  </script>
   <title>尋牛 TradeNiu｜台股盤後看盤與選股</title>
   <meta name="description" content="尋牛 TradeNiu：用證交所、櫃買中心免費開放資料做的台股盤後看盤與條件選股工具。">
   <meta name="theme-color" content="#070b14">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-Hant" href="https://24464894.github.io/tw-stock-radar/">
+  <link rel="alternate" hreflang="en" href="https://24464894.github.io/tw-stock-radar/en/">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/workbench.css">
@@ -41,6 +59,7 @@
       </div>
       <span class="spacer"></span>
       <span id="data-date" data-hook="data-date" class="data-date"></span>
+      <a href="en/" id="lang-link" data-hook="lang-link" class="lang-link" lang="en" title="English version">EN</a>
       <a href="#/account" id="account-link" data-hook="account-link" class="account-link" data-nav="account">帳號</a>
     </header>
 

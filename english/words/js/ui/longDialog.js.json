@@ -1,0 +1,12 @@
+{
+ "你看哪一檔，瀏覽器就直接向 FinMind 查那一檔的多年日 K、三大法人和融資融券。打開財報頁時，再查季報、月營收、股利和每天的本益比；打開季節性頁時，再查除權息、減資和分割的參考價。": "When you look at a stock, your browser queries FinMind directly for its multi-year daily prices, institutional investors, margin loans and shorts. The financials page also asks for quarterly reports, monthly revenue, dividends and daily P/E. The seasonality page also asks for the reference prices on ex-dividend, capital reduction and split days.",
+ "資料只留在你的瀏覽器，不會存到本站。FinMind 會看到你的 IP 和查詢的股票。": "The data stays in your browser and isn't saved on this site. FinMind sees your IP address and the stocks you look up.",
+ "免費查詢每小時約 300 次，看一檔用 3 次，財報頁再用 4 次，季節性頁再用 3 次。看過的 6 小時內不用再查。": "Free queries are limited to about 300 an hour. Each stock uses 3, the financials page 4 more, and the seasonality page 3 more. Anything you viewed in the last 6 hours isn't queried again.",
+ "FinMind 的免費資料只限個人、非商業使用，": "FinMind's free data is for personal, non-commercial use only. ",
+ "看條款": "See the terms",
+ "載入完整歷史": "Load full history",
+ "開啟": "Turn on",
+ "完整歷史從哪裡來": "Where the full history comes from",
+ "知道了": "Got it",
+ "關掉完整歷史": "Turn off full history"
+}

@@ -1,0 +1,10 @@
+{
+ "漲最多": "Top gainers",
+ "跌最多": "Top losers",
+ "這段漲最多": "Top gainers, whole period",
+ "IEX 成交最多": "Most traded on IEX",
+ "1 股拆成 {0} 股": "1 share became {0} shares",
+ "{0} 股併成 1 股": "{0} shares became 1 share",
+ "收盤變成前一天的 {0} 倍": "The close was {0}× the previous day's",
+ "收盤只剩前一天的 {0}%": "The close was only {0}% of the previous day's"
+}

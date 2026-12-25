@@ -33,8 +33,8 @@ function niceStep(range, target) {
 }
 function fmtNum(v, step) {
   const a = Math.abs(v);
-  if (a >= 1e8) return (v / 1e8).toFixed(1) + '億';
-  if (a >= 1e4 && step >= 1000) return (v / 1e4).toFixed(a >= 1e5 ? 0 : 1) + '萬';
+  if (a >= 1e8) return `${(v / 1e8).toFixed(1)}億`;
+  if (a >= 1e4 && step >= 1000) return `${(v / 1e4).toFixed(a >= 1e5 ? 0 : 1)}萬`;
   const nd = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3;
   return v.toFixed(nd);
 }

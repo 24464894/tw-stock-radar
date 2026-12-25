@@ -2,6 +2,7 @@
 import { chipCheck, marginNote, chipUniverse, chipPool, topBy, quadrants, axisMax, moneyFlow, brokerFlows } from '../chips.js';
 import { PAL, UP, DOWN, alpha } from '../colors.js';
 import { pct, lots as n0, signed as sg } from '../format.js';
+import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
 import { paint, token } from './theme.js';
 
@@ -24,7 +25,7 @@ export async function renderChips(root, ctx) {
   const note = marginNote(all, ctx.snapshot.date);
   root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>籌碼雷達</h2><p>${esc(ctx.snapshot.date)} 盤後。誰在買、誰在退，用官方公開的籌碼資料排出來。${note ? `<br>${note}。` : ''}</p></div></div>
     <div class="toolbar"><div class="seg" role="group" aria-label="籌碼類別">${TABS.map(([k, t]) => `<button data-hook="chips-tab-${k}" data-tab="${k}">${t}</button>`).join('')}</div><span class="spacer"></span>
-      <label>產業 <select id="ch-ind" data-hook="chips-industry"><option value="">全部</option>${inds.map(i => `<option ${i === st.ind ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select></label>
+      <label>產業 <select id="ch-ind" data-hook="chips-industry"><option value="">全部</option>${inds.map(i => `<option value="${esc(i)}" ${i === st.ind ? 'selected' : ''}>${esc(term(i))}</option>`).join('')}</select></label>
       <label title="成交太少的股票，籌碼數字容易失真">成交值 <select id="ch-min" data-hook="chips-min">${[[0, '不限'], [0.1, '1 千萬以上'], [0.5, '5 千萬以上'], [2, '2 億以上'], [10, '10 億以上']].map(([v, t]) => `<option value="${v}" ${v === st.min ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><div id="ch-body" data-hook="chips-body"></div></div>`;
   const body = root.querySelector('#ch-body');
   const pool = () => chipPool(all, st), top = topBy;
@@ -63,13 +64,13 @@ export async function renderChips(root, ctx) {
       if (st.tab !== 'money') return;
       const rows = moneyFlow(m);
       const max = Math.max(...rows.map(r => Math.abs(r.chg)), .1);
-      body.innerHTML = card('資金往哪個產業移動', '最近 5 天佔全市場成交值的比重，跟再之前 20 天比。漲跌是產業內每檔股票的平均，不看市值大小。點產業可以看成分股。', `<div class="table-wrap tall"><table class="grid money"><thead><tr><th>產業</th><th>檔數</th><th>比重變化</th><th>5 日比重</th><th>今日</th><th>5 日</th><th>20 日</th><th>近 60 天</th></tr></thead><tbody>${rows.map(r => `<tr data-ind="${esc(r.name)}"><td><b>${esc(r.name)}</b></td><td>${r.n}</td><td><div class="diverge"><i class="${r.chg >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(r.chg) / max * 50}%"></i><span>${r.chg > 0 ? '+' : ''}${r.chg.toFixed(2)}</span></div></td><td>${r.now.toFixed(1)}%</td>${['d1', 'd5', 'd20'].map(k => `<td class="${cls(r[k])}">${pct(r[k])}</td>`).join('')}<td>${spark(r.line)}</td></tr>`).join('')}</tbody></table></div>`);
+      body.innerHTML = card('資金往哪個產業移動', '最近 5 天佔全市場成交值的比重，跟再之前 20 天比。漲跌是產業內每檔股票的平均，不看市值大小。點產業可以看成分股。', `<div class="table-wrap tall"><table class="grid money"><thead><tr><th>產業</th><th>檔數</th><th>比重變化</th><th>5 日比重</th><th>今日</th><th>5 日</th><th>20 日</th><th>近 60 天</th></tr></thead><tbody>${rows.map(r => `<tr data-ind="${esc(r.name)}"><td><b>${esc(term(r.name))}</b></td><td>${r.n}</td><td><div class="diverge"><i class="${r.chg >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(r.chg) / max * 50}%"></i><span>${r.chg > 0 ? '+' : ''}${r.chg.toFixed(2)}</span></div></td><td>${r.now.toFixed(1)}%</td>${['d1', 'd5', 'd20'].map(k => `<td class="${cls(r[k])}">${pct(r[k])}</td>`).join('')}<td>${spark(r.line)}</td></tr>`).join('')}</tbody></table></div>`);
     },
     async brokers() {
       body.innerHTML = '<p class="muted">讀取中…</p>';
       let list; try { list = await ctx.brokers(); } catch { list = []; }
       if (st.tab !== 'brokers') return;
-      body.innerHTML = `<div class="note">櫃買中心每天公布上櫃成交量前 30 名的股票，和每檔進出最多的 10 家券商。上市股票和其他上櫃股票的分點資料要付費，這裡沒有。</div><div class="broker-grid">${brokerFlows(list, st.ind, ctx.byCode).map(s => `<div class="card"><h3><a href="#/chart/${esc(s.code)}">${esc(s.code)} ${esc(s.name)}</a> <small class="muted">${esc(s.date.slice(5).replace('-', '/'))}</small></h3><ul class="brokers">${s.rows.map(r => `<li title="買 ${n0(r.buy)} 張、賣 ${n0(r.sell)} 張"><span>${esc(r.name)}</span><div class="diverge"><i class="${r.net >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(r.net) / s.max * 50}%"></i></div><b class="${cls(r.net)}">${sg(r.net)}</b></li>`).join('')}</ul></div>`).join('') || '<div class="card"><p class="muted">還沒有資料。</p></div>'}</div>`;
+      body.innerHTML = `<div class="note">櫃買中心每天公布上櫃成交量前 30 名的股票，和每檔進出最多的 10 家券商。上市股票和其他上櫃股票的分點資料要付費，這裡沒有。</div><div class="broker-grid">${brokerFlows(list, st.ind, ctx.byCode).map(s => `<div class="card"><h3><a href="#/chart/${esc(s.code)}">${esc(s.code)} ${esc(s.name)}</a> <small class="muted">${esc(s.date.slice(5).replace('-', '/'))}</small></h3><ul class="brokers">${s.rows.map(r => `<li title="買 ${n0(r.buy)} 張、賣 ${n0(r.sell)} 張"><span>${esc(term(r.name))}</span><div class="diverge"><i class="${r.net >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(r.net) / s.max * 50}%"></i></div><b class="${cls(r.net)}">${sg(r.net)}</b></li>`).join('')}</ul></div>`).join('') || '<div class="card"><p class="muted">還沒有資料。</p></div>'}</div>`;
     },
   };
   const draw = () => { root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === st.tab)); return VIEW[st.tab](); };
@@ -113,7 +114,7 @@ function scatter(box, rows, xk, yk) {
   const near = e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, bd = 14; for (const p of pts) { const k = Math.hypot(p.x - x, p.y - y) - p.rad; if (k < bd || (best && k <= 0 && p.rad < best.rad)) { bd = Math.max(k, 0); best = p; } } return best; };
   cv.onmousemove = e => {
     const p = near(e); tip.hidden = !p; cv.style.cursor = p ? 'pointer' : ''; if (!p) return;
-    tip.innerHTML = `<b>${esc(p.r.name)} ${esc(p.r.code)}</b><span>${esc(p.r.industry || '')}</span><dl><dt>股價</dt><dd class="${cls(p.r[xk])}">${pct(p.r[xk])}</dd><dt>融資</dt><dd>${pct(p.r[yk])}</dd><dt>成交值</dt><dd>${p.r.value.toFixed(1)} 億</dd></dl>`;
+    tip.innerHTML = `<b>${esc(p.r.name)} ${esc(p.r.code)}</b><span>${esc(term(p.r.industry) || '')}</span><dl><dt>股價</dt><dd class="${cls(p.r[xk])}">${pct(p.r[xk])}</dd><dt>融資</dt><dd>${pct(p.r[yk])}</dd><dt>成交值</dt><dd>${p.r.value.toFixed(1)} 億</dd></dl>`;
     tip.style.left = `${Math.min(p.x + 14, box.clientWidth - tip.offsetWidth - 6)}px`; tip.style.top = `${Math.max(4, Math.min(p.y - 20, box.clientHeight - tip.offsetHeight - 6))}px`;
   };
   cv.onmouseleave = () => { tip.hidden = true; };

@@ -1,0 +1,16 @@
+{
+ "每個交易日晚上最多一封，列出當天符合的警示。沒有符合就不寄。": "At most one email per trading day, in the evening, listing the alerts that matched. No matches, no email.",
+ "寄到 {0}。每個交易日晚上最多一封，沒有符合就不寄。": "Sent to {0}. At most one email per trading day, in the evening. No matches, no email.",
+ "確認信已經寄到 {0}，打開信裡的網址、按「開始收信」，才會開始寄警示。收件匣找不到的話，看看垃圾信匣，並回報為非垃圾郵件。": "A confirmation email has been sent to {0}. Open the link in it and press the button to start getting alerts. The email and its page are in Chinese. If it isn't in your inbox, check spam and mark it as not spam.",
+ "下一次寄信時，會先寄一封確認信到 {0}。打開信裡的網址、按「開始收信」，才會開始寄警示。收件匣找不到的話，看看垃圾信匣。": "The next time emails go out, a confirmation email will first be sent to {0}. Open the link in it and press the button to start getting alerts. The email is in Chinese. If it isn't in your inbox, check spam.",
+ "開始收警示信": "Start alert emails",
+ "按下面的按鈕，之後每個交易日晚上最多寄一封，列出當天符合的警示。": "Press the button below to get at most one email per trading day, in the evening, listing the alerts that matched.",
+ "開始收信": "Start emails",
+ "好了，下一次有警示符合時就會寄信給你。": "Done. You'll get an email the next time an alert matches.",
+ "這個連結已經用過，或是過期了。請到「警示」頁看目前的狀態。": "This link has already been used or has expired. Check the current status on the Alerts page.",
+ "停止警示信": "Stop alert emails",
+ "按下面的按鈕，我們就不再寄警示信給你。網站上的警示會留著。": "Press the button below and we'll stop sending you alert emails. Your alerts on the site stay.",
+ "停止寄信": "Stop emails",
+ "已經停止寄信。想再收的話，到「警示」頁打開就好。": "Emails are off. To get them again, turn them on from the Alerts page.",
+ "找不到這個連結。請從最近一封信打開，或到「警示」頁關掉。": "That link wasn't found. Open it from your most recent email, or turn emails off on the Alerts page."
+}

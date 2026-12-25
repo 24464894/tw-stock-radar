@@ -1,6 +1,6 @@
 // 盤後重點：數字跟資料一樣、換日期、複製、從總覽打開。
 import { readFileSync } from 'node:fs';
-import { test, expect, open, hook } from './helpers.mjs';
+import { test, expect, open, hook, isEnglish } from './helpers.mjs';
 
 const page0 = JSON.parse(readFileSync(new URL('./.data/recap/2026-12-23.json', import.meta.url), 'utf8'));
 const days = JSON.parse(readFileSync(new URL('./.data/recap/index.json', import.meta.url), 'utf8')).map(d => d.date);
@@ -39,7 +39,7 @@ test('複製短影片重點：有日期、來源和免責', async ({ page, conte
   await expect(hook(page, 'toast')).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text.replace(/\r/g, '')).toBe(await hook(page, 'recap-text').textContent());
-  for (const s of ['2026-12-23', '證交所', '不構成投資建議']) expect(text).toContain(s);
+  for (const s of isEnglish() ? ['2026-12-23', 'TWSE', 'investment advice'] : ['2026-12-23', '證交所', '不構成投資建議']) expect(text).toContain(s);
 });
 
 test('公告只當成文字，點股票打開線圖', async ({ page }) => {

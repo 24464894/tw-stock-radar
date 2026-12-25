@@ -1,0 +1,5 @@
+{
+ "策略引擎載入失敗，請重新整理網頁再試": "The strategy engine didn't load. Please refresh the page and try again",
+ "算太久了，已經停下來。請減少計算步驟或縮小股票範圍": "That took too long, so it was stopped. Use fewer steps or fewer stocks",
+ "歷史資料下載太久，請檢查網路再試一次": "The price history took too long to download. Check your connection and try again"
+}

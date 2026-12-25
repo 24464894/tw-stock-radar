@@ -2,6 +2,7 @@
 // 沒有打包檔時（例如本機剛 clone 下來）可以改讀單檔的 daily/<代號>.json。
 
 import { isOn, extend, getFund } from '../longHistory.js';
+import { localize } from '../i18n.js';
 import { seenFin, seenRev, docReports, fundReports, joinReports } from './reports.js';
 
 const MAX_SINGLE = 60;   // 沒有打包檔時最多一檔一檔讀這麼多
@@ -102,7 +103,7 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
   let bundle = null;
   const daily = async c => {
     const r = await get(`${base}daily/${encodeURIComponent(c)}.json`);
-    return r.ok ? r.json() : null;
+    return r.ok ? localize(await r.json()) : null;
   };
   // 單一股票（加上對照用的 0050）而且使用者打開了「完整歷史」：用多年的資料
   async function longRun(codes, needReports) {
@@ -115,7 +116,7 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
   return async (codes, needReports = false) => {
     const long = await longRun(codes, needReports);
     if (long) return long;
-    bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await r.json()) : null));
+    bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await localize(await r.json())) : null));
     let all;
     try { all = await bundle; } catch (err) { bundle = null; throw err; }
     if (all) {

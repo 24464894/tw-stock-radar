@@ -46,6 +46,7 @@ jobs:
         with:
           node-version: "22"
       - run: python -m tests.browser.make_data tests/browser/.data
+      - run: python -m english.build
       - working-directory: tests/browser
         run: |
           npm ci

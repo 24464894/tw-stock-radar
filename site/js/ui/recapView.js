@@ -1,6 +1,7 @@
 // 盤後重點頁：大盤一段話、三件事、可以複製的短影片重點，下面是明細。句子都來自 recap.js。
 import * as recap from '../recap.js';
 import { pct, lots, has } from '../format.js';
+import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
 import { subnav } from './marketView.js';
 import { toast } from './widgets.js';
@@ -36,7 +37,7 @@ export async function renderRecap(root, { snapshot, days, load, date }) {
         <ol class="rc-picks">${recap.picks(p).map(x => `<li data-hook="recap-pick" data-k="${x.k}"><div><h3>${x.code ? `<a href="#/chart/${esc(x.code)}">${esc(x.title)}</a>` : esc(x.title)}</h3><p>${esc(x.text)}</p>${news(p, x.code)}</div></li>`).join('')}</ol>
         ${unusual(p)}
         ${chips(p)}
-        ${card('公司公告', `上面提到的公司，從 ${esc(recap.md(p.prev || p.date))} 收盤後到更新時發的重大訊息標題，照原文。`, p.news?.length ? `<ul class="rc-news">${p.news.map(n => `<li><time>${esc(recap.md(n.date))} ${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.name)}</b></a><span>${esc(n.title)}</span></li>`).join('')}</ul>` : '', 'recap-news')}
+        ${card('公司公告', `上面提到的公司，從 ${esc(recap.md(p.prev || p.date))} 收盤後到更新時發的重大訊息標題，照原文。`, p.news?.length ? `<ul class="rc-news">${p.news.map(n => `<li><time>${esc(recap.md(n.date))} ${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.name)}</b></a><span lang="zh-Hant">${esc(n.title)}</span></li>`).join('')}</ul>` : '', 'recap-news')}
       </div>
       <div>
         <section class="card rc-copy"><header class="row"><h3>短影片重點</h3><button class="btn primary" data-hook="recap-copy">複製</button></header><pre data-hook="recap-text">${esc(text)}</pre></section>
@@ -68,7 +69,7 @@ function top(p) {
 /** 重點裡的股票有公告就放在下面。標題是公司寫的，當成純文字 */
 function news(p, code) {
   const n = code && p.news?.find(x => x.code === code);
-  return n ? `<p class="rc-quote">公司 ${esc(recap.md(n.date))} ${esc(n.time)} 公告：「${esc(n.title)}」</p>` : '';
+  return n ? `<p class="rc-quote">公司 ${esc(recap.md(n.date))} ${esc(n.time)} 公告：「<span lang="zh-Hant">${esc(n.title)}</span>」</p>` : '';
 }
 function unusual(p) {
   const dis = new Set(p.disposal || []);
@@ -83,7 +84,7 @@ function chips(p) {
 }
 function sectors(p) {
   const all = [...p.sectors.in, ...p.sectors.out], max = Math.max(...all.map(s => Math.abs(s.chg)), 0.1);
-  const row = s => `<li><b>${esc(s.name)}</b><span class="rc-bar"><i class="${s.chg > 0 ? 'pos' : 'neg'}" style="width:${Math.abs(s.chg) / max * 100}%"></i></span><span>${s.was.toFixed(1)}% → <b>${s.share.toFixed(1)}%</b></span><small>平均 <span class="${cls(s.avg)}">${pct(s.avg)}</span></small></li>`;
+  const row = s => `<li><b>${esc(term(s.name))}</b><span class="rc-bar"><i class="${s.chg > 0 ? 'pos' : 'neg'}" style="width:${Math.abs(s.chg) / max * 100}%"></i></span><span>${s.was.toFixed(1)}% → <b>${s.share.toFixed(1)}%</b></span><small>平均 <span class="${cls(s.avg)}">${pct(s.avg)}</span></small></li>`;
   return card('資金往哪些產業移動', '佔個股成交值的比重，前 20 個交易日平均 → 今天。只代表成交多寡，不代表買超。', all.length ? `<h4>比重增加</h4><ul class="rc-sec">${p.sectors.in.map(row).join('')}</ul><h4>比重減少</h4><ul class="rc-sec">${p.sectors.out.map(row).join('')}</ul>` : '', 'recap-sectors');
 }
 function movers(p) {

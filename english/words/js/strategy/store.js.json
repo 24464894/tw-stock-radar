@@ -1,0 +1,17 @@
+{
+ "這個瀏覽器存不了資料（可能是無痕模式或空間滿了）": "This browser can't store data (you may be in private mode or out of space)",
+ "這份策略太長，帳號裡存不下（目前一份最多 {0} 個字）。可以刪掉一些註解，或請站長放寬上限": "This strategy is too long for your account (the limit is {0} characters for now). Remove some comments, or ask the site owner to raise the limit",
+ "名稱要 1 到 40 個字": "The name must be 1 to 40 characters",
+ "請幫策略取個名字": "Give the strategy a name",
+ "名稱最多 40 個字": "The name can be up to 40 characters",
+ "策略是空的": "The strategy is empty",
+ "策略太長了，最多 {0} 個字": "The strategy is too long. The limit is {0} characters",
+ "未命名": "Untitled",
+ "有 {0} 個策略太長，帳號裡存不下，先留在這台裝置": "{0} strategies are too long for your account, so they stay on this device",
+ "帳號已經存滿 {0} 個策略，還有 {1} 個留在這台裝置": "Your account already holds {0} strategies, so {1} stay on this device",
+ "雲端策略還沒開放，先存在這台裝置，開放後會自動帶進你的帳號": "Saving strategies online isn't available yet. They stay on this device for now and move to your account once it is",
+ "連不上你的雲端策略（{0}），先存在這台裝置，下次連上會自動帶進帳號": "Can't reach your saved strategies ({0}). They stay on this device for now and move to your account next time it connects",
+ "已經有一個叫「{0}」的策略，請換個名字": "You already have a strategy called \"{0}\". Please choose another name",
+ "最多存 {0} 個策略，請先刪掉一些": "You can save up to {0} strategies. Please delete some first",
+ "這個策略在別的地方改過或刪掉了，這次沒有存，避免蓋掉它。可以改個名字存成新的，或從左邊重新打開最新的版本": "This strategy was changed or deleted somewhere else, so it wasn't saved, to avoid overwriting it. Rename it to save a new copy, or open the latest version from the left"
+}

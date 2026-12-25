@@ -2,6 +2,7 @@
 import { Screener, OPS, INDUSTRY, QUICK, fieldLabel, columnLabel, kindOf, pickable, quarterName, reportPeriods } from '../screener.js';
 import { FIELDS, FIELD, COLUMN_SETS } from '../fields.js';
 import * as store from '../store.js';
+import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
 import { downloadCSV } from './widgets.js';
 
@@ -61,7 +62,7 @@ export function renderScreener(root, snapshot, meta, opts) {
         <div class="toolbar">
           <button id="add" data-hook="cond-add" class="btn">＋ 加條件</button>
           <select id="market" data-hook="screen-market" aria-label="市場"><option value="all">上市＋上櫃</option><option value="TWSE">只看上市</option><option value="TPEx">只看上櫃</option></select>
-          <select id="industry" data-hook="screen-industry" aria-label="產業"><option value="">全部產業</option>${s.industries.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+          <select id="industry" data-hook="screen-industry" aria-label="產業"><option value="">全部產業</option>${s.industries.map(x => `<option value="${esc(x)}">${esc(term(x))}</option>`).join('')}</select>
           <label class="check"><input type="checkbox" id="only-watch" data-hook="screen-only-watch"> 只看自選</label>
           <button id="run" data-hook="screen-run" class="btn primary">開始選股</button>
           <span id="count" data-hook="screen-count" class="count"></span>
@@ -89,7 +90,7 @@ export function renderScreener(root, snapshot, meta, opts) {
     const now = s.quick(), quick = root.querySelector('#quick');
     for (const q of QUICK) quick.elements[q.key].value = now[q.key];
     condsEl.innerHTML = s.conds.map((c, i) => {
-      if (c.field === INDUSTRY) return `<div class="cond" data-hook="cond" data-i="${i}"><span class="and">${i === 0 ? '條件' : '而且'}</span><span>產業是 <b>${esc(c.value)}</b></span><button data-hook="cond-remove" class="remove" data-k="remove" title="刪除">✕</button></div>`;
+      if (c.field === INDUSTRY) return `<div class="cond" data-hook="cond" data-i="${i}"><span class="and">${i === 0 ? '條件' : '而且'}</span><span>產業是 <b>${esc(term(c.value))}</b></span><button data-hook="cond-remove" class="remove" data-k="remove" title="刪除">✕</button></div>`;
       const f = FIELD[c.field] || FIELDS[0];
       const isBool = f.type === 'bool';
       const rhsMode = c.rhsField ? 'field' : 'value';

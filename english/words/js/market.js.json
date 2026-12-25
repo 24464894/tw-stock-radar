@@ -1,0 +1,22 @@
+{
+ "今日漲跌": "Today",
+ "5 日漲跌": "5 days",
+ "20 日漲跌": "20 days",
+ "60 日漲跌": "60 days",
+ "融資 5 日增減": "Margin, 5-day change",
+ "法人買賣超佔量（上櫃）": "Institutions net buy, % of volume (TPEx)",
+ "營收年增": "Revenue YoY",
+ "離 60 日高點": "From 60-day high",
+ "{0} 月營收": "{0:month} revenue",
+ "全部公司": "All companies",
+ "{0} 年報": "{0} annual report",
+ "股本 100 億以上、金融保險業": "Paid-in capital of NT$10B or more, and financials",
+ "其他公司": "Other companies",
+ "第 1 季財報": "Q1 report",
+ "金控以外": "All except financial holding companies",
+ "金控": "Financial holding companies",
+ "第 2 季財報": "Q2 report",
+ "一般公司": "Most companies",
+ "金融保險業、KY 股": "Financials and KY (foreign-registered) stocks",
+ "第 3 季財報": "Q3 report"
+}

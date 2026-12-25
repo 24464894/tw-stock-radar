@@ -4,6 +4,7 @@ import { PAL, UP, DOWN, alpha } from '../colors.js';
 import { pct } from '../format.js';
 import { esc, cls } from './html.js';
 import { paint, token, rgb } from './theme.js';
+import { term } from '../i18n.js';
 import { KChart } from './kchart.js';
 
 export const SUBNAV = [['', '今日'], ['recap', '盤後重點'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆'], ['news', '公告']];
@@ -20,7 +21,7 @@ export function renderHeatmap(root, { snapshot }) {
   root.innerHTML = `<div class="wrap wide">${subnav('heatmap')}
     <div class="toolbar heat-bar"><label>方塊大小 <select data-hook="heat-size" data-k="size">${opt(SIZE, heat.size)}</select></label><label>顏色 <select data-hook="heat-color" data-k="color">${opt(COLOR, heat.color)}</select></label>
       <label>市場 <select data-hook="heat-market" data-k="market">${opt([['all', '上市＋上櫃'], ['TWSE', '上市'], ['TPEx', '上櫃']], heat.market)}</select></label>
-      <label>產業 <select data-hook="heat-ind" data-k="ind"><option value="">全部</option>${inds.map(i => `<option ${i === heat.ind ? 'selected' : ''}>${esc(i)}</option>`).join('')}</select></label><span class="spacer"></span><span class="heat-legend" id="heat-legend"></span></div>
+      <label>產業 <select data-hook="heat-ind" data-k="ind"><option value="">全部</option>${inds.map(i => `<option value="${esc(i)}" ${i === heat.ind ? 'selected' : ''}>${esc(term(i))}</option>`).join('')}</select></label><span class="spacer"></span><span class="heat-legend" id="heat-legend"></span></div>
     ${rows.length ? '<div class="heat"><canvas data-hook="heat-canvas"></canvas><div class="heat-tip" hidden></div></div><p class="muted small">點產業名稱放大，點股票看線圖。每個產業最多畫 40 檔，其餘太小就不畫。</p>' : '<div class="card"><p class="muted">還沒有產業資料，等下一次每日更新後就會出現。</p></div>'}</div>`;
   if (!rows.length) return;
   const box = root.querySelector('.heat'), cv = box.querySelector('canvas'), tip = box.querySelector('.heat-tip'), ctx = cv.getContext('2d');
@@ -38,7 +39,7 @@ export function renderHeatmap(root, { snapshot }) {
       if (head) {
         heads.push({ name: g.item.name, x: g.x, y: g.y, w: g.w, h: head });
         ctx.font = `600 11px ${font}`; ctx.fillStyle = token('--text-2'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText(clip(ctx, g.item.name, g.w - 8), g.x + 4, g.y + 9);
+        ctx.fillText(clip(ctx, term(g.item.name), g.w - 8), g.x + 4, g.y + 9);
       }
       for (const c of treemap(g.item.list, size, g.x + 1, g.y + head, g.w - 2, g.h - head - 1)) {
         const v = c.item[heat.color];
@@ -59,7 +60,7 @@ export function renderHeatmap(root, { snapshot }) {
     const { x, y, cell, head } = at(e); cv.style.cursor = cell || head ? 'pointer' : '';
     tip.hidden = !cell; if (!cell) return;
     const s = cell.item, label = COLOR.find(c => c[0] === heat.color)[1];
-    tip.innerHTML = `<b>${esc(s.name)} ${esc(s.code)}</b><span>${esc(s.industry)}</span><dl><dt>收盤</dt><dd>${s.close}</dd><dt>今日</dt><dd class="${cls(s.chg_pct)}">${pct(s.chg_pct)}</dd>${heat.color !== 'chg_pct' ? `<dt>${label}</dt><dd>${pct(s[heat.color])}</dd>` : ''}<dt>市值</dt><dd>${s.mcap ? `${Math.round(s.mcap).toLocaleString()} 億` : '—'}</dd><dt>成交值</dt><dd>${(s.value || 0).toFixed(1)} 億</dd></dl>`;
+    tip.innerHTML = `<b>${esc(s.name)} ${esc(s.code)}</b><span>${esc(term(s.industry))}</span><dl><dt>收盤</dt><dd>${s.close}</dd><dt>今日</dt><dd class="${cls(s.chg_pct)}">${pct(s.chg_pct)}</dd>${heat.color !== 'chg_pct' ? `<dt>${label}</dt><dd>${pct(s[heat.color])}</dd>` : ''}<dt>市值</dt><dd>${s.mcap ? `${Math.round(s.mcap).toLocaleString()} 億` : '—'}</dd><dt>成交值</dt><dd>${(s.value || 0).toFixed(1)} 億</dd></dl>`;
     tip.style.left = `${Math.min(x + 14, box.clientWidth - tip.offsetWidth - 6)}px`; tip.style.top = `${Math.min(y + 14, box.clientHeight - tip.offsetHeight - 6)}px`;
   };
   cv.onmouseleave = () => { tip.hidden = true; };
@@ -102,7 +103,7 @@ export async function renderNews(root, { news, byCode, watchCodes }) {
   const draw = () => {
     const l = filterNews(all, nf, byCode, watchCodes());
     root.querySelector('#nw-n').textContent = `${l.length.toLocaleString()} 則`;
-    box.innerHTML = l.length ? `<ul class="news wide">${l.slice(0, nf.n).map((n, i) => `${i && l[i - 1].date === n.date ? '' : `<li class="day">${esc(n.date)}</li>`}<li data-hook="news-row" data-code="${esc(n.code)}"><time>${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.code)}</b> ${esc(byCode.get(n.code).name)}</a><span>${esc(n.title)}</span></li>`).join('')}</ul>${l.length > nf.n ? '<button class="btn" id="nw-more">看更多</button>' : ''}` : `<p class="muted">${all.length ? '沒有符合的公告。' : '還沒有公告資料，等下一次每日更新後就會出現。'}</p>`;
+    box.innerHTML = l.length ? `<ul class="news wide">${l.slice(0, nf.n).map((n, i) => `${i && l[i - 1].date === n.date ? '' : `<li class="day">${esc(n.date)}</li>`}<li data-hook="news-row" data-code="${esc(n.code)}"><time>${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.code)}</b> ${esc(byCode.get(n.code).name)}</a><span lang="zh-Hant">${esc(n.title)}</span></li>`).join('')}</ul>${l.length > nf.n ? '<button class="btn" id="nw-more">看更多</button>' : ''}` : `<p class="muted">${all.length ? '沒有符合的公告。' : '還沒有公告資料，等下一次每日更新後就會出現。'}</p>`;
     const m = box.querySelector('#nw-more'); if (m) m.onclick = () => { nf.n += 200; draw(); };
   };
   root.querySelector('#nw-q').oninput = e => { nf.q = e.target.value; nf.n = 120; draw(); };
@@ -117,15 +118,15 @@ export async function renderCalendar(root, { snapshot, events, byCode, watchCode
   const draw = () => {
     const only = root.querySelector('#cal-watch')?.checked, { exdiv, agm, disposal } = calendar(ev, today, only ? watchCodes() : null);
     const link = e => `<a href="#/chart/${esc(e.code)}"><b>${esc(e.code)}</b> ${esc(byCode.get(e.code)?.name || e.name)}</a>`;
-    const week = d => '日一二三四五六'[new Date(`${d}T00:00:00Z`).getUTCDay()];
+    const week = d => '日 一 二 三 四 五 六'.split(' ')[new Date(`${d}T00:00:00Z`).getUTCDay()];
     root.innerHTML = `<div class="wrap">${subnav('calendar')}
       <div class="page-head"><div><h2>行事曆</h2><p>從 ${esc(today)} 起。除權息日是證交所、櫃買中心公布的預告，可能再調整。</p></div><label class="check"><input type="checkbox" id="cal-watch" data-hook="cal-watch" ${only ? 'checked' : ''}> 只看自選</label></div>
       <div class="cal-grid"><div><div class="card"><h3>除權息預告 <small class="muted">${exdiv.n} 檔</small></h3>
-        ${exdiv.days.map(({ date: d, list }) => `<div class="cal-day"><time>${Number(d.slice(5, 7))}/${Number(d.slice(8))}<small>週${week(d)}</small></time><ul>${list.map(e => { const c = byCode.get(e.code)?.close; return `<li data-hook="cal-exdiv" data-code="${esc(e.code)}">${link(e)}<span class="tag">除${e.type}</span><span>${e.cash ? `現金 ${+e.cash.toFixed(4)} 元${c ? `<small>約 ${(e.cash / c * 100).toFixed(2)}%</small>` : ''}` : e.type === '息' ? '<small>金額未公告</small>' : ''}${e.stock ? ` 配股率 ${+e.stock.toFixed(4)}` : ''}</span></li>`; }).join('')}</ul></div>`).join('') || '<p class="muted">沒有資料。</p>'}</div>
+        ${exdiv.days.map(({ date: d, list }) => `<div class="cal-day"><time>${Number(d.slice(5, 7))}/${Number(d.slice(8))}<small>週${week(d)}</small></time><ul>${list.map(e => { const c = byCode.get(e.code)?.close; return `<li data-hook="cal-exdiv" data-code="${esc(e.code)}">${link(e)}<span class="tag">除${term(e.type)}</span><span>${e.cash ? `現金 ${+e.cash.toFixed(4)} 元${c ? `<small>約 ${(e.cash / c * 100).toFixed(2)}%</small>` : ''}` : e.type === '息' ? '<small>金額未公告</small>' : ''}${e.stock ? ` 配股率 ${+e.stock.toFixed(4)}` : ''}</span></li>`; }).join('')}</ul></div>`).join('') || '<p class="muted">沒有資料。</p>'}</div>
       ${ym ? `<div class="card"><h3>${Number(ym.slice(5))} 月營收年增最多</h3><p class="muted small">今年和去年同月都有 1 億以上的公司</p><ul class="plain">${best.map(e => `<li>${link(e)}<span class="up">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div><div class="card"><h3>${Number(ym.slice(5))} 月營收年減最多</h3><ul class="plain">${worst.map(e => `<li>${link(e)}<span class="down">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div>` : ''}</div>
       <div><div class="card"><h3>財報和營收公布期限</h3><p class="muted small">公司最晚要在這天公告，通常會更早。遇到假日順延到下一個上班日，實際以公告為準。</p><ul class="plain">${deadlines(today).map(d => `<li><span class="dl"><b>${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8))}</b> ${d.what}</span><span><small>${d.who}</small>${d.left ? `${d.left} 天後` : '今天'}</span></li>`).join('')}</ul></div>
-      <div class="card"><h3>股東會 <small class="muted">${agm.n} 場</small></h3>${agm.days.slice(0, 40).map(({ date: d, list }) => `<div class="cal-day"><time>${Number(d.slice(5, 7))}/${Number(d.slice(8))}<small>週${week(d)}</small></time><ul>${list.map(e => `<li data-hook="cal-agm" data-code="${esc(e.code)}">${link(e)}<span class="tag">${e.type}</span><span>${e.elect ? '<small>改選董監</small>' : ''}</span></li>`).join('')}</ul></div>`).join('') || '<p class="muted">目前沒有已公告的股東會。股東常會大多在 5、6 月，公司從 3 月起陸續公告。</p>'}</div>
-      <div class="card"><h3>處置股票 <small class="muted">${disposal.length} 檔</small></h3><p class="muted small">短期漲跌或週轉異常，交易所改成分盤撮合的股票，買賣會比較慢。</p>${disposal.length ? `<ul class="plain">${disposal.map(e => `<li data-hook="cal-disposal" data-code="${esc(e.code)}">${link(e)}<span><small>${esc(e.reason)}</small>${esc(e.from.slice(5).replace('-', '/'))} 到 ${esc(e.to.slice(5).replace('-', '/'))}</span></li>`).join('')}</ul>` : '<p class="muted">目前沒有。</p>'}</div></div></div></div>`;
+      <div class="card"><h3>股東會 <small class="muted">${agm.n} 場</small></h3>${agm.days.slice(0, 40).map(({ date: d, list }) => `<div class="cal-day"><time>${Number(d.slice(5, 7))}/${Number(d.slice(8))}<small>週${week(d)}</small></time><ul>${list.map(e => `<li data-hook="cal-agm" data-code="${esc(e.code)}">${link(e)}<span class="tag">${term(e.type)}</span><span>${e.elect ? '<small>改選董監</small>' : ''}</span></li>`).join('')}</ul></div>`).join('') || '<p class="muted">目前沒有已公告的股東會。股東常會大多在 5、6 月，公司從 3 月起陸續公告。</p>'}</div>
+      <div class="card"><h3>處置股票 <small class="muted">${disposal.length} 檔</small></h3><p class="muted small">短期漲跌或週轉異常，交易所改成分盤撮合的股票，買賣會比較慢。</p>${disposal.length ? `<ul class="plain">${disposal.map(e => `<li data-hook="cal-disposal" data-code="${esc(e.code)}">${link(e)}<span><small>${esc(term(e.reason))}</small>${esc(e.from.slice(5).replace('-', '/'))} 到 ${esc(e.to.slice(5).replace('-', '/'))}</span></li>`).join('')}</ul>` : '<p class="muted">目前沒有。</p>'}</div></div></div></div>`;
     root.querySelector('#cal-watch').onchange = draw;
   };
   draw();

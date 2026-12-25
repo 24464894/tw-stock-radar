@@ -3,6 +3,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import * as store from './store.js';
 import * as userdata from './userdata.js';
+import { term, homeUrl, rememberLang } from './i18n.js';
 
 let sb = null;
 const state = { ready: false, user: null, profile: null, recovering: false, error: null, imported: null };
@@ -54,7 +55,7 @@ export function friendlyError(err) {
   if (/rate limit/i.test(msg)) return map.over_request_rate_limit;
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return '連不上會員伺服器，請檢查網路後再試';
   if (/row-level security|permission denied/i.test(msg)) return '沒有權限（帳號可能已被停用）';
-  return msg || '發生錯誤';
+  return term(msg) || '發生錯誤';
 }
 
 function loadScript(src) {
@@ -158,7 +159,7 @@ export async function init() {
   notify();
 }
 
-function redirectTo() { return location.origin + location.pathname; }
+function redirectTo() { rememberLang(); return homeUrl(); }   // 信裡的連結都開網站首頁，再換成現在用的語言
 
 export async function signIn(email, password) {
   check(await sb.auth.signInWithPassword({ email, password }));
@@ -202,7 +203,7 @@ export async function updateDisplayName(name) {
 
 /** typed：使用者在確認欄打的字，要是「刪除」才會動手 */
 export async function deleteMyAccount(typed) {
-  if (String(typed).trim() !== '刪除') throw new Error('請在確認欄輸入「刪除」兩個字');
+  if (String(typed).trim().toUpperCase() !== '刪除') throw new Error('請在確認欄輸入「刪除」兩個字');
   check(await sb.rpc('delete_my_account'));
   await sb.auth.signOut({ scope: 'local' });
 }

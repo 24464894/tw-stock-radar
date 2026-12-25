@@ -1,0 +1,5 @@
+{
+ "第 {0} 行：{1}": "Line {0}: {1}",
+ "這是指標 indicator()，沒有買賣指令。只能選「單一股票」按開始，看它畫的線": "This is an indicator() with no buy or sell orders. Choose \"Single stock\" and press start to see the lines it draws",
+ "測試": "Test"
+}

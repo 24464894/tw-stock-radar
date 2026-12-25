@@ -4,6 +4,8 @@
 // 所以別人寫的策略最多只能「拿股價算出數字」，碰不到網頁、帳號或網路。
 // 長度、步驟數、括號層數、天數都有上限，再加上 worker.js 的時間限制，寫錯也不會卡死網頁。
 
+import { word } from '../i18n.js';
+
 export const LANG_VERSION = 1;
 export const LIMITS = { source: 6000, nodes: 400, depth: 40, vars: 40, period: 250, errors: 5 };
 
@@ -433,7 +435,7 @@ class Parser {
       const rule = lookup(RULE_BY, t.v);
       if (!rule) {
         const guess = closest(t.v, RULE_BY.keys());
-        this.fail(`沒有「${t.v}」這個規則${guess ? `，是不是「${guess}」？` : `。可以用：${Object.values(RULES).map(r => r.zh[0]).join('、')}`}`, t);
+        this.fail(`沒有「${t.v}」這個規則${guess ? `，是不是「${guess}」？` : `。可以用：${Object.entries(RULES).map(([k, r]) => word(k, r.zh[0])).join('、')}`}`, t);
       }
       if (out[rule] !== undefined) this.fail(rule === 'buy' || rule === 'sell' ? `「${t.v}」只能寫一次，多個條件用「或」接起來` : `「${t.v}」只能寫一次`, t);
       out[rule] = null;   // 就算這句有錯也算寫過了，不要再多報一個「沒有買進」

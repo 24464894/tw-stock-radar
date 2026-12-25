@@ -1,0 +1,16 @@
+{
+ "產業是{0}": "Sector is {0}",
+ "第 1 季": "Q1",
+ "上半年": "H1",
+ "前三季": "First 3 quarters",
+ "全年": "Full year",
+ "{0} 年{1}": "{1} {0}",
+ "元": "NT$",
+ "營收成長": "Revenue growth",
+ "產業": "Sector",
+ "季報累計到": "Reported through",
+ "資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所、金管會證期局，依政府資料開放授權條款-第1版使用": "Sources: Taiwan Stock Exchange, Taipei Exchange, Taiwan Depository & Clearing Corporation, and the Securities and Futures Bureau (FSC), used under the Open Government Data License, version 1.0",
+ "季報": "Quarterly reports",
+ "選股_{0}.csv": "screen_{0}.csv",
+ "市場": "Market"
+}

@@ -9,6 +9,7 @@ import * as account from '../account.js';
 import { onChange as onStoreChange, isCloud } from '../store.js';
 import { esc } from './html.js';
 import { toast } from './widgets.js';
+import { LANG, ROOT, rememberLang } from '../i18n.js';
 import { Workbench } from './workbenchView.js';
 import { renderOverview } from './overviewView.js';
 import { renderScreener } from './screenerView.js';
@@ -194,5 +195,12 @@ async function init() {
   route();
   checkAlerts();
 }
+
+// 換語言：記住選擇，停在同一頁。（?. 是因為剛改版時瀏覽器可能還留著舊的 index.html）
+$('lang-link')?.addEventListener('click', e => {
+  const zh = LANG === 'zh';
+  rememberLang(zh ? 'en' : 'zh');
+  e.currentTarget.href = (zh ? 'en/' : ROOT) + location.search + location.hash;
+});
 
 init();

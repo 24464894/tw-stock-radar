@@ -1,0 +1,20 @@
+{
+ "單一股票": "Single stock",
+ "我的自選清單": "My watchlist",
+ "上市＋上櫃全部": "All TWSE + TPEx",
+ "全部上市": "All TWSE",
+ "全部上櫃": "All TPEx",
+ "賣出條件": "Sell rule",
+ "停損": "Stop loss",
+ "停利": "Take profit",
+ "移動停損": "Trailing stop",
+ "持有期滿": "Max holding time",
+ "價格基準改變": "Price basis changed",
+ "還沒賣": "Still held",
+ "找不到 {0} 的歷史資料": "No price history found for {0}",
+ "自選清單是空的，或清單裡的股票沒有歷史資料": "Your watchlist is empty, or its stocks have no price history",
+ "沒有歷史資料": "There is no price history",
+ "歷史資料目前有 {0} 個交易日，這個策略要先有 {1} 天才算得出訊號。請把天數改短一點。": "There are {0} trading days of history so far, but this strategy needs {1} days before it can give a signal. Please use shorter periods.",
+ "一直抱著{0}": "Holding {0}",
+ "一直抱著 0050": "Holding 0050"
+}

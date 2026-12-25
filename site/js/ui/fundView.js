@@ -5,6 +5,7 @@ import { common } from '../market.js';
 import * as longHistory from '../longHistory.js';
 import { PAL, TEXT } from '../colors.js';
 import { fmt } from '../format.js';
+import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
 import { KChart } from './kchart.js';
 import { miniChart } from './miniChart.js';
@@ -41,10 +42,10 @@ export async function renderFund(root, { code, byCode, snapshot, loadStock, news
   document.title = `${s.name} ${code} 財報 · 尋牛 TradeNiu`;
   const rows = peerRows(snapshot, s.industry);
   root.innerHTML = `<div class="wrap">
-    <div class="page-head"><div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>${s.industry ? `${esc(s.industry)}　` : ''}收盤 <b>${s.close}</b> <span class="${cls(s.chg_pct)}">${has(s.chg_pct) ? `${s.chg_pct > 0 ? '+' : ''}${fmt(s.chg_pct)}%` : ''}</span>　${has(s.mcap) ? `市值 ${Math.round(s.mcap).toLocaleString()} 億` : ''}</p></div>
+    <div class="page-head"><div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>${s.industry ? `${esc(term(s.industry))}　` : ''}收盤 <b>${s.close}</b> <span class="${cls(s.chg_pct)}">${has(s.chg_pct) ? `${s.chg_pct > 0 ? '+' : ''}${fmt(s.chg_pct)}%` : ''}</span>　${has(s.mcap) ? `市值 ${Math.round(s.mcap).toLocaleString()} 億` : ''}</p></div>
       <div class="head-act"><a class="btn" href="#/chart/${esc(code)}">看線圖</a><a class="btn" href="#/paper?code=${esc(code)}">模擬下單</a></div></div>
     <div class="chips">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/fund/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
-    <div class="fund-top"><div class="card"><h3>跟${common(s) && s.industry ? `${esc(s.industry)}其他公司` : '同產業'}比</h3>${common(s) ? peers(s, rows) : '<p class="muted">ETF 沒有同產業比較。</p>'}</div>
+    <div class="fund-top"><div class="card"><h3>跟${common(s) && s.industry ? `${esc(term(s.industry))}其他公司` : '同產業'}比</h3>${common(s) ? peers(s, rows) : '<p class="muted">ETF 沒有同產業比較。</p>'}</div>
       <div><div class="card"><h3>最新季報</h3><div id="fd-latest" data-hook="fund-latest"><p class="muted">讀取中…</p></div></div><div class="card"><h3>最近的公司公告</h3><div id="fd-news" data-hook="fund-news"><p class="muted">讀取中…</p></div></div></div></div>
     <div id="fd-long"></div></div>`;
   loadStock(code).then(doc => {
@@ -55,7 +56,7 @@ export async function renderFund(root, { code, byCode, snapshot, loadStock, news
   news().then(list => {
     if (root.token !== token) return;
     const mine = list.filter(n => n.code === code).slice(0, 8);
-    root.querySelector('#fd-news').innerHTML = mine.length ? `<ul class="news">${mine.map(n => `<li><time>${esc(n.date.slice(5).replace('-', '/'))}</time><span>${esc(n.title)}</span></li>`).join('')}</ul>` : '<p class="muted">最近幾天沒有重大訊息。</p>';
+    root.querySelector('#fd-news').innerHTML = mine.length ? `<ul class="news">${mine.map(n => `<li><time>${esc(n.date.slice(5).replace('-', '/'))}</time><span lang="zh-Hant">${esc(n.title)}</span></li>`).join('')}</ul>` : '<p class="muted">最近幾天沒有重大訊息。</p>';
   });
 }
 

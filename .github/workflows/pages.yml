@@ -49,6 +49,8 @@ jobs:
       # 美股頁的檔案也是，從 us-data/ 重新產生。做不出來只影響美股頁，不擋其他頁
       - run: python3 -m fetcher.iex.build site/data/us
         continue-on-error: true
+      # 英文版：從中文版和 english/ 的英文產生 site/en/
+      - run: python3 -m english.build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

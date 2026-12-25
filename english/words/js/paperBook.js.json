@@ -1,0 +1,20 @@
+{
+ "1 張": "1 lot",
+ "5 張": "5 lots",
+ "現金 1/4": "1/4 of cash",
+ "全部現金": "All cash",
+ "一半": "Half",
+ "內容": "Action",
+ "股數": "Shares",
+ "成交價": "Price",
+ "手續費": "Commission",
+ "證交稅": "Transaction tax",
+ "損益": "P/L",
+ "備註": "Note",
+ "買進": "Buy",
+ "賣出": "Sell",
+ "（等待中）": "(waiting)",
+ "（取消）": "(cancelled)",
+ "（沒成交）": "(not filled)",
+ "除權息": "Ex-dividend / ex-rights"
+}

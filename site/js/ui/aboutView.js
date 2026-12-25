@@ -1,4 +1,5 @@
 // 「資料」頁：資料來源、指標說明、免責聲明、聯絡方式。
+import { term } from '../i18n.js';
 import { esc } from './html.js';
 
 function backfill(meta) {
@@ -25,9 +26,9 @@ export function renderAbout(root, meta) {
         <div>
           <div class="card">
             <h3>開放資料</h3>
-            <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(meta?.license?.name || '政府資料開放授權條款-第1版')}</a>」使用：</p>
-            <ul>${(meta?.sources || []).map(s => `<li>${esc(s.name)}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
-            <div class="note">${esc(meta?.coverage?.note || '')}</div>
+            <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(term(meta?.license?.name || '政府資料開放授權條款-第1版'))}</a>」使用：</p>
+            <ul>${(meta?.sources || []).map(s => `<li>${esc(term(s.name))}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
+            <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
           </div>
           ${backfill(meta)}
           <div class="card">

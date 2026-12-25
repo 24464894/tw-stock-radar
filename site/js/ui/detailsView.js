@@ -1,6 +1,7 @@
 // 線圖右側的個股資訊。數字在 chart.js 算好。
 import { details } from '../chart.js';
 import { has, fmt, lots } from '../format.js';
+import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
 import { chipCheckHtml } from './chipsView.js';
 
@@ -10,7 +11,7 @@ function fundamentals(s) {
   if (!has(s.mcap) && !has(s.pe) && !has(s.rev)) return '';
   const p = v => (has(v) ? `<span class="${cls(v)}">${sign(v)}${fmt(v)}%</span>` : '—');
   const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-  return `<div class="sec-title">基本面${s.industry ? ` <em>${esc(s.industry)}</em>` : ''}</div><div class="kv">
+  return `<div class="sec-title">基本面${s.industry ? ` <em>${esc(term(s.industry))}</em>` : ''}</div><div class="kv">
     ${row('市值', has(s.mcap) ? `${Math.round(s.mcap).toLocaleString()} 億` : '—')}${row('本益比', has(s.pe) ? fmt(s.pe) : '虧損或無')}${row('殖利率', has(s.yield) ? `${fmt(s.yield)}%` : '—')}${row('淨值比', fmt(s.pb))}
     ${row(s.rev_ym ? `${Number(s.rev_ym.slice(5))} 月營收` : '月營收', has(s.rev) ? `${fmt(s.rev)} 億` : '—')}${row('年增', p(s.rev_yoy))}${row('月增', p(s.rev_mom))}${row('累計年增', p(s.rev_cum_yoy))}</div>
     ${s.exdiv_date ? `<div class="side-note">${esc(s.exdiv_date)} 除權息${s.exdiv_in > 0 ? `，還有 ${s.exdiv_in} 天` : '，就是最新交易日'}</div>` : ''}`;

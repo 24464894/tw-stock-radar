@@ -1,0 +1,13 @@
+{
+ "{0} {1} · 尋牛 TradeNiu": "{0} {1} · TradeNiu",
+ "找不到 {0}，請用上方搜尋框輸入代號或名稱": "{0} wasn't found. Search for a code or name in the box above",
+ "帳號": "Account",
+ "策略頁載入失敗": "The strategies page didn't load",
+ "請重新整理再試一次。{0}": "Please refresh and try again. {0}",
+ "尋牛 TradeNiu｜台股盤後看盤與選股": "TradeNiu | Taiwan stock charts, screener and end-of-day data",
+ "找不到 {0}": "{0} wasn't found",
+ "模擬交易讀取失敗": "Paper trading didn't load",
+ "有 {0} 個警示觸發了，在「警示」頁": "{0|alert|alerts} triggered. See the Alerts page",
+ "請先執行 python -m fetcher.fetch_daily，或用 python -m fetcher.demo 產生示範資料後在網址加上 ?demo=1。": "Run python -m fetcher.fetch_daily first, or make demo data with python -m fetcher.demo and add ?demo=1 to the address.",
+ "{0} 盤後": "{0} close"
+}

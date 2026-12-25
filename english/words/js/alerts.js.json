@@ -1,0 +1,13 @@
+{
+ "最多只能設 {0} 個警示": "You can set up to {0} alerts",
+ "自選清單任何一檔": "Any stock in the watchlist",
+ "漲到": "rises to",
+ "跌到": "falls to",
+ "{0} 股價{1} {2}": "{0} {1} {2}",
+ "{0}：{1}": "{0}: {1}",
+ "選股條件「{0}」出現新的股票": "New stocks match the screen \"{0}\"",
+ "請填大於 0 的價位": "Enter a price above 0",
+ "這就是目前的收盤價，請換一個價位": "That is the current close. Please choose another price",
+ "請填價位": "Enter a price",
+ "請選一組條件": "Choose a saved screen"
+}

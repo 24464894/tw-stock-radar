@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { Cloud, installFinMind } from './cloud.mjs';
 
 export { expect };
+/** 現在測的是英文版嗎？只有要打字給程式比對、或檢查文字的測試才需要分 */
+export const isEnglish = () => test.info().project.name.startsWith('english');
 const data = name => JSON.parse(readFileSync(new URL(`./.data/${name}`, import.meta.url), 'utf8'));
 export const snapshot = data('snapshot.json');
 export const stock = code => snapshot.stocks.find(s => s.code === code);

@@ -2,10 +2,11 @@
 // 規則：只說資料裡有的數字，不說漲跌的原因，不給買賣建議。要改說法改這裡就好，以前的每一天都會一起換。
 import { has, lots } from './format.js';
 import { deadlines } from './market.js';
+import { term } from './i18n.js';
 
 export const DAY = /^\d{4}-\d\d-\d\d$/;
 export const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-export const weekday = d => '日一二三四五六'[new Date(`${d}T00:00:00Z`).getUTCDay()];
+export const weekday = d => '日 一 二 三 四 五 六'.split(' ')[new Date(`${d}T00:00:00Z`).getUTCDay()];
 const abs = (v, nd = 2) => Math.abs(v).toFixed(nd).replace(/\.?0+$/, '') || '0';
 const move = (v, nd) => (v > 0 ? `漲 ${abs(v, nd)}%` : v < 0 ? `跌 ${abs(v, nd)}%` : '平盤');
 const nth = (rank, most) => `近 ${rank[1]} 個交易日${rank[0] === 1 ? `最${most}` : `第 ${rank[0]} ${most}`}`;
@@ -84,7 +85,7 @@ const PICK = {
   margin_up: (p, k) => margin(p, k, '增加'), margin_down: (p, k) => margin(p, k, '減少'),
   sector(p, k) {
     const s = p.sectors.in.find(x => x.name === k.name);
-    return { short: `${s.name}成交變熱`, title: `${s.name}佔個股成交值 ${abs(s.share, 1)}%`, link: { ind: s.name },
+    return { short: `${term(s.name)}成交變熱`, title: `${term(s.name)}佔個股成交值 ${abs(s.share, 1)}%`, link: { ind: s.name },
       text: `前 20 個交易日平均是 ${abs(s.was, 1)}%${s.rank[0] <= 10 ? `，今天是${nth(s.rank, '高')}` : ''}。${s.n} 檔裡有 ${s.up} 檔上漲，成交值最大的是${s.top.name}，${move(s.top.pct)}。` };
   },
   stock(p, k) {
@@ -112,7 +113,7 @@ export function headline(p) {
 export function ahead(p) {
   const a = p.ahead;
   if (!a) return null;
-  const ex = a.exdiv.map(e => ({ date: e.date, kind: `除${e.type}`, code: e.code, name: e.name, text: e.cash ? `現金 ${abs(e.cash, 4)} 元${e.close ? `，約 ${abs(e.cash / e.close * 100)}%` : ''}` : '' }));
+  const ex = a.exdiv.map(e => ({ date: e.date, kind: `除${term(e.type)}`, code: e.code, name: e.name, text: e.cash ? `現金 ${abs(e.cash, 4)} 元${e.close ? `，約 ${abs(e.cash / e.close * 100)}%` : ''}` : '' }));
   const agm = a.agm.map(e => ({ date: e.date, kind: e.type === '臨時會' ? '股東臨時會' : '股東會', code: e.code, name: e.name, text: e.elect ? '改選董監' : '' }));
   const due = deadlines(p.date, 7).filter(d => d.date > p.date).map(d => ({ date: d.date, kind: '公布期限', text: `${d.what}（${d.who}）` }));
   const list = [...due, ...ex, ...agm].map((e, i) => [e, i]).sort((x, y) => (x[0].date < y[0].date ? -1 : x[0].date > y[0].date ? 1 : x[1] - y[1])).map(x => x[0]);

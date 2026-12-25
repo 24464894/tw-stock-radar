@@ -1,0 +1,16 @@
+{
+ "開盤價": "Open",
+ "收盤價": "Close",
+ "限價": "Limit",
+ "價格基準改變，用前一天收盤結算": null,
+ "沒有庫存可以賣": null,
+ "庫存只剩 {0} 股": null,
+ "現金不夠": null,
+ "請填股數": "Enter the number of shares",
+ "股數太大了": "That's too many shares",
+ "請填限價": "Enter a limit price",
+ "最多記 {0} 筆，請先匯出紀錄再重新開始": "Up to {0} orders can be recorded. Export your history, then start over",
+ "最多同時等 {0} 筆委託": "Up to {0} orders can wait at the same time",
+ "可以賣的只有 {0} 股": "You can sell only {0} shares",
+ "手上沒有這檔可以賣": "You don't hold any of this stock to sell"
+}

@@ -1,14 +1,15 @@
 // 讀每日資料檔（snapshot.json、market.json…），和「上次看的股票」。畫面不直接讀檔案，都從這裡拿。
 import { loadStock } from './chart.js';
+import { ROOT, localize } from './i18n.js';
 
 // 網址加 ?demo=1 就讀示範資料 (python -m fetcher.demo 產生)
-export const BASE = new URLSearchParams(location.search).has('demo') ? 'demo-data/' : 'data/';
+export const BASE = ROOT + (new URLSearchParams(location.search).has('demo') ? 'demo-data/' : 'data/');
 const LAST = 'tw-stock-radar.last-symbol';
 
 async function getJSON(path) {
   const res = await fetch(BASE + path, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${path}: ${res.status}`);
-  return res.json();
+  return localize(await res.json());
 }
 
 // 只有用到才下載的檔案，下載一次就記著。還沒產生（剛改版、還沒跑過每日更新）時由各頁自己說明。

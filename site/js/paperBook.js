@@ -1,6 +1,7 @@
 // 模擬交易的帳本：讀、存、結算，和畫面要用的數字。撮合規則在 paper.js，畫面在 ui/paperView.js。
 import * as P from './paper.js';
 import * as userdata from './userdata.js';
+import { term } from './i18n.js';
 
 const KEY = 'main', BENCH = '0050', HOUR8 = 8 * 3600e3;
 export const taipeiDay = t => new Date(t + HOUR8).toISOString().slice(0, 10);
@@ -50,5 +51,5 @@ export function estimate(s, book, form, x) {
 }
 
 export const csvRows = (s, byCode) => [['日期', '代號', '名稱', '內容', '股數', '成交價', '手續費', '證交稅', '損益', '備註'],
-  ...s.orders.map(o => [o.d || '', o.code, byCode.get(o.code)?.name || '', `${o.side === 'buy' ? '買進' : '賣出'}${{ wait: '（等待中）', cancel: '（取消）', miss: '（沒成交）' }[o.st] || ''}`, o.qty, o.px ?? null, o.fee ?? null, o.tax ?? null, o.pl ?? null, o.note || '']),
+  ...s.orders.map(o => [o.d || '', o.code, byCode.get(o.code)?.name || '', `${o.side === 'buy' ? '買進' : '賣出'}${{ wait: '（等待中）', cancel: '（取消）', miss: '（沒成交）' }[o.st] || ''}`, o.qty, o.px ?? null, o.fee ?? null, o.tax ?? null, o.pl ?? null, term(o.note || '')]),
   ...s.divs.map(d => [d.d, d.code, byCode.get(d.code)?.name || '', '除權息', d.shares || null, null, null, null, d.cash, ''])];

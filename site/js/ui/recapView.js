@@ -34,18 +34,18 @@ export async function renderRecap(root, { snapshot, days, load, date }) {
     <div class="rc-main">
       <div>
         <ol class="rc-picks">${recap.picks(p).map(x => `<li data-hook="recap-pick" data-k="${x.k}"><div><h3>${x.code ? `<a href="#/chart/${esc(x.code)}">${esc(x.title)}</a>` : esc(x.title)}</h3><p>${esc(x.text)}</p>${news(p, x.code)}</div></li>`).join('')}</ol>
-        ${movers(p)}
+        ${unusual(p)}
+        ${chips(p)}
       </div>
-      <section class="card rc-copy"><header class="row"><h3>短影片重點</h3><button class="btn primary" data-hook="recap-copy">複製</button></header><pre data-hook="recap-text">${esc(text)}</pre></section>
-    </div>
-    <div class="rc-grid">
-      ${unusual(p)}
-      ${chips(p)}
-      ${sectors(p)}
-      ${holders(p)}
-      ${revenue(p)}
-      ${ahead(p)}
-      ${card('公司公告', `上面提到的公司，從 ${esc(recap.md(p.prev || p.date))} 收盤後到更新時發的重大訊息標題，照原文。`, p.news?.length ? `<ul class="rc-news">${p.news.map(n => `<li><time>${esc(recap.md(n.date))} ${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.name)}</b></a><span>${esc(n.title)}</span></li>`).join('')}</ul>` : '', 'recap-news')}
+      <div>
+        <section class="card rc-copy"><header class="row"><h3>短影片重點</h3><button class="btn primary" data-hook="recap-copy">複製</button></header><pre data-hook="recap-text">${esc(text)}</pre></section>
+        ${movers(p)}
+        ${sectors(p)}
+        ${holders(p)}
+        ${revenue(p)}
+        ${ahead(p)}
+        ${card('公司公告', `上面提到的公司，從 ${esc(recap.md(p.prev || p.date))} 收盤後到更新時發的重大訊息標題，照原文。`, p.news?.length ? `<ul class="rc-news">${p.news.map(n => `<li><time>${esc(recap.md(n.date))} ${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.name)}</b></a><span>${esc(n.title)}</span></li>`).join('')}</ul>` : '', 'recap-news')}
+      </div>
     </div>
     <div class="note rc-note"><p>每一項都是跟它自己最近 ${p.market.n} 個交易日比，只算普通股，不含 ETF。大盤成交值含 ETF，用收盤價乘成交量估算，會跟官方數字有一點差。上市股票的三大法人沒有免費開放資料，所以只有上櫃。</p>
       ${recap.missing(p).map(t => `<p data-hook="recap-missing">${esc(t)}</p>`).join('')}<p>這一頁只整理公開數字，不解釋漲跌原因，也不是買賣建議。</p></div></div>`;

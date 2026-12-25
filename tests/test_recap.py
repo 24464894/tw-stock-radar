@@ -168,6 +168,13 @@ class RecapTest(unittest.TestCase):
         alone["missing"] = [m for m in alone["missing"]] + ["ahead", "news"]
         self.assertEqual(seen, alone)
 
+    def test_longer_history_on_one_market(self):
+        """上市有更早的歷史、上櫃沒有時，缺上櫃的日子還是不能產生。"""
+        self.make(days=weekdays(200), skip={("TPEx", d) for d in weekdays(200)[:-70]} | {("TPEx", D)})
+        done = recap.run(self.dir)
+        self.assertNotIn(D, done)
+        self.assertIn(DAYS[-2], done)
+
     def test_no_page_without_both_markets(self):
         self.make(skip={("TWSE", D)})
         done = recap.run(self.dir)

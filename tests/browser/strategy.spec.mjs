@@ -37,7 +37,7 @@ test('用策略選今天符合的股票', async ({ page }) => {
   await expect(hook(page, 'chart-cell')).toHaveAttribute('data-code', /^\d{4}$/);
 });
 
-test('季報條件：選股跟選股頁一樣，單一股票打開完整歷史可以回測多年', async ({ page }) => {
+test('季報條件：選股跟選股頁一樣，單一股票可以回測多年', async ({ page }) => {
   await finmind(page, '2330');
   await open(page, '#/strategy');
   await write(page, '買進: 累計EPS >= 5 而且 累計營收年增 >= 0\n最長持有: 20\n');
@@ -46,10 +46,6 @@ test('季報條件：選股跟選股頁一樣，單一股票打開完整歷史�
   await expect(hook(page, 'scan-result')).toHaveAttribute('data-n', String(snapshot.stocks.filter(s => s.eps_ytd >= 5 && s.rev_cum_yoy >= 0).length), { timeout: 20000 });
   await hook(page, 'run-backtest').click();
   await expect(result(page)).toHaveAttribute('data-trades', '0', { timeout: 20000 });   // 本站剛開始存季報，以前的日子不能算成立
-  await go(page, '#/fund/2330');
-  await hook(page, 'fund-open-long').click(); await hook(page, 'dialog-ok').click();
-  await expect(hook(page, 'fund-table')).toBeVisible();
-  await go(page, '#/strategy');
   await write(page, '買進: 單季EPS > 0 而且 EPS年增 > 0\n最長持有: 20\n');
   await hook(page, 'set-universe').selectOption('single');
   await hook(page, 'run-backtest').click();

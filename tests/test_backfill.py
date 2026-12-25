@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fetcher import backfill, fetch_daily, parse
+from fetcher import backfill, enrich, fetch_daily, parse
 from fetcher import indicators as ind
 from fetcher.sources import SOURCES
 from fetcher.store import Store, _mark_not_comparable, snapshot_for
@@ -80,6 +80,45 @@ class BackfillTests(unittest.TestCase):
         first = self.load("2330"), self.load("6488")
         backfill.run(self.data, self.arc, self.raw)
         self.assertEqual(first, (self.load("2330"), self.load("6488")))
+
+    def test_longer_official_archive(self):
+        """存得比較久、但沒有 checksum 的上市存檔：格式要跟官方 OpenAPI 一模一樣才收。"""
+        long = self.tmp / "long"
+        folder = long / "data" / "STOCK_DAY_ALL"
+        folder.mkdir(parents=True)
+
+        def save(day, close, change="0.5000", roc=None):
+            y, m, d = day.split("-")
+            vals = [roc or f"{int(y) - 1911}{m}{d}", "2330", "台積電", "7000", "70000", close, close, close, close, change, "3"]
+            (folder / f"{day}.json").write_text(json.dumps([dict(zip(backfill.TWSE_KEYS, vals))]), encoding="utf-8")
+
+        save("2026-12-16", "8.00")
+        save("2026-12-17", "9.00", "+1.00")       # 從證交所網頁抓的寫法，不收
+        save("2026-12-23", "77.00")               # 自己已經有的日子
+        save("2026-01-05", "5.00")                # 比 TWSE_FROM 早，中間缺太多天
+        info = backfill.run(self.data, self.arc, self.raw, twse_long=long)
+        self.assertEqual([(b[0], b[4]) for b in self.load("2330")["bars"]][:2], [("2026-12-16", 8.0), ("2026-12-18", 10.0)])
+        self.assertEqual(self.load("2330")["bars"][-1][4], 13)
+        self.assertEqual(info["since"], {"TWSE": "2026-12-16", "TPEx": "2026-12-18"})
+        self.assertEqual(info["gaps"]["TPEx"], ["2026-12-23"])   # 上櫃還沒開始的 12-16 不算缺
+        save("2026-12-15", "8.00", roc="1151214")
+        with self.assertRaises(ValueError):
+            backfill.run(self.data, self.arc, twse_long=long)
+
+    def test_unknown_margin_stays_unknown(self):
+        """重跑不能把「前日餘額不知道」改成 0。"""
+        st = Store(self.data)
+        st.put_margin({"code": "2330", "margin": 300, "margin_prev": None, "short": 5, "short_prev": None}, "2026-12-23")
+        st.save_all()
+        backfill.run(self.data, self.arc, self.raw)
+        self.assertEqual(self.load("2330")["margin"], [["2026-12-23", 300, None, 5, None]])
+
+    def test_market_starts_when_both_markets_do(self):
+        twse = [[f"2026-07-{d:02d}", 10, 10, 10, 10, 1, 0.0] for d in range(1, 11)]
+        docs = [{"code": "2330", "name": "a", "market": "TWSE", "bars": twse}, {"code": "6488", "name": "b", "market": "TPEx", "bars": twse[6:]}]
+        rows = enrich.build_market(docs, {}, {}, [])["days"]
+        self.assertEqual([r[0] for r in rows], ["2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10"])
+        self.assertEqual(rows[0][3], 2)
 
     def test_reject_tampered_or_not_open(self):
         good = {"2330": ["1", "1", "1", "1", 1]}

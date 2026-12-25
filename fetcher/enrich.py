@@ -183,10 +183,16 @@ def index_events(events: dict) -> dict:
 def build_market(docs, profile: dict, gaps: dict, index: list) -> dict:
     """每個交易日一列的全市場統計，和各產業的等權漲跌幅。只算 4 碼普通股。
 
+    從上市、上櫃都有資料的第一天開始：上市的歷史比較長，只有一邊的日子不能叫全市場。
     某個市場整天沒有存檔時 (gaps)，那天的市場合計用 null，不拿半個市場充數。
     """
     days: dict[str, dict] = {}
     inds: dict[str, dict[str, list]] = {}
+    first: dict[str, str] = {}
+    for doc in docs:
+        if doc["bars"]:
+            first[doc["market"]] = min(doc["bars"][0][0], first.get(doc["market"], "9999"))
+    begin = max(first.values(), default="")
     for doc in docs:
         bars, mk = doc["bars"], doc["market"]
         common = len(doc["code"]) == 4 and not doc["code"].startswith("00")
@@ -195,11 +201,14 @@ def build_market(docs, profile: dict, gaps: dict, index: list) -> dict:
         c = [b[4] for b in bars[start:]]
         ma20, ma60 = ind.sma(c, 20), ind.sma(c, 60)
         for i, b in enumerate(bars):
-            t = days.setdefault(b[0], {k: 0 for k in ("up", "down", "flat", "above20", "n20", "above60", "n60", "hi", "lo", "sum", "n")}
+            if b[0] < begin:
+                continue
+            t = days.setdefault(b[0], {k: 0 for k in ("stocks", "up", "down", "flat", "above20", "n20", "above60", "n60", "hi", "lo", "sum", "n")}
                                 | {"val": {"TWSE": 0.0, "TPEx": 0.0}, "m": {}, "s": {}, "mc": {}, "ins": None})
             t["val"][mk] = t["val"].get(mk, 0) + b[4] * b[5] / 1e5
             if not common:
                 continue
+            t["stocks"] += 1
             pct = day_change(bars, i)
             if pct is not None:
                 t["up" if pct > 0 else "down" if pct < 0 else "flat"] += 1
@@ -243,10 +252,12 @@ def build_market(docs, profile: dict, gaps: dict, index: list) -> dict:
         whole = d not in missing
         full = whole and all(t["mc"].get(mk, 0) >= n * 0.8 and n for mk, n in usual.items())
         both = lambda x: sum(x.values()) if full else None  # noqa: E731,B023
+        # 上櫃的歷史比較短：八成以上的股票都算得出均線才放，不然那幾天其實只有上市
+        ready = {k: whole and t[k] > max(100, t["stocks"] * 0.8) for k in ("n20", "n60")}
         rows.append([d, t["up"], t["down"], t["flat"], _r(ew), _r(sum(t["val"].values()), 1) if whole else None,
-                     _r(t["above20"] / t["n20"] * 100, 1) if t["n20"] > 100 else None,
-                     _r(t["above60"] / t["n60"] * 100, 1) if t["n60"] > 100 else None,
-                     t["hi"] if t["n60"] > 100 else None, t["lo"] if t["n60"] > 100 else None,
+                     _r(t["above20"] / t["n20"] * 100, 1) if ready["n20"] else None,
+                     _r(t["above60"] / t["n60"] * 100, 1) if ready["n60"] else None,
+                     t["hi"] if ready["n60"] else None, t["lo"] if ready["n60"] else None,
                      both(t["m"]), both(t["s"]), t["ins"][3] if t["ins"] else None])
     industries = {}
     for name, by in sorted(inds.items()):

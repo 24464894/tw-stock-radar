@@ -121,7 +121,9 @@ class Data:
                 for r in d.get("insti", []):
                     if r[4] is not None:
                         self.insti[r[0]] = self.insti.get(r[0], 0) + r[4]
-        self.usual = {mk: statistics.median(c[mk] for c in self.count.values()) for mk in MARKETS} if self.count else {}
+        # 上市的歷史比上櫃長，只看兩邊都有的那段，「平常有幾檔」才不會被拉低
+        both = [self.count[d] for d in self.days if d in self.count]
+        self.usual = {mk: statistics.median(c[mk] for c in both) for mk in MARKETS} if both else {}
         self.usual_margin = {mk: statistics.median(m.get(mk, [0])[0] for m in self.margin.values()) for mk in MARKETS} if self.margin else {}
         self.ready = [d for d in self.days if self.complete(d)]
 

@@ -8,10 +8,10 @@ function backfill(meta) {
   const gaps = Object.entries(b.gaps || {}).filter(([, d]) => d.length).map(([m, d]) => `${market[m] || esc(m)} ${d.map(esc).join('、')}`);
   return `<div class="card">
     <h3>歷史資料</h3>
-    <p class="muted">官方開放資料每天只提供當天。${esc(b.first_date)} 到本站開始抓資料之前的部分，來自其他人每天保存、同樣以政府資料開放授權條款釋出的官方檔案：</p>
+    <p class="muted">官方開放資料每天只提供當天。${Object.entries(b.since || {}).map(([m, d]) => `${market[m] || esc(m)}從 ${esc(d)}`).join('、') || `從 ${esc(b.first_date)}`}到本站開始抓資料之前的部分，來自其他人每天保存、同樣以政府資料開放授權條款釋出的官方檔案：</p>
     <ul>${(b.archives || []).map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
-    <p class="muted">更早的歷史和上市股票的三大法人，可以在線圖上方打開「完整歷史」：由你的瀏覽器直接向 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> 查詢，資料不會經過或存在本站，限個人非商業使用。</p>
-    ${gaps.length ? `<div class="note">這幾天沒有存檔，所以線圖少一根 K 線：${gaps.join('；')}。</div>` : ''}
+    <p class="muted">更早的歷史和上市股票的三大法人，看線圖、財報和季節性時，由你的瀏覽器直接向 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> 查詢。資料不會經過或存在本站，FinMind 會看到你的 IP 和查的股票，限個人非商業使用。不想用的話，按線圖上方的「完整歷史」關掉。</p>
+    ${gaps.length ? `<div class="note">這幾天沒有存檔，本站的資料少一根 K 線：${gaps.join('；')}。線圖有載入多年歷史時會補上，沒有時會在那裡標出來。</div>` : ''}
   </div>`;
 }
 
@@ -48,7 +48,7 @@ export function renderAbout(root, meta) {
           </div>
           <div class="card">
             <h3>聯絡我們</h3>
-            <p class="muted">資料有錯、帳號問題或其他建議，請寄到 <a href="mailto:tradeniu@gmail.com">tradeniu@gmail.com</a>。</p>
+            <p class="muted">資料有錯、帳號問題或其他建議，請寄到 <a href="mailto:dagudong4@gmail.com">dagudong4@gmail.com</a>。</p>
           </div>
           ${runs ? `<div class="card"><h3>最近一次抓資料</h3><ul>${runs}</ul></div>` : ''}
         </div>

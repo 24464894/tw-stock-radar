@@ -10,8 +10,8 @@
 - **籌碼雷達**：集保大戶持股（上市、上櫃）、價資四象限、券資比、借券賣出、上櫃法人、產業資金移動、上櫃熱門股券商進出、個股籌碼健檢
 - **盤後重點**：每個交易日自動產生一頁，大盤一段話、三件跟平常最不一樣的事、不尋常的股票、籌碼異常、資金往哪些產業移動、接下來一週的日期，和一段可以直接複製的短影片文字；可以往回看每一天
 - **市場**：漲跌家數與排行、產業熱力圖、市場寬度（等權指數、站上均線比例、新高新低）、公司重大訊息、行事曆（除權息、股東會、財報與營收公布期限、處置股）
-- **財報與估值**：最新季報、跟同產業比較的位置；打開「完整歷史」後有多年季報、月營收、股利和本益比 / 淨值比區間圖
-- **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（要打開「完整歷史」；除權息、分割、減資都用參考價換算）
+- **財報與估值**：最新季報、跟同產業比較的位置；另外有多年季報、月營收、股利和本益比 / 淨值比區間圖
+- **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用「完整歷史」的多年股價；除權息、分割、減資都用參考價換算）
 - **模擬交易**：用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、季報、K 線型態）、用 EPS / 毛利率 / 營收成長快速找股票、產業與自選篩選、換欄位、下載 CSV
 - **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉）
@@ -182,9 +182,10 @@ python -m fetcher.bundle
 
 政府資料開放平臺上的行情檔**每天只提供當天**，官方沒有可以一次下載、又能公開展示的免費歷史檔。這裡用的方法是：別人每天把官方開放資料檔存下來，這些檔案同樣適用「政府資料開放授權條款-第1版」（不限目的、不可撤回、可再轉授權，需標示出處），所以可以拿來補。
 
-- 期間：2026-07-27 起，上市、上櫃股票與 ETF 的日 K、融資融券，以及上櫃三大法人。
-- 存檔來源：[88jiayu/tw-chip-open-data](https://github.com/88jiayu/tw-chip-open-data)（主要）、[johnsophia-hub/tw-market-opendata-daily](https://github.com/johnsophia-hub/tw-market-opendata-daily) 和 [isdnhinet/twse-data](https://github.com/isdnhinet/twse-data)（補漏、官方漲跌）。每個檔案讀進來前都會驗 checksum 或日期。
-- 缺的日子：上市 2026-08-26、2026-11-06；上櫃 2026-08-06。沒有開放授權的存檔就留空，不推算。
+- 期間：上市日 K 從 2026-01-26 起，上櫃日 K、融資融券和上櫃三大法人從 2026-07-27 起。
+- 存檔來源：[88jiayu/tw-chip-open-data](https://github.com/88jiayu/tw-chip-open-data)（主要）、[johnsophia-hub/tw-market-opendata-daily](https://github.com/johnsophia-hub/tw-market-opendata-daily) 、[isdnhinet/twse-data](https://github.com/isdnhinet/twse-data) 和 [mayfish/Dashboard](https://github.com/mayfish/Dashboard)（補漏、官方漲跌、上市較早的日子）。每個檔案讀進來前都會驗 checksum；沒有 checksum 的，日期、欄位和數字寫法要跟官方 OpenAPI 完全一樣才收。
+- 缺的日子：上櫃 2026-08-06。沒有開放授權的存檔就留空，不推算；線圖會在那裡標出來，有載入「完整歷史」時由 FinMind 補上。
+- 上市 2025-11-25 到 2026-01-23 也有存檔，但缺十幾天，所以沒有收。
 - 更早的歷史：證交所網站查得到，但網站使用條款要求書面同意才能重製、散布，也禁止未經同意的自動下載，所以沒有用。要更長的歷史需要取得授權或付費來源。
 
 重跑一次（已經有的日子不會被覆蓋，所以重複跑沒關係）：
@@ -193,15 +194,16 @@ python -m fetcher.bundle
 git clone --depth 1 https://github.com/88jiayu/tw-chip-open-data /tmp/a
 git clone --depth 1 https://github.com/johnsophia-hub/tw-market-opendata-daily /tmp/b
 git clone --depth 1 https://github.com/isdnhinet/twse-data /tmp/c
-python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c
+git clone --depth 1 https://github.com/mayfish/Dashboard /tmp/d
+python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --twse-long /tmp/d
 ```
 
-### 完整歷史（使用者自己打開）
+### 完整歷史（預設打開）
 
-線圖上方的「完整歷史」會讓**使用者的瀏覽器直接向 [FinMind](https://finmind.github.io/) 查詢**正在看的那一檔：多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券。財報頁另外查季報、月營收、股利和每日本益比；季節性頁另外查除權息、減資、分割的參考價。程式在 `site/js/longHistory.js`，策略頁的單一股票回測也會用到。
+打開個股、財報或季節性頁時，會讓**使用者的瀏覽器直接向 [FinMind](https://finmind.github.io/) 查詢**正在看的那一檔：多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券。財報頁另外查季報、月營收、股利和每日本益比；季節性頁另外查除權息、減資、分割的參考價。程式在 `site/js/longHistory.js`，策略頁的單一股票回測也會用到。
 
-- 預設關閉，使用者看過說明才打開。資料只暫存在使用者的瀏覽器 (IndexedDB)，**不經過、不存進本站或這個 repo**，因為 FinMind 的[條款](https://finmind.github.io/Disclaimer/)不允許再散布原始資料。
-- 不帶 token：每個 IP 每小時約 300 次，線圖看一檔用 3 次，財報頁再用 4 次，季節性頁再用 3 次。**不要**在程式裡放任何人的 token。
+- 預設打開，線圖下方寫明資料由 FinMind 提供，按「說明」或線圖上方的「完整歷史」可以關掉，會記住。手機開了省流量模式的人預設關閉。先畫本站的資料，查不到就停在本站的資料。資料只暫存在使用者的瀏覽器 (IndexedDB)，**不經過、不存進本站或這個 repo**，因為 FinMind 的[條款](https://finmind.github.io/Disclaimer/)不允許再散布原始資料。
+- 不帶 token：每個 IP 每小時約 300 次，線圖看一檔用 3 次，財報頁再用 4 次，季節性頁再用 3 次，6 小時內看過的不再查。被 FinMind 回絕 (402 / 403 / 429) 就停半小時，因為一直查會被封鎖 IP。**不要**在程式裡放任何人的 token。
 - 免費資料只限個人、非商業使用。網站開始收費前，要先改用 FinMind 的商業方案 (Sponsor Pro)，並跟他們確認這種用法。
 - 同一天以本站的官方資料為準；收盤價對不起來就不接。
 

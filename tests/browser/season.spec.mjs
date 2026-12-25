@@ -1,11 +1,14 @@
-// 季節性頁：要先同意完整歷史；換月份、年數、含不含股利。
+// 季節性頁：自動載入多年歷史；換月份、年數、含不含股利。
 import { test, expect, open, go, openChart, hook, finmind } from './helpers.mjs';
 
 const stat = (page, m) => hook(page, 'season-stat', `[data-m="${m}"]`);
 
-test('季節性：同意前不連出去，同意後算出 12 個月 @phone', async ({ page }) => {
+test('季節性：關掉完整歷史就不連出去，打開後算出 12 個月 @phone', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'toggle-long').click();
+  await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'false');
   const asked = await finmind(page, '2330');
-  await open(page, '#/season/2330');
+  await go(page, '#/season/2330');
   await expect(hook(page, 'season-open-long')).toBeVisible();
   expect(asked).toEqual([]);
   await hook(page, 'season-open-long').click();
@@ -27,7 +30,6 @@ test('季節性：同意前不連出去，同意後算出 12 個月 @phone', asy
 test('季節性：選月份、換成不含股利，數字一致', async ({ page }) => {
   await finmind(page, '2330');
   await open(page, '#/season/2330');
-  await hook(page, 'season-open-long').click(); await hook(page, 'dialog-ok').click();
   await expect(hook(page, 'season-one')).toHaveAttribute('data-m', '12');     // 一開始是現在這個月
   await hook(page, 'season-month', '[data-m="3"]').click();
   await expect(hook(page, 'season-one')).toHaveAttribute('data-m', '3');
@@ -48,7 +50,6 @@ test('季節性：查不到參考價就不顯示數字，可以再試', async ({
   let block = true;
   await page.route(/TaiwanStockDividendResult/, r => (block ? r.fulfill({ status: 402, json: { status: 402 }, headers: { 'access-control-allow-origin': '*' } }) : r.fallback()));
   await open(page, '#/season/2330');
-  await hook(page, 'season-open-long').click(); await hook(page, 'dialog-ok').click();
   await expect(hook(page, 'season-error')).toBeVisible();
   await expect(hook(page, 'season-stat')).toHaveCount(0);
   block = false;

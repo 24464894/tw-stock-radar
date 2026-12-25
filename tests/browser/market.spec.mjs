@@ -1,5 +1,5 @@
 // 熱力圖、市場寬度、行事曆、公告、籌碼、財報。
-import { test, expect, open, hook, snapshot, stock, painted, finmind } from './helpers.mjs';
+import { test, expect, open, go, hook, snapshot, stock, painted, finmind } from './helpers.mjs';
 
 test('熱力圖：畫得出來、能換顏色和產業、點了打開線圖', async ({ page }) => {
   await open(page, '#/heatmap');
@@ -66,9 +66,6 @@ test('財報：官方資料和多年歷史', async ({ page }) => {
   await expect(hook(page, 'fund-peers')).toContainText(stock('2330').pe.toFixed(2));
   await expect(hook(page, 'fund-latest')).toContainText(stock('2330').eps_ytd.toFixed(2));
   await expect(hook(page, 'fund-news').locator('li')).toHaveCount(1);
-  expect(asked).toEqual([]);
-  await hook(page, 'fund-open-long').click();
-  await hook(page, 'dialog-ok').click();
   await painted(hook(hook(page, 'fund-river'), 'chart-canvas'), 6);
   await expect(hook(page, 'fund-table').locator('tbody tr')).toHaveCount(12);
   await hook(page, 'fund-q-60').click();
@@ -77,4 +74,11 @@ test('財報：官方資料和多年歷史', async ({ page }) => {
   const say = await hook(page, 'fund-say').textContent();
   await hook(page, 'fund-val-pb').click();
   await expect(hook(page, 'fund-say')).not.toHaveText(say);
+  await hook(page, 'long-about').click();             // 關掉之後不再連出去
+  await hook(page, 'long-off').click();
+  await expect(hook(page, 'fund-open-long')).toBeVisible();
+  const n = asked.length;
+  await go(page, '#/fund/2317');
+  await expect(hook(page, 'fund-open-long')).toBeVisible();
+  expect(asked).toHaveLength(n);
 });

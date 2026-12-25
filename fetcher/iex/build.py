@@ -14,7 +14,8 @@ from pathlib import Path
 
 from fetcher.iex.collect import STORE
 
-DAYS = 5
+DAYS = 20                    # 日 K 最多放幾天。每多一天，檔案大約多 0.2 MB
+HALF_DAYS = 5                # 30 分 K 放幾天
 MIN_AMOUNT = 50_000          # IEX 一天的成交值中位數（美元）
 INTRADAY = 300               # 30 分 K 只做 IEX 成交值最大的幾檔
 JUMP = 1.5                   # 還原拆股之後，前後兩天收盤還差這麼多倍，就在線圖上標「原因不明的大跳動」
@@ -63,12 +64,13 @@ def build(files: list[Path], names: dict, splits: list[dict] = ()) -> tuple[dict
         stocks.append({"code": code, "name": names.get(code, ""), "amt": round(amount), "bars": bars, **({"splits": done} if done else {}), **({"jumps": jumps} if jumps else {})})
     top = {s["code"] for s in sorted(stocks, key=lambda s: -s["amt"])[:INTRADAY]}
     m30 = {c: [] for c in sorted(top)}
-    for i, p in enumerate(files):
+    start = max(0, len(files) - HALF_DAYS)
+    for i, p in enumerate(files[start:]):
         for r in read(p.parents[2] / "m30" / p.parent.name / p.name):
             if r["code"] in top:
-                m30[r["code"]].append([i, int(r["slot"]), *adjust([*(num(r[k]) for k in OHLC), int(r["volume"])], scale[r["code"]][i])])
+                m30[r["code"]].append([i, int(r["slot"]), *adjust([*(num(r[k]) for k in OHLC), int(r["volume"])], scale[r["code"]][start + i])])
     m30 = {c: rows for c, rows in m30.items() if rows}
-    return {"days": dates, "seen": len(set.union(*(set(d) for d in days))), "stocks": stocks}, {"days": dates, "stocks": m30}
+    return {"days": dates, "seen": len(set.union(*(set(d) for d in days))), "stocks": stocks}, {"days": dates[start:], "stocks": m30}
 
 
 def main(argv: list[str]) -> None:

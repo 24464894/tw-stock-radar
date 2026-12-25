@@ -1,6 +1,7 @@
 """美股頁：從 us-data/ 做網站檔案、網頁的計算。"""
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from fetcher.iex import build, collect
@@ -25,6 +26,9 @@ class BuildTest(unittest.TestCase):
             files = build.latest(2, store)
             daily, m30 = build.build(files, {"AAPL": "蘋果"})
             fixed, half = build.build(files, {}, [{"code": "GLTR", "date": "2026-12-23", "factor": 10, "url": "https://www.sec.gov/x"}, {"code": "AAPL", "date": "2026-12-01", "factor": 4, "url": ""}])
+            with mock.patch.object(build, "HALF_DAYS", 1):
+                short = build.build(files, {}, [{"code": "GLTR", "date": "2026-12-23", "factor": 10, "url": ""}])[1]
+        self.assertEqual((short["days"], short["stocks"]["GLTR"]), (["2026-12-23"], [[0, 0, 20, 20, 20, 20, 9]]))
         self.assertEqual(daily["days"], ["2026-12-22", "2026-12-23"])
         # THIN 成交太少、NEW 不是每天都有。GLTR 一天變十分之一，沒查到公告就只標出來，不還原
         self.assertEqual(daily["stocks"][1], {"code": "GLTR", "name": "", "amt": 9000000, "bars": [[200, 200, 200, 200, 100], [20, 20, 20, 20, 100]], "jumps": [[1, 0.1]]})

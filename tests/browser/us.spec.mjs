@@ -53,6 +53,8 @@ test('美股：拆股和原因不明的跳動有標出來', async ({ page }) => 
 const KEY = 'TEST_KEY_abc123456789';
 /** 編出來的 Massive 回應：500 個交易日。真的 Massive 不會被呼叫 */
 const history = () => { const results = []; let p = 100; for (let t = Date.UTC(2024, 11, 26, 5); results.length < 500; t += 864e5) { const d = new Date(t).getUTCDay(); if (d === 0 || d === 6) continue; const o = p; p = Math.max(20, p + Math.sin(results.length / 9) * 3 + 0.1); results.push({ t, o, h: Math.max(o, p) + 1, l: Math.min(o, p) - 1, c: p, v: 3e6 }); } return { status: 'OK', results }; };
+/** 把總開關切到指定的狀態。兩種狀態都要能用，不管現在正式的設定是哪一種 */
+const connector = (page, on) => page.route('**/js/usOwn.js*', async r => { const res = await r.fetch(), text = await res.text(); expect(text).toMatch(/KEY_CONNECTOR = (true|false);/); await r.fulfill({ response: res, body: text.replace(/KEY_CONNECTOR = (true|false);/, `KEY_CONNECTOR = ${on};`) }); });
 /** 瀏覽器裡每個存東西的地方，連 IndexedDB 一起倒出來 */
 const everything = page => page.evaluate(async () => {
   const dbs = await indexedDB.databases(), out = [];
@@ -64,9 +66,10 @@ test('美股：用自己的金鑰看歷史，金鑰只送給 Massive @phone', as
   const seen = [];
   page.on('request', r => seen.push([r.url(), JSON.stringify(r.headers()), r.postData() || '']));
   let status = 401;
+  await connector(page, true);
   await page.route('https://api.massive.com/**', r => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(status === 200 ? history() : { error: 'no' }) }));
   await open(page, '#/us/NVDA');
-  await expect(hook(page, 'us-own')).toBeVisible();
+  await expect(hook(page, 'own-key-untested')).toBeVisible();
   await expect(hook(page, 'us-test')).toHaveCount(0);
   expect(await hook(page, 'own-key').getAttribute('type')).toBe('password');
   await hook(page, 'own-key').fill(KEY); await hook(page, 'own-key-ok').click();
@@ -98,7 +101,16 @@ test('美股：用自己的金鑰看歷史，金鑰只送給 Massive @phone', as
   for (const [url, head] of sent) { expect(url.startsWith('https://api.massive.com/')).toBe(true); expect(url).not.toContain(KEY); expect(head).toContain(`Bearer ${KEY}`); }
 });
 
-test('美股：匯入自己的 CSV，重新整理還在，可以移除', async ({ page }) => {
+test('美股：接金鑰關掉時完全看不到，IEX 還在 @phone', async ({ page }) => {
+  await connector(page, false);
+  await open(page, '#/us/NVDA');
+  await expect(hook(page, 'own-file')).toHaveCount(1); await expect(hook(page, 'us-canvas')).toHaveAttribute('data-n', '65');
+  for (const h of ['own-key-box', 'own-key', 'own-get', 'own-key-form']) await expect(hook(page, h)).toHaveCount(0);
+  await expect(hook(page, 'us-own')).not.toContainText(/金鑰|Massive|API/);
+});
+
+for (const on of [false, true]) test(`美股：匯入自己的 CSV，重新整理還在，可以移除（接金鑰${on ? '打開' : '關掉'}）`, async ({ page }) => {
+  await connector(page, on);
   const outside = []; page.on('request', r => { if (r.postData()) outside.push(r.url()); });
   await open(page, '#/us/NVDA');
   const rows = history().results.slice(0, 120).map(r => [new Date(r.t).toISOString().slice(0, 10), r.o, r.h, r.l, r.c, r.v].join());
@@ -111,6 +123,7 @@ test('美股：匯入自己的 CSV，重新整理還在，可以移除', async (
   await expect(hook(page, 'own-file-state')).toContainText('a<b>.csv');
   await expect(canvas).toHaveAttribute('data-src', 'iex');
   await hook(page, 'us-src-file').click(); await expect(canvas).toHaveAttribute('data-n', '120');
+  await hook(page, 'ut-run').click(); await expect(hook(page, 'ut-return')).toBeVisible({ timeout: 15000 });
   await hook(page, 'own-unfile').click();
   await expect(canvas).toHaveAttribute('data-src', 'iex'); await expect(hook(page, 'own-file-state')).toHaveCount(0);
 

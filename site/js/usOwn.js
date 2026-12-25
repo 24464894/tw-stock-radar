@@ -13,6 +13,8 @@ const day = 86400e3, iso = t => new Date(t).toISOString().slice(0, 10);
 export class OwnError extends Error {}
 
 // ---------- 資料商 ----------
+/** 接 API 金鑰的總開關。false 時畫面上完全看不到這個功能，IEX 和匯入檔案照常。打開前要 Alex 說好 */
+export const KEY_CONNECTOR = false;
 /** 美東日期。資料商給的是當天零點的毫秒數 */
 const eastern = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const PROVIDERS = {

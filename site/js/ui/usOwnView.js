@@ -1,5 +1,5 @@
 // 美股頁下半部的畫面：接自己的 API 金鑰、匯入自己的股價檔、用自己的資料回測。規矩和計算在 usOwn.js、usTest.js。
-import { PROVIDERS, COLUMNS, FILE_MAX, keyState, setKey, removeKey, fetchOwn, openFile, readFile, keepFile, removeOwn, saveRows } from '../usOwn.js';
+import { KEY_CONNECTOR, PROVIDERS, COLUMNS, FILE_MAX, keyState, setKey, removeKey, fetchOwn, openFile, readFile, keepFile, removeOwn, saveRows } from '../usOwn.js';
 import { strategies, onStrategies, test } from '../usTest.js';
 import { esc, cls } from './html.js';
 import { num, numPct } from '../format.js';
@@ -12,12 +12,13 @@ let years = P.plans[0][0], pick = null, money = 10000, slip = 0.1, stopList = nu
 
 /** own：{ key, file }；changed(kind) 有新資料或移除之後叫上層重畫，kind 是要切到哪個來源 */
 export function renderOwn(box, { code, name, own, src, changed }) {
-  const has = keyState(ID), got = own.key, file = own.file;
+  const has = KEY_CONNECTOR && keyState(ID), got = KEY_CONNECTOR ? own.key : null, file = own.file;
   box.innerHTML = `<div class="card us-own" data-hook="us-own">
     <h3>看更早的歷史</h3>
-    <p class="muted">下面兩種都是你自己的資料，直接進你的瀏覽器。尋牛收不到，也不會存。</p>
-    <div class="us-own-two">
-      <section><h4>接自己的 API 金鑰</h4>
+    <p class="muted">${KEY_CONNECTOR ? '下面兩種都是你自己的資料' : '用你自己的股價檔'}，直接進你的瀏覽器。尋牛收不到，也不會存。</p>
+    <div class="${KEY_CONNECTOR ? 'us-own-two' : ''}">
+      ${KEY_CONNECTOR ? `<section data-hook="own-key-box"><h4>接自己的 API 金鑰</h4>
+        <p class="muted small" data-hook="own-key-untested">這個功能還沒用真的金鑰測過，可能會查不到。</p>
         ${has ? `<p data-hook="own-key-state">${P.name} 金鑰${has === 'device' ? '記在這個瀏覽器裡' : '只用到關掉這個分頁'} <button type="button" class="btn small" data-a="unkey" data-hook="own-unkey">移除金鑰</button></p>
         <div class="us-own-row"><select data-a="years" data-hook="own-years" aria-label="要看幾年">${P.plans.map(([y, t]) => `<option value="${y}" ${y === years ? 'selected' : ''}>${t}</option>`).join('')}</select>
           <button type="button" class="btn primary" data-a="get" data-hook="own-get">查 ${esc(code)} 的歷史</button></div>
@@ -32,7 +33,7 @@ export function renderOwn(box, { code, name, own, src, changed }) {
           <li>用自己信得過的電腦。同一個瀏覽器的外掛可能讀得到網頁裡的東西。</li>
           <li>${P.limit}</li>
           <li>你用資料的方式要照 <a href="${P.terms}" target="_blank" rel="noopener noreferrer">${P.name} 的條款</a>。${P.use}</li></ul></details>
-      </section>
+      </section>` : ''}
       <section><h4>匯入自己的股價檔</h4>
         ${file ? `<p data-hook="own-file-state" data-n="${file.bars.length}">${esc(file.label)}：${span(file)}${file.skipped ? `，跳過 ${file.skipped} 列` : ''}</p>` : ''}
         <div class="us-own-row"><label class="btn ${file ? 'small' : 'primary'}">${file ? '換一個檔案' : '選 CSV 檔'}<input type="file" accept=".csv,.txt,.tsv,text/csv" data-a="file" data-hook="own-file" hidden></label>

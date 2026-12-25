@@ -148,6 +148,7 @@ export function openFile(text) {
   const at = head >= 0 ? head : 0;
   if (rows.length - at < 2) throw new OwnError('檔案裡沒有資料');
   const names = rows[at].map((x, i) => String(x).trim().slice(0, 40) || `第 ${i + 1} 欄`), columns = guessColumns(rows[at]), body = rows.slice(at + 1);
+  if (columns.date < 0) columns.date = names.findIndex((_, i) => body.slice(0, 5).every(r => readDate(r[i]) || readDate(r[i], true)));      // 欄位名稱看不懂，就看內容像不像日期
   const few = body.slice(0, 5000).map(r => /^(\d{1,2})[-/.](\d{1,2})[-/.]\d{4}/.exec(String(r[Math.max(0, columns.date)] ?? '').trim())).filter(Boolean);
   const dayFirst = few.some(m => +m[1] > 12) ? true : few.some(m => +m[2] > 12) ? false : null;      // null：兩種都說得通，要問
   return { names, columns, body, firstLine: at + 2, hasHead: head >= 0, slashDates: few.length > 0, dayFirst, sure: head >= 0 && FIELDS.every(([k]) => columns[k] >= 0) && !(few.length && dayFirst === null) };

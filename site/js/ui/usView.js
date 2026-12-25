@@ -95,6 +95,7 @@ export async function renderUs(root, { code, daily, m30 }) {
     if (!at.own[st.src]) st.src = 'iex';
     renderOwn(own, { code: now.code, name: now.name, own: at.own, src: st.src, changed });
     await drawChart(root, at);
+    if (kind && kind !== 'iex' && alive()) $('us-canvas').scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
   root.onclick = e => {
     const s = e.target.closest('[data-sort]'), t = e.target.closest('[data-tf]'), r = e.target.closest('[data-us]'), q = e.target.closest('[data-src]'), p = e.target.closest('[data-span]'), a = e.target.closest('[data-a="studies"]');
@@ -158,7 +159,7 @@ async function drawChart(root, at) {
   chart = new UsChart(box);
   chart.marks = new Map(marks.map(m => [bars.findIndex(b => b[0].startsWith(m.day)), m]));
   const up = paint('var(--up)/.5'), down = paint('var(--down)/.5');
-  const legend = i => { const b = bars[i]; return b ? `<div class="lg-ohlc">${esc(b[0])}　開 ${fmt(b[1])}　高 ${fmt(b[2])}　低 ${fmt(b[3])}　收 <b class="${cls(b[4] - b[1])}">${fmt(b[4])}</b>　IEX 量 ${b[5].toLocaleString()} 股</div>` : ''; };
+  const legend = i => { const b = bars[i]; return b ? `<div class="lg-ohlc"><span class="date">${esc(b[0])}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(b[4] - b[1])}"><em>收</em>${fmt(b[4])}</span><span><em>IEX 量</em>${b[5].toLocaleString()} 股</span></div>` : ''; };
   chart.setData(bars, [{ key: 'main', weight: 1, legend, series: [
     { type: 'vol', values: bars.map(b => b[5]), colors: bars.map(b => (b[4] >= b[1] ? up : down)) },
     { type: 'candle', style: 'candle', bars: null }] }]);

@@ -5,11 +5,12 @@
 export const isUs = code => /^[A-Z]/.test(code || '');
 
 const at = encodeURIComponent;
+/** feature 是連動表 (featureMap.js) 裡的哪一個功能，跟 id 一樣就不用寫 */
 export const STOCK_PAGES = [
   { id: 'chart', label: '線圖', href: c => `#/chart/${at(c)}` },
   { id: 'fund', label: '財報與估值', href: c => `#/fund/${at(c)}` },
   { id: 'season', label: '季節性', href: c => `#/season/${at(c)}` },
-  { id: 'strategy', label: '用策略回測', href: c => `#/strategy?code=${at(c)}` },
+  { id: 'simulate', feature: 'strategy', label: '回測', href: c => `#/paper/test?code=${at(c)}` },
   { id: 'paper', label: '模擬下單', href: c => `#/paper?code=${at(c)}` },
 ];
 /** 點一檔股票要去哪裡：台股去線圖，美股去美股頁 */

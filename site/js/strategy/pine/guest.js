@@ -78,12 +78,26 @@
     return { list: out, other };
   }
 
+  /**
+   * 選了開始日：第 from 根之前照樣執行程式（指標和變數要先累積），但下的單在成交之前就丟掉，部位一直是空的。
+   * 等於在程式裡每個下單都加上「時間 >= 開始日」。_executeIterations 是 PineTS 一根一根跑的地方，換新版時測試會檢查還在不在。
+   */
+  function startTradingAt(pt, from) {
+    const step = pt._executeIterations.bind(pt);
+    pt._executeIterations = async (ctx, fn, a, b) => {
+      const cut = Math.min(Math.max(a, from), b);
+      if (cut > a) await step(ctx, async c => { const r = await fn(c); if (c.strategy) c.strategy.pending_orders.length = 0; return r; }, a, cut);
+      if (b > cut) await step(ctx, fn, cut, b);
+    };
+  }
+
   async function runStock(ind, s, job) {
     if (job.twCost) ind.prop.commission_value = s.pct;   // 每一檔的證交稅不同
     const p = provider(s, job.days);
     const pt = new Lib.PineTS(p.source, p.id, 'D');
     pt.setMaxLoops(LOOPS);
     pt.setFillsOnTickGrid(false);          // 開放資料的價格本來就是真的成交價，不用再湊到升降單位
+    if (s.from > 0) startTradingAt(pt, s.from);
     const ctx = await pt.run(ind);
     const st = ctx.strategy, row = { c: s.code, n: p.bars.length };
     if (st) {

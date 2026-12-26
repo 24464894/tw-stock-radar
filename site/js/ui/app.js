@@ -23,6 +23,7 @@ import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadt
 import { renderFund, destroyRiver } from './fundView.js';
 import { renderSeason } from './seasonView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
+import { paperFrame } from './paperPage.js';
 import { renderUs, destroyUs } from './usView.js';
 import { renderRecap } from './recapView.js';
 import { renderChips } from './chipsView.js';
@@ -115,22 +116,24 @@ function drawAccountLink() {
   $('wl-sync').hidden = !isCloud();
 }
 
+/** 策略和回測要知道的：資料在哪裡、有哪些股票、歷史從哪天到哪天 */
+const strategyEnv = () => ({ base: new URL(data.BASE, document.baseURI).href, byCode, days: Math.max(0, ...snapshot.stocks.map(s => s.days)), since: meta.backfill?.since || {}, last: snapshot.date, date: snapshot.date });
 // 策略頁比較大，第一次打開才載入
 async function openStrategy() {
   try {
     const { renderStrategy } = await import('./strategy/page.js');
-    renderStrategy(views.strategy, { base: new URL(data.BASE, document.baseURI).href, byCode, date: snapshot.date, days: Math.max(0, ...snapshot.stocks.map(s => s.days)) });
+    renderStrategy(views.strategy, strategyEnv());
   } catch (err) {
     views.strategy.innerHTML = `<div class="wrap"><div class="card"><h3>策略頁載入失敗</h3><p class="muted">請重新整理再試一次。${esc(err.message)}</p></div></div>`;
   }
 }
 
 function route() {
-  const { page, code, date } = parseRoute(location.hash);
+  const { page, code, date, tab, strategy } = parseRoute(location.hash);
   if (alerts.waiting(snapshot.date)) checkAlerts();        // 策略警示：剛剛不方便查的，換頁時再查
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
   if (page === 'chart') { openChart(code || defaultCode()); return; }
-  if (page === 'paper') { drawPaper(code); return; }
+  if (page === 'paper') { show('paper'); if (tab === 'manual') drawPaper(code); else openSimulate({ code, strategy }); return; }
   show(page);
   const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
   ({
@@ -154,10 +157,22 @@ function route() {
   })[page]();
 }
 
+// 模擬交易：選策略回測（預設）
+async function openSimulate(ask) {
+  destroyPaper();
+  const { sim } = paperFrame(views.paper, 'sim');
+  try {
+    const { renderSimulate } = await import('./strategy/simulateView.js');
+    renderSimulate(sim, strategyEnv(), current || defaultCode(), ask);
+  } catch (err) {
+    sim.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">請重新整理再試一次。${esc(err.message)}</p></div></div>`;
+  }
+}
+// 模擬交易：自己下單
 function drawPaper(code = null) {
-  show('paper');
-  renderPaper(views.paper, { code, byCode, snapshot, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv })
-    .catch(err => { views.paper.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
+  const { manual } = paperFrame(views.paper, 'manual');
+  renderPaper(manual, { code, byCode, snapshot, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv })
+    .catch(err => { manual.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
 function drawAlerts() {
   let us = [];
@@ -186,7 +201,7 @@ function checkAlerts() {
 // 登入後策略才從帳號讀進來，讀好再查一次
 strategyAlerts.onSaved(() => { if (snapshot && alerts.waiting(snapshot.date)) checkAlerts(); });
 alerts.onChange(() => { drawAlertCount(); if (!views.alerts.hidden) drawAlerts(); if (!views.chart.hidden) wb?.refresh(); });
-userdata.onChange(kind => { if (kind === 'paper' && snapshot && !views.paper.hidden) drawPaper(); });
+userdata.onChange(kind => { if (kind === 'paper' && snapshot && !views.paper.hidden && parseRoute(location.hash).tab === 'manual') drawPaper(); });
 userdata.onChange(kind => { if (kind === 'status') { drawAlertCount(); checkAlerts(); if (snapshot && !views.alerts.hidden) drawAlerts(); wb?.refresh(); } });
 window.addEventListener('pagehide', () => { userdata.flush(); });
 

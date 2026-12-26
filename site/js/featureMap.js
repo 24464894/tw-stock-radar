@@ -37,6 +37,7 @@ export const STORES = {
   'tw-stock-radar.conditions': { feature: 'screener', why: '還沒存的條件' },
   'tw-stock-radar.screener-columns': { feature: 'screener', why: '表格顯示哪些欄位' },
   'tw-stock-radar.strategy-draft': { feature: 'strategy', why: '還沒存的草稿，關掉分頁就清掉' },
+  'tw-stock-radar.simulate': { feature: 'paper', why: '上次選的策略和時段，每台裝置各記各的' },
   'tw-stock-radar.lang': { feature: 'account', why: '這台裝置看中文還是英文' },
   'tw-stock-radar-history': { feature: 'chart', why: '向 FinMind 查來的歷史，只是暫存' },
   'private.us-key.': { feature: 'usOwn', why: '使用者自己的金鑰，只能留在他的瀏覽器' },
@@ -57,7 +58,7 @@ const NOT_STOCK = '這一頁不是看股票的';
 
 // 看一檔股票的頁面都用同一排按鈕 (stockPages.js)，加一個就全部有
 const go = (id, label) => ok(`有「${label}」按鈕`, { hook: `open-${id}`, to: `#/${id}` });
-const FUND = go('fund', '財報與估值'), SEASON = go('season', '季節性'), TEST = go('strategy', '用策略回測'), PAPER = go('paper', '模擬下單');
+const FUND = go('fund', '財報與估值'), SEASON = go('season', '季節性'), TEST = ok('有「回測」按鈕，股票先選好，再挑自己的策略和時段', { hook: 'open-simulate', to: '#/paper/test?code=' }), PAPER = go('paper', '模擬下單');
 const OPEN_DATA = ok('同一份政府開放資料，寫在資料頁', { at: '#/about', hook: 'about-open' });
 
 /**
@@ -92,9 +93,10 @@ export const FEATURES = [
   { id: 'watch', name: '自選清單', open: '#/chart/2330', files: ['watchlistView.js'],
     links: { search: ok('搜尋到的股票，進個股頁就能加入', { hook: 'watch-add' }), chart: ok('點自選打開線圖', { hook: 'watch-row', to: '#/chart/' }), fund: ok('財報頁上面列出自選，可以直接換', { at: '#/fund/2330', hook: 'fund-others', to: '#/fund/' }), season: ok('季節性頁上面列出自選，可以直接換', { at: '#/season/2330', hook: 'season-others', to: '#/season/' }),
       alerts: ok('一個警示可以檢查整份自選', { at: '#/alerts', do: [['select', 'alert-kind', 'field'], ['check', 'alert-watch']], hook: 'alert-watch' }), screener: ok('選股可以只看自選', { at: '#/screener', hook: 'screen-only-watch' }),
+      paper: ok('模擬交易可以只跑自選', { at: '#/paper', do: [['select', 'set-universe', 'watchlist']], hook: 'set-universe' }),
       strategy: ok('回測的股票範圍可以選自選', { at: '#/strategy', do: [['select', 'set-universe', 'watchlist']], hook: 'set-universe' }), us: ok('美股也能加入，排在台股下面', { test: 'links.spec.mjs › 美股：加入自選、設警示、從搜尋找到 @phone' }),
       chips: ok('籌碼可以只看自選', { at: '#/chips', hook: 'chips-watch' }), account: ok('跟著帳號走', { store: 'tw-stock-radar.watchlist' }), english: ok('跟個股頁一起檢查', { hook: 'watch-row' }) },
-    no: [['下單要先選一檔，個股頁有按鈕', 'paper'], [RECAP_AUTO, 'recap'], ['只存代號，沒有新的資料', 'about'], ['管理頁只看得到有幾檔，看不到是哪些', 'admin']] },
+    no: [[RECAP_AUTO, 'recap'], ['只存代號，沒有新的資料', 'about'], ['管理頁只看得到有幾檔，看不到是哪些', 'admin']] },
   { id: 'search', name: '搜尋', open: '#/', files: ['searchView.js'],
     links: { chart: ok('找到台股就打開線圖', { do: [['fill', 'search-input', '2330']], hook: 'search-hit', to: '#/chart/2330' }), us: ok('找到美股就打開美股頁', { do: [['fill', 'search-input', 'NVDA']], hook: 'search-hit', to: '#/us/NVDA' }),
       alerts: ok('警示的股票欄位用同一份搜尋', { at: '#/alerts', hook: 'alert-form' }), english: ok('中英文名稱都找得到', { hook: 'search-input' }) },
@@ -128,16 +130,16 @@ export const FEATURES = [
   { id: 'strategy', name: '策略和回測', page: 'strategy', open: '#/strategy', files: ['strategy/page.js', 'strategy/editorView.js', 'strategy/editor.js', 'strategy/runPanel.js', 'strategy/lineChart.js'],
     links: { chart: ok('點結果裡的股票打開線圖', { test: 'strategy.spec.mjs › 用策略選今天符合的股票' }), watch: ok('可以只跑自選', { do: [['select', 'set-universe', 'watchlist']], hook: 'set-universe' }), alerts: ok('存好的策略可以設警示', { test: 'links.spec.mjs › 策略：存好就能設警示，有新的買進訊號會提醒' }), screener: ok('選股條件可以帶過來', { test: 'links.spec.mjs › 選股條件帶去回測，選出來的股票一樣 @phone' }),
       fund: ok('可以用季報和營收當條件', { test: 'strategy.spec.mjs › 季報條件：選股跟選股頁一樣，單一股票可以回測多年' }), us: ok('存好的策略可以拿去測自己的美股資料', { test: 'links.spec.mjs › 美股：匯入自己的股價，用自己存的策略回測' }), shared: ok('可以公開給別人看', { hook: 'st-public-tab', to: '#/strategy/public' }),
-      account: ok('跟著帳號走', { store: 'tw-stock-radar.strategies' }), paper: todo('模擬交易正在改成可以選策略和時段，做好就會連上') },
+      account: ok('跟著帳號走', { store: 'tw-stock-radar.strategies' }), paper: ok('存好的策略可以帶去模擬交易選時段', { test: 'simulate.spec.mjs › 策略頁和模擬交易來回：帶同一個策略' }) },
     no: [['看月份規律請到季節性頁', 'season'], [RECAP_AUTO, 'recap'], ['用的是其他頁的資料', 'about'], [PRIVATE, 'admin']] },
   { id: 'shared', name: '公開策略', open: '#/strategy/public', files: ['strategy/sharedView.js'],
     links: { strategy: ok('可以複製成自己的', { test: 'strategy.spec.mjs › 登入後存進帳號，公開、別人複製、檢舉、管理員下架' }), account: ok('作者名稱來自帳號', { test: 'strategy.spec.mjs › 登入後存進帳號，公開、別人複製、檢舉、管理員下架' }), admin: ok('檢舉由管理員處理', { as: 'admin', at: '#/admin', hook: 'admin-reports', to: '#/strategy/review' }),
       chart: ok('點結果裡的股票打開線圖，跟自己的策略同一個面板', { test: 'strategy.spec.mjs › 用策略選今天符合的股票' }), watch: ok('可以只跑自選，跟自己的策略同一個面板', { at: '#/strategy', hook: 'set-universe' }), english: ok('跟策略頁一起檢查', { hook: 'shared-find' }) },
     no: [['搜尋股票的框不找策略，這一頁有自己的搜尋', 'search'], ['先複製成自己的策略，再做這些', 'fund season alerts screener paper us'], [RECAP_AUTO, 'recap'], ['沒有新的資料', 'about']] },
-  { id: 'paper', name: '模擬交易', page: 'paper', open: '#/paper', files: ['paperView.js'],
+  { id: 'paper', name: '模擬交易', page: 'paper', open: '#/paper', files: ['paperPage.js', 'paperView.js', 'strategy/simulateView.js'],
     links: { chart: ok('點庫存打開線圖', { test: 'links.spec.mjs › 警示和模擬交易：點股票回到線圖' }), account: ok('跟著帳號走', { store: 'tw-stock-radar.doc.paper' }), about: OPEN_DATA,
-      strategy: todo('正在改成可以選策略和時段的回測，做好就會連上'), us: todo('美股只有最近幾天的價格，要有更長的歷史才能模擬') },
-    no: [['點股票進個股頁，那裡有按鈕', 'fund season alerts'], ['下單要先選一檔', 'watch screener'], [RECAP_AUTO, 'recap'], [PRIVATE, 'admin']] },
+      strategy: ok('選自己的策略和時段來跑，也能回去改', { test: 'simulate.spec.mjs › 策略頁和模擬交易來回：帶同一個策略' }), watch: ok('可以只跑自選', { do: [['select', 'set-universe', 'watchlist']], hook: 'set-universe' }), us: todo('美股只有最近幾天的價格，要有更長的歷史才能模擬') },
+    no: [['點股票進個股頁，那裡有按鈕', 'fund season alerts'], ['選股條件先帶到策略頁變成策略，存好就能在這裡選', 'screener'], [RECAP_AUTO, 'recap'], [PRIVATE, 'admin']] },
 
   { id: 'us', name: '美股', page: 'us', open: '#/us/NVDA', files: ['usView.js'],
     links: { search: ok('上方搜尋找得到', { at: '#/', do: [['fill', 'search-input', 'NVDA']], hook: 'search-hit', to: '#/us/NVDA' }), watch: ok('有「加入自選」，也能只看自選', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), strategy: ok('用自己的歷史資料可以跑策略', { test: 'links.spec.mjs › 美股：匯入自己的股價，用自己存的策略回測' }), usOwn: ok('下面可以匯入自己的股價檔', { hook: 'us-own' }),

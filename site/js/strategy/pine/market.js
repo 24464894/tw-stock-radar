@@ -1,5 +1,6 @@
 // 把台股資料整理成 Pine 看得懂的樣子（在我們自己的背景執行緒跑，不是隔離區）。
-import { COST, taxRate, pickUniverse, cleanSettings } from '../backtest.js';
+import { COST, taxRate, cleanSettings, inPeriod } from '../backtest.js';
+import { firstOn } from '../period.js';
 
 /** 升降單位：股票看價位，ETF 等 0 開頭的只有兩級 */
 export function tickOf(code, price) {
@@ -13,16 +14,16 @@ export function tickOf(code, price) {
  */
 export function adjusted(s) {
   const f = new Float64Array(s.n).fill(1);
-  let k = 1, count = 0;
+  let k = 1, breaks = 0, breakAt = 0;
   for (let i = s.n - 1; i > 0; i--) {
     f[i] = k;
     const r = (s.close[i] - (Number.isNaN(s.chg[i]) ? 0 : s.chg[i])) / s.close[i - 1];
-    if (r < 0.8 || r > 1.25) { k *= r; count++; }
+    if (r < 0.8 || r > 1.25) { k *= r; breaks++; breakAt ||= i; }
   }
   if (s.n) f[0] = k;
   const px = a => Array.from(a, (v, i) => (f[i] === 1 ? v : Math.round(v * f[i] * 1e4) / 1e4));
   return {
-    code: s.code, name: s.name, market: s.market, day: Array.from(s.day), breaks: count,
+    code: s.code, name: s.name, market: s.market, day: Array.from(s.day), breaks, breakAt,   // 分割、減資幾次，最後一次是第幾根
     open: px(s.open), high: px(s.high), low: px(s.low), close: px(s.close),
     volume: Array.from(s.volume, (v, i) => (Number.isNaN(v) ? 0 : Math.round(v * 1000 / f[i]))),
     // Pine 整段歷史只有一個升降單位，而且會把停損停利價湊上去。用這段期間最低價的單位：如果用現在的（台積電是 5 元），二十年前 14 元買、13.2 元停損會變成 10 元才賣
@@ -43,9 +44,11 @@ export function costPct(code, set) {
 export const costJob = (settings, indicator) => (indicator || settings.cost === 'script' ? { override: {} }
   : { override: { initial_capital: settings.capital, slippage: 0, commission_type: 'percent' }, twCost: true });
 
-export function prepare(data, settings) {
-  const set = { ...cleanSettings(settings), codes: settings?.codes };
-  const stocks = pickUniverse(data, set).filter(s => s.n > 0);
-  if (!stocks.length) throw new Error(set.universe === 'single' ? `找不到 ${set.code} 的歷史資料` : set.universe === 'watchlist' ? '自選清單是空的，或清單裡的股票沒有歷史資料' : '沒有歷史資料');
-  return { days: data.dates.map(d => Date.parse(`${d}T00:00:00+08:00`)), stocks: stocks.map(s => ({ ...adjusted(s), pct: costPct(s.code, set) })) };
+/** 選股只看今天，不管時段 */
+export const spanOf = (data, set, mode) => inPeriod(data, mode === 'screen' ? { ...set, period: 'all' } : set);
+
+/** 給隔離區的資料。每檔的 from 是第幾根 K 線之後才准下單，之前的只拿來算指標 */
+export function prepare(whole, settings, mode) {
+  const set = { ...cleanSettings(settings), codes: settings?.codes }, { data, stocks, from } = spanOf(whole, set, mode);
+  return { days: data.dates.map(d => Date.parse(`${d}T00:00:00+08:00`)), stocks: stocks.map(s => ({ ...adjusted(s), from: firstOn(s.day, from), pct: costPct(s.code, set) })) };
 }

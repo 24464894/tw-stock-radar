@@ -1,6 +1,6 @@
 /* 財報、模擬交易、公告 */
 .head-act { display: flex; gap: var(--gap-3); } .head-act .btn { color: var(--text); white-space: nowrap; } .head-act .btn:hover { text-decoration: none; }
-.side-act { display: flex; gap: var(--gap-3); padding: var(--gap-4) var(--gap-6) 0; } .side-act .btn { flex: 1; text-align: center; color: var(--text); } .side-act .btn:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
+.side-act { display: flex; flex-wrap: wrap; gap: var(--gap-3); padding: var(--gap-4) var(--gap-6) 0; } .side-act .btn { flex: 1 0 auto; text-align: center; color: var(--text); } .side-act .btn:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
 .card.center { text-align: center; padding: 28px 20px; } .card.center .form { justify-content: center; }
 .form.narrow { max-width: 560px; margin: var(--gap-5) auto 0; } .rules { text-align: left; max-width: 520px; margin: var(--gap-8) auto 0; }
 .warn-text { color: var(--accent); }

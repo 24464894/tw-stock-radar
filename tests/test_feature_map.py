@@ -23,7 +23,7 @@ class FeatureMapTest(unittest.TestCase):
     def setUpClass(cls):
         js = f"""globalThis.localStorage = {{ getItem: () => null, setItem() {{}}, removeItem() {{}}, key: () => null, length: 0 }};
         const m = await import('{(JS / "featureMap.js").as_uri()}'), r = await import('{(JS / "route.js").as_uri()}'), u = await import('{(JS / "userdata.js").as_uri()}'), p = await import('{(JS / "stockPages.js").as_uri()}');
-        console.log(JSON.stringify({{ features: m.FEATURES, columns: m.COLUMNS, columnName: m.COLUMN_NAME, stores: m.STORES, shared: m.SHARED_FILES, kinds: Object.keys(u.LIMITS), stockPages: p.STOCK_PAGES.map(x => x.id),
+        console.log(JSON.stringify({{ features: m.FEATURES, columns: m.COLUMNS, columnName: m.COLUMN_NAME, stores: m.STORES, shared: m.SHARED_FILES, kinds: Object.keys(u.LIMITS), stockPages: p.STOCK_PAGES.map(x => x.feature || x.id),
           routes: Object.fromEntries(m.FEATURES.map(f => [f.id, r.parseRoute(f.open).page])), cells: Object.fromEntries(m.FEATURES.map(f => [f.id, m.cells(f)])) }}));"""
         cls.map = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True).stdout)
         cls.ids = {f["id"] for f in cls.map["features"]}
@@ -126,7 +126,8 @@ class FeatureMapTest(unittest.TestCase):
 
     def test_only_one_place_builds_stock_buttons(self):
         for p in (JS / "ui").rglob("*.js"):
-            self.assertNotIn("#/paper?code=", p.read_text("utf-8"), f"{p.name}：到其他頁的按鈕請用 stockNav.js，新功能才會一起出現")
+            for link in ("#/paper?code=", "#/paper/test?code="):
+                self.assertNotIn(link, p.read_text("utf-8"), f"{p.name}：到其他頁的按鈕請用 stockNav.js，新功能才會一起出現")
 
     def test_nothing_private(self):
         text = (JS / "featureMap.js").read_text("utf-8")

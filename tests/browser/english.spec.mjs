@@ -6,7 +6,7 @@ import { FEATURES } from '../../site/js/featureMap.js';
 const ONCE = () => test.skip(!test.info().project.name.startsWith('english'), '在英文版的那一輪測就好');
 const HOME = '/', EN = '/en/';
 // 連動表 (featureMap.js) 裡的每一頁都要有英文版，再加幾個同一頁但內容不同的
-const PAGES = [...new Set([...FEATURES.map(f => f.open), '#/fund/6488', '#/us', '#/mail'])];
+const PAGES = [...new Set([...FEATURES.map(f => f.open), '#/fund/6488', '#/us', '#/mail', '#/paper/manual'])];
 
 /** 頁面上看得到的中文，連輸入框的提示和 title 也算。標了 lang="zh-Hant" 的是原文（公告、換語言按鈕），不算 */
 export const chinese = page => page.evaluate(() => {

@@ -20,7 +20,7 @@ self.onmessage = async e => {
     const data = docs ? fromDailyDocs(docs) : await loader(base)(codes && type === 'backtest' ? [...new Set([...codes, '0050'])] : codes, Boolean(c?.prog.uses.includes('fin')));
     self.postMessage({ id, phase: 'running' });
     if (pine) {
-      self.postMessage({ id, ok: true, result: type === 'pine-data' ? prepare(data, settings) : summarize(data, settings, rows, mode) });
+      self.postMessage({ id, ok: true, result: type === 'pine-data' ? prepare(data, settings, mode) : summarize(data, settings, rows, mode) });
       return;
     }
     const result = type === 'screen' ? screenLatest(c.prog, data, settings) : backtest(c.prog, data, settings);

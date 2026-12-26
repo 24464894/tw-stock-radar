@@ -2,6 +2,6 @@
  "線圖": "Chart",
  "財報與估值": "Financials",
  "季節性": "Seasonality",
- "用策略回測": "Backtest",
- "模擬下單": "Paper trade"
+ "模擬下單": "Paper trade",
+ "回測": "Backtest"
 }

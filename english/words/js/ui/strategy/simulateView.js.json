@@ -1,0 +1,16 @@
+{
+ "我的策略": "My strategies",
+ "範例（中文寫法）": "Examples (simple rules)",
+ "範例（Pine Script）": "Examples (Pine Script)",
+ "模擬交易": "Paper trading",
+ "選一個策略和一段時間，看當時照著做會賺還是賠，每一筆買賣都列出來。": "Pick a strategy and a period to see what following it would have made or lost, trade by trade.",
+ "策略": "Strategy",
+ "寫新的策略": "Write a new strategy",
+ "看策略內容": "Show the strategy",
+ "策略內容": "Strategy code",
+ "（語法有錯）": " (has an error)",
+ "這個策略第 {0} 行有錯，請先到策略頁修好：{1}": "Line {0} of this strategy has an error. Fix it on the Strategy page first: {1}",
+ "在策略頁存好自己的策略，就會出現在這裡。": "Save your own strategy on the Strategy page and it will appear here.",
+ "{0} 這是語法範例，不是推薦。{1}": "{0} This is a syntax example, not a recommendation. {1}",
+ "修改": "Edit"
+}

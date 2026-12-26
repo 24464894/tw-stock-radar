@@ -54,5 +54,6 @@
  "自選清單": "Watchlist",
  "上市＋上櫃全部": "All TWSE + TPEx",
  "已加入，在「警示」頁可以關掉": "Added. Turn it off on the Alerts page",
- "股票已經選好 {0} {1}。挑左邊一個策略，按「開始回測」。": "{0} {1} is already selected. Choose a strategy at the left and press “Run backtest”."
+ "模擬": "Simulate",
+ "到模擬交易頁，用這個策略選股票和時段": "Go to Paper trading and run this strategy on any stock and period"
 }

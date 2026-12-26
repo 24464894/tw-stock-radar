@@ -216,19 +216,17 @@ test('警示頁：查完重畫時，填到一半的表單還在，加完才清�
   await expect(f.locator('[name=note]')).toHaveValue('');
 });
 
-test('個股頁帶股票去回測，原本寫的策略不動', async ({ page }) => {
-  await open(page, '#/fund/2317');
-  await on(page, 'fund', 'open-strategy').click();
-  await expect(hook(page, 'set-universe')).toHaveValue('single');
-  await expect(hook(page, 'set-code')).toHaveValue('2317');
-  await hook(page, 'st-source').fill('買進: 收盤 > 均線(5)\n賣出: 收盤 < 均線(5)\n');
+test('季節性頁帶股票去回測，選好的策略不變', async ({ page }) => {
+  await open(page, '#/paper', { store: { [ST]: [strategy('甲', '買進: 收盤 > 均線(5)\n賣出: 收盤 < 均線(5)\n'), strategy('乙', '買進: 收盤 > 均線(10)\n賣出: 收盤 < 均線(10)\n')] } });
+  await hook(page, 'sim-strategy').selectOption('mine:local-乙');
   await go(page, '#/season/6488');
-  await on(page, 'season', 'open-strategy').click();
-  await expect(hook(page, 'set-code')).toHaveValue('6488');
-  await expect(hook(page, 'st-source')).toHaveValue('買進: 收盤 > 均線(5)\n賣出: 收盤 < 均線(5)\n');
-  await hook(page, 'run-backtest').click();
-  await expect(hook(page, 'bt-result')).toBeVisible({ timeout: 20000 });
-  for (const row of await hook(page, 'bt-trade').all()) await expect(row).toHaveAttribute('data-code', '6488');
+  await on(page, 'season', 'open-simulate').click();
+  await expect(on(page, 'paper', 'set-universe')).toHaveValue('single');
+  await expect(on(page, 'paper', 'set-code')).toHaveValue('6488');
+  await expect(hook(page, 'sim-strategy')).toHaveValue('mine:local-乙');
+  await on(page, 'paper', 'run-backtest').click();
+  await expect(on(page, 'paper', 'bt-result')).toBeVisible({ timeout: 20000 });
+  for (const row of await on(page, 'paper', 'bt-trade').all()) await expect(row).toHaveAttribute('data-code', '6488');
 });
 
 test('財報和季節性：加自選、設警示 @phone', async ({ page }) => {

@@ -195,5 +195,8 @@
  "strategy.spec.mjs › 季報條件：選股跟選股頁一樣，單一股票可以回測多年": null,
  "links.spec.mjs › 美股：匯入自己的股價，用自己存的策略回測": null,
  "strategy.spec.mjs › 登入後存進帳號，公開、別人複製、檢舉、管理員下架": null,
- "recap.spec.mjs › 公告只當成文字，點股票打開線圖": null
+ "recap.spec.mjs › 公告只當成文字，點股票打開線圖": null,
+ "自選清單 @@ <name:": "Watchlist",
+ "警示 @@ <name:": "Alerts",
+ "模擬交易 @@ <name:": "Paper trading"
 }

@@ -76,7 +76,7 @@
 .iex { margin: var(--gap-2) 0; } #watchlist .iex { font-size: var(--fs-1); line-height: 1.4; }
 .us-form > .check { display: flex; margin-bottom: var(--gap-4); }
 .us-tools .btn { padding: 4px var(--gap-4); font-size: var(--fs-3); }
-@media (max-width: 760px) { .head-act { justify-content: flex-start; } .symbol-search { min-width: 0; } }
+@media (max-width: 760px) { .head-act { justify-content: flex-start; } .symbol-search { min-width: 0; } .symbol-search input { width: 100%; } }
 
 /* 管理頁的功能連動表 */
 .fm h4 { margin: var(--gap-8) 0 var(--gap-3); } .fm-sum { display: flex; flex-wrap: wrap; gap: var(--gap-2) var(--gap-8); color: var(--muted); } .fm-sum b { font-size: var(--fs-7); color: var(--text); } .fm-sum .todo b { color: var(--accent); }

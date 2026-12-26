@@ -4,7 +4,6 @@
  "還沒接": "Not linked yet",
  "不用接": "Not needed",
  "{0} → {1}：{2}，{3}": "{0} → {1}: {2}, {3}",
- "功能連動表": "Feature map",
  "橫的一列是一個功能，每一欄是它該考慮要不要連的功能。加新功能時沒有填滿，或打勾的地方按下去沒有真的連到，網站就不會發佈。": "Each row is a feature, and each column is a feature it should consider linking to. If a new feature leaves cells blank, or a ticked link doesn't really work, the site isn't published.",
  "讀取檢查結果中…": "Loading the check result…",
  "功能": "Feature",
@@ -13,5 +12,6 @@
  "看檢查紀錄 ↗": "See the check record ↗",
  "之後有沒有被擋下來的版本 ↗": "See if a later version was held back ↗",
  "✓ 這一版全部檢查通過": "✓ This version passed every check",
- "，{0} 發佈，版本 {1}。{2}": ", published {0}, version {1}. {2}"
+ "，{0} 發佈，版本 {1}。{2}": ", published {0}, version {1}. {2}",
+ "功能連動表 <small class=\"muted\">Feature map</small>": "Feature map"
 }

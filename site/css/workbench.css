@@ -169,7 +169,7 @@
 
 @media (max-width: 1180px) { .tabs a { padding: 5px 9px; } .topbar { gap: var(--gap-4); } .symbol-search input { width: 170px; } }
 .mail-row { display: flex; align-items: center; gap: var(--gap-4); cursor: pointer; } .mail-row .switch { flex: none; } .mail-admin { border-top: 1px solid var(--line); padding-top: var(--gap-3); }
-@media (max-width: 900px) { .chart-view.writing { grid-template-columns: minmax(0, 1fr); grid-template-rows: 56vh auto auto; } .chart-view.writing .sidebar { display: grid; } .dock { height: 460px; border-block: 1px solid var(--line-2); } }
+@media (max-width: 900px) { .chart-view.writing { grid-template-columns: minmax(0, 1fr); grid-template-rows: 340px auto auto; } .chart-view.writing .chart-foot { display: none; } .chart-view.writing .lg-ohlc, .chart-view.writing .lg-title + div ~ .lg-row:not([data-hook^="legend-my"]) { display: none; } .chart-view.writing .sidebar { display: grid; } .dock { height: 320px; border-block: 1px solid var(--line-2); } }
 @media (max-width: 1000px) { .quad-grid, .two-col, .alert-grid, .cal-grid { grid-template-columns: 1fr; } .data-date { display: none; } }
 .tag { white-space: nowrap; }
 @media (max-width: 760px) {

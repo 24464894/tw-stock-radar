@@ -107,8 +107,8 @@ export class IndicatorDock {
     if (this.ed.isOpen && !this.okToLeave()) return;
     this.build(); this.ed.open(item); this.show(); this.fill();
   }
-  show() { this.el.hidden = false; this.el.closest('.chart-view')?.classList.add('writing'); this.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-  fill() { this.$('[data-hook=ind-name]').value = this.ed.name; this.editor.set(this.ed.source); this.editor.setErrors(this.ed.checked.errors); this.sync(); }
+  show() { const v = this.el.closest('.chart-view'); this.el.hidden = false; v?.classList.add('writing'); (v || this.el).scrollIntoView({ block: 'start', behavior: 'smooth' }); }   // 手機上圖和編輯器要一起看得到
+  fill() { this.$('[data-hook=ind-name]').value = this.ed.name; this.editor.set(this.ed.source); this.sync(); }
   close() {
     if (!this.ed.isOpen || !this.okToLeave()) return;
     clearTimeout(this.timer); this.ed.edit({ name: this.ed.saved.name, source: this.ed.saved.source });      // 說了要放棄，草稿也清掉
@@ -116,20 +116,21 @@ export class IndicatorDock {
   }
   hide() { this.el.hidden = true; this.el.closest('.chart-view')?.classList.remove('writing'); }
 
-  check() { if (!this.ed.isOpen) return; clearTimeout(this.timer); this.ed.check(); this.sync(); this.editor.setErrors(this.ed.checked.errors); }
+  check() { if (!this.ed.isOpen) return; clearTimeout(this.timer); this.ed.check(); this.sync(); }
   /** 狀態列。線圖每次算完也會叫 */
   sync(typing = false) {
     if (!this.built || !this.ed.isOpen) return;
     const { ed } = this, c = ed.checked, st = this.wb.state(this.key), box = this.$('.dock-state'), signal = c?.pine?.signal;
     const name = this.$('[data-hook=ind-name]'); if (document.activeElement !== name && name.value !== ed.name) name.value = ed.name;
     const err = e => `<button class="st-err" data-line="${e.line ?? ''}" data-pos="${e.pos ?? 0}" data-len="${e.len ?? 1}">${e.line ? `<b>第 ${e.line} 行</b>` : ''}${esc(e.message)}</button>`;
-    let kind = 'ok', html;
+    let kind = 'ok', html, bad = [];
     if (typing) { kind = 'typing'; html = '<span class="muted">輸入中…</span>'; }
-    else if (!c.ok) { kind = 'error'; html = c.errors.slice(0, 3).map(err).join(''); }
-    else if (st?.status === 'error') { kind = 'error'; html = err(st.error); if (st.error.line) this.editor.setErrors([st.error]); }
+    else if (!c.ok) { kind = 'error'; bad = c.errors; html = c.errors.slice(0, 3).map(err).join(''); }
+    else if (st?.status === 'error') { kind = 'error'; html = err(st.error); if (st.error.line) bad = [st.error]; }
     else if (!st || st.status === 'loading') { kind = 'loading'; html = '<span class="muted">計算中…</span>'; }
     else html = `<span class="st-ok">✓ 已經畫在線圖上</span>${st.other ? `<span class="muted">有 ${st.other} 種圖形這裡還畫不出來（文字標籤、直線、方框、表格）</span>` : ''}${c.warnings.map(w => `<span class="muted">${esc(w)}</span>`).join('')}`;
     box.dataset.state = kind; if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+    if (!typing) this.editor.setErrors(bad);
     const b = this.$('[data-d=save]'); b.textContent = !ed.row ? '儲存' : ed.dirty ? '儲存修改' : '已儲存'; b.disabled = Boolean(ed.row) && !ed.dirty;
     this.$('[data-d=set]').hidden = !this.wb.fields(this.key).length || !ed.row;
     this.$('[data-d=more]').hidden = !ed.row; this.$('[data-d=more]').dataset.signal = Boolean(signal);
@@ -144,7 +145,7 @@ export class IndicatorDock {
       const { key, name: saved } = await this.ed.save(), msg = this.wb.added(key, saved);
       toast(msg || `已存「${saved}」${inCloud() ? '到你的帳號' : '在這台裝置'}，並加到線圖`, Boolean(msg));
     } catch (err) { toast(err.message, true); }
-    b.disabled = false; this.sync(); this.editor.setErrors(this.ed.checked.errors);
+    b.disabled = false; this.sync();
   }
 
   examples(anchor) {

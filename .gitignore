@@ -10,3 +10,4 @@ tests/browser/test-results/
 tests/browser/playwright-report/
 site/data/us/
 site/en/
+site/data/release.json

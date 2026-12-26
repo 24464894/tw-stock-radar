@@ -2,8 +2,6 @@
  "{0} 年 {1} 月": "{1:mon} {0}",
  "{0} {1} 季節性 · 尋牛 TradeNiu": "{0} {1} seasonality · TradeNiu",
  "過去每一年，各個月份漲還是跌、漲跌多少": "How each month went in every past year, and by how much",
- "看線圖": "See the chart",
- "財報與估值": "Financials",
  "要有多年股價才看得出季節性": "Seasonality needs many years of prices",
  "本站自己的股價只有最近幾個月。打開「完整歷史」後，由你的瀏覽器直接向 FinMind 查這一檔多年的股價，馬上算給你看。": "This site's own prices only go back a few months. Turn on Full history and your browser will query FinMind directly for this stock's past years, then work it out right away.",
  "打開完整歷史": "Turn on full history",

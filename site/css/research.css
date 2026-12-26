@@ -68,3 +68,22 @@
 .us-map { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-3); margin: var(--gap-4) 0; } .us-map label { display: grid; gap: var(--gap-1); } .us-skip { max-height: 260px; overflow: auto; padding-left: var(--gap-6); }
 @media (max-width: 700px) { .us-own-two { grid-template-columns: 1fr; } .us-own .kv { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1000px) { .us-main { grid-template-columns: 1fr; } .us-chart { order: -1; } .us-canvas { height: 340px; } .us-list { max-height: 420px; } }
+
+/* ---- 功能互相連動 ---- */
+.head-act { flex-wrap: wrap; justify-content: flex-end; } .side-act { flex-wrap: wrap; gap: var(--gap-2); } .side-act .btn { flex: 1 1 40%; white-space: nowrap; }
+.btn.star[aria-pressed=true] { color: var(--accent); border-color: var(--accent-50); }
+#watchlist li.wl-us, #watchlist li.wl-note { display: block; height: auto; cursor: default; background: none; } #watchlist li.wl-us { padding-top: var(--gap-4); color: var(--muted); font-size: var(--fs-3); font-weight: 700; }
+.iex { margin: var(--gap-2) 0; } #watchlist .iex { font-size: var(--fs-1); line-height: 1.4; }
+.us-tools .btn { padding: 4px var(--gap-4); font-size: var(--fs-3); }
+@media (max-width: 760px) { .head-act { justify-content: flex-start; } }
+
+/* 管理頁的功能連動表 */
+.fm h4 { margin: var(--gap-8) 0 var(--gap-3); } .fm-sum { display: flex; flex-wrap: wrap; gap: var(--gap-2) var(--gap-8); color: var(--muted); } .fm-sum b { font-size: var(--fs-7); color: var(--text); } .fm-sum .todo b { color: var(--accent); }
+.fm-check { margin: var(--gap-5) 0 0; color: var(--text-2); } .fm-check[data-state=passed] b { color: var(--down); }
+.fm-todo, .fm-one ul { list-style: none; margin: 0; padding: 0; } .fm-todo li { display: grid; grid-template-columns: 220px 1fr; gap: var(--gap-1) var(--gap-5); padding: var(--gap-2) 0; border-top: 1px solid var(--line); } .fm-todo span { color: var(--text-2); }
+.fm-wrap { max-height: 560px; border: 1px solid var(--line); border-radius: var(--r-lg); } .fm-table.grid th, .fm-table.grid td { text-align: center; padding: 0; cursor: default; white-space: nowrap; min-width: 0; } .fm-table.grid thead th { padding: var(--gap-3) var(--gap-2); font-size: var(--fs-2); }
+.fm-table.grid tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; } .fm-table.grid thead th:first-child { position: sticky; left: 0; z-index: 3; text-align: left; padding-left: var(--gap-4); }
+.fm-table button { width: 100%; min-height: 30px; border: 0; background: none; color: inherit; padding: 0 var(--gap-2); font-weight: 700; } .fm-table tbody th button { text-align: left; padding: 0 var(--gap-4); font-weight: 600; } .fm-table button:hover, .fm-table button.on { background: var(--surface-3); }
+.fm-table td.ok { color: var(--down); } .fm-table td.todo { color: var(--accent); background: var(--accent-soft); } .fm-table td.no { color: var(--dim); }
+.fm-one { margin-top: var(--gap-5); } .fm-one li { display: grid; grid-template-columns: 18px 110px 1fr; gap: var(--gap-3); padding: var(--gap-1) var(--gap-3); border-radius: var(--r-sm); } .fm-one li.on { background: var(--surface-3); } .fm-one i { font-style: normal; font-weight: 700; } .fm-one .ok i { color: var(--down); } .fm-one .todo i { color: var(--accent); } .fm-one .no { color: var(--muted); } .fm-one span { color: var(--text-2); }
+@media (max-width: 760px) { .fm-todo li { grid-template-columns: 1fr; } .fm-one li { grid-template-columns: 16px 84px 1fr; } }

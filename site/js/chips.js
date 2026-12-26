@@ -36,7 +36,8 @@ export function chipCheck(s) {
 /** 可以選的股票和產業 */
 export function chipUniverse(snapshot) { const rows = freshRows(snapshot.stocks).filter(common); return { rows, industries: industriesOf(rows) }; }
 /** f: { ind 產業, min 成交值下限（億） } */
-export const chipPool = (rows, f) => rows.filter(r => (!f.ind || r.industry === f.ind) && (r.value || 0) >= f.min);
+/** f: { ind 產業, min 成交值至少幾億, only 只留這些代號 (Set) } */
+export const chipPool = (rows, f) => rows.filter(r => (!f.ind || r.industry === f.ind) && (r.value || 0) >= f.min && (!f.only || f.only.has(r.code)));
 export const topBy = (rows, k, dir = -1, n = 30) => rows.filter(r => r[k] !== undefined && r[k] !== null).sort((a, b) => (a[k] - b[k]) * dir).slice(0, n);
 
 /** 價資四象限。span: 5 或 20 天 */

@@ -3,8 +3,11 @@ import { Screener, OPS, INDUSTRY, QUICK, fieldLabel, columnLabel, kindOf, pickab
 import { FIELDS, FIELD, COLUMN_SETS } from '../fields.js';
 import * as store from '../store.js';
 import { term } from '../i18n.js';
+import * as alerts from '../alerts.js';
+import { fromScreen } from '../strategy/fromScreen.js';
+import { send } from '../strategy/handoff.js';
 import { esc, cls } from './html.js';
-import { downloadCSV } from './widgets.js';
+import { downloadCSV, toast } from './widgets.js';
 
 function fmt(v, key) {
   if (v === null || v === undefined) return '<span class="muted">—</span>';
@@ -71,7 +74,9 @@ export function renderScreener(root, snapshot, meta, opts) {
         <div class="toolbar saved-bar">
           <input id="screen-name" data-hook="screen-name" maxlength="40" placeholder="幫目前的條件取個名字" style="width:200px">
           <button id="save-screen" data-hook="screen-save" class="btn">儲存條件</button>
-          <span id="save-msg" class="muted small"></span>
+          <button id="screen-alert" data-hook="screen-alert" class="btn">有新股票就提醒我</button>
+          <button id="screen-test" data-hook="screen-test" class="btn">拿這些條件去回測</button>
+          <span id="save-msg" data-hook="screen-msg" class="muted small" role="status"></span>
         </div>
         <div id="saved" class="chips"></div>
         ${days < 60 ? `<div class="note">目前資料只累積了 ${days} 個交易日（官方開放資料每天只給當天）。漲跌幅、成交量、當日籌碼現在就能篩；均線、KD、MACD、RSI 這類條件要等資料累積夠才會有結果。</div>` : ''}
@@ -170,6 +175,22 @@ export function renderScreener(root, snapshot, meta, opts) {
       s.market = root.querySelector('#market').value;
       const saved = await s.save(name);
       saveMsg.textContent = `已存「${saved.name}」${store.isCloud() ? '到帳號' : '在這台裝置'}`;
+    } catch (err) { saveMsg.textContent = err.message; }
+  };
+  /** 警示記的是存好的那一組，所以先存再加 */
+  root.querySelector('#screen-alert').onclick = async () => {
+    try {
+      s.market = root.querySelector('#market').value;
+      const saved = await s.save(root.querySelector('#screen-name').value);
+      alerts.addScreen(saved, '', snapshot.date);
+      saveMsg.textContent = ''; toast(`已加入：「${saved.name}」出現新的股票就提醒你，在「警示」頁可以關掉`);
+    } catch (err) { saveMsg.textContent = err.message; }
+  };
+  root.querySelector('#screen-test').onclick = () => {
+    try {
+      const { skipped, ...item } = fromScreen({ name: root.querySelector('#screen-name').value, conds: s.conds, market: root.querySelector('#market').value, onlyWatch: root.querySelector('#only-watch').checked });
+      send(item, `選股條件已經換成策略，按「開始回測」就能跑。什麼時候賣是先幫你填的，請改成你要的。${skipped.length ? `這些條件沒有每天的歷史，回測沒有算進去：${skipped.join('、')}。` : ''}`);
+      location.hash = '#/strategy';
     } catch (err) { saveMsg.textContent = err.message; }
   };
   store.onChange(drawSaved);

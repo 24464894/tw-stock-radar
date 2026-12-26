@@ -26,12 +26,18 @@
  "股價碰到某個價位": "Stock reaches a price",
  "符合一個條件": "Meets one condition",
  "選股條件出現新股票{0}": "New stocks match a screen{0}",
- "代號，例如 2330": "Code, for example 2330",
  "自選清單的每一檔都檢查": "Check every stock in the watchlist",
  "條件": "Condition",
  "比較": "Compare",
  "數值": "Value",
  "條件組合": "Screen",
  "加入": "Add",
- "「價位」會補查你沒開網站的那幾天。「條件」和「選股」只看最新一天，而且只提醒新出現的。": "Price alerts also check the days you didn't open the site. Condition and screen alerts only look at the latest day, and only tell you about new matches."
+ "策略出現買進訊號": "A strategy gives a buy signal",
+ "代號，例如 2330 或 NVDA": "Code, for example 2330 or NVDA",
+ "策略": "Strategy",
+ "檢查哪些股票": "Stocks to check",
+ "自選清單": "Watchlist",
+ "上市＋上櫃全部": "All TWSE + TPEx",
+ "「價位」會補查你沒開網站的那幾天。「條件」、「選股」和「策略」只看最新一天，而且只提醒新出現的。策略和美股的警示只在打開網站時檢查，還不會寄信。美股只有 IEX 一家交易所的價格，也只補查最近幾天。": "Price alerts also check the days you didn't open the site. Condition, screen and strategy alerts only look at the latest day, and only tell you about new matches. Strategy and US stock alerts are only checked when you open the site and aren't emailed yet. US prices come from a single exchange, IEX, and only the last few days can be checked back.",
+ "先到策略頁存一個策略": "Save a strategy on the Strategy page first"
 }

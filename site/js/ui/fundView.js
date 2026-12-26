@@ -10,6 +10,7 @@ import { esc, cls } from './html.js';
 import { KChart } from './kchart.js';
 import { miniChart } from './miniChart.js';
 import { askLong, aboutLong } from './longDialog.js';
+import { stockLinks, starButton, alertButton } from './stockNav.js';
 
 const BAND = [1, 2, 3, 4, 5].map(i => `var(--band-${i})`);   // 便宜 → 貴，中間是灰色
 const st = { q: 12, years: 5, val: 'pe' };
@@ -43,8 +44,8 @@ export async function renderFund(root, { code, byCode, snapshot, loadStock, news
   const rows = peerRows(snapshot, s.industry);
   root.innerHTML = `<div class="wrap">
     <div class="page-head"><div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>${s.industry ? `${esc(term(s.industry))}　` : ''}收盤 <b>${s.close}</b> <span class="${cls(s.chg_pct)}">${has(s.chg_pct) ? `${s.chg_pct > 0 ? '+' : ''}${fmt(s.chg_pct)}%` : ''}</span>　${has(s.mcap) ? `市值 ${Math.round(s.mcap).toLocaleString()} 億` : ''}</p></div>
-      <div class="head-act"><a class="btn" href="#/chart/${esc(code)}">看線圖</a><a class="btn" href="#/paper?code=${esc(code)}">模擬下單</a></div></div>
-    <div class="chips">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/fund/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
+      <div class="head-act">${starButton(byCode, code)}${alertButton(code)}${stockLinks(code, 'fund')}</div></div>
+    <div class="chips" data-hook="fund-others">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/fund/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
     <div class="fund-top"><div class="card"><h3>跟${common(s) && s.industry ? `${esc(term(s.industry))}其他公司` : '同產業'}比</h3>${common(s) ? peers(s, rows) : '<p class="muted">ETF 沒有同產業比較。</p>'}</div>
       <div><div class="card"><h3>最新季報</h3><div id="fd-latest" data-hook="fund-latest"><p class="muted">讀取中…</p></div></div><div class="card"><h3>最近的公司公告</h3><div id="fd-news" data-hook="fund-news"><p class="muted">讀取中…</p></div></div></div></div>
     <div id="fd-long"></div></div>`;

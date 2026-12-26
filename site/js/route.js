@@ -27,12 +27,13 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /**
  * 策略頁底下的分頁：
  *   #/strategy               我寫的        { tab: 'mine' }
+ *   #/strategy?code=2330     我寫的，股票先選好這一檔  { tab: 'mine', code }
  *   #/strategy/public        公開策略清單   { tab: 'public', id: null }
  *   #/strategy/public/<編號>  一個公開策略   { tab: 'public', id }
  *   #/strategy/review        管理員處理檢舉 { tab: 'review' }
  */
 export function parseStrategyRoute(hash) {
-  const [, , sub, id] = hash.split('/');
+  const [path, query] = hash.split('?'), [, , sub, id] = path.split('/'), code = new URLSearchParams(query || '').get('code');
   if (sub === 'review') return { tab: 'review' };
-  return sub === 'public' ? { tab: 'public', id: id && UUID.test(id) ? id : null } : { tab: 'mine' };
+  return sub === 'public' ? { tab: 'public', id: id && UUID.test(id) ? id : null } : { tab: 'mine', ...(code && { code: code.toUpperCase() }) };
 }

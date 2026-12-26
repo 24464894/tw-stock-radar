@@ -85,5 +85,6 @@
  "價跌資增": "Down, margin up",
  "價跌資減": "Down, margin down",
  "股價": "Price",
- "{0} 億": "NT${0:yi}"
+ "{0} 億": "NT${0:yi}",
+ "只看自選": "Watchlist only"
 }

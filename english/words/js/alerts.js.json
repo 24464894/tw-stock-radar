@@ -9,5 +9,13 @@
  "請填大於 0 的價位": "Enter a price above 0",
  "這就是目前的收盤價，請換一個價位": "That is the current close. Please choose another price",
  "請填價位": "Enter a price",
- "請選一組條件": "Choose a saved screen"
+ "請選一組條件": "Choose a saved screen",
+ "美股 {0} 股價{1} {2} 美元": "US {0} price {1} US${2}",
+ "全部股票": "all stocks",
+ "自選清單": "your watchlist",
+ "策略「{0}」在{1}出現新的買進訊號": "Strategy “{0}” gives a new buy signal in {1}",
+ "已經有一樣的警示了": "You already have that alert",
+ "請選一個策略": "Choose a strategy",
+ "美股目前只能設價位警示": "US stocks only support price alerts for now",
+ "找不到這個美股代號，或 IEX 上成交太少": "No US stock has that code, or it trades too little on IEX"
 }

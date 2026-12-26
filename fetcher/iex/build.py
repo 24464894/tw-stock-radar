@@ -73,6 +73,19 @@ def build(files: list[Path], names: dict, splits: list[dict] = ()) -> tuple[dict
     return {"days": dates, "seen": len(set.union(*(set(d) for d in days))), "stocks": stocks}, {"days": dates[start:], "stocks": m30}
 
 
+ODD = 3                      # 跟 site/js/us.js 一樣：差三倍以上又原因不明的跳動，漲跌幅不能信
+
+
+def index(daily: dict) -> dict:
+    """搜尋、自選、警示用的小檔案：每檔的名稱、最新價格、當天漲跌 %。漲跌的規則跟 site/js/us.js 的 rows 一樣"""
+    out = []
+    for s in daily["stocks"]:
+        c, n = [b[3] for b in s["bars"]], len(s["bars"])
+        odd = any(i == n - 1 and (k >= ODD or k <= 1 / ODD) for i, k in s.get("jumps", ()))
+        out.append({"code": s["code"], "name": s["name"], "close": c[-1], "chg_pct": round((c[-1] / c[-2] - 1) * 100, 2) if n > 1 and not odd else None})
+    return {"date": daily["days"][-1], "stocks": out}
+
+
 def main(argv: list[str]) -> None:
     out = Path(argv[0])
     names = json.loads((Path(__file__).parent / "names.json").read_text(encoding="utf-8"))
@@ -80,7 +93,7 @@ def main(argv: list[str]) -> None:
     splits = json.loads(book.read_text(encoding="utf-8"))["splits"] if book.exists() else []
     daily, m30 = build(latest(int(argv[1]) if len(argv) > 1 else DAYS), names, splits)
     out.mkdir(parents=True, exist_ok=True)
-    for name, doc in (("daily.json", daily), ("m30.json", m30)):
+    for name, doc in (("daily.json", daily), ("m30.json", m30), ("index.json", index(daily))):
         (out / name).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(daily['stocks'])} of {daily['seen']} symbols, {daily['days'][0]}..{daily['days'][-1]}")
 

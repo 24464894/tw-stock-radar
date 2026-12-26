@@ -1,6 +1,7 @@
 // 「資料」頁：資料來源、指標說明、免責聲明、聯絡方式。
 import { term } from '../i18n.js';
 import { esc } from './html.js';
+import { iexCredit } from './stockNav.js';
 
 function backfill(meta) {
   const b = meta?.backfill;
@@ -24,21 +25,26 @@ export function renderAbout(root, meta) {
       <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div></div>
       <div class="about-grid">
         <div>
-          <div class="card">
+          <div class="card" data-hook="about-open">
             <h3>開放資料</h3>
             <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(term(meta?.license?.name || '政府資料開放授權條款-第1版'))}</a>」使用：</p>
             <ul>${(meta?.sources || []).map(s => `<li>${esc(term(s.name))}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
             <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
           </div>
           ${backfill(meta)}
-          <div class="card">
+          <div class="card" data-hook="about-us">
+            <h3>美股（試用）</h3>
+            <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單和價位警示。</p>
+            ${iexCredit()}
+          </div>
+          <div class="card" data-hook="about-ta">
             <h3>技術指標怎麼算</h3>
             <p class="muted">全部指標都由本站用每日資料自行計算，線圖也是本站自己繪製，公式可能與其他看盤軟體略有差異。分價量、成交量加權均價和成交值是用日資料估算的。</p>
             <p class="muted">K 線是<b>未還原</b>的原始股價，除息、除權當天會有缺口，均線和 KD、MACD 也會受影響。遇到分割、減資或大額除權，指標會從那一天重新算。</p>
           </div>
         </div>
         <div>
-          <div class="card">
+          <div class="card" data-hook="about-fin">
             <h3>季報怎麼看</h3>
             <p class="muted">EPS、毛利率、營業利益率和稅後純益率取自公司申報的季報，都是<b>從年初累計到最新一季</b>，每年第 1 季會重新算起。公布期間每家公司快慢不同，選股結果會列出每檔累計到哪一季。銀行、金控、保險、證券的報表沒有毛利率，欄位會空著。</p>
             <p class="muted">官方開放資料只給最新一季，本站從 2026-12-24 開始把每一季留下來，也記下第一次看到的日期。單季數字和年增率要等累積到前一季、去年同季才算得出來；單季 EPS 是累計相減，公司配股或增資時會有一點誤差。季底之後 8 個月還沒有新季報的公司，舊數字不再列入選股。</p>

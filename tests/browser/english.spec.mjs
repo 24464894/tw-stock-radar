@@ -1,11 +1,12 @@
 // 英文版：看得到的地方沒有中文、換語言停在同一頁、存過的東西兩邊共用、新訪客開哪一版。
 // 其他測試也都會在英文版再跑一次（playwright.config.mjs 的 english），這裡只測語言本身。
-import { test, expect, open, go, hook, stored } from './helpers.mjs';
+import { test, expect, open, go, hook, stored, signIn, ADMIN } from './helpers.mjs';
+import { FEATURES } from '../../site/js/featureMap.js';
 
 const ONCE = () => test.skip(!test.info().project.name.startsWith('english'), '在英文版的那一輪測就好');
 const HOME = '/', EN = '/en/';
-const PAGES = ['#/', '#/chart/2330', '#/screener', '#/chips', '#/alerts', '#/strategy', '#/strategy/public', '#/paper', '#/heatmap', '#/breadth', '#/calendar', '#/news', '#/recap', '#/fund/2330', '#/fund/6488',
-  '#/season/2330', '#/us', '#/us/NVDA', '#/about', '#/account', '#/mail'];
+// 連動表 (featureMap.js) 裡的每一頁都要有英文版，再加幾個同一頁但內容不同的
+const PAGES = [...new Set([...FEATURES.map(f => f.open), '#/fund/6488', '#/us', '#/mail'])];
 
 /** 頁面上看得到的中文，連輸入框的提示和 title 也算。標了 lang="zh-Hant" 的是原文（公告、換語言按鈕），不算 */
 export const chinese = page => page.evaluate(() => {
@@ -47,6 +48,16 @@ test('英文版：打開選單和對話框也沒有中文', async ({ page }) => 
   await expect(hook(page, 'screen-count')).toBeVisible();
   const options = await page.locator('option').allTextContents();
   expect(options.filter(t => /[\u3400-\u9fff]/.test(t))).toEqual([]);
+});
+
+test('英文版：管理頁和連動表沒有中文', async ({ page }) => {
+  ONCE();
+  await page.route('**/data/release.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ sha: 'abcdef1234567', at: '2026-12-23T12:00:00Z', run: 'https://github.com/x/y/actions/runs/1' }) }));
+  await signIn(page, ADMIN, { role: 'admin' });
+  await go(page, '#/admin');
+  await expect(hook(page, 'feature-check')).toHaveAttribute('data-state', 'passed');
+  await hook(page, 'feature-row', '[data-id="us"]').locator('th button').click();
+  expect(await chinese(page)).toEqual([]);
 });
 
 test('換語言：停在同一頁，記住選擇，存過的東西還在 @phone', async ({ page }) => {

@@ -7,7 +7,7 @@ import { esc, cls } from './html.js';
 import { paint, token } from './theme.js';
 
 const TABS = [['quad', '價資四象限'], ['holders', '大戶持股'], ['short', '券資比與借券'], ['insti', '法人（上櫃）'], ['money', '產業資金'], ['brokers', '券商進出']];
-const st = { tab: 'quad', span: 5, ind: '', min: 0.5 };
+const st = { tab: 'quad', span: 5, ind: '', min: 0.5, watch: false };
 
 export const chipCheckHtml = s => {
   const list = chipCheck(s), up = list.filter(x => x.good > 0).length, dn = list.filter(x => x.good < 0).length;
@@ -26,9 +26,10 @@ export async function renderChips(root, ctx) {
   root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>籌碼雷達</h2><p>${esc(ctx.snapshot.date)} 盤後。誰在買、誰在退，用官方公開的籌碼資料排出來。${note ? `<br>${note}。` : ''}</p></div></div>
     <div class="toolbar"><div class="seg" role="group" aria-label="籌碼類別">${TABS.map(([k, t]) => `<button data-hook="chips-tab-${k}" data-tab="${k}">${t}</button>`).join('')}</div><span class="spacer"></span>
       <label>產業 <select id="ch-ind" data-hook="chips-industry"><option value="">全部</option>${inds.map(i => `<option value="${esc(i)}" ${i === st.ind ? 'selected' : ''}>${esc(term(i))}</option>`).join('')}</select></label>
-      <label title="成交太少的股票，籌碼數字容易失真">成交值 <select id="ch-min" data-hook="chips-min">${[[0, '不限'], [0.1, '1 千萬以上'], [0.5, '5 千萬以上'], [2, '2 億以上'], [10, '10 億以上']].map(([v, t]) => `<option value="${v}" ${v === st.min ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><div id="ch-body" data-hook="chips-body"></div></div>`;
+      <label title="成交太少的股票，籌碼數字容易失真">成交值 <select id="ch-min" data-hook="chips-min">${[[0, '不限'], [0.1, '1 千萬以上'], [0.5, '5 千萬以上'], [2, '2 億以上'], [10, '10 億以上']].map(([v, t]) => `<option value="${v}" ${v === st.min ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="check"><input type="checkbox" id="ch-watch" data-hook="chips-watch" ${st.watch ? 'checked' : ''}> 只看自選</label></div><div id="ch-body" data-hook="chips-body"></div></div>`;
   const body = root.querySelector('#ch-body');
-  const pool = () => chipPool(all, st), top = topBy;
+  const only = () => (st.watch ? new Set(ctx.watchCodes()) : null), pool = () => chipPool(all, { ...st, min: st.watch ? 0 : st.min, only: only() }), top = topBy;   // 只看自選時不管成交值，免得自己的股票不見
   const card = (title, sub, html) => `<div class="card flush"><header><h3>${title}</h3><p class="muted small">${sub}</p></header>${html}</div>`;
 
   const VIEW = {
@@ -70,7 +71,7 @@ export async function renderChips(root, ctx) {
       body.innerHTML = '<p class="muted">讀取中…</p>';
       let list; try { list = await ctx.brokers(); } catch { list = []; }
       if (st.tab !== 'brokers') return;
-      body.innerHTML = `<div class="note">櫃買中心每天公布上櫃成交量前 30 名的股票，和每檔進出最多的 10 家券商。上市股票和其他上櫃股票的分點資料要付費，這裡沒有。</div><div class="broker-grid">${brokerFlows(list, st.ind, ctx.byCode).map(s => `<div class="card"><h3><a href="#/chart/${esc(s.code)}">${esc(s.code)} ${esc(s.name)}</a> <small class="muted">${esc(s.date.slice(5).replace('-', '/'))}</small></h3><ul class="brokers">${s.rows.map(r => `<li title="買 ${n0(r.buy)} 張、賣 ${n0(r.sell)} 張"><span>${esc(term(r.name))}</span><div class="diverge"><i class="${r.net >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(r.net) / s.max * 50}%"></i></div><b class="${cls(r.net)}">${sg(r.net)}</b></li>`).join('')}</ul></div>`).join('') || '<div class="card"><p class="muted">還沒有資料。</p></div>'}</div>`;
+      body.innerHTML = `<div class="note">櫃買中心每天公布上櫃成交量前 30 名的股票，和每檔進出最多的 10 家券商。上市股票和其他上櫃股票的分點資料要付費，這裡沒有。</div><div class="broker-grid">${brokerFlows(list, st.ind, ctx.byCode).filter(s => !st.watch || only().has(s.code)).map(s => `<div class="card"><h3><a href="#/chart/${esc(s.code)}">${esc(s.code)} ${esc(s.name)}</a> <small class="muted">${esc(s.date.slice(5).replace('-', '/'))}</small></h3><ul class="brokers">${s.rows.map(r => `<li title="買 ${n0(r.buy)} 張、賣 ${n0(r.sell)} 張"><span>${esc(term(r.name))}</span><div class="diverge"><i class="${r.net >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(r.net) / s.max * 50}%"></i></div><b class="${cls(r.net)}">${sg(r.net)}</b></li>`).join('')}</ul></div>`).join('') || '<div class="card"><p class="muted">還沒有資料。</p></div>'}</div>`;
     },
   };
   const draw = () => { root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === st.tab)); return VIEW[st.tab](); };
@@ -80,6 +81,7 @@ export async function renderChips(root, ctx) {
     else if (ind) { st.ind = ind.dataset.ind; st.tab = 'quad'; root.querySelector('#ch-ind').value = st.ind; draw(); }
   };
   root.querySelector('#ch-ind').onchange = e => { st.ind = e.target.value; draw(); };
+  root.querySelector('#ch-watch').onchange = e => { st.watch = e.target.checked; draw(); };
   root.querySelector('#ch-min').onchange = e => { st.min = +e.target.value; draw(); };
   return draw();
 }

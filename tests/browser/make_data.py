@@ -15,6 +15,7 @@ from pathlib import Path
 from fetcher import bundle, recap
 from fetcher.demo import trading_days
 from fetcher.fetch_daily import write_outputs
+from fetcher.iex.build import index
 from fetcher.store import Store
 
 LAST = date(2026, 12, 23)
@@ -38,7 +39,9 @@ def us(out: Path, rng: random.Random) -> None:
             stocks[-1]["jumps"] = [[3, 1.8]]
         if i < 3:
             m30[code] = [[d, k, *bars[d]] for d in range(5) for k in range(13)]
-    (out / "daily.json").write_text(json.dumps({"days": days, "seen": 9000, "stocks": sorted(stocks, key=lambda s: s["code"])}, ensure_ascii=False), encoding="utf-8")
+    daily = {"days": days, "seen": 9000, "stocks": sorted(stocks, key=lambda s: s["code"])}
+    (out / "daily.json").write_text(json.dumps(daily, ensure_ascii=False), encoding="utf-8")
+    (out / "index.json").write_text(json.dumps(index(daily), ensure_ascii=False), encoding="utf-8")
     (out / "m30.json").write_text(json.dumps({"days": days, "stocks": m30}), encoding="utf-8")
 
 

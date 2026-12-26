@@ -4,16 +4,20 @@ import { fmt, pct, has } from '../format.js';
 import { term } from '../i18n.js';
 import { esc, cls, legendHtml } from './html.js';
 import { KChart } from './kchart.js';
+import { onChange as onStore } from '../store.js';
 import { popover } from './widgets.js';
+import { starButton, alertButton } from './stockNav.js';
 import { renderOwn } from './usOwnView.js';
 import { ownData, toDoc, PROVIDERS } from '../usOwn.js';
 import { makeContext, buildStudies, SPANS, spanBars, TF } from '../workbench.js';
 import { STUDIES } from '../studies.js';
 import { paint, token } from './theme.js';
 
-const st = { sort: 'amt', tf: 'm30', src: 'iex', ownTf: 'D', studies: ['ma', 'vol', 'kd'], f: { q: '', chg: '', price: '', amt: '' } };
-let chart = null, list = null;
-export const destroyUs = () => { chart?.destroy(); chart = null; };
+const st = { sort: 'amt', tf: 'm30', src: 'iex', ownTf: 'D', studies: ['ma', 'vol', 'kd'], f: { q: '', chg: '', price: '', amt: '' }, watch: false };
+let chart = null, list = null, mine = () => [], redraw = null;
+onStore(() => { if (st.watch) redraw?.(); });      // 加入或移除自選時，「只看自選」的清單馬上跟著變
+const dropChart = () => { chart?.destroy(); chart = null; };
+export const destroyUs = () => { dropChart(); redraw = null; };
 
 // 30 分 K 的時間軸：每天標一次日期，其他標時間
 class UsChart extends KChart {
@@ -45,8 +49,9 @@ class UsChart extends KChart {
 
 const money = v => (v >= 1e8 ? `${(v / 1e8).toFixed(1)} 億` : `${Math.round(v / 1e4).toLocaleString()} 萬`);
 
-export async function renderUs(root, { code, daily, m30 }) {
-  destroyUs();
+/** watch()：自選裡的美股 */
+export async function renderUs(root, { code, daily, m30, byCode, watch }) {
+  destroyUs(); mine = watch;
   const tk = root.token = {}, alive = () => root.token === tk;
   document.title = '美股（試用）· 尋牛 TradeNiu';
   let doc;
@@ -64,7 +69,8 @@ export async function renderUs(root, { code, daily, m30 }) {
     <div class="us-main">
       <div class="card us-side">
         <form class="us-form" data-hook="us-form"><input name="q" data-hook="us-q" type="search" placeholder="代號或中文名稱" value="${esc(st.f.q)}" autocomplete="off" aria-label="搜尋美股">
-          <div class="us-min">${input('chg', '今天漲跌至少', '%')}${input('price', '股價至少', '美元')}${input('amt', 'IEX 成交值至少', '百萬美元')}</div></form>
+          <div class="us-min">${input('chg', '今天漲跌至少', '%')}${input('price', '股價至少', '美元')}${input('amt', 'IEX 成交值至少', '百萬美元')}</div>
+          <label class="check"><input type="checkbox" name="watch" data-hook="us-watch" ${st.watch ? 'checked' : ''}> 只看自選</label></form>
         <div class="seg us-sort">${SORTS.map(([k, t]) => `<button type="button" data-sort="${k}" data-hook="us-sort-${k}">${t}</button>`).join('')}</div>
         <p class="muted small" data-hook="us-count"></p>
         <div class="table-wrap us-list"><table class="grid"><thead><tr><th>股票</th><th>價格</th><th>漲跌</th><th>${+doc.days[0].slice(5, 7)}/${+doc.days[0].slice(8)} 起</th></tr></thead><tbody data-hook="us-rows"></tbody></table></div>
@@ -73,7 +79,7 @@ export async function renderUs(root, { code, daily, m30 }) {
         ${lost ? `<p class="warn-text" data-hook="us-lost">${esc(lost)} 在 IEX 成交太少，或不是美股代號，先給你看 ${esc(now.code)}。</p>` : ''}
         <header class="row"><div><h3>${esc(now.code)} <small class="muted">${esc(now.name)}</small></h3>
           <div class="q-price ${cls(now.diff)}" data-hook="us-price" data-code="${esc(now.code)}">${fmt(now.close)}<small>${has(now.diff) ? `${now.diff > 0 ? '+' : ''}${fmt(now.diff)}　${pct(now.chg)}` : ''}</small></div></div>
-          <div class="us-tools"><div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
+          <div class="us-tools">${starButton(byCode, now.code)}${alertButton(now.code)}<div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
         <div class="us-canvas" data-hook="us-canvas"></div>
         <div class="us-spans seg" data-hook="us-spans" hidden>${SPANS.map(([k, t, n]) => `<button type="button" data-span="${n}" data-hook="us-span-${k}">${t}</button>`).join('')}</div>
         <p class="muted small" data-hook="us-tip"></p>
@@ -84,10 +90,10 @@ export async function renderUs(root, { code, daily, m30 }) {
     </div>
     <div data-hook="us-own-box"></div>
     <p class="muted small" data-hook="us-credit">${CREDIT}<a href="${TERMS}" target="_blank" rel="noopener">${CREDIT_LINK}</a>.</p></div>`;
-  drawList(root, now.code);
+  drawList(root, now.code); redraw = () => drawList(root, now.code);
   const form = root.querySelector('form');
   form.onsubmit = e => e.preventDefault();
-  form.oninput = e => { st.f[e.target.name] = e.target.value; drawList(root, now.code); };
+  form.oninput = e => { if (e.target.name === 'watch') st.watch = e.target.checked; else st.f[e.target.name] = e.target.value; drawList(root, now.code); };
   const own = root.querySelector('[data-hook="us-own-box"]'), at = { doc, m30, code: now.code, name: now.name, alive };
   /** 自己的資料有變動：kind 是要切過去看的來源，null 就不換 */
   const changed = async kind => {
@@ -112,7 +118,7 @@ export async function renderUs(root, { code, daily, m30 }) {
 }
 
 function drawList(root, code) {
-  const got = pick(list, st.f, st.sort);
+  const got = pick(list, { ...st.f, only: st.watch ? new Set(mine()) : null }, st.sort);
   root.querySelectorAll('[data-sort]').forEach(b => { b.classList.toggle('active', b.dataset.sort === st.sort); b.setAttribute('aria-pressed', b.dataset.sort === st.sort); });
   const n = root.querySelector('[data-hook="us-count"]'); n.dataset.n = got.length;
   n.textContent = got.length > LIMIT ? `符合 ${got.length.toLocaleString()} 檔，列出前 ${LIMIT} 檔` : `符合 ${got.length} 檔`;
@@ -155,7 +161,7 @@ async function drawChart(root, at) {
   notes.hidden = !marks.length;
   notes.innerHTML = marks.map(m => (m.kind === 'split' ? `<li data-kind="split"><b>${m.day} 拆股：</b>${m.text}，之前的價格已還原。${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">看公司公告 ↗</a>` : ''}</li>`
     : `<li data-kind="jump"><b>${m.day} 原因不明的大跳動：</b>${m.text}。沒有查到拆股公告，價格照原樣顯示。</li>`)).join('');
-  destroyUs();
+  dropChart();
   box.dataset.tf = used; box.dataset.n = bars.length; box.dataset.src = 'iex'; box.dataset.marks = marks.length;
   chart = new UsChart(box);
   chart.marks = new Map(marks.map(m => [bars.findIndex(b => b[0].startsWith(m.day)), m]));
@@ -169,7 +175,7 @@ async function drawChart(root, at) {
 /** 使用者自己的資料：日、週、月 K 加指標，跟台股線圖用同一套指標 */
 function drawOwn(box, own, name) {
   const x = makeContext(toDoc(own, name), st.ownTf), { overlays, panes } = buildStudies(x, st.studies.map(key => ({ key, p: {} })), false);
-  destroyUs();
+  dropChart();
   box.dataset.tf = st.ownTf; box.dataset.n = x.bars.length; box.dataset.src = own.kind; box.dataset.marks = 0;
   chart = new UsChart(box); chart.own = true;
   const height = Math.max(64, Math.min(110, Math.round(box.clientHeight * 0.5 / Math.max(1, panes.length))));

@@ -6,6 +6,7 @@ import { has } from '../format.js';
 import { esc, cls } from './html.js';
 import { ticks } from './miniChart.js';
 import { askLong, aboutLong } from './longDialog.js';
+import { stockLinks, starButton, alertButton } from './stockNav.js';
 
 // years: 20 年可以避開除權息紀錄不全的早年，每個月的年數也一樣多；0 = 全部
 const st = { key: 'adj', years: 20, month: null };
@@ -19,8 +20,8 @@ export function renderSeason(root, { code, byCode, loadStock, others }) {
   document.title = `${s.name} ${code} 季節性 · 尋牛 TradeNiu`;
   root.innerHTML = `<div class="wrap">
     <div class="page-head"><div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>過去每一年，各個月份漲還是跌、漲跌多少</p></div>
-      <div class="head-act"><a class="btn" href="#/chart/${esc(code)}">看線圖</a><a class="btn" href="#/fund/${esc(code)}">財報與估值</a></div></div>
-    <div class="chips">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/season/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
+      <div class="head-act">${starButton(byCode, code)}${alertButton(code)}${stockLinks(code, 'season')}</div></div>
+    <div class="chips" data-hook="season-others">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/season/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
     <div id="sn-body" data-hook="season-body" data-code="${esc(code)}"></div></div>`;
   load(root, token, { code, s, loadStock });
 }

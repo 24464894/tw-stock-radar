@@ -46,5 +46,10 @@
  "已存「{0}」{1}": "Saved \"{0}\" {1}",
  "處置": "Disposition",
  "（表格只顯示前 500 檔）": " (only the first 500 are shown)",
- "符合 {0} 檔{1}": "{0} matching{1}"
+ "符合 {0} 檔{1}": "{0} matching{1}",
+ "有新股票就提醒我": "Alert me to new matches",
+ "拿這些條件去回測": "Backtest these conditions",
+ "已加入：「{0}」出現新的股票就提醒你，在「警示」頁可以關掉": "Added. You'll be told when “{0}” finds a new stock. Turn it off on the Alerts page",
+ "這些條件沒有每天的歷史，回測沒有算進去：{0}。": "These conditions have no daily history, so the backtest leaves them out: {0}.",
+ "選股條件已經換成策略，按「開始回測」就能跑。什麼時候賣是先幫你填的，請改成你要的。{0}": "Your screen is now a strategy. Press “Run backtest” to run it. The selling rules are a starting point, so change them to suit you. {0}"
 }

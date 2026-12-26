@@ -3,14 +3,18 @@
 //   price  某檔股價碰到某個價位。用每天的最高 / 最低價檢查，沒開網頁的那幾天也會補查。
 //   field  某檔（或自選清單的任何一檔）符合一個條件。只看最新一天。
 //   screen 一組選股條件出現新的股票。只看最新一天。
+//   strategy 一個存好的策略出現新的買進訊號。只看最新一天。要跑回測引擎，所以由外面把結果傳進來（strategy/alertScan.js）。
+// 美股只能設 price，用網站上有的那幾天檢查。strategy 和美股只在打開網站時檢查，還不會寄信 (mailer/evaluate.mjs)。
 import { FIELD } from './fields.js';
 import { matches, screen, cleanConds, freshRows, condText } from './screener.js';
 import * as store from './store.js';
 import * as userdata from './userdata.js';
 import { getList } from './watchlist.js';
+import { isUs } from './stockPages.js';
+import { dayBars } from './us.js';
 
 const MAX = 100, KEEP_HITS = 40;
-const isCode = c => /^[0-9A-Z]{1,8}$/.test(c);
+const isCode = c => /^(?:\d[0-9A-Z]{0,7}|[A-Z][A-Z.\-+=^#*]{0,9})$/.test(c);      // 台股數字開頭；美股英文開頭，可能有 BRK.B 這種
 const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
@@ -19,7 +23,8 @@ export function cleanAlerts(list) {
   return list.filter(a => a && typeof a.id === 'string' && (
     (a.kind === 'price' && isCode(a.code) && ['>=', '<='].includes(a.op) && Number.isFinite(a.value))
     || (a.kind === 'field' && (a.code === '*' || isCode(a.code)) && cleanConds([a.cond]).length)
-    || (a.kind === 'screen' && a.name && Array.isArray(a.conds)))).slice(0, MAX).map(a => ({ ...a, hits: Array.isArray(a.hits) ? a.hits.slice(-KEEP_HITS) : [] }));
+    || (a.kind === 'screen' && a.name && Array.isArray(a.conds))
+    || (a.kind === 'strategy' && typeof a.name === 'string' && a.name && ['watchlist', 'all'].includes(a.scope)))).slice(0, MAX).map(a => ({ ...a, hits: Array.isArray(a.hits) ? a.hits.slice(-KEEP_HITS) : [] }));
 }
 export const getAll = () => cleanAlerts(userdata.get('alerts', 'all')?.items);
 export const readAt = () => userdata.get('alerts', 'all')?.read || 0;
@@ -36,9 +41,9 @@ export const remove = id => put(getAll().filter(a => a.id !== id));
 export const setOn = (id, on, date) => put(getAll().map(a => (a.id === id ? { ...a, on, last: on ? date : a.last } : a)));
 export const priceLines = code => getAll().filter(a => a.on && a.kind === 'price' && a.code === code).map(a => ({ value: a.value }));
 
-/** 檢查一個警示。回傳更新後的警示（沒變化就回傳原本那個）。純函式，方便測試。 */
-export function evaluate(a, { date, bars, rows, watch, now = Date.now() }) {
-  if (!a.on || (a.last && a.last >= date)) return a;
+/** 檢查一個警示。回傳更新後的警示（沒變化就回傳原本那個）。純函式，方便測試。found：策略警示今天符合的代號 */
+export function evaluate(a, { date, bars, rows, watch, found, now = Date.now() }) {
+  if (!a.on || (a.last && a.last >= date) || (a.kind === 'strategy' && !found)) return a;
   const hits = [];
   if (a.kind === 'price') {
     const hit = (bars || []).find(b => b[0] > (a.last || '') && (a.op === '>=' ? b[2] >= a.value : b[3] <= a.value));
@@ -49,35 +54,49 @@ export function evaluate(a, { date, bars, rows, watch, now = Date.now() }) {
   if (a.kind === 'field') {
     const codes = a.code === '*' ? new Set(watch) : new Set([a.code]), [cond] = cleanConds([a.cond]);
     now_ = rows.filter(r => codes.has(r.code) && matches(r, cond)).map(r => [r.code, FIELD[cond.field].type === 'num' ? r[cond.field] : null]);
-  } else now_ = screen(rows, cleanConds(a.conds), a.market || 'all').map(r => [r.code, null]);
+  } else if (a.kind === 'strategy') now_ = found.map(code => [code, null]);
+  else now_ = screen(rows, cleanConds(a.conds), a.market || 'all').map(r => [r.code, null]);
   const seen = new Set(a.seen || []);
   for (const [code, v] of now_) if (!seen.has(code)) hits.push({ d: date, code, v, at: now });
-  // 第一次檢查的選股條件：現在就符合的先記下來，不算新出現
-  const first = a.kind === 'screen' && !a.seen;
+  // 第一次檢查的選股條件和策略：現在就符合的先記下來，不算新出現
+  const first = a.kind !== 'field' && !a.seen;
   return { ...a, last: date, seen: now_.map(x => x[0]).slice(0, 2500), hits: first ? a.hits : [...a.hits, ...hits].slice(-KEEP_HITS) };
 }
 
-export async function checkAll({ snapshot, byCode, loadStock }) {
+const due = (a, date) => a.on && !(a.last && a.last >= date);
+/** 有沒有還沒查過今天的策略警示 */
+export const waiting = date => getAll().some(a => a.kind === 'strategy' && due(a, date));
+
+/** us：{ date: 美股最新一天, doc(): 每天的價格 }；scan(警示) 跑策略。沒給就先不查那一種 */
+export async function checkAll({ snapshot, byCode, loadStock, us = null, scan = null }) {
   const all = getAll(), date = snapshot.date, rows = freshRows(snapshot.stocks), watch = getList(byCode);
   let changed = 0, fired = 0;
   const out = [];
   for (const a of all) {
     let next = a;
     try {
-      const need = a.on && a.kind === 'price' && !(a.last && a.last >= date);
-      next = evaluate(a, { date, rows, watch, bars: need && byCode.has(a.code) ? (await loadStock(a.code)).bars : [] });
+      if (a.kind === 'price' && isUs(a.code)) {
+        const bars = us?.date && due(a, us.date) ? dayBars(await us.doc(), a.code) : [];
+        if (bars.length) next = evaluate(a, { date: us.date, bars });
+      } else {
+        const need = a.kind === 'price' && due(a, date), found = a.kind === 'strategy' && due(a, date) && scan ? await scan(a) : null;
+        next = evaluate(a, { date, rows, watch, found, bars: need && byCode.has(a.code) ? (await loadStock(a.code)).bars : [] });
+      }
     } catch { /* 這檔讀不到就下次再查 */ }
     if (next !== a) changed++;
     fired += Math.max(0, next.hits.length - a.hits.length) || (next !== a && a.on && !next.on ? 1 : 0);
     out.push(next);
   }
-  if (changed) put(out);
+  // 查的時候可能要等下載，這中間使用者新增、刪除、開關過的，以使用者的為準
+  if (changed) { const was = new Map(all.map((a, i) => [a.id, [a, out[i]]])), same = (x, y) => x.on === y.on && x.last === y.last; put(getAll().map(a => { const w = was.get(a.id); return w && same(w[0], a) ? w[1] : a; })); }
   return fired;
 }
 
 /** 這個警示在看什麼，純文字 */
 export function describe(a, byCode) {
   const who = a.code === '*' ? '自選清單任何一檔' : a.code ? `${a.code} ${byCode.get(a.code)?.name || ''}` : '';
+  if (a.kind === 'price' && isUs(a.code)) return `美股 ${a.code} 股價${a.op === '>=' ? '漲到' : '跌到'} ${a.value} 美元`;
+  if (a.kind === 'strategy') return `策略「${a.name}」在${a.scope === 'all' ? '全部股票' : '自選清單'}出現新的買進訊號`;
   if (a.kind === 'price') return `${who} 股價${a.op === '>=' ? '漲到' : '跌到'} ${a.value}`;
   if (a.kind === 'field') return `${who}：${condText(a.cond)}`;
   return `選股條件「${a.name}」出現新的股票`;
@@ -99,9 +118,30 @@ export function addPrice(code, value, note, { close, date }) {
   return op;
 }
 
-/** 警示頁的表單。f: { kind, code, watch, value, field, op, num, screen, note }，不對就丟錯 */
-export function addFromForm(f, { byCode, date, screens }) {
+const has = test => { if (getAll().some(test)) throw new Error('已經有一樣的警示了'); };
+/** 選股條件出現新股票就提醒。s 是存好的條件 */
+export function addScreen(s, note, date) {
+  has(a => a.kind === 'screen' && a.name === s.name && a.market === s.market && JSON.stringify(a.conds) === JSON.stringify(s.conds));
+  add({ kind: 'screen', note, created: date, name: s.name, conds: s.conds, market: s.market });
+}
+/** 策略出現新的買進訊號就提醒。s：{ id, name }，scope：'watchlist' 自選清單、'all' 全部股票 */
+export function addStrategy(s, scope, note, date) {
+  has(a => a.kind === 'strategy' && a.strategy === s.id && a.scope === scope);
+  add({ kind: 'strategy', note, created: date, name: s.name, strategy: s.id, scope });
+}
+
+/** 警示頁的表單。f: { kind, code, watch, value, field, op, num, screen, strategy, scope, note }，不對就丟錯。us：{ date, by } 美股的價格 */
+export function addFromForm(f, { byCode, date, screens, strategies = [], us = null }) {
   const base = { kind: f.kind, note: f.note.trim(), created: date }, code = f.code.trim().toUpperCase(), all = f.kind === 'field' && f.watch;
+  if (f.kind === 'strategy') {
+    const s = strategies.find(x => x.id === f.strategy); if (!s) throw new Error('請選一個策略');
+    addStrategy(s, f.scope, base.note, date); return;
+  }
+  if (isUs(code) && f.kind !== 'screen' && !all) {
+    if (f.kind !== 'price') throw new Error('美股目前只能設價位警示');
+    const q = us?.by.get(code); if (!q) throw new Error('找不到這個美股代號，或 IEX 上成交太少');
+    addPrice(code, checkPrice(Number(f.value), q.close, '請填價位'), base.note, { close: q.close, date: us.date }); return;
+  }
   if (f.kind !== 'screen' && !all && !byCode.has(code)) throw new Error('找不到這個股票代號');
   if (f.kind === 'price') {
     const { close } = byCode.get(code);
@@ -111,6 +151,6 @@ export function addFromForm(f, { byCode, date, screens }) {
     add({ ...base, code: all ? '*' : code, cond });
   } else {
     const s = screens.find(x => x.id === f.screen); if (!s) throw new Error('請選一組條件');
-    add({ ...base, name: s.name, conds: s.conds, market: s.market });
+    addScreen(s, base.note, date);
   }
 }

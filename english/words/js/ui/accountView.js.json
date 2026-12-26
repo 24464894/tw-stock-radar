@@ -1,7 +1,6 @@
 {
  "讀取帳號狀態中…": "Loading your account…",
  "我的帳號": "My account",
- "登入後自選清單和存好的選股條件會跟著帳號走，換電腦、換手機都看得到。": "When you sign in, your watchlist and saved screens follow your account, so you see them on any computer or phone.",
  "會員功能尚未開放": "Accounts aren't available yet",
  "目前自選清單和選股條件存在這台裝置的瀏覽器裡，清除瀏覽器資料就會不見。": "For now, your watchlist and screens are kept in this browser. Clearing the browser's data removes them.",
  "站長：會員功能用 Supabase 免費方案，設定步驟見 repo 的 README「會員帳號」一節。": "Site owner: accounts run on Supabase's free plan. See the accounts section of the repo's README for setup.",
@@ -28,11 +27,9 @@
  "帳號資料 {0}": "Account {0}",
  "註冊時間": "Signed up",
  "雲端資料": "Saved online",
- "自選 {0} 檔 · 選股條件 {1} 組": "Watchlist: {0|stock|stocks} · Screens: {1}",
  "顯示名稱": "Display name",
  "變更密碼": "Change password",
  "登出與刪除帳號": "Sign out or delete account",
- "刪除帳號會一起刪掉雲端的自選清單、選股條件和策略，無法復原。確定的話請輸入「刪除」。": "Deleting your account also deletes your saved watchlist, screens and strategies, and can't be undone. To go ahead, type DELETE.",
  "確認": "Confirm",
  "刪除我的帳號": "Delete my account",
  "刪除 @@ placeholder=\"刪除\"": "DELETE",
@@ -69,5 +66,8 @@
  "把 {0} 設為管理員？管理員可以停用、刪除其他會員。": "Make {0} an admin? Admins can disable and delete other members.",
  "重新啟用 {0}？": "Enable {0} again?",
  "停用 {0}？對方會被登出，也無法再登入。": "Disable {0}? They'll be signed out and won't be able to sign in again.",
- "永久刪除 {0} 和這個帳號的所有資料？無法復原。": "Permanently delete {0} and all of this account's data? This can't be undone."
+ "永久刪除 {0} 和這個帳號的所有資料？無法復原。": "Permanently delete {0} and all of this account's data? This can't be undone.",
+ "登入後這些會跟著帳號走，換電腦、換手機都看得到：": "When you sign in, these follow your account, so you see them on any computer or phone: ",
+ "自選 {0} 檔 · 選股條件 {1} 組 · 警示 {2} 個 · 有畫線的股票 {3} 檔": "{0|stock|stocks} on the watchlist · {1|screen|screens} · {2|alert|alerts} · {3|stock|stocks} with drawings",
+ "刪除帳號會一起刪掉雲端的{0}，無法復原。確定的話請輸入「刪除」。": "Deleting your account also deletes everything saved with it ({0}), and can't be undone. To go ahead, type DELETE."
 }

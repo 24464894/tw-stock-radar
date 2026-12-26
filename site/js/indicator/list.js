@@ -19,6 +19,7 @@ export function mine() {
 }
 /** 別人公開的指標：複製一份成自己的，回傳編號。已經有一模一樣的就用那一份 */
 export async function adopt({ name, source, settings }) {
+  await store.settled();
   const have = mine().find(m => m.source === source); if (have) return have.id;
   const row = await store.save(null, { name: store.uniqueName(name, new Set(store.getState().list.map(s => s.name))), source, settings });
   return row.id;

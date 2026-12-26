@@ -52,5 +52,7 @@
  "高 @@ lg-ohlc": "H",
  "低 @@ lg-ohlc": "L",
  "收 @@ lg-ohlc": "C",
- "只看自選": "Watchlist only"
+ "只看自選": "Watchlist only",
+ "還沒有。先到台股的線圖上按「寫指標」。": "None yet. Press “Write indicator” on a Taiwan stock's chart first.",
+ "我的指標": "My indicators"
 }

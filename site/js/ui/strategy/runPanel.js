@@ -114,7 +114,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     out.innerHTML = `<div class="card st-res" data-hook="scan-result" data-n="${r.pine ? r.now : r.rows.length}">
       <h3>${esc(r.date)} 收盤後${r.kind === 'indicator' ? '，指標出現提醒訊號' : r.pine ? '，程式要買進' : '符合「買進」'}的股票：${r.pine ? r.now : r.rows.length} 檔${r.pine && r.rows.length > r.now ? `<span class="muted small">，另外 ${r.rows.length - r.now} 檔有掛單，到價才買</span>` : ''}</h3>
       <p class="muted">檢查了 ${r.checked.toLocaleString()} 檔當天有成交的股票${r.rows.length > 300 ? '，只列出前 300 檔' : ''}。這是條件篩選結果，不是買進建議。${r.failed?.length ? `另外有 ${r.failed.length} 檔執行失敗，例如 ${esc(r.failed[0].code)}：${esc(r.failed[0].message)}` : ''}</p>
-      ${r.rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th><th>收盤</th><th>漲跌幅</th><th>成交量（張）</th>${r.pine ? '<th>成交金額（萬）</th><th>${r.kind === 'indicator' ? '哪個訊號' : '怎麼買'}</th>' : '<th>排序數字</th>'}</tr></thead><tbody>
+      ${r.rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th><th>收盤</th><th>漲跌幅</th><th>成交量（張）</th>${r.pine ? `<th>成交金額（萬）</th><th>${r.kind === 'indicator' ? '哪個訊號' : '怎麼買'}</th>` : '<th>排序數字</th>'}</tr></thead><tbody>
       ${r.rows.slice(0, 300).map(s => `<tr data-hook="scan-row" data-code="${esc(s.code)}"><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}${s.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td><td>${num(s.close)}</td><td class="${tone(s.chg_pct)}">${pct(s.chg_pct)}</td><td>${num(s.volume, 0)}</td><td>${num(s.rank, r.pine ? 0 : 2)}</td>${r.pine ? `<td>${esc(s.order)}</td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : ''}
     </div>`;

@@ -66,6 +66,7 @@ test('寫錯會指出哪一行', () => {
     [`${head()}import TradingView/ta/7 as t`, 3, /import/], ['//@version=6\nlibrary("a")', 2, /library/], ['//@version=6\nx = 1', 1, /找不到 strategy/],
     [`${head()}x = "abc`, 3, /引號/], [`${head()}f(a) =>\nx = 1`, 4, /往右縮/], [`${head()}for i = 0 to 3\nx = 1`, 4, /往右縮/],
   ];
+  cases.push([`${head()}x = (close + \nplot(x)`, 3, /少了 \)/], [`${head()}x = close[1\nplot(x)`, 3, /少了 \]/]);     // 指出是哪一個左括號
   for (const [src, line, re] of cases) { const l = lintPine(src); assert.equal(l.ok, false, src); assert.equal(l.errors[0].line, line, src); assert.match(l.errors[0].message, re); }
   assert.match(lintPine('//@version=6\n' + ' '.repeat(20001)).errors[0].message, /太長/);
 });
@@ -87,9 +88,9 @@ test('PineTS 的錯誤翻得出來，而且指到程式裡的位置', async () =
   };
   for (const [body, line, re] of [
     ['x = foo(close)', 3, /不認識「foo」/], ['\nplot(abc)', 4, /不認識「abc」/], ['x = ta.nosuch(close, 3)', 3, /ta\.nosuch/], ['x = 1\nx = 2', 3, /宣告了兩次/],
-    ['x = (close + \nplot(x)', null, /少了 \)/], ['while true\n    x = 1', undefined, /太多圈/], ['x = request.security("TWSE:TAIEX", "D", close)', undefined, /TAIEX/],
+    ['while true\n    x = 1', undefined, /太多圈/], ['x = request.security("TWSE:TAIEX", "D", close)', undefined, /TAIEX/],
     ['x = request.security(syminfo.tickerid, "60", close)', undefined, /日線/], ['a = array.new_float(1)\nplot(array.get(a, 5))', undefined, /只有 1 個/], ['x = close.constructor', 3, /不能使用/],
-  ]) { const e = await why(body); assert.match(e.message, re, `${body} → ${e.message}`); if (line !== null) assert.equal(e.line, line, body); }
+  ]) { const e = await why(body); assert.match(e.message, re, `${body} → ${e.message}`); assert.equal(e.line, line, body); }
 });
 
 test('手算：市價單隔天開盤成交，手續費和證交稅', async () => {

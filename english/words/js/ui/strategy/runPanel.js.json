@@ -25,7 +25,6 @@
  "，只列出前 300 檔": ", showing the first 300",
  "另外有 {0} 檔執行失敗，例如 {1}：{2}": "{0} more failed to run, for example {1}: {2}",
  "成交金額（萬）": "Turnover (NT$10K)",
- "怎麼買": "How it buys",
  "排序數字": "Rank value",
  "漲跌幅": "Change %",
  "成交量（張）": "Volume (lots)",
@@ -107,5 +106,8 @@
  "可以選 {0} 到 {1}。": "Data available from {0} to {1}.",
  "{0}正在查更早的歷史…": "{0} Looking for earlier history…",
  "{0}更早的歷史現在查不到，晚點再試。": "{0} Earlier history can't be loaded right now. Try again later.",
- "{0}想選更早的，先在個股線圖上方打開「完整歷史」。": "{0} For earlier dates, first turn on Full history above a stock's chart."
+ "{0}想選更早的，先在個股線圖上方打開「完整歷史」。": "{0} For earlier dates, first turn on Full history above a stock's chart.",
+ "，指標出現提醒訊號": ", indicator signals",
+ "哪個訊號": "Signal",
+ "怎麼買": "How it buys"
 }

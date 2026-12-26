@@ -38,5 +38,10 @@
  "美股（試用）": "US stocks (trial)",
  "價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在": "Prices and volume come from a single exchange, IEX. They aren't the whole market or the official close. Used on the ",
  "美股頁": "US stocks page",
- "、搜尋、自選清單和價位警示。": ", in search, in the watchlist and in price alerts."
+ "、搜尋、自選清單和價位警示。": ", in search, in the watchlist and in price alerts.",
+ "自己寫的指標和策略": "Your own indicators and strategies",
+ "用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的": "Indicators written in Pine Script can be drawn right on a stock's chart. The open-source",
+ "在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。": "engine calculates them in your browser, in an isolated area that can't read your account. Numbers may differ slightly from TradingView. Only the same stock's daily, weekly and monthly bars are available.",
+ "遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。": "After a split or capital reduction, earlier prices are first converted to today's basis, and lines drawn on the price are converted back. This differs from the built-in indicators, which restart from that day.",
+ "開始寫指標": "Start writing an indicator"
 }

@@ -1,7 +1,8 @@
 {
  "策略": "Strategies",
- "貼上 Pine Script 或自己寫買賣規則，用台股歷史股價回測，或拿來挑今天符合的股票。": "Paste Pine Script or write your own trading rules, then backtest them on past Taiwan stock prices or find the stocks that match today.",
  "策略分頁": "Strategy tabs",
  "我寫的": "Mine",
- "公開策略": "Shared"
+ "公開策略": "Shared",
+ "貼上 Pine Script 或自己寫買賣規則，用台股歷史股價回測，或拿來挑今天符合的股票。想畫在 K 線圖上，": "Paste Pine Script or write your own trading rules, then backtest them on past Taiwan stock prices or find the stocks that match today. To draw on the chart instead, ",
+ "自己寫指標": "Write an indicator"
 }

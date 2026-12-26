@@ -105,6 +105,11 @@ export function lintPine(source, { chart = false } = {}) {
   }
   for (const t of code) if (t.t === 'bad') at(t, /^["']/.test(t.v) ? '這個字串少了結尾的引號' : /[^\x00-\x7f]/.test(t.v) ? `Pine 的名稱和符號只能用英文，看不懂「${t.v.slice(0, 20)}」。中文只能放在引號或註解裡` : `看不懂「${t.v.slice(0, 20)}」`);
 
+  // 少了右括號時，引擎只說得出「檔案結尾有問題」，這裡直接指出是哪一個左括號
+  const left = [];
+  for (const t of code) if (t.t === 'op') { if ('(['.includes(t.v)) left.push(t); else if (')]'.includes(t.v)) left.pop(); }
+  if (left.length && !errors.length) at(left.at(-1), left.at(-1).v === '(' ? '這個括號沒有關起來，少了 )' : '這個中括號沒有關起來，少了 ]');
+
   // ---- 宣告
   const top = (name, i) => code[i].t === 'id' && code[i].v === name && code[i + 1]?.v === '(' && code[i - 1]?.v !== '.';
   const decl = code.findIndex((_, i) => top('strategy', i) || top('indicator', i) || top('library', i) || top('study', i));

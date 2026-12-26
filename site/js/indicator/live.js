@@ -75,7 +75,7 @@ export class Live {
    */
   get(st, x) {
     const src = lookup(st);
-    if (!src) return { status: loading() ? 'loading' : 'missing', name: st.name };
+    if (!src) { this.map.delete(st.key); return { status: loading() ? 'loading' : 'missing', name: st.name }; }
     const b = x.bars, base = `${x.doc.code} ${x.tf}`, inputs = JSON.stringify(st.p || {});
     const sig = [base, b.length, b[0][0], b.at(-1).join(), Boolean(x.doc.long), inputs, src.source].join('\n');
     const old = this.map.get(st.key);

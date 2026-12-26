@@ -123,6 +123,9 @@ export function start() {
   sync(account.getState());
 }
 
+/** 登入狀態剛變、清單還在讀的話，等它讀完。存檔前先等，才不會存到舊的地方 */
+export async function settled() { start(); await chain; }
+
 /** 新增或更新。current = 正在編輯的那一筆（沒有就是新的）。回傳存好的那一筆。 */
 export async function save(current, draft) {
   const d = record(draft);

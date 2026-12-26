@@ -56,7 +56,7 @@ export class IndicatorDock {
   /** wb：{ added(key, name) 存好了，放進線圖；gone(key) 刪掉了；state(key) 現在算得怎麼樣；fields(key)；settings(key) 打開調參數 } */
   constructor(el, wb) {
     this.el = el; this.wb = wb; this.ed = new IndicatorEditing(); this.built = false;
-    onMine(() => { if (this.ed.isOpen) { this.ed.relink(); this.sync(); } });
+    onMine(() => { if (this.ed.switchUser()) { clearTimeout(this.timer); this.hide(); return; } if (this.ed.isOpen) { this.ed.relink(); this.sync(); } });
   }
   get key() { return this.ed.key; }
   build() {

@@ -34,8 +34,8 @@ d = ta.rma(k, 3)
 buy  = ta.crossover(k, d) and k < low1
 sell = ta.crossunder(k, d) and k > high1
 
-plotshape(buy, "黃金交叉", shape.triangleup, location.belowbar, color.red, text="買")
-plotshape(sell, "死亡交叉", shape.triangledown, location.abovebar, color.green, text="賣")
+plotshape(buy, "黃金交叉", shape.triangleup, location.belowbar, color.red, text = "買")
+plotshape(sell, "死亡交叉", shape.triangledown, location.abovebar, color.green, text = "賣")
 
 // 有這一行，就能在「警示」頁設提醒
 alertcondition(buy, "KD 低檔黃金交叉")
@@ -60,7 +60,7 @@ bgcolor(r > hot ? color.new(color.red, 88) : r < cold ? color.new(color.green, 8
 `,
   },
   {
-    name: '爆量 K 棒', note: '成交量是平常好幾倍的那幾天，K 棒換成黃色，並標出倍數。',
+    name: '爆量 K 棒', note: '成交量是平常好幾倍的那幾天，K 棒換成黃色，上面加一個圓點。',
     source: `//@version=6
 indicator("爆量 K 棒", overlay=true)
 
@@ -106,7 +106,7 @@ newHigh = close > top and close[1] <= top[1]
 
 plot(top, "前高", color=color.red, style=plot.style_stepline)
 plot(bottom, "前低", color=color.green, style=plot.style_stepline)
-plotshape(newHigh, "突破", shape.arrowup, location.belowbar, color.red, text="突破")
+plotshape(newHigh, "突破", shape.arrowup, location.belowbar, color.red, text = "突破")
 alertcondition(newHigh, "突破新高")
 `,
   },
@@ -156,7 +156,7 @@ export const INDICATOR_REF = [
   ['畫什麼', [
     ['plot(close, "名稱", color=color.orange)', 'plot', '畫一條線'],
     ['plot(volume, "名稱", style=plot.style_columns)', 'plot.style_columns', '畫柱子。還有 stepline 階梯、area 面積、circles 圓點'],
-    ['plotshape(close > open, "名稱", shape.triangleup, location.belowbar, color.red, text="買")', 'plotshape', '條件成立那天做標記'],
+    ['plotshape(close > open, "名稱", shape.triangleup, location.belowbar, color.red, text = "買")', 'plotshape', '條件成立那天做標記'],
     ['hline(70, "名稱")', 'hline', '水平線'],
     ['bgcolor(close > open ? color.new(color.red, 90) : na)', 'bgcolor', '塗底色，na 是不塗'],
     ['barcolor(close > open ? color.yellow : na)', 'barcolor', '換 K 棒的顏色'],

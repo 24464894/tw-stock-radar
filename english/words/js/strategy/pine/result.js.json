@@ -8,5 +8,6 @@
  "今天成交": "Fills today",
  "下個交易日開盤買": "Buys at the next open",
  "漲到 {0} 才買": "Buys if it rises to {0}",
- "{0} 以下才買": "Buys only at {0} or below"
+ "{0} 以下才買": "Buys only at {0} or below",
+ "條件成立": "Condition met"
 }

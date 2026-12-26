@@ -21,7 +21,6 @@
  "第 {0} 行的 {1} 後面，要執行的內容要往右縮 4 格": "After {1} on line {0}, the block must be indented by 4 spaces",
  "「{0}」還沒宣告過。第一次要用 = ，之後才能用 {1}": "\"{0}\" hasn't been declared yet. Use = the first time, and {1} after that",
  "{0}() 沒有「{1}」這個參數": "{0}() has no parameter called \"{1}\"",
- "這是指標 indicator()，沒有買賣指令，只能選「單一股票」看它畫的線。要回測請改成 strategy() 並加上 strategy.entry。": "This is an indicator() with no buy or sell orders. Choose \"Single stock\" to see the lines it draws. To backtest it, change it to strategy() and add strategy.entry.",
  "裡面沒有 strategy.entry 或 strategy.order，不會有任何交易。": "There is no strategy.entry or strategy.order, so there won't be any trades.",
  "沒有設定買多少，Pine 預設每次只買 1 股。想用資金比例，可以在 strategy() 加上 default_qty_type=strategy.percent_of_equity, default_qty_value=90。": "No order size is set, so Pine buys only 1 share each time. To use a share of your cash, add default_qty_type=strategy.percent_of_equity, default_qty_value=90 to strategy().",
  "每次用超過 90% 的資金買：隔天開盤比今天收盤高時，錢可能不夠，Pine 會直接取消這筆買單，不會出現在交易明細（TradingView 也這樣）。台股一天最多漲 10%，設成 90 以下就不會漏掉。": "Each buy uses more than 90% of the cash. If the next open is higher than today's close, there may not be enough, and Pine simply cancels the order without listing it (TradingView does the same). Taiwan stocks rise at most 10% a day, so 90 or less avoids missing trades.",
@@ -45,5 +44,10 @@
  "array 只有 {0} 個，卻要拿第 {1} 個": "The array only has {0} items, but item {1} was requested",
  "array 或 matrix 太大了": "An array or matrix is too large",
  "不明的錯誤": "unknown error",
- "Pine 引擎回報：{0}": "The Pine engine reported: {0}"
+ "Pine 引擎回報：{0}": "The Pine engine reported: {0}",
+ "找不到 indicator(...)。//@version=6 下面要有一行 indicator(\"名稱\")": "No indicator(...) found. Add a line indicator(\"name\") below //@version=6",
+ "這是策略 strategy()，要到「策略」頁回測。想畫在 K 線圖上，請改成 indicator()，並刪掉 strategy. 開頭的買賣指令": "This is a strategy(). Backtest it on the Strategies page. To draw it on the chart, change it to indicator() and remove the trading commands that start with strategy.",
+ "這是指標 indicator()，沒有買賣指令。存好就能加到個股的 K 線圖；要回測請改成 strategy() 並加上 strategy.entry。": "This is an indicator() with no trading commands. Once saved, you can add it to a stock's chart. To backtest it, change it to strategy() and add strategy.entry.",
+ "這個括號沒有關起來，少了 )": "This bracket is never closed. A ) is missing",
+ "這個中括號沒有關起來，少了 ]": "This bracket is never closed. A ] is missing"
 }

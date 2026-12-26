@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths: ["site/**", "english/**"]
   workflow_run:
     workflows: [daily-data, us-data]
     types: [completed]

@@ -5,9 +5,9 @@ name: tests
 on:
   pull_request:
   push:
-    # 只改 site/ 的推送由 pages.yml 來跑，不用跑兩次
+    # 只改 site/、english/ 的推送由 pages.yml 來跑，不用跑兩次
     branches: [main]
-    paths-ignore: ["site/**"]
+    paths-ignore: ["site/**", "english/**"]
   workflow_dispatch:
   workflow_call:
     inputs:

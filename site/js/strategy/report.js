@@ -24,15 +24,25 @@ export const allTrades = r => [...r.trades, ...r.open].sort((a, b) => (a.entry <
 
 /** 「先看這裡」要提醒的事 */
 export function cautions(r) {
-  const s = r.stats, single = r.settings.universe === 'single';
+  const s = r.stats, single = r.settings.universe === 'single', chosen = r.period?.start || r.period?.end;
   return [
     r.reports ? reportCaution(r, single) : '',
-    r.dates.length < 500 ? `歷史只有 ${r.dates[0]} 到 ${r.dates.at(-1)} 共 ${r.dates.length} 個交易日，遠遠不夠判斷一個策略好不好。${single ? '在個股線圖上方打開「完整歷史」，就能用多年資料回測這一檔。' : ''}` : '',
+    ...(chosen ? [
+      late(r),
+      r.dates.length < 500 ? `這段時間只有 ${r.dates.length} 個交易日，不夠判斷一個策略好不好。換幾段不同的時間再跑，漲的和跌的都試試。` : '',
+    ] : [r.dates.length < 500 ? `歷史只有 ${r.dates[0]} 到 ${r.dates.at(-1)} 共 ${r.dates.length} 個交易日，遠遠不夠判斷一個策略好不好。${single ? '在個股線圖上方打開「完整歷史」，就能用多年資料回測這一檔。' : ''}` : '']),
     r.late ? `${r.late.market === 'TPEx' ? '上櫃' : '上市'}股票的歷史從 ${r.late.date} 才開始，之前的日子只有${r.late.market === 'TPEx' ? '上市' : '上櫃'}股票。` : '',
     s.trades < 30 ? `只有 ${s.trades} 筆賣掉的交易，太少了，結果很可能是運氣。` : '',
     r.skipped.slots ? `有 ${r.skipped.slots.toLocaleString()} 次訊號因為名額滿了沒買到。改「排序」或持有檔數，結果可能差很多。` : '',
     ...(r.pine ? pineCautions(r) : []),
   ].filter(Boolean);
+}
+/** 選的開始日比實際開始的早：資料還沒開始，或指標要先累積 */
+function late(r) {
+  const { start, since } = r.period, real = r.dates[0];
+  if (!start || Date.parse(real) - Date.parse(start) <= 12 * 864e5) return '';      // 差幾天是假日，最長是過年
+  if (r.reports) return '';                                                         // 從有季報那天算起，另外有說明
+  return since > start ? `你選從 ${start} 開始，但資料從 ${since} 才有，所以從 ${real} 開始算。` : `你選從 ${start} 開始，但指標要先有 ${r.need} 天的資料，所以從 ${real} 開始算。`;
 }
 function reportCaution(r, single) {
   const { since } = r.reports, how = '回測季報條件要選單一股票，並在個股線圖上方打開「完整歷史」。';
@@ -53,6 +63,7 @@ function pineCautions(r) {
   return out;
 }
 
+const span = r => (r.period?.start || r.period?.end ? [['選的時段', `${r.pine ? '開始日之前程式照樣執行，讓指標和變數先累積，但不會下單。' : '開始日之前的資料只拿來算指標，不會有買賣。'}結束日之後的資料完全沒有用到，結束時還沒賣的用當天收盤價估。`]] : []);
 /** 這個回測怎麼算、有什麼限制：[標題, 說明] */
 export function rules(r) {
   const one = r.settings.universe === 'single';
@@ -60,22 +71,24 @@ export function rules(r) {
     ...(r.reports ? [['季報和營收', '公開之後的第一個交易日收盤才看得到，不會拿季底那天就用。累計數字每年第 1 季重新算起。']] : []),
     ['不偷看未來', '收盤後才看訊號，下一個交易日用開盤價成交。停損停利也是看收盤價、隔天開盤賣，所以實際虧損可能比設定的多。'],
     ['股價沒有還原', '除權息當天的下跌會被當成虧損，也沒有算進股利，所以報酬偏低，停損也可能被除息觸發。分割、減資時用改變前最後的收盤價結算。'],
+    ...span(r),
     ['成本', '手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、0 開頭的 ETF 等 0.1%；再加上滑價。'],
     ['成交限制', `資金平分成 ${one ? 1 : r.settings.positions} 份，以 1 股為單位。開盤就鎖漲停買不到（這次 ${r.skipped.limitUp} 次）、鎖跌停賣不掉（${r.sellBlocked} 次），一次最多買當天成交量的 10%。`],
     ['停牌或下市', '抱到停牌的股票會停在最後一個收盤價，恢復交易才賣得掉；如果下市了，真正的損失可能更大。'],
-    ['改到好看為止', '同一段歷史上反覆調整參數，很容易只是剛好符合過去。'],
+    ['改到好看為止', '同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。'],
   ];
   const script = r.pine.script;
   return [
     ['照 Pine 的規則成交', '市價單在下一個交易日開盤成交；停損、停利和掛單在盤中碰到價格就成交，不用等收盤。這跟「中文寫法」的回測不同，那邊停損停利是看收盤、隔天開盤才賣。'],
     ['錢不夠就不買', '買幾股是用訊號那天的收盤價算的。隔天開盤變貴、錢不夠時，Pine 會取消整筆買單，明細裡看不到。用超過 90% 的資金買時很常發生。'],
+    ...span(r),
     ['只有日線', '同一天又碰到停損又碰到停利時，Pine 用開高低收猜哪個先到，不一定跟當天真的走勢一樣。'],
     one ? ['股數', '照程式裡的設定，最小單位是 1 股。'] : ['每檔分開跑', `每一檔都各用 ${short(r.settings.capital)} 元自己跑一次，再把結果平均，不是一筆錢同時買很多檔。「對照」也是把同一批股票都抱著的平均。`],
     script ? ['成本', '照程式裡 strategy() 寫的本金、手續費和滑價，沒有算證交稅。適合拿來跟 TradingView 比對。']
       : ['成本', '不用程式裡寫的手續費和滑價，改用上面的設定：手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、ETF 0.1%；再加滑價。算下一次買幾股時會先扣掉已經付的成本（用平均費率估）。'],
     ['鎖漲跌停、成交量', 'Pine 不管這些，一律當作買得到、賣得掉。上面會列出有幾筆可能成交不了。'],
     ['股價', '分割、減資有換算，除權息沒有，也沒有算進股利，所以報酬偏低。跟 TradingView 的還原設定不同時，結果會不一樣。'],
-    ['改到好看為止', '同一段歷史上反覆調整參數，很容易只是剛好符合過去。'],
+    ['改到好看為止', '同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。'],
   ];
 }
 

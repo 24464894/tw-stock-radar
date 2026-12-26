@@ -11,5 +11,6 @@
  "（語法有錯）": " (has an error)",
  "這個策略第 {0} 行有錯，請先到策略頁修好：{1}": "Line {0} of this strategy has an error. Fix it on the Strategy page first: {1}",
  "在策略頁存好自己的策略，就會出現在這裡。": "Save your own strategy on the Strategy page and it will appear here.",
- "{0} 這是語法範例，不是推薦。{1}": "{0} This is a syntax example, not a recommendation. {1}"
+ "{0} 這是語法範例，不是推薦。{1}": "{0} This is a syntax example, not a recommendation. {1}",
+ "修改": "Edit"
 }

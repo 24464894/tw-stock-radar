@@ -69,5 +69,6 @@
  "現金股利": "Cash dividend",
  "股票股利": "Stock dividend",
  "發放次數": "Payments",
- "沒有查到股利紀錄。": "No dividend records found."
+ "沒有查到股利紀錄。": "No dividend records found.",
+ "回測": "Backtest"
 }

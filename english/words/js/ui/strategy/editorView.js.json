@@ -45,5 +45,7 @@
  "沒有找到": "Nothing found",
  "用開源的": "Runs on the open-source ",
  "執行。Pine Script 和 TradingView 是 TradingView, Inc. 的商標，本站與 TradingView 沒有關係。": ". Pine Script and TradingView are trademarks of TradingView, Inc. This site is not affiliated with TradingView.",
- "已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。": "Copied to the editor. Change it as you like. When you press Save, it becomes your own strategy and the original isn't affected."
+ "已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。": "Copied to the editor. Change it as you like. When you press Save, it becomes your own strategy and the original isn't affected.",
+ "模擬": "Simulate",
+ "到模擬交易頁，用這個策略選股票和時段": "Go to Paper trading and run this strategy on any stock and period"
 }

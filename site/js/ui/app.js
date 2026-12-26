@@ -114,10 +114,10 @@ async function openStrategy() {
 }
 
 function route() {
-  const { page, code, date, tab } = parseRoute(location.hash);
+  const { page, code, date, tab, strategy } = parseRoute(location.hash);
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
   if (page === 'chart') { openChart(code || defaultCode()); return; }
-  if (page === 'paper') { show('paper'); if (tab === 'manual') drawPaper(code); else openSimulate(); return; }
+  if (page === 'paper') { show('paper'); if (tab === 'manual') drawPaper(code); else openSimulate({ code, strategy }); return; }
   show(page);
   const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
   ({
@@ -142,12 +142,12 @@ function route() {
 }
 
 // 模擬交易：選策略回測（預設）
-async function openSimulate() {
+async function openSimulate(ask) {
   destroyPaper();
   const { sim } = paperFrame(views.paper, 'sim');
   try {
     const { renderSimulate } = await import('./strategy/simulateView.js');
-    renderSimulate(sim, strategyEnv(), current || defaultCode());
+    renderSimulate(sim, strategyEnv(), current || defaultCode(), ask);
   } catch (err) {
     sim.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">請重新整理再試一次。${esc(err.message)}</p></div></div>`;
   }

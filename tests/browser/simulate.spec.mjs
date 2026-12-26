@@ -127,3 +127,41 @@ test('策略頁：時段跟著策略一起存；選今天符合的股票不受�
   await hook(page, 'st-row').click();
   await expect(hook(page, 'set-start')).toHaveValue(days[60]);
 });
+
+test('從個股和財報頁帶股票過來，回測和下單都先選好', async ({ page }) => {
+  await open(page, '#/chart/6488', { store: MINE });
+  await hook(page, 'open-simulate').first().click();
+  await expect(hook(page, 'set-code')).toHaveValue('6488');
+  await expect(hook(page, 'set-universe')).toHaveValue('single');
+  await go(page, '#/fund/2317');
+  await hook(hook(page, 'page-fund'), 'open-simulate').click();
+  await expect(hook(page, 'set-code')).toHaveValue('2317');
+  await expect(hook(page, 'sim-strategy')).toHaveValue('mine:local-a');         // 只換股票，策略不變
+  await go(page, '#/fund/2330');
+  await hook(hook(page, 'page-fund'), 'open-paper').click();
+  await hook(page, 'paper-start').click();
+  await expect(hook(page, 'paper-form').locator('[name=code]')).toHaveValue('2330');
+});
+
+test('策略頁和模擬交易來回：帶同一個策略', async ({ page }) => {
+  await open(page, '#/strategy', { store: MINE });
+  await hook(page, 'st-row', '[data-id="local-p"]').click();
+  await hook(page, 'st-simulate').click();
+  await expect(hook(page, 'sim-strategy')).toHaveValue('mine:local-p');
+  await hook(page, 'sim-strategy').selectOption('mine:local-a');
+  await hook(page, 'sim-edit').click();
+  await expect(hook(page, 'st-source')).toHaveValue(DAILY);
+  await expect(hook(page, 'st-name')).toHaveValue('天天買');
+  await hook(page, 'st-source').fill(DAILY.replace('5', '8')); await hook(page, 'st-save').click();
+  await expect.poll(async () => (await stored(page, 'tw-stock-radar.strategies')).find(s => s.id === 'local-a').version).toBe(2);
+  await hook(page, 'st-simulate').click();
+  await hook(page, 'page-paper').locator('summary').first().click();
+  await expect(hook(page, 'page-paper')).toContainText(/最長持有: 8/);          // 改過的內容馬上用得到
+});
+
+test('登入後從網址直接打開帳號裡的策略', async ({ page }) => {
+  const id = await signIn(page);
+  page.cloud.table('strategies').push({ ...row('00000000-0000-4000-8000-0000000000ab', '帳號裡的', CROSS), user_id: id, lang_version: 1 });
+  await go(page, '#/strategy?edit=00000000-0000-4000-8000-0000000000ab');
+  await expect(hook(page, 'st-source')).toHaveValue(CROSS);
+});

@@ -11,7 +11,7 @@ const S = [row('local-a', '我的均線策略', '買進: 上穿(均線(5), 均�
 async function ctx(opt) {
   const c = await b.newContext({ ...opt, locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
   await c.route(u => !['127.0.0.1', 'api.finmindtrade.com'].includes(u.hostname) && u.protocol.startsWith('http'), r => r.abort());
-  await c.addInitScript(s => { if (!localStorage.getItem('tw-stock-radar.strategies')) { localStorage.setItem('tw-stock-radar.strategies', JSON.stringify(s)); localStorage.setItem('tw-stock-radar.lang', location.pathname.startsWith('/en') ? 'en' : 'zh'); } }, S);
+  await c.addInitScript(s => { if (origin === 'null') return; if (!localStorage.getItem('tw-stock-radar.strategies')) { localStorage.setItem('tw-stock-radar.strategies', JSON.stringify(s)); localStorage.setItem('tw-stock-radar.lang', location.pathname.startsWith('/en') ? 'en' : 'zh'); } }, S);
   const p = await c.newPage(); p.on('pageerror', e => console.log('PAGEERROR', e.message)); return p;
 }
 const shot = (p, name, full = false) => p.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 72, ...(full && { fullPage: true }) });
@@ -30,6 +30,7 @@ for (const [name, opt, base, w] of [['desktop', D, '', 1440], ['phone', M, '', 3
     await tall(p, `${name}-3-all-6m`, w, w > 1000 ? 1500 : 2200); await p.setViewportSize(opt.viewport);
     await h(p, 'sim-strategy').selectOption('pine:0'); await h(p, 'set-universe').selectOption('single'); await p.waitForTimeout(500); await h(p, 'set-start').fill('2023-01-03'); await h(p, 'set-end').fill('2024-12-31'); await done(p); await say(p, `${name} pine`);
     await tall(p, `${name}-4-pine`, w, w > 1000 ? 2300 : 3600); await p.setViewportSize(opt.viewport);
+    await p.goto(url.replace('#/paper', '#/chart/2330')); await p.waitForTimeout(4000); await shot(p, `${name}-7-chart`); await p.goto(url); await p.waitForTimeout(800);
     await h(p, 'paper-tab-manual').click(); await p.waitForTimeout(800); await shot(p, `${name}-5-manual`);
     await p.goto(url.replace('#/paper', '#/strategy')); await p.waitForTimeout(1500); await tall(p, `${name}-6-strategy`, w, w > 1000 ? 1000 : 1500);
   }

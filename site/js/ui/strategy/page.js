@@ -1,6 +1,6 @@
 // 「策略」頁的外框：我寫的 / 公開策略 兩個分頁，用網址切換（規則在 route.js）。
 import { parseStrategyRoute } from '../../route.js';
-import { renderEditor, openCopy } from './editorView.js';
+import { renderEditor, openCopy, openSaved } from './editorView.js';
 import { renderBrowse, renderDetail, renderReview } from './sharedView.js';
 
 let mine = null, pub = null;
@@ -13,10 +13,10 @@ export function renderStrategy(root, env) {
       <div id="st-mine-page"></div><div id="st-public-page"></div></div>`;
     mine = root.querySelector('#st-mine-page'); pub = root.querySelector('#st-public-page');
   }
-  const { tab, id } = parseStrategyRoute(location.hash), isMine = tab === 'mine';
+  const { tab, id, edit } = parseStrategyRoute(location.hash), isMine = tab === 'mine';
   mine.hidden = !isMine; pub.hidden = isMine;
   root.querySelectorAll('[data-sub]').forEach(a => a.classList.toggle('active', (a.dataset.sub === 'mine') === isMine));
-  if (isMine) return renderEditor(mine, env);
+  if (isMine) { renderEditor(mine, env); if (edit) openSaved(edit); return; }
   root.scrollTop = 0;
   if (tab === 'review') return renderReview(pub);
   if (id) {

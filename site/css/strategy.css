@@ -149,3 +149,4 @@ ul.sh-desc { white-space: normal; padding-left: var(--gap-8); }
   .st-when-days { width: 100%; } .st-when-days label, .st-when-days input { flex: 1; }
   .sim-pick label { flex: 1; } .sim-pick .btn { white-space: nowrap; }
 }
+#sim-panel { display: flex; flex-direction: column; } #sim-panel .st-when { order: -1; }      /* 這一頁先選策略和時段，再選股票和本金 */

@@ -6,6 +6,9 @@ test('admin', async ({ page }) => {
   await page.route('**/data/release.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ sha: 'b3934da71ac2', at: '2026-12-23T10:59:00Z', run: 'https://github.com/24464894/tw-stock-radar/actions/runs/1' }) }));
   await signIn(page, ADMIN, { role: 'admin' }); await go(page, '#/admin');
   await expect(hook(page, 'feature-check')).toHaveAttribute('data-state', 'passed');
+  await shot(page, 'admin-top');
+  if (test.info().project.name !== 'phone') await hook(page, 'feature-map').screenshot({ path: `shots/admin-card-${test.info().project.name}.png` });
+  await hook(page, 'feature-map').scrollIntoViewIfNeeded(); await hook(page, 'feature-map').evaluate(e => e.scrollIntoView()); await shot(page, 'admin-map');
   await hook(page, 'feature-map').locator('[data-f="us"][data-c="alerts"]').click();
   await shot(page, 'admin', true);
 });

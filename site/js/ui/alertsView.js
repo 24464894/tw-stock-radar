@@ -27,6 +27,9 @@ export function renderAlerts(root, { byCode, snapshot, find, mailCard, strategie
   const listed = pickable(snapshot.stocks), numFields = listed.filter(f => f.type === 'num'), boolFields = listed.filter(f => f.type === 'bool');
   const opts = (fs, sel) => { let g = '', h = ''; for (const f of fs) { if (f.group !== g) { h += `${g ? '</optgroup>' : ''}<optgroup label="${f.group}">`; g = f.group; } h += `<option value="${f.key}" ${f.key === sel ? 'selected' : ''}>${f.label}</option>`; } return `${h}</optgroup>`; };
   const screens = store.getScreens();
+  // 警示查完、登入狀態變了都會整頁重畫。填到一半的表單和游標要留著，剛加完的才清空
+  const old = root.querySelector('#al-form'), named = f => [...f.elements].filter(e => e.name);
+  const draft = old && !old.dataset.added ? new Map(named(old).map(e => [e.name, e.type === 'checkbox' ? e.checked : e.value])) : null, focus = draft && old.contains(document.activeElement) ? document.activeElement.name : '';
   root.innerHTML = `<div class="wrap">
     <div class="page-head"><div><h2>警示</h2><p>每次打開網站，會用 ${esc(snapshot.date)} 的盤後資料檢查一次。${userdata.syncStatus() === 'cloud' ? '警示存在你的帳號。' : '警示存在這台裝置，登入後會帶進帳號。'}</p></div></div>
     <div class="alert-grid">
@@ -67,16 +70,19 @@ export function renderAlerts(root, { byCode, snapshot, find, mailCard, strategie
     if (mine.some(s => s.id === was)) f.strategy.value = was;
   };
   const stop = onStrategies(fill); fill();
+  if (draft) for (const e of named(f)) { const v = draft.get(e.name); if (e.type === 'checkbox') e.checked = v; else if (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === v && !o.disabled)) e.value = v; }
+  if (focus) f[focus].focus();
   f.onchange = sync; sync();
   f.code.oninput = () => { f.querySelector('datalist').innerHTML = find(f.code.value).slice(0, 12).map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join(''); };
   f.onsubmit = async e => {
     e.preventDefault(); msg.innerHTML = '';
     try {
       const quotes = isUs(f.code.value.trim().toUpperCase()) ? await us() : null;
+      f.dataset.added = '1';
       alerts.addFromForm({ kind: f.kind.value, code: f.code.value, watch: f.watch.checked, value: f.value.value, field: f.field.value, op: f.op.value, num: f.num.value, screen: f.screen.value, strategy: f.strategy.value, scope: f.scope.value, note: f.note.value },
         { byCode, date: snapshot.date, screens, strategies: mine, us: quotes });
       root.dispatchEvent(new CustomEvent('alerts-added'));
-    } catch (err) { msg.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+    } catch (err) { delete f.dataset.added; msg.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
   };
   root.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => alerts.remove(b.dataset.del); });
   root.querySelectorAll('[data-on]').forEach(b => { b.onchange = () => alerts.setOn(b.dataset.on, b.checked, snapshot.date); });

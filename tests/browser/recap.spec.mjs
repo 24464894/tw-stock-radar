@@ -50,6 +50,10 @@ test('公告只當成文字，點股票打開線圖', async ({ page }) => {
   const code = page0.gainers[0].code;
   await hook(page, 'recap-movers').locator(`a[href="#/chart/${code}"]`).first().click();
   await expect(hook(page, 'chart-cell')).toHaveAttribute('data-code', code);
+  await page.goBack();
+  await hook(page, 'recap-news').locator('a').click();                // 公告連到財報頁
+  await expect(hook(page, 'page-fund')).toBeVisible();
+  await expect(page).toHaveURL(/#\/fund\/2330$/);
 });
 
 test('重點檔壞掉時，其他頁照常', async ({ page }) => {

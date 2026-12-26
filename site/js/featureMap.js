@@ -69,7 +69,7 @@ export const FEATURES = [
     links: { chart: ok('點排行裡的股票', { hook: 'rank-row', to: '#/chart/' }), recap: ok('最上面有按鈕', { hook: 'open-recap', to: '#/recap' }), about: OPEN_DATA },
     no: [[IN_STOCK, 'fund season alerts strategy paper'], ['首頁看整個市場，自選的漲跌在個股頁右邊', 'watch'], [NAV, 'screener'], ['台股和美股的交易時間不同，分開看', 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
   { id: 'recap', name: '盤後重點', page: 'recap', open: '#/recap', files: ['recapView.js'],
-    links: { chart: ok('點提到的股票', { hook: 'recap-unusual', to: '#/chart/' }), fund: ok('公司公告連到財報頁', { hook: 'recap-news', to: '#/fund/' }), calendar: ok('接下來的日期連到行事曆', { hook: 'recap-dates', to: '#/calendar' }), about: OPEN_DATA },
+    links: { chart: ok('點提到的股票', { hook: 'recap-unusual', to: '#/chart/' }), fund: ok('公司公告連到財報頁', { test: 'recap.spec.mjs › 公告只當成文字，點股票打開線圖' }), calendar: ok('接下來的日期連到行事曆', { hook: 'recap-dates', to: '#/calendar' }), about: OPEN_DATA },
     no: [[IN_STOCK, 'season alerts strategy paper'], ['全市場共用的一頁，每天自動產生', 'watch'], [NAV, 'screener'], [RECAP_AUTO, 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
   { id: 'heatmap', name: '熱力圖', page: 'heatmap', open: '#/heatmap', files: ['marketView.js'],
     links: { chart: ok('點方塊打開線圖', { test: 'market.spec.mjs › 熱力圖：畫得出來、能換顏色和產業、點了打開線圖' }), about: OPEN_DATA },
@@ -108,7 +108,7 @@ export const FEATURES = [
     no: [['要多年股價，選股頁只有最近的資料', 'screener'], [RECAP_AUTO, 'recap'], ['美股歷史還不夠長，寫在美股那一列', 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
 
   { id: 'screener', name: '選股', page: 'screener', open: '#/screener', files: ['screenerView.js'],
-    links: { chart: ok('點一列打開線圖', { hook: 'screen-row', to: '#/chart/' }), watch: ok('可以只看自選', { hook: 'screen-only-watch' }), alerts: ok('有新股票符合就提醒', { hook: 'screen-alert' }), strategy: ok('條件可以直接拿去回測', { hook: 'screen-test', to: '#/strategy' }),
+    links: { chart: ok('點一列打開線圖', { do: [['fill', 'quick-eps_ytd', '-99'], ['click', 'quick-run']], hook: 'screen-row', to: '#/chart/' }), watch: ok('可以只看自選', { hook: 'screen-only-watch' }), alerts: ok('有新股票符合就提醒', { hook: 'screen-alert' }), strategy: ok('條件可以直接拿去回測', { do: [['fill', 'quick-eps_ytd', '-99'], ['click', 'quick-run']], hook: 'screen-test', to: '#/strategy' }),
       account: ok('存好的條件跟著帳號走', { store: 'tw-stock-radar.saved-screens' }), about: OPEN_DATA },
     no: [[IN_STOCK, 'fund season paper'], [RECAP_AUTO, 'recap'], ['美股頁有自己的篩選', 'us'], [PRIVATE, 'admin']] },
   { id: 'chips', name: '籌碼', page: 'chips', open: '#/chips', files: ['chipsView.js'],

@@ -19,6 +19,10 @@ async function leads(page, el, to, say) {
   await expect.poll(() => { const h = new URL(page.url()).hash; return h !== before && h.startsWith(to); }, say).toBe(true);
 }
 
+/** 重新打開網站，存過的東西還在 */
+const reopen = async (page, hash) => { await go(page, hash); await page.reload(); await expect(hook(page, 'data-date')).toContainText('2026-12-23'); };
+const on = (page, view, name) => hook(hook(page, `page-${view}`), name);        // 換頁時舊的那頁只是藏起來，要指定是哪一頁的按鈕
+
 for (const f of FEATURES) {
   test(`連動：${f.id} ${f.name}`, async ({ page }) => {
     test.setTimeout(90000);
@@ -101,6 +105,7 @@ test('美股：加入自選、設警示、從搜尋找到 @phone', async ({ page
   await hook(page, 'alert-add').click();
   await expect(f.locator('[role=alert]')).not.toBeEmpty();
   await go(page, '#/us/BRK.B');
+  await hook(page, 'us-watch').check();
   await hook(page, 'stock-star').click();
   await expect(hook(page, 'us-count')).toHaveAttribute('data-n', '0');      // 還勾著只看自選，清單馬上跟著變
   expect(await stored(page, WL)).not.toContain('BRK0B');
@@ -146,7 +151,7 @@ test('選股條件帶去回測，選出來的股票一樣 @phone', async ({ page
   await go(page, '#/screener');
   await hook(page, 'screen-preset').last().click();
   await page.evaluate(c => localStorage.setItem('tw-stock-radar.conditions', JSON.stringify([c])), conds[3]);
-  await page.goto('about:blank'); await open(page, '#/screener');
+  await reopen(page, '#/screener');
   await hook(page, 'screen-test').click();
   await expect(hook(page, 'screen-msg')).not.toBeEmpty();
   await expect(hook(page, 'page-screener')).toBeVisible();
@@ -181,7 +186,7 @@ test('策略：存好就能設警示，有新的買進訊號會提醒', async ({
   expect(a.hits).toEqual([]); expect([...a.seen].sort()).toEqual(now.sort());
   // 昨天還沒有 2 檔，今天就要提醒這 2 檔
   await page.evaluate(([k, code]) => { const d = JSON.parse(localStorage.getItem(k)), x = d.items[0]; x.last = '2026-12-22'; x.seen = x.seen.filter(c => !code.includes(c)); localStorage.setItem(k, JSON.stringify(d)); }, [AL, now.slice(0, 2)]);
-  await page.goto('about:blank'); await open(page, '#/alerts');
+  await reopen(page, '#/alerts');
   await expect(hook(page, 'alert-hit')).toHaveCount(2, { timeout: 20000 });
   const f = hook(page, 'alert-form');                            // 表單也能加，同一個不能加兩次
   await hook(page, 'alert-kind').selectOption('strategy');
@@ -193,14 +198,32 @@ test('策略：存好就能設警示，有新的買進訊號會提醒', async ({
   await expect(hook(page, 'alert-item')).toHaveCount(2);
 });
 
+test('警示頁：查完重畫時，填到一半的表單還在，加完才清空', async ({ page }) => {
+  await open(page, '#/alerts');
+  const f = hook(page, 'alert-form');
+  await hook(page, 'alert-kind').selectOption('field');
+  await f.locator('[name=note]').fill('我的備註');
+  await f.locator('[name=num]').fill('7');
+  await page.evaluate(async () => (await import(new URL('js/alerts.js', document.baseURI))).addPrice('2330', 1, '', { close: 2, date: '2026-12-23' }));
+  await expect(hook(page, 'alert-item')).toHaveCount(1);
+  await expect(hook(page, 'alert-kind')).toHaveValue('field');
+  await expect(f.locator('[name=num]')).toHaveValue('7');
+  await expect(f.locator('[name=note]')).toHaveValue('我的備註');
+  await expect(f.locator('[name=num]')).toBeFocused();
+  await f.locator('[name=code]').fill('2330');
+  await hook(page, 'alert-add').click();
+  await expect(hook(page, 'alert-item')).toHaveCount(2);
+  await expect(f.locator('[name=note]')).toHaveValue('');
+});
+
 test('個股頁帶股票去回測，原本寫的策略不動', async ({ page }) => {
   await open(page, '#/fund/2317');
-  await hook(page, 'open-strategy').click();
+  await on(page, 'fund', 'open-strategy').click();
   await expect(hook(page, 'set-universe')).toHaveValue('single');
   await expect(hook(page, 'set-code')).toHaveValue('2317');
   await hook(page, 'st-source').fill('買進: 收盤 > 均線(5)\n賣出: 收盤 < 均線(5)\n');
   await go(page, '#/season/6488');
-  await hook(page, 'open-strategy').click();
+  await on(page, 'season', 'open-strategy').click();
   await expect(hook(page, 'set-code')).toHaveValue('6488');
   await expect(hook(page, 'st-source')).toHaveValue('買進: 收盤 > 均線(5)\n賣出: 收盤 < 均線(5)\n');
   await hook(page, 'run-backtest').click();
@@ -210,11 +233,11 @@ test('個股頁帶股票去回測，原本寫的策略不動', async ({ page }) 
 
 test('財報和季節性：加自選、設警示 @phone', async ({ page }) => {
   await open(page, '#/fund/1103');
-  await hook(page, 'stock-star').click();
+  await on(page, 'fund', 'stock-star').click();
   await expect.poll(() => stored(page, WL)).toContain('1103');
   await go(page, '#/season/1103');
-  await expect(hook(page, 'stock-star')).toHaveAttribute('aria-pressed', 'true');
-  await hook(page, 'stock-alert').click();
+  await expect(on(page, 'season', 'stock-star')).toHaveAttribute('aria-pressed', 'true');
+  await on(page, 'season', 'stock-alert').click();
   await hook(page, 'dialog').locator('[name=v]').fill(String(stock('1103').close + 5));
   await hook(page, 'dialog-ok').click();
   await expect.poll(async () => (await stored(page, AL))?.items[0]).toMatchObject({ kind: 'price', code: '1103', op: '>=' });
@@ -233,7 +256,7 @@ test('警示和模擬交易：點股票回到線圖', async ({ page }) => {
   const bars = daily('2330').bars, at = Date.parse(`${bars.at(-4)[0]}T20:00:00+08:00`);
   await open(page, '#/alerts', { store: {
     [AL]: { read: 0, items: [{ id: 'p', kind: 'price', code: '2317', op: '>=', value: 1, on: false, hits: [{ d: '2026-12-22', code: '2317', v: 2, at: 5 }] }] },
-    'tw-stock-radar.doc.paper/book': { v: 1, cash: 1000000, discount: 60, at: at - 3600e3, divs: [], orders: [{ id: 'p1', code: '2330', side: 'buy', type: 'open', qty: 1000, at, st: 'wait' }] } } });
+    'tw-stock-radar.doc.paper/main': { v: 1, cash: 1000000, discount: 60, at: at - 3600e3, divs: [], orders: [{ id: 'p1', code: '2330', side: 'buy', type: 'open', qty: 1000, at, st: 'wait' }] } } });
   await hook(page, 'alert-hit').locator('a').click();
   await expect(hook(page, 'chart-cell')).toHaveAttribute('data-code', '2317');
   await go(page, '#/paper?code=2330');

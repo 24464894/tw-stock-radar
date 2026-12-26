@@ -4,7 +4,7 @@ import { test, expect, open, go, hook, stored } from './helpers.mjs';
 
 const ONCE = () => test.skip(!test.info().project.name.startsWith('english'), '在英文版的那一輪測就好');
 const HOME = '/', EN = '/en/';
-const PAGES = ['#/', '#/chart/2330', '#/screener', '#/chips', '#/alerts', '#/strategy', '#/strategy/public', '#/paper', '#/heatmap', '#/breadth', '#/calendar', '#/news', '#/recap', '#/fund/2330', '#/fund/6488',
+const PAGES = ['#/', '#/chart/2330', '#/screener', '#/chips', '#/alerts', '#/strategy', '#/strategy/public', '#/paper', '#/paper/manual', '#/heatmap', '#/breadth', '#/calendar', '#/news', '#/recap', '#/fund/2330', '#/fund/6488',
   '#/season/2330', '#/us', '#/us/NVDA', '#/about', '#/account', '#/mail'];
 
 /** 頁面上看得到的中文，連輸入框的提示和 title 也算。標了 lang="zh-Hant" 的是原文（公告、換語言按鈕），不算 */

@@ -96,5 +96,16 @@
  "交易次數": "Trades",
  "賺的次數": "Winning trades",
  "程式裡還有 {0} 種圖形（標記、底色、文字、表格等）這裡沒有畫，不影響回測結果。": "The code also has {0} other kinds of drawings (markers, backgrounds, text, tables and so on) that aren't shown here. They don't affect the backtest.",
- "程式畫的線": "Lines drawn by the code"
+ "程式畫的線": "Lines drawn by the code",
+ "時段": "Period",
+ "從": "From",
+ "到": "To",
+ "資料沒有這麼長": "There isn't this much data",
+ "正在查有多長的歷史…": "Checking how much history there is…",
+ "{0}從 {1} 開始": "{0} from {1}",
+ "可以選的資料：{0}，都到 {1}。": "Data available: {0}, all up to {1}.",
+ "可以選 {0} 到 {1}。": "Data available from {0} to {1}.",
+ "{0}正在查更早的歷史…": "{0} Looking for earlier history…",
+ "{0}更早的歷史現在查不到，晚點再試。": "{0} Earlier history can't be loaded right now. Try again later.",
+ "{0}想選更早的，先在個股線圖上方打開「完整歷史」。": "{0} For earlier dates, first turn on Full history above a stock's chart."
 }

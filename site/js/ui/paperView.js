@@ -1,4 +1,4 @@
-// 模擬交易頁的畫面。帳本在 paperBook.js，撮合規則在 paper.js。
+// 模擬交易頁的「自己下單」。帳本在 paperBook.js，撮合規則在 paper.js。
 import * as P from '../paper.js';
 import * as B from '../paperBook.js';
 import * as userdata from '../userdata.js';
@@ -16,7 +16,7 @@ let chart = null, form = { side: 'buy', type: 'open', code: '', qty: 1000, limit
 export const destroyPaper = () => { chart?.destroy(); chart = null; };
 
 const wizard = root => {
-  root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>模擬交易</h2><p>用假錢練習買賣，成交價是真實的盤後行情。</p></div></div>
+  root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>自己下單</h2><p>用假錢練習買賣，成交價是真實的盤後行情。</p></div></div>
     <div class="card center"><h3>先決定要用多少本金</h3><form class="form inline narrow"><label>本金（元）<input name="cash" type="number" min="${P.LIMITS.cash[0]}" max="${P.LIMITS.cash[1]}" step="1000" value="1000000" required></label><label>手續費幾折（60 = 6 折）<input name="disc" type="number" min="0" max="100" value="60" required></label><button class="btn primary" data-hook="paper-start">開始</button></form>
       <ul class="muted rules"><li>下單後，最快在下一個交易日成交，不能用已經知道的價格買。</li><li>手續費、證交稅、除權息都會算進去。</li><li>${userdata.syncStatus('paper') === 'cloud' ? '紀錄存在你的帳號。' : '紀錄存在這台裝置的瀏覽器。'}</li></ul></div></div>`;
 };
@@ -24,7 +24,7 @@ const wizard = root => {
 export async function renderPaper(root, ctx) {
   const { byCode, find, snapshot, code } = ctx, my = ++drawing;
   if (code && byCode.has(code)) form = { ...form, code, side: 'buy' };
-  const again = () => { if (!root.hidden) renderPaper(root, { ...ctx, code: null }); };
+  const again = () => { if (!root.closest('[hidden]')) renderPaper(root, { ...ctx, code: null }); };
   const s0 = B.load();
   if (!s0) {
     destroyPaper(); wizard(root);
@@ -39,7 +39,7 @@ export async function renderPaper(root, ctx) {
   const { pos, wait, hist, ret, trades, float, benchLine: bLine, benchReturn, winRate, drawdown: dd } = B.summary(r, snapshot.date);
   const tile = (k, v, sub, c = '') => `<div class="tile"><em>${k}</em><b class="${c}">${v}</b><span>${sub}</span></div>`;
   const sync = userdata.syncStatus('paper');
-  root.innerHTML = `<div class="wrap paper" data-hook="paper-book" data-equity="${Math.round(equity)}" data-cash="${Math.round(book.cash)}"><div class="page-head"><div><h2>模擬交易</h2><p>${esc(B.taipeiDay(s.at))} 開始，本金 ${n0(s.cash)} 元，算到 ${esc(snapshot.date)} 收盤。${sync === 'cloud' ? '存在你的帳號。' : '存在這台裝置。'}</p></div>
+  root.innerHTML = `<div class="wrap paper" data-hook="paper-book" data-equity="${Math.round(equity)}" data-cash="${Math.round(book.cash)}"><div class="page-head"><div><h2>自己下單</h2><p>${esc(B.taipeiDay(s.at))} 開始，本金 ${n0(s.cash)} 元，算到 ${esc(snapshot.date)} 收盤。${sync === 'cloud' ? '存在你的帳號。' : '存在這台裝置。'}</p></div>
       <div class="head-act"><button class="btn" data-a="csv" data-hook="paper-csv">匯出紀錄</button><button class="btn" data-a="reset" data-hook="paper-reset">重新開始</button></div></div>
     ${r.bad.length ? `<div class="note">這些股票讀不到資料，損益可能不準：${r.bad.map(esc).join('、')}</div>` : ''}
     <section class="tiles">${tile('總資產', `${n0(equity)}<small> 元</small>`, `現金 ${n0(book.cash)}`)}${tile('報酬率', pc(ret), benchReturn !== null ? `同期 0050 ${pc(benchReturn)}（不含息）` : '含手續費、稅和股利', cls(ret))}${tile('未實現損益', sg(float), `已實現 ${sg(book.realized)}　股利 ${n0(book.dividends)}`, cls(float))}${tile('勝率', winRate !== null ? `${winRate}%` : '—', `賣出 ${trades} 次　最大跌幅 ${dd.toFixed(1)}%`)}</section>

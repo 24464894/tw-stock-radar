@@ -241,7 +241,7 @@ function build(root, env) {
   store.start();
   ed.relink();
   drawList(); drawTitle(); drawSync();
-  self.refresh = () => { panel.set(ed.settings); drawSync(); };
+  self.refresh = () => { panel.set(ed.settings); panel.recheck(); drawSync(); };
   /** 從公開策略複製過來：放進編輯器，按儲存才會存 */
   self.openCopy = item => {
     if (!okToLeave()) return false;

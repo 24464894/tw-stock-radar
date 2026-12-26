@@ -3,7 +3,6 @@
  "{0} 股": "{0|share|shares}",
  "紀錄存在你的帳號。": "Your history is saved in your account.",
  "紀錄存在這台裝置的瀏覽器。": "Your history is saved in this browser.",
- "模擬交易": "Paper trading",
  "用假錢練習買賣，成交價是真實的盤後行情。": "Practice trading with pretend money at real end-of-day prices.",
  "先決定要用多少本金": "First, choose how much to start with",
  "本金（元）": "Starting cash (NT$)",
@@ -81,5 +80,6 @@
  "清掉重來": "Clear and restart",
  "目前的 {0} 筆委託和損益都會清掉，不能復原。要留的話先匯出紀錄。": "Your {0|order|orders} and P/L will be cleared for good. Export the history first if you want to keep it.",
  "本金": "Starting cash",
- "手續費幾折": "Commission, % of standard rate"
+ "手續費幾折": "Commission, % of standard rate",
+ "自己下單": "Place your own orders"
 }

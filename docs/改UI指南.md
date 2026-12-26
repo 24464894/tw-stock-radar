@@ -24,7 +24,8 @@
 | 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js` |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js` |
-| 模擬交易 | `ui/paperView.js` | `paperBook.js`、`paper.js` |
+| 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算） |
+| 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js` |
 | 策略 | `ui/strategy/` | `strategy/` |
 | 帳號、管理後台 | `ui/accountView.js` | `account.js`、`admin.js` |
 | 資料說明 | `ui/aboutView.js` | 無 |

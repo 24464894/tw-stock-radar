@@ -101,7 +101,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     us(data_dir / "us", rng)
     recap.run(data_dir, past=5)
     meta = json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))
-    write("meta.json", meta | {"generated_at": "2026-12-23T22:35:00+08:00"})
+    write("meta.json", meta | {"generated_at": "2026-12-23T22:35:00+08:00", "backfill": {"since": {"TWSE": days[0], "TPEx": days[0]}}})
 
 
 if __name__ == "__main__":

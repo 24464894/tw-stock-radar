@@ -34,7 +34,6 @@
  "停牌或下市": "Suspended or delisted",
  "抱到停牌的股票會停在最後一個收盤價，恢復交易才賣得掉；如果下市了，真正的損失可能更大。": "A suspended stock stays at its last close and can only be sold when trading resumes. If it was delisted, the real loss could be larger.",
  "改到好看為止": "Tuning until it looks good",
- "同一段歷史上反覆調整參數，很容易只是剛好符合過去。": "Adjusting settings again and again on the same history easily produces rules that only happen to fit the past.",
  "照 Pine 的規則成交": "Fills follow Pine's rules",
  "市價單在下一個交易日開盤成交；停損、停利和掛單在盤中碰到價格就成交，不用等收盤。這跟「中文寫法」的回測不同，那邊停損停利是看收盤、隔天開盤才賣。": "Market orders fill at the next trading day's open. Stops, limits and pending orders fill as soon as the price is reached during the day. The site's own simple rules work differently: there, stops use the close and sell at the next open.",
  "錢不夠就不買": "Not enough cash, no trade",
@@ -62,5 +61,13 @@
  "報酬%": "Return %",
  "持有天數": "Days held",
  "原因": "Reason",
- "放空": "Short"
+ "放空": "Short",
+ "這段時間只有 {0} 個交易日，不夠判斷一個策略好不好。換幾段不同的時間再跑，漲的和跌的都試試。": "This period has only {0|trading day|trading days}, too few to judge a strategy. Run it over several different periods, both rising and falling.",
+ "你選從 {0} 開始，但資料從 {1} 才有，所以從 {2} 開始算。": "You chose to start on {0}, but data begins on {1}, so the test starts on {2}.",
+ "你選從 {0} 開始，但指標要先有 {1} 天的資料，所以從 {2} 開始算。": "You chose to start on {0}, but the indicators need {1|day|days} of data first, so the test starts on {2}.",
+ "選的時段": "Chosen period",
+ "開始日之前程式照樣執行，讓指標和變數先累積，但不會下單。": "The script also runs before the start date so its indicators and variables can build up, but it places no orders there. ",
+ "開始日之前的資料只拿來算指標，不會有買賣。": "Data before the start date is used only to calculate indicators, with no trades. ",
+ "{0}結束日之後的資料完全沒有用到，結束時還沒賣的用當天收盤價估。": "{0}Nothing after the end date is used, and positions still open then are valued at that day's close.",
+ "同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。": "Adjusting settings over and over on the same history, or picking only flattering periods, easily gives rules that just happen to fit the past."
 }

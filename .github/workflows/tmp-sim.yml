@@ -1,0 +1,24 @@
+# 暫時的：做模擬交易時用，合併前刪掉
+name: tmp-sim
+on:
+  push:
+    branches: [claude/paper-strategy-backtest-x0i21s]
+permissions:
+  contents: read
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: python -m fetcher.bundle && python -m english.build
+      - working-directory: tests/browser
+        run: |
+          npm ci && npx playwright install --with-deps --only-shell chromium
+          node tmp-shots.mjs

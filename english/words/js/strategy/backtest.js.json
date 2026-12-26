@@ -16,5 +16,8 @@
  "沒有歷史資料": "There is no price history",
  "歷史資料目前有 {0} 個交易日，這個策略要先有 {1} 天才算得出訊號。請把天數改短一點。": "There are {0} trading days of history so far, but this strategy needs {1} days before it can give a signal. Please use shorter periods.",
  "一直抱著{0}": "Holding {0}",
- "一直抱著 0050": "Holding 0050"
+ "一直抱著 0050": "Holding 0050",
+ "結束日期要在開始日期之後": "The end date must be after the start date",
+ "這段時間沒有足夠的資料，請換一段。可以選的是 {0} 到 {1}": "There isn't enough data in this period. Choose dates between {0} and {1}",
+ "到 {0} 為止只有 {1} 個交易日的歷史，這個策略要先有 {2} 天才算得出訊號。請選晚一點的時段，或把天數改短一點。": "Only {1|trading day|trading days} of history by {0}, and this strategy needs {2|day|days} before its first signal. Choose a later period or use shorter lookbacks."
 }

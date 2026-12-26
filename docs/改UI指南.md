@@ -26,9 +26,37 @@
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js` |
 | 模擬交易 | `ui/paperView.js` | `paperBook.js`、`paper.js` |
 | 策略 | `ui/strategy/` | `strategy/` |
-| 帳號、管理後台 | `ui/accountView.js` | `account.js`、`admin.js` |
+| 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
+| 帳號、管理後台 | `ui/accountView.js`、`ui/featureMapView.js`（功能連動表） | `account.js`、`admin.js`、`featureMap.js` |
+| 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
 | 資料說明 | `ui/aboutView.js` | 無 |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
+
+## 新功能要先填連動表
+
+`site/js/featureMap.js` 列出每個功能，和它該跟哪些舊功能連動。管理後台的「功能連動表」照這份檔案畫，測試也照這份檔案檢查。
+
+加新功能時：
+
+1. **先填表**：在 `FEATURES` 加一列，每一欄（搜尋、線圖、財報、季節性、自選、警示、選股、策略、模擬交易、盤後重點、美股、帳號、英文版、資料頁、管理頁）都要回答一種：
+   - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。
+   - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
+   - 寫在 `no` 裡：故意不連，和原因。
+2. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
+3. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
+4. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
+
+漏了會怎樣：
+
+| 漏了什麼 | 哪個測試會失敗 |
+| --- | --- |
+| 新頁面、新畫面檔案、新存的資料沒寫進表 | `tests/test_feature_map.py` |
+| 有一欄沒回答、寫了不存在的按鈕或測試 | `tests/test_feature_map.py` |
+| 表裡說連上了，按下去卻沒有到 | `tests/browser/links.spec.mjs` |
+
+失敗就不會發佈，網站停在原來的版本。這張表也只抓得到「有寫下來」的事：該不該連、連得順不順，還是要人判斷。
+
+這個檔案是公開的，不要寫不能公開的事。
 
 ## 英文版
 

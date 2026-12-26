@@ -14,7 +14,8 @@
 - **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用「完整歷史」的多年股價；除權息、分割、減資都用參考價換算）
 - **模擬交易**：用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、季報、K 線型態）、用 EPS / 毛利率 / 營收成長快速找股票、產業與自選篩選、換欄位、下載 CSV
-- **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉）
+- **警示**：價位（台股、美股）、單一條件、選股條件出現新股票、策略出現買進訊號。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉；策略和美股的警示還不會寄信）
+- **功能互相連動**：每個功能該跟哪些功能連，寫在 [`site/js/featureMap.js`](site/js/featureMap.js)，管理後台看得到，發佈前會照表檢查。加新功能的步驟見 [`docs/改UI指南.md`](docs/改UI指南.md)
 
 - 策略：會員自己寫買賣規則、用歷史股價回測、挑出今天符合的股票，也可以公開給別人看
 
@@ -289,12 +290,12 @@ site/               網站（直接發佈這個資料夾）
   js/               功能：計算、存檔、連線，不碰網頁
                     route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
-                    alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、watchlist.js、search.js、
+                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、watchlist.js、search.js、
                     longHistory.js（完整歷史，瀏覽器直接查 FinMind）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、
                     worker.js / runner.js（背景執行與時間限制）、editing.js（編輯中的策略）、report.js（執行和結果整理）、
-                    reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
+                    alertScan.js（策略警示）、fromScreen.js（選股條件換成策略）、handoff.js（從別頁帶東西過來）、reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
   js/strategy/pine/ Pine Script：lint.js（檢查與錯誤說明）、sandbox.js（隔離區）、guest.js（隔離區裡執行 PineTS）、
                     market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、examples.js
   js/ui/            畫面：每一頁一個 *View.js，加上 kchart.js（自製 K 線引擎）、widgets.js（選單、對話框）、theme.js（canvas 讀顏色）

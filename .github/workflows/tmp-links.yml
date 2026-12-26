@@ -22,5 +22,6 @@ jobs:
           npm ci
           npx playwright install --with-deps --only-shell chromium
           npx playwright test -c tmp.config.mjs || true
-      - uses: actions/upload-artifact@v4
-        with: { name: shots, path: tests/browser/shots, retention-days: 1 }
+      - working-directory: tests/browser/shots
+        run: |
+          for f in *.png; do base64 -w 6000 "$f" | awk -v n="$f" '{print "IMG " n " " NR " " $0}'; done

@@ -19,7 +19,7 @@ await Promise.all(Object.entries(S).flatMap(([size, opt]) => [['en', 'http://127
     await p.goto(url + hash); await p.waitForLoadState('networkidle').catch(() => {}); await p.waitForTimeout(700);
     if (name === 'chartMenu') { await p.locator('[data-hook="open-studies"], .chart-toolbar button:has-text("Indicators")').first().click().catch(() => {}); await p.waitForTimeout(400); }
     if (who === 'en') report[`${size}/${name}`] = { errs, han: await p.evaluate(han), clipped: await p.evaluate(clipped), wide: await p.evaluate(w => document.documentElement.scrollWidth > w ? [document.documentElement.scrollWidth, ...[...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > w + 1 && !e.closest('.tabs, .chart-toolbar, .table-wrap'); }).slice(0, 14).map(e => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)} ${(e.innerText || '').slice(0, 40)}`)] : 0, opt.viewport.width) };
-    if (who !== 'main' && process.env.FINAL) await p.screenshot({ path: `${OUT}/${who}-${size}-${name}.jpg`, type: 'jpeg', quality: 80 });
+    if (who !== 'main' && true) await p.screenshot({ path: `${OUT}/${who}-${size}-${name}.jpg`, type: 'jpeg', quality: 78 });
     if (who === 'en') { await p.setViewportSize({ width: opt.viewport.width, height: size === 'phone' ? 2600 : 2200 }); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/tall-${size}-${name}.jpg`, type: 'jpeg', quality: 55, scale: 'css' }); }
     else (report[`same/${size}/${name}`] ||= {})[who] = [await p.locator('main').innerText(), (await p.locator('main').screenshot()).toString('base64')];
     await p.close();
@@ -27,6 +27,15 @@ await Promise.all(Object.entries(S).flatMap(([size, opt]) => [['en', 'http://127
   await c.close();
 })));
 for (const [k, v] of Object.entries(report)) if (k.startsWith('same/')) report[k] = { text: v.zh[0] === v.main[0], pixels: v.zh[1] === v.main[1] };
+for (const [k, v] of Object.entries(report)) if (k.startsWith('same/') && !v.pixels) {   // 同時跑太多頁時圖還沒畫完，單獨再比一次
+  const [, size, name] = k.split('/'), got = [];
+  for (const url of ['http://127.0.0.1:4181/', 'http://127.0.0.1:4182/']) {
+    const c = await b.newContext({ ...S[size], locale: 'zh-TW', timezoneId: 'Asia/Taipei' }), p = await c.newPage();
+    await c.route(u => u.hostname !== '127.0.0.1' && u.protocol.startsWith('http'), r => r.abort());
+    await p.goto(url + P[name]); await p.waitForTimeout(3500); got.push((await p.locator('main').screenshot()).toString('base64')); await c.close();
+  }
+  v.again = got[0] === got[1];
+}
 writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
 await b.close();
 // 附件的主機連不到，圖片寫進記錄裡帶走

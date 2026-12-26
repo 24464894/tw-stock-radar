@@ -80,10 +80,10 @@
  "還沒有資料。": "No data yet.",
  "櫃買中心每天公布上櫃成交量前 30 名的股票，和每檔進出最多的 10 家券商。上市股票和其他上櫃股票的分點資料要付費，這裡沒有。": "Each day the Taipei Exchange publishes the 30 most traded TPEx stocks and the 10 most active brokers in each. Broker data for TWSE stocks and other TPEx stocks costs money, so it isn't here.",
  "股價漲跌 →": "Price change →",
- "價漲資增": "Price up, margin up",
- "價漲資減": "Price up, margin down",
- "價跌資增": "Price down, margin up",
- "價跌資減": "Price down, margin down",
+ "價漲資增": "Up, margin up",
+ "價漲資減": "Up, margin down",
+ "價跌資增": "Down, margin up",
+ "價跌資減": "Down, margin down",
  "股價": "Price",
  "{0} 億": "NT${0:yi}"
 }

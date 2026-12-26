@@ -210,9 +210,10 @@ export class KChart {
       if (p.key === 'main' && this.yZoom !== 1) { const m = (lo + hi) / 2, d = (hi - lo) / 2 * this.yZoom; lo = m - d; hi = m + d; }
       if (p.key === 'main') lo = Math.max(lo, 0.01);
     }
-    const top = p.top + PAD_TOP + (p.key === 'main' ? this._headroom(p) : 18), bottom = p.bottom - (p.key === 'main' ? 6 : 4);
+    let top = p.top + PAD_TOP + (p.key === 'main' ? this._headroom(p) : 18); const bottom = p.bottom - (p.key === 'main' ? 6 : 4);
     const volBand = p.series.some(s => s.type === 'vol') ? (bottom - top) * 0.2 : 0;
-    const bot = bottom - volBand;
+    let bot = bottom - volBand;
+    if (p.key === 'main') [top, bot] = this._markRoom(p, from, to, lo, hi, top, bot);
     if (p.key === 'main' && this.scaleMode === 'log') {
       const a = Math.log(lo), z = Math.log(hi);
       return { lo, hi, top, bot: bottom, priceBot: bot, volBand,
@@ -223,8 +224,28 @@ export class KChart {
       y: v => bot - (v - lo) / (hi - lo) * (bot - top), inv: yy => lo + (bot - yy) / (bot - top) * (hi - lo) };
   }
 
-  // 左上角說明文字佔的高度。指標開得多、或手機上換行時會變高，要讓開才不會蓋到圖；最多讓三分之一
-  _headroom(p) { return Math.max(44, Math.min(this._legendH || 0, (p.bottom - p.top) / 3)); }
+  /** K 棒上下的標記也要留位置：上面的不碰到說明文字，下面的不碰到成交量。各最多讓四分之一 */
+  _markRoom(p, from, to, lo, hi, top0, bot0) {
+    const log = this.scaleMode === 'log', f = v => (log ? Math.log(Math.max(v, 1e-6)) : v), a = f(lo), z = f(hi), most = (bot0 - top0) / 4, need = new Map();
+    for (const s of p.series) {
+      if (s.type !== 'marks') continue;
+      for (const m of s.items) {
+        if (m.i < from || m.i > to || m.at && m.at !== 'above' && m.at !== 'below') continue;
+        const key = `${m.i} ${m.below ? 'l' : 'h'}`; need.set(key, (need.get(key) || 6) + (m.label ? 24 : 12));
+      }
+    }
+    let top = top0, bot = bot0;
+    for (let n = 0; need.size && n < 3; n++) for (const [key, px] of need) {
+      const [i, side] = key.split(' '), b = this.bars[i], r = (f(b[side === 'l' ? 3 : 2]) - a) / (z - a);
+      if (!(r > 0 && r < 1)) continue;             // 上下縮放到畫面外的不管
+      if (side === 'h') top = Math.min(top0 + most, Math.max(top, (top0 + px - bot * (1 - r)) / r));
+      else bot = Math.max(bot0 - most, Math.min(bot, (bot0 - px - top * r) / (1 - r)));
+    }
+    return [top, bot];
+  }
+
+  // 左上角說明文字佔的高度。指標開得多、或手機上換行時會變高，要讓開才不會蓋到圖；最多讓四成
+  _headroom(p) { return Math.max(44, Math.min(this._legendH || 0, (p.bottom - p.top) * 0.42)); }
 
   // 百分比座標的基準：畫面上第一根的收盤價
   _base(from, to) { for (let i = from; i <= to; i++) if (this.bars[i]?.[4]) return this.bars[i][4]; return null; }

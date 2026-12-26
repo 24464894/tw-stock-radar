@@ -1,5 +1,5 @@
 // 自己寫指標：寫、邊寫邊畫、存、隱藏、移除、調參數、錯誤說明，算不完的不會卡住線圖；還有美股、警示、公開、登入這些連動。
-import { test, expect, open, openChart, go, hook, cell, painted, stored, signIn, isEnglish, USER, ADMIN } from './helpers.mjs';
+import { test, expect, open, openChart, go, hook, cell, painted, clearOfText, stored, signIn, isEnglish, USER, ADMIN } from './helpers.mjs';
 
 const ST = 'tw-stock-radar.strategies', WB = 'tw-stock-radar.workbench', AL = 'tw-stock-radar.doc.alerts/all';
 const ind = (body, more = ', overlay=true') => `//@version=6\nindicator("t"${more})\n${body}\n`;
@@ -69,6 +69,15 @@ test('寫錯：說第幾行、哪裡錯，舊的線還在，改好就恢復 @pho
   }
   await type(page, '//@version=6\nstrategy("x")\nplot(close)\n', 'error');
   await type(page, LINE);
+});
+
+test('K 棒上的標記不會蓋到左上角的說明 @phone', async ({ page }) => {
+  const MARK = ind('plotshape(high == ta.highest(high, 10), "a", shape.triangledown, location.abovebar, color.lime, text = "Sell")\nplotshape(low == ta.lowest(low, 10), "b", shape.triangleup, location.belowbar, color.red, text = "Buy")');
+  const canvas = cell(page).locator('canvas').first();
+  await openChart(page, '2330', ready([row('local-m', '標記', MARK)])); await drawn(page);
+  await painted(canvas); await clearOfText(canvas, '看圖');
+  await hook(page, 'open-studies').click(); await hook(page, 'mine-edit').click(); await state(page, 'ok');
+  await clearOfText(canvas, '寫指標');
 });
 
 test('算不完的指標：線圖照常能用，會停下來說明', async ({ page }) => {

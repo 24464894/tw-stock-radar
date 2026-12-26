@@ -1,5 +1,5 @@
 // 個股線圖：週期、指標、比較、畫線、多圖、回放、版面、匯出、完整歷史。
-import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind } from './helpers.mjs';
+import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind, clearOfText } from './helpers.mjs';
 
 const canvas = (page, n = 0) => hook(page, 'chart-canvas').nth(n);
 const has = (page, name, word) => expect(cell(page)).toHaveAttribute(`data-${name}`, new RegExp(`(^| )${word}( |$)`));
@@ -41,21 +41,13 @@ test('每一種線圖類型和座標都畫得出來', async ({ page }) => {
   for (const s of ['log', 'pct', 'linear']) { await hook(page, 'chart-scale').selectOption(s); await expect(cell(page)).toHaveAttribute('data-scale', s); }
 });
 
-// 左上角的說明不能蓋到圖：說明那一塊範圍裡不能有漲跌的顏色
-const clearOfText = (page, t) => expect.poll(() => canvas(page).evaluate(c => {
-  const box = c.parentElement.querySelector('.kchart-legend.main').getBoundingClientRect(), at = c.getBoundingClientRect(), k = c.width / at.width;
-  const d = c.getContext('2d').getImageData((box.left - at.left) * k, (box.top - at.top) * k, box.width * k, box.height * k).data;
-  let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 150) n++;
-  return n;
-}), t).toBe(0);
-
 test('說明文字不蓋到 K 線和其他每天一根的線圖 @phone', async ({ page }) => {
   await openChart(page, '2330');
   for (const t of ['candle', 'volcandle', 'highlow', 'markers', 'hlc', 'columns']) {
     await hook(page, 'chart-type').selectOption(t);
     await expect(cell(page)).toHaveAttribute('data-type', t);
     await painted(canvas(page));
-    await clearOfText(page, t);
+    await clearOfText(canvas(page), t);
   }
 });
 
@@ -70,7 +62,7 @@ test('磚形圖、新價線、卡吉圖、圈叉圖：畫得出來，設定會�
     seen[t] = Number(await cell(page).getAttribute('data-bars'));
     expect(seen[t], t).toBeGreaterThan(2); expect(seen[t], t).toBeLessThan(130);
     await painted(canvas(page));
-    await clearOfText(page, t);
+    await clearOfText(canvas(page), t);
   }
   await hook(page, 'open-price-set').click();
   await hook(page, 'dialog').locator('[name=m]').selectOption('pct');

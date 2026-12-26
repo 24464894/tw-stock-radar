@@ -504,9 +504,10 @@ class Cell {
     if (!n) { this.chart.setData([], []); this.mark(); this.note(`<b>還畫不出${type[1]}</b>這段期間的漲跌太小，連一${UNIT[s.type]}都不到。按上方的「設定」調小一點，或打開「完整歷史」。`); return; }
     const own = q => (q.key === NEW ? '' : `<button data-edit="${q.key}" data-hook="legend-edit" title="改程式">✎</button><button data-hide="${q.key}" data-hook="legend-hide" title="${q.off ? '顯示' : '先隱藏'}">${q.off ? '顯示' : '隱藏'}</button>`);
     const tools = q => (q.mine && (!q.tools || q.key === NEW) ? '' : `<span class="lg-tools">${q.mine ? own(q) : ''}${q.hasParams ? `<button data-set="${q.key}" title="設定">⚙</button>` : ''}<button data-off="${q.key}" title="移除">✕</button></span>`), again = q => (q.legend(0).some(t => t.again) ? `<button data-again="${q.key}" data-hook="legend-again">再試一次</button>` : ''), text = (q, i) => `<span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}${q.mine === 'error' ? again(q) : ''}${tools(q)}`
-    const cmp = wb.desk.compareLines(this.code, x).map(c => ({ ...c, color: PAL[c.k] })), { overlays, panes: subs, folded, unfit, paint } = buildStudies(x, wb.studies, cmp.length > 0, s.type, this.live);
+    const cmp = wb.desk.compareLines(this.code, x).map(c => ({ ...c, color: PAL[c.k] })), { overlays, panes: allSubs, folded, unfit, paint } = buildStudies(x, wb.studies, cmp.length > 0, s.type, this.live);
+    const area = this.el.clientHeight || 600, subs = wb.writer.ed.isOpen && area < 330 ? allSubs.filter(q => q.mine) : allSubs;     // 手機上邊寫邊看，圖很矮：先收起內建的副圖，關掉編輯器就回來
     this.live.keep(wb.studies.map(q => q.key));
-    const main = [priceSeries(x, s.type, paint)], rows = [], area = this.el.clientHeight || 600;
+    const main = [priceSeries(x, s.type, paint)], rows = [];
     const auto = Math.max(64, Math.min(140, Math.round(area * (subs.length > 3 ? 0.12 : subs.length > 1 ? 0.16 : 0.2))));
     for (const q of overlays) { main.push(...q.series); if (q.legend) rows.push(i => `<div class="lg-row" data-hook="legend-${q.key}">${text(q, i)}</div>`); }
     const panes = subs.map(q => ({ key: q.key, height: q.height || auto, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => text(q, i) }));

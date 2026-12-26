@@ -4,6 +4,7 @@ import { cleanSettings } from './backtest.js';
 import { compileAny } from './compileAny.js';
 import { EXAMPLES } from './examples.js';
 import { PINE_EXAMPLES } from './pine/examples.js';
+import { isIndicator } from '../indicator/list.js';
 
 const KEY = 'tw-stock-radar.simulate';
 const item = (kind, s, id) => { const c = compileAny(s.source); return { key: `${kind}:${id}`, kind, name: s.name, note: s.note || '', source: s.source, pine: Boolean(c.pine), error: c.ok ? null : c.errors[0] }; };
@@ -11,7 +12,7 @@ const item = (kind, s, id) => { const c = compileAny(s.source); return { key: `$
 /** 可以選的策略：自己存的在前面，再來是範例。[{ key, kind: 'mine' | 'zh' | 'pine', name, source, pine, error }] */
 export function choices() {
   store.start();
-  return [...store.getState().list.map(s => item('mine', s, s.id)), ...EXAMPLES.map((s, i) => item('zh', s, i)), ...PINE_EXAMPLES.map((s, i) => item('pine', s, i))];
+  return [...store.getState().list.map(s => item('mine', s, s.id)), ...EXAMPLES.map((s, i) => item('zh', s, i)), ...PINE_EXAMPLES.map((s, i) => item('pine', s, i))].filter(s => !isIndicator(s.source));      // 指標沒有買賣，不能模擬
 }
 export const onChoices = store.onChange;
 

@@ -3,7 +3,7 @@
 //   price  某檔股價碰到某個價位。用每天的最高 / 最低價檢查，沒開網頁的那幾天也會補查。
 //   field  某檔（或自選清單的任何一檔）符合一個條件。只看最新一天。
 //   screen 一組選股條件出現新的股票。只看最新一天。
-//   strategy 一個存好的策略出現新的買進訊號。只看最新一天。要跑回測引擎，所以由外面把結果傳進來（strategy/alertScan.js）。
+//   strategy 一個存好的策略出現新的買進訊號，或自己寫的指標出現提醒訊號 (alertcondition)。只看最新一天。要跑回測引擎，所以由外面把結果傳進來（strategy/alertScan.js）。
 // 美股只能設 price，用網站上有的那幾天檢查。strategy 和美股只在打開網站時檢查，還不會寄信 (mailer/evaluate.mjs)。
 import { FIELD } from './fields.js';
 import { matches, screen, cleanConds, freshRows, condText } from './screener.js';
@@ -96,6 +96,7 @@ export async function checkAll({ snapshot, byCode, loadStock, us = null, scan = 
 export function describe(a, byCode) {
   const who = a.code === '*' ? '自選清單任何一檔' : a.code ? `${a.code} ${byCode.get(a.code)?.name || ''}` : '';
   if (a.kind === 'price' && isUs(a.code)) return `美股 ${a.code} 股價${a.op === '>=' ? '漲到' : '跌到'} ${a.value} 美元`;
+  if (a.kind === 'strategy' && a.signal) return `指標「${a.name}」在${a.scope === 'all' ? '全部股票' : '自選清單'}出現新的提醒訊號`;
   if (a.kind === 'strategy') return `策略「${a.name}」在${a.scope === 'all' ? '全部股票' : '自選清單'}出現新的買進訊號`;
   if (a.kind === 'price') return `${who} 股價${a.op === '>=' ? '漲到' : '跌到'} ${a.value}`;
   if (a.kind === 'field') return `${who}：${condText(a.cond)}`;
@@ -124,10 +125,10 @@ export function addScreen(s, note, date) {
   has(a => a.kind === 'screen' && a.name === s.name && a.market === s.market && JSON.stringify(a.conds) === JSON.stringify(s.conds));
   add({ kind: 'screen', note, created: date, name: s.name, conds: s.conds, market: s.market });
 }
-/** 策略出現新的買進訊號就提醒。s：{ id, name }，scope：'watchlist' 自選清單、'all' 全部股票 */
+/** 策略出現新的買進訊號就提醒。s：{ id, name, signal 是不是指標 }，scope：'watchlist' 自選清單、'all' 全部股票 */
 export function addStrategy(s, scope, note, date) {
   has(a => a.kind === 'strategy' && a.strategy === s.id && a.scope === scope);
-  add({ kind: 'strategy', note, created: date, name: s.name, strategy: s.id, scope });
+  add({ kind: 'strategy', note, created: date, name: s.name, strategy: s.id, scope, ...(s.signal ? { signal: true } : {}) });
 }
 
 /** 警示頁的表單。f: { kind, code, watch, value, field, op, num, screen, strategy, scope, note }，不對就丟錯。us：{ date, by } 美股的價格 */

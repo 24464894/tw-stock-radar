@@ -86,8 +86,8 @@ function statements(src, toks) {
 
 const NO_DATA = { 'request.financial': '財報', 'request.earnings': '每股盈餘', 'request.dividends': '股利', 'request.splits': '分割', 'request.economic': '總體經濟', 'request.quandl': 'Quandl', 'request.seed': '外部', 'request.footprint': '逐筆成交', 'request.currency_rate': '匯率' };
 
-/** 回傳跟 lang.js 的 compile 一樣的形狀：{ ok, errors: [{message, line, pos, len}], warnings, prog, pine } */
-export function lintPine(source) {
+/** 回傳跟 lang.js 的 compile 一樣的形狀：{ ok, errors: [{message, line, pos, len}], warnings, prog, pine }。chart：要畫在 K 線圖上的，只收 indicator() */
+export function lintPine(source, { chart = false } = {}) {
   source = String(source ?? '');
   const errors = [], warnings = [];
   const at = (t, message) => { if (errors.length < 5 && !errors.some(e => e.pos === t.pos)) errors.push({ message, line: t.line, col: 1, pos: t.pos, len: Math.max(1, (t.end ?? t.pos + 1) - t.pos) }); };
@@ -108,10 +108,11 @@ export function lintPine(source) {
   // ---- 宣告
   const top = (name, i) => code[i].t === 'id' && code[i].v === name && code[i + 1]?.v === '(' && code[i - 1]?.v !== '.';
   const decl = code.findIndex((_, i) => top('strategy', i) || top('indicator', i) || top('library', i) || top('study', i));
-  if (decl < 0) at(start, '找不到 strategy(...)。能回測的 Pine 程式要有一行 strategy("名稱")');
+  if (decl < 0) at(start, chart ? '找不到 indicator(...)。//@version=6 下面要有一行 indicator("名稱")' : '找不到 strategy(...)。能回測的 Pine 程式要有一行 strategy("名稱")');
   else {
     info.kind = code[decl].v;
     if (info.kind === 'library') at(code[decl], '這是 library（函式庫），不能單獨執行');
+    if (info.kind === 'strategy' && chart) at(code[decl], '這是策略 strategy()，要到「策略」頁回測。想畫在 K 線圖上，請改成 indicator()，並刪掉 strategy. 開頭的買賣指令');
     if (info.kind === 'study') at(code[decl], 'study() 是舊版寫法，v5 之後改叫 indicator()');
   }
   const has = name => code.some((t, i) => `${t.v}${code[i + 1]?.v === '.' ? `.${code[i + 2]?.v}` : ''}` === name && code[i - 1]?.v !== '.');
@@ -167,7 +168,8 @@ export function lintPine(source) {
 
   // ---- 提醒：跑得動，但要知道的事
   const flag = name => { const i = code.findIndex((t, k) => t.v === name && code[k + 1]?.v === '='); return i >= 0 && code[i + 2]?.v === 'true'; };
-  if (info.kind === 'indicator') warnings.push('這是指標 indicator()，沒有買賣指令，只能選「單一股票」看它畫的線。要回測請改成 strategy() 並加上 strategy.entry。');
+  info.signal = info.kind === 'indicator' && has('alertcondition');      // 有寫提醒條件，可以拿來選股和設警示
+  if (info.kind === 'indicator' && !chart) warnings.push('這是指標 indicator()，沒有買賣指令。存好就能加到個股的 K 線圖；要回測請改成 strategy() 並加上 strategy.entry。');
   if (info.kind === 'strategy') {
     if (!has('strategy.entry') && !has('strategy.order')) warnings.push('裡面沒有 strategy.entry 或 strategy.order，不會有任何交易。');
     if (!code.some(t => t.v === 'default_qty_type' || t.v === 'default_qty_value') && !code.some((t, i) => t.v === 'qty' && code[i + 1]?.v === '=')) warnings.push('沒有設定買多少，Pine 預設每次只買 1 股。想用資金比例，可以在 strategy() 加上 default_qty_type=strategy.percent_of_equity, default_qty_value=90。');

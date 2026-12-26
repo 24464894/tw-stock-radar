@@ -55,12 +55,12 @@ export function makeBackend(sb) {
 
 function record({ name, source, settings }) {
   name = String(name || '').trim();
-  if (!name) throw new Error('請幫策略取個名字');
+  if (!name) throw new Error('請先取個名字');
   if (name.length > 40) throw new Error('名稱最多 40 個字');
   source = String(source || '');
-  if (!source.trim()) throw new Error('策略是空的');
+  if (!source.trim()) throw new Error('內容是空的');
   const pine = isPine(source), max = pine ? PINE_LIMIT : LIMITS.source;
-  if (source.length > max) throw new Error(`策略太長了，最多 ${max} 個字`);
+  if (source.length > max) throw new Error(`太長了，最多 ${max} 個字`);
   return { name, source, settings: cleanSettings(settings), lang_version: pine ? PINE_VERSION : LANG_VERSION };
 }
 
@@ -127,9 +127,9 @@ export function start() {
 export async function save(current, draft) {
   const d = record(draft);
   const others = state.list.filter(s => s.id !== current?.id);
-  if (others.some(s => s.name === d.name)) throw new Error(`已經有一個叫「${d.name}」的策略，請換個名字`);
+  if (others.some(s => s.name === d.name)) throw new Error(`已經有一個叫「${d.name}」了，請換個名字`);
   const exists = current && state.list.some(s => s.id === current.id);
-  if (!exists && state.list.length >= MAX) throw new Error(`最多存 ${MAX} 個策略，請先刪掉一些`);
+  if (!exists && state.list.length >= MAX) throw new Error(`策略和指標加起來最多存 ${MAX} 個，請先到策略頁刪掉一些`);
   let saved;
   if (backend) {
     if (exists) {

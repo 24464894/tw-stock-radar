@@ -7,11 +7,13 @@
 //   candle  主 K 線。style 是線圖類型 (workbench.js 的 TYPES)；bars 可換成別的 K 棒 (平均 K 線)
 //           renko / break / kagi / pf 只看價格：一格不是一天，cols 是每一格的細節 (priceCharts.js)
 //   line / area / hist / vol / dots     values, colors, color, width, dash；values 可以比 K 棒長 (往未來延伸)
-//   band    兩條線之間塗色：a, b, colorUp, colorDown
-//   marks   K 棒上下的小標記：items: [{ i, text, color, below }]
+//           line 給 colors 就一段一段換色（null 不畫），step 是階梯；hist 的 base 是從哪個數字長出來，thin 是細線
+//   band    兩條線之間塗色：a, b, colorUp, colorDown；colors 是每一根的顏色
+//   bg      整條底色：colors，每一根一個，null 不塗
+//   marks   K 棒上下的小標記：items: [{ i, text, label, color, below, at: 'top' | 'bottom' | 'at' 畫在 y 那個數字 }]
 //   profile 右側分價量：calc(from, to) => { lo, step, up, down, total, poc }
 //   compare 比較用的另一檔：values (收盤價)。主圖會強制用百分比座標
-//   hline   水平線：value, color, label
+//   hline   水平線：value, color, label, dash；fit 代表座標要包含它
 //   gap     本站缺資料的日子，在兩根 K 棒中間畫虛線：items: [{ i 缺口後面那一根, text }]
 // 主圖座標 scaleMode：'linear' | 'log' | 'pct'。overlay 是畫線工具 (drawings.js)。
 import { paint, token } from './theme.js';
@@ -193,13 +195,14 @@ export class KChart {
           if (s.k) for (let i = from; i <= to; i++) { const v = s.values[i]; if (v === null || v === undefined) continue; lo = Math.min(lo, v * s.k); hi = Math.max(hi, v * s.k); }
           continue;
         }
+        if (s.type === 'hline' && s.fit) { lo = Math.min(lo, s.value); hi = Math.max(hi, s.value); continue; }
         if (!s.values || s.type === 'vol' || s.noScale) continue;
         for (let i = from; i <= to; i++) {
           const v = s.values[i];
           if (v === null || v === undefined) continue;
           if (v < lo) lo = v; if (v > hi) hi = v;
         }
-        if (s.type === 'hist') { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+        if (s.type === 'hist' && lo !== Infinity) { const b = s.base || 0; lo = Math.min(lo, b); hi = Math.max(hi, b); }
       }
       if (lo === Infinity) { lo = 0; hi = 1; }
       if (lo === hi) { const d = Math.abs(lo) * 0.02 || 1; lo -= d; hi += d; }
@@ -262,7 +265,7 @@ export class KChart {
     ctx.save();
     ctx.beginPath(); ctx.rect(0, p.top + 1, R, p.bottom - p.top - 1); ctx.clip();
     const bw = Math.max(1, Math.min(this.spacing * 0.7, this.spacing - 1.5));
-    const order = p.series.filter(s => s.type === 'profile' || s.type === 'band').concat(p.series.filter(s => s.type !== 'profile' && s.type !== 'band'));
+    const under = { bg: 0, profile: 1, band: 1 }, order = [...p.series].sort((a, b) => (under[a.type] ?? 2) - (under[b.type] ?? 2));
     for (const s of order) {
       if (this._drawExtra(s, sc, from, to, bw)) continue;
       if (s.type === 'vol') {
@@ -297,7 +300,7 @@ export class KChart {
         for (let i = from; i <= to; i++) {
           const b = src[i], w = vmax ? Math.max(1, (this.spacing - 1) * Math.sqrt((b[5] || 0) / vmax)) : bw;
           const up = s.dir ? s.dir[i] >= 0 : b[4] >= b[1];
-          const col = up ? THEME.up : THEME.down;
+          const col = s.colors?.[i] ? paint(s.colors[i]) : up ? THEME.up : THEME.down;
           const x = Math.round(this.xOf(i)) + 0.5;
           ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(x, Math.round(sc.y(b[2]))); ctx.lineTo(x, Math.round(sc.y(b[3]))); ctx.stroke();
@@ -312,14 +315,15 @@ export class KChart {
           } else ctx.fillRect(left, top, wid, hgt);
         }
       } else if (s.type === 'hist') {
-        const y0 = sc.y(0);
+        const y0 = sc.y(s.base || 0), w = s.thin ? Math.min(bw, s.thin) : bw;
         for (let i = from; i <= to; i++) {
-          const v = s.values[i]; if (v === null || v === undefined) continue;
+          const v = s.values[i]; if (v === null || v === undefined || (s.colors && !s.colors[i])) continue;
           ctx.fillStyle = s.colors ? paint(s.colors[i]) : (v >= 0 ? THEME.up : THEME.down);
           const y1 = sc.y(v);
-          ctx.fillRect(Math.round(this.xOf(i) - bw / 2), Math.min(y0, y1), Math.max(1, Math.round(bw)), Math.max(1, Math.abs(y1 - y0)));
+          ctx.fillRect(Math.round(this.xOf(i) - w / 2), Math.min(y0, y1), Math.max(1, Math.round(w)), Math.max(1, Math.abs(y1 - y0)));
         }
-      } else if (s.type === 'line' || s.type === 'area') {
+      } else if (s.type === 'line' && (s.colors || s.step)) this._drawSteps(s, sc, from, to);
+      else if (s.type === 'line' || s.type === 'area') {
         ctx.strokeStyle = paint(s.color); ctx.lineWidth = s.width || 1.25; ctx.lineJoin = 'round';
         if (s.dash) ctx.setLineDash(s.dash);
         ctx.beginPath();
@@ -357,6 +361,26 @@ export class KChart {
         this._tag(R + 1, yy, sc.base ? pctText(value, sc.base) : p.fmt ? p.fmt(value) : String(value), paint(color), token('--chart-tag-strong'));
       }
     }
+  }
+
+  // 一段一段換顏色的線、階梯線。每一段用它右邊那一根的顏色
+  _drawSteps(s, sc, from, to) {
+    const { ctx } = this, end = s.values.length > this.bars.length && to >= this.bars.length - 1 ? s.values.length - 1 : Math.min(this.bars.length - 1, to + 1);
+    ctx.lineWidth = s.width || 1.25; ctx.lineJoin = 'round'; if (s.dash) ctx.setLineDash(s.dash);
+    let px = null, py = null, pen = null;
+    const lift = () => { if (pen) ctx.stroke(); pen = null; };
+    for (let i = Math.max(0, from - 1); i <= end; i++) {
+      const v = s.values[i];
+      if (v === null || v === undefined) { if (!s.connect) { lift(); px = null; } continue; }
+      const x = this.xOf(i), y = sc.y(v), c = s.colors ? s.colors[i] : s.color;
+      if (px !== null && c) {
+        if (pen !== c) { lift(); ctx.strokeStyle = paint(c); ctx.beginPath(); ctx.moveTo(px, py); pen = c; }
+        if (s.step) ctx.lineTo(x, py);
+        ctx.lineTo(x, y);
+      } else lift();
+      px = x; py = y;
+    }
+    lift(); ctx.setLineDash([]);
   }
 
   // 收盤線、圓點、階梯、面積、高低收、基準線（以畫面第一根收盤為基準，上紅下綠）
@@ -471,8 +495,17 @@ export class KChart {
     if (s.type === 'dots') {
       for (let i = from; i <= to; i++) {
         const v = s.values[i]; if (v === null || v === undefined) continue;
+        if (s.colors && !s.colors[i]) continue;
         ctx.fillStyle = paint(s.colors ? s.colors[i] : s.color);
-        ctx.beginPath(); ctx.arc(this.xOf(i), sc.y(v), Math.min(2.2, Math.max(1.2, this.spacing / 5)), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(this.xOf(i), sc.y(v), Math.min(2.2 + (s.size || 1) - 1, Math.max(1.2, this.spacing / 5)), 0, Math.PI * 2); ctx.fill();
+      }
+      return true;
+    }
+    if (s.type === 'bg') {
+      for (let i = from; i <= Math.min(s.colors.length - 1, to >= this.bars.length - 1 ? s.colors.length - 1 : to); i++) {
+        const c = s.colors[i]; if (!c) continue;
+        const x0 = Math.round(this.xOf(i) - this.spacing / 2), x1 = Math.round(this.xOf(i) + this.spacing / 2);     // 靠齊像素，相鄰兩根中間才不會有縫
+        ctx.fillStyle = paint(c); ctx.fillRect(x0, sc.top - PAD_TOP - 60, x1 - x0, sc.bot - sc.top + PAD_TOP + 70);
       }
       return true;
     }
@@ -481,8 +514,9 @@ export class KChart {
       for (let i = Math.max(1, from); i <= last; i++) {
         const a0 = s.a[i - 1], a1 = s.a[i], b0 = s.b[i - 1], b1 = s.b[i];
         if ([a0, a1, b0, b1].some(v => v === null || v === undefined)) continue;
+        if (s.colors && !s.colors[i]) continue;
         const x0 = this.xOf(i - 1), x1 = this.xOf(i);
-        ctx.fillStyle = paint(a1 >= b1 ? s.colorUp : (s.colorDown || s.colorUp));
+        ctx.fillStyle = paint(s.colors ? s.colors[i] : a1 >= b1 ? s.colorUp : (s.colorDown || s.colorUp));
         ctx.beginPath(); ctx.moveTo(x0, sc.y(a0)); ctx.lineTo(x1, sc.y(a1)); ctx.lineTo(x1, sc.y(b1)); ctx.lineTo(x0, sc.y(b0)); ctx.closePath(); ctx.fill();
       }
       return true;
@@ -506,17 +540,18 @@ export class KChart {
       const seen = {};
       for (const m of s.items) {
         if (m.i < from || m.i > to) continue;
-        const b = this.bars[m.i], key = `${m.i}${m.below}`, k = seen[key] = (seen[key] || 0) + 1;
-        const y = m.below ? sc.y(b[3]) + 12 * k : sc.y(b[2]) - 12 * k, x = this.xOf(m.i);
+        const b = this.bars[m.i], key = `${m.i}${m.at || m.below}`, k = seen[key] = (seen[key] || 0) + 1, x = this.xOf(m.i);
+        const y = m.at === 'at' ? sc.y(m.y) : m.at === 'top' ? sc.top + 12 * k - 4 : m.at === 'bottom' ? sc.priceBot - 12 * k + 4 : m.below ? sc.y(b[3]) + 12 * k : sc.y(b[2]) - 12 * k;
         ctx.font = `bold 10px ${token('--chart-font-cjk')}`; ctx.fillStyle = paint(m.color);
         ctx.fillText(m.text, x, y);
+        if (m.label) { seen[key]++; ctx.fillText(m.label, x, m.at === 'bottom' || m.at === 'above' ? y - 12 : m.at === 'at' || m.at === 'top' || m.below ? y + 12 : y - 12); }
       }
       ctx.font = FONT;
       return true;
     }
     if (s.type === 'hline') {
       const y = Math.round(sc.y(s.value)) + 0.5;
-      ctx.strokeStyle = paint(s.color); ctx.lineWidth = 1; ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = paint(s.color); ctx.lineWidth = 1; ctx.setLineDash(s.dash === null ? [] : s.dash || [6, 4]);
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.plotRight, y); ctx.stroke(); ctx.setLineDash([]);
       if (s.label) { ctx.fillStyle = paint(s.color); ctx.textAlign = 'right'; ctx.fillText(s.label, this.plotRight - 6, y - 8); }
       return true;

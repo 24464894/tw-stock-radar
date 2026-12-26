@@ -11,12 +11,15 @@ import { renderOwn } from './usOwnView.js';
 import { ownData, toDoc, PROVIDERS } from '../usOwn.js';
 import { makeContext, buildStudies, SPANS, spanBars, TF } from '../workbench.js';
 import { STUDIES } from '../studies.js';
+import { mine as myIndicators, onMine } from '../indicator/list.js';
+import { Live } from '../indicator/live.js';
 import { paint, token } from './theme.js';
 
 const st = { sort: 'amt', tf: 'm30', src: 'iex', ownTf: 'D', studies: ['ma', 'vol', 'kd'], f: { q: '', chg: '', price: '', amt: '' }, watch: false };
-let chart = null, list = null, mine = () => [], redraw = null;
+let chart = null, live = null, repaint = null, list = null, mine = () => [], redraw = null;
 onStore(() => { if (st.watch) redraw?.(); });      // 加入或移除自選時，「只看自選」的清單馬上跟著變
-const dropChart = () => { chart?.destroy(); chart = null; };
+const dropChart = () => { chart?.destroy(); chart = null; live?.close(); live = null; repaint = null; };
+onMine(() => repaint?.());         // 帳號裡的指標讀進來了
 export const destroyUs = () => { dropChart(); redraw = null; };
 
 // 30 分 K 的時間軸：每天標一次日期，其他標時間
@@ -128,8 +131,9 @@ function drawList(root, code) {
 /** 籌碼、除權息是台股才有的資料，不列出來 */
 const OK = STUDIES.filter(s => s.group !== '籌碼' && s.key !== 'events');
 function studyMenu(anchor, redraw) {
+  const box = (k, name) => `<label class="check"><input type="checkbox" value="${esc(k)}" data-hook="us-study-${esc(k)}" ${st.studies.includes(k) ? 'checked' : ''}> ${esc(name)}</label>`;
   popover(anchor, el => {
-    el.innerHTML = [...new Set(OK.map(s => s.group))].map(g => `<fieldset class="us-study"><legend>${g}</legend>${OK.filter(s => s.group === g).map(s => `<label class="check"><input type="checkbox" value="${s.key}" data-hook="us-study-${s.key}" ${st.studies.includes(s.key) ? 'checked' : ''}> ${s.label}</label>`).join('')}</fieldset>`).join('');
+    el.innerHTML = `<fieldset class="us-study"><legend>我的指標</legend>${myIndicators().map(m => box(m.key, m.name)).join('') || '<span class="muted small">還沒有。先到台股的線圖上按「寫指標」。</span>'}</fieldset>` + [...new Set(OK.map(s => s.group))].map(g => `<fieldset class="us-study"><legend>${g}</legend>${OK.filter(s => s.group === g).map(s => box(s.key, s.label)).join('')}</fieldset>`).join('');
     el.onchange = e => { const k = e.target.value; st.studies = e.target.checked ? [...st.studies, k] : st.studies.filter(x => x !== k); redraw(); };
   });
 }
@@ -174,14 +178,20 @@ async function drawChart(root, at) {
 
 /** 使用者自己的資料：日、週、月 K 加指標，跟台股線圖用同一套指標 */
 function drawOwn(box, own, name) {
-  const x = makeContext(toDoc(own, name), st.ownTf), { overlays, panes } = buildStudies(x, st.studies.map(key => ({ key, p: {} })), false);
+  const x = makeContext(toDoc(own, name), st.ownTf);
   dropChart();
   box.dataset.tf = st.ownTf; box.dataset.n = x.bars.length; box.dataset.src = own.kind; box.dataset.marks = 0;
   chart = new UsChart(box); chart.own = true;
-  const height = Math.max(64, Math.min(110, Math.round(box.clientHeight * 0.5 / Math.max(1, panes.length))));
-  const row = q => i => `<div class="lg-row"><span class="lg-name">${q.label}</span>${legendHtml(q.legend(i))}</div>`, rows = overlays.filter(q => q.legend).map(row);
-  const legend = i => { const b = x.bars[i], g = x.chg[i]; return b ? `<div class="lg-ohlc"><span class="date">${b[0]}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(g)}"><em>收</em>${fmt(b[4])}${g === null ? '' : ` (${pct(x.pct(i))})`}</span><span><em>量</em>${Math.round(b[5]).toLocaleString()} 股</span></div>${rows.map(r => r(i)).join('')}` : ''; };
-  chart.setData(x.bars, [{ key: 'main', legend, series: [{ type: 'candle', style: 'candle', bars: null }, ...overlays.flatMap(q => q.series)] },
-    ...panes.map(q => ({ key: q.key, height: q.height || height, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => `<span class="lg-name">${q.label}</span>${legendHtml(q.legend(i))}` }))]);
+  live = new Live(() => repaint?.()); repaint = () => { if (live) paintOwn(box, x, true); };
+  paintOwn(box, x);
   chart.showLast(spanBars(x.times, 12));
+}
+function paintOwn(box, x, keepView = false) {
+  const { overlays, panes, paint: bars } = buildStudies(x, st.studies.map(key => ({ key, p: {}, name: myIndicators().find(m => m.key === key)?.name })), false, 'candle', live);
+  box.dataset.mine = panes.concat(overlays).filter(q => q.mine).map(q => q.mine).join(' ');
+  const height = Math.max(64, Math.min(110, Math.round(box.clientHeight * 0.5 / Math.max(1, panes.length))));
+  const row = q => i => `<div class="lg-row"><span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}</div>`, rows = overlays.filter(q => q.legend).map(row);
+  const legend = i => { const b = x.bars[i], g = x.chg[i]; return b ? `<div class="lg-ohlc"><span class="date">${b[0]}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(g)}"><em>收</em>${fmt(b[4])}${g === null ? '' : ` (${pct(x.pct(i))})`}</span><span><em>量</em>${Math.round(b[5]).toLocaleString()} 股</span></div>${rows.map(r => r(i)).join('')}` : ''; };
+  chart.setData(x.bars, [{ key: 'main', legend, series: [{ type: 'candle', style: 'candle', bars: null, colors: bars }, ...overlays.flatMap(q => q.series)] },
+    ...panes.map(q => ({ key: q.key, height: q.height || height, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => `<span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}` }))], { keepView });
 }

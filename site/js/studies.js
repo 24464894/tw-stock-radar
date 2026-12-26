@@ -5,6 +5,7 @@ import { sma, ema, kd, macd, rsi, bySegment } from './indicators.js';
 import * as ta from './ta.js';
 import { PAL, UP, DOWN, alpha } from './colors.js';
 import { fmt, lots, signed } from './format.js';
+import { isMine, cleanMine, MAX_MINE } from './indicator/key.js';
 
 const UP_A = alpha(UP, .55), DOWN_A = alpha(DOWN, .55);
 // legend 的一段：item 有顏色的數值、word 依正負變色、muted 灰字。怎麼畫由 ui/html.js 的 legendHtml 決定
@@ -177,7 +178,7 @@ export function cleanParams(key, p = {}) {
 }
 export function cleanStudies(list) {
   if (!Array.isArray(list)) return structuredClone(DEFAULT_STUDIES);
-  const seen = new Set();
-  return list.filter(s => s && STUDY[s.key] && !seen.has(s.key) && seen.add(s.key)).slice(0, 16)
-    .map(s => ({ key: s.key, p: cleanParams(s.key, s.p), ...(s.h > 0 ? { h: Math.min(600, Number(s.h)) } : {}) }));
+  const seen = new Set(); let mine = 0;
+  return list.filter(s => s && (STUDY[s.key] || (isMine(s.key) && cleanMine(s) && ++mine <= MAX_MINE)) && !seen.has(s.key) && seen.add(s.key)).slice(0, 16)
+    .map(s => cleanMine(s) || ({ key: s.key, p: cleanParams(s.key, s.p), ...(s.h > 0 ? { h: Math.min(600, Number(s.h)) } : {}) }));
 }

@@ -147,14 +147,19 @@ function screen(data, byCode, rows) {
     if (row.e) { failed.push({ code: s.code, message: text(row.e.message, 500) }); continue; }
     if (s.day[i] !== latest[s.market]) continue;
     checked++;
+    const ref = s.close[i] - s.chg[i], quote = { code: s.code, name: s.name, market: s.market, close: s.close[i], chg_pct: ref > 0 ? s.chg[i] / ref * 100 : null, volume: s.volume[i], rank: s.close[i] * s.volume[i] / 10 };
+    if (Array.isArray(row.a)) {                  // 指標：今天哪些 alertcondition() 成立
+      const names = row.a.slice(0, 5).map(a => text(a, 40)).filter(Boolean);
+      if (row.a.length) out.push({ ...quote, now: true, order: names.join('、') || '條件成立' });
+      continue;
+    }
     const flat = !(typeof row.pos === 'number' && row.pos > 0);
     const wait = flat ? (Array.isArray(row.p) ? row.p : []).find(Array.isArray) : null;
     const today = cleanTrades(row, s.n).open.find(t => t.side > 0 && t.i === i);
     if (!wait && !today) continue;
     const at = v => (pos(v) ? Math.round(v * 100) / 100 : null), limit = at(wait?.[1]), stop = at(wait?.[2]);
-    const ref = s.close[i] - s.chg[i];
     out.push({
-      code: s.code, name: s.name, market: s.market, close: s.close[i], chg_pct: ref > 0 ? s.chg[i] / ref * 100 : null, volume: s.volume[i], rank: s.close[i] * s.volume[i] / 10,
+      ...quote,
       now: !wait || (limit === null && stop === null),
       order: !wait ? '今天成交' : limit === null && stop === null ? '下個交易日開盤買' : [stop !== null ? `漲到 ${stop} 才買` : '', limit !== null ? `${limit} 以下才買` : ''].filter(Boolean).join('，'),
     });

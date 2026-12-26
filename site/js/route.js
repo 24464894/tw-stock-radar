@@ -11,8 +11,10 @@ export function parseRoute(hash) {
   if (starts('account')) return { page: 'account' };
   if (starts('admin')) return { page: 'admin' };
   const m = h.match(/^#\/(?:chart|stock)\/([^/?]+)/);
-  if (m) return { page: 'chart', code: upper(m[1]) };
-  if (starts('chart')) return { page: 'chart', code: null };
+  // #/chart/2330?ind=new 打開寫指標的編輯器；?ind=編號 把自己的那個指標加到線圖。沒寫股票就用上次看的
+  const ind = /^[\w-]{1,64}$/.exec(new URLSearchParams(h.split('?')[1] || '').get('ind') || '')?.[0], more = ind ? { ind } : {};
+  if (m) return { page: 'chart', code: upper(m[1]), ...more };
+  if (starts('chart')) return { page: 'chart', code: null, ...more };
   const page = PAGES.find(starts);
   if (page === 'fund' || page === 'season') { const f = h.match(/^#\/(?:fund|season)\/([^/?]+)/); return { page, code: f ? upper(f[1]) : null }; }
   if (page === 'us') { const u = h.match(/^#\/us\/([^/?]+)/); return { page, code: u ? upper(u[1]) : null }; }

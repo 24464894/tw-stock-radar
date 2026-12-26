@@ -2,6 +2,12 @@
 export const has = v => v !== null && v !== undefined;
 export const fmt = (v, nd = 2) => (v === null || v === undefined || Number.isNaN(v) ? '—' : Number(v).toFixed(nd));
 export const lots = v => (v === null || v === undefined ? '—' : Math.round(v).toLocaleString());
+/** 大小差很多的數字：小的多給幾位，大的用萬、億 */
+export function compact(v) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  return a >= 1e8 ? `${(v / 1e8).toFixed(2)} 億` : a >= 1e6 ? `${Math.round(v / 1e4).toLocaleString()} 萬` : a >= 1e5 ? Math.round(v).toLocaleString() : a >= 1 || a === 0 ? v.toFixed(2) : v.toFixed(4);
+}
 export const signed = v => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${lots(v)}`);
 export const pct = (v, nd = 2) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(nd)}%`);
 /** 有千分位的數字和百分比（回測結果用） */

@@ -21,7 +21,8 @@ export async function run(type, { source, settings, base, onProgress = () => {} 
   const my = turn, check = lintPine(source);
   if (!check.ok) throw new Error(`第 ${check.errors[0].line} 行：${check.errors[0].message}`);
   const indicator = check.pine.kind === 'indicator';
-  if (indicator && (type === 'screen' || settings.universe !== 'single')) throw new Error('這是指標 indicator()，沒有買賣指令。只能選「單一股票」按開始，看它畫的線');
+  if (indicator && type === 'screen' && !check.pine.signal) throw new Error('這是指標 indicator()，沒有買賣指令。要用它選股，請加一行 alertcondition(條件, "名稱")');
+  if (indicator && type !== 'screen' && settings.universe !== 'single') throw new Error('這是指標 indicator()，沒有買賣指令。只能選「單一股票」按開始，看它畫的線');
 
   const { days, stocks } = await runner.run('pine-data', { settings, base, mode: type });
   if (my !== turn) throw new Error('已停止');
@@ -29,7 +30,7 @@ export async function run(type, { source, settings, base, onProgress = () => {} 
   try {
     await mine.run({
       source, days, stocks, names: check.pine.names, plots: settings.universe === 'single' && type === 'backtest',
-      ...costJob(settings, indicator),
+      signal: indicator && type === 'screen', ...costJob(settings, indicator),
     }, (part, done) => { for (const r of part) if (rows.length < stocks.length) rows.push(r); if (done) onProgress(done, stocks.length); });
   } catch (err) { throw fail(err, source); } finally { mine.stop(); if (box === mine) box = null; }
   if (my !== turn) throw new Error('已停止');

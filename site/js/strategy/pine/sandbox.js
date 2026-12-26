@@ -33,8 +33,8 @@ function engineCode() {
   return code;
 }
 
-/** 開一個隔離區。run(job, onRows) 跑一件工作；stop(message) 立刻關掉。 */
-export function openSandbox() {
+/** 開一個隔離區。run(job, onRows) 跑一件工作；stop(message) 立刻關掉。limit：多久沒進度就停、最多收幾則（一直開著的線圖指標要多一點） */
+export function openSandbox({ limit = STALL_LIMIT, most = MAX_MESSAGES } = {}) {
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
@@ -44,7 +44,7 @@ export function openSandbox() {
   frame.hidden = true;
   frame.srcdoc = FRAME;
   const { port1, port2 } = new MessageChannel();
-  let dead = false, job = null, seq = 0, messages = 0, chars = 0, onReady, onFail;
+  let dead = false, stuck = false, job = null, seq = 0, messages = 0, chars = 0, onReady, onFail;
   const ready = new Promise((resolve, reject) => { onReady = resolve; onFail = reject; });
   ready.catch(() => {});
   const loadTimer = setTimeout(() => stop('Pine 引擎載入太久，請重新整理網頁再試'), LOAD_LIMIT);
@@ -62,18 +62,18 @@ export function openSandbox() {
     if (j) { clearTimeout(j.stall); clearTimeout(j.total); j.reject(err); }
   }
   function onError(e) { if (e.source === frame.contentWindow && e.data === 'pine-worker-error') stop('Pine 引擎在這個瀏覽器跑不起來，請更新瀏覽器再試'); }
-  const stalled = () => stop('算太久了，已經停下來。請減少迴圈或縮小股票範圍');
+  const stalled = () => { stuck = true; stop('算太久了，已經停下來。請減少迴圈或縮小股票範圍'); };
 
   port1.onmessage = e => {
     // 只收文字，自己用 JSON.parse 還原：拿到的一定是單純的數字和字串
-    if (typeof e.data !== 'string' || ++messages > MAX_MESSAGES || (chars += e.data.length) > MAX_CHARS) { stop('這個策略送出的資料不正常，已經停下來'); return; }
+    if (typeof e.data !== 'string' || ++messages > most || (chars += e.data.length) > MAX_CHARS) { stop('這個策略送出的資料不正常，已經停下來'); return; }
     let m;
     try { m = JSON.parse(e.data); } catch { stop('這個策略送出的資料不正常，已經停下來'); return; }
     if (m?.k === 'ready') { clearTimeout(loadTimer); onReady(); return; }
     if (!job || m?.id !== job.id) return;
     clearTimeout(job.stall);
     if (m.k === 'rows' || m.k === 'done') job.rows(Array.isArray(m.rows) ? m.rows : [], Number(m.at) || 0);
-    if (m.k === 'rows') { job.stall = setTimeout(stalled, STALL_LIMIT); return; }
+    if (m.k === 'rows') { job.stall = setTimeout(stalled, limit); return; }
     const j = job; job = null; clearTimeout(j.total);
     if (m.k === 'done') j.resolve(); else j.reject(Object.assign(new Error('pine'), { pine: m }));
   };
@@ -88,13 +88,15 @@ export function openSandbox() {
 
   return {
     get dead() { return dead; },
+    get stuck() { return stuck; },         // 是不是因為算太久才關掉的
     stop,
     async run(work, rows) {
       await ready;
       return new Promise((resolve, reject) => {
         const id = ++seq;
         if (job) { clearTimeout(job.stall); clearTimeout(job.total); job.reject(new Error('已停止')); }   // 新的取代舊的
-        job = { id, rows, resolve, reject, stall: setTimeout(stalled, STALL_LIMIT), total: setTimeout(stalled, RUN_LIMIT) };
+        chars = 0;
+        job = { id, rows, resolve, reject, stall: setTimeout(stalled, limit), total: setTimeout(stalled, RUN_LIMIT) };
         port1.postMessage({ ...work, id });
       });
     },

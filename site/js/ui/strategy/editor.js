@@ -40,9 +40,9 @@ export function highlight(source, errors = []) {
   return html + (atEnd ? '<span class="t-err"> </span>' : '') + '\n';
 }
 
-export function createEditor(root, { onInput, onRun, onSave, maxLength }) {
+export function createEditor(root, { onInput, onRun, onSave, maxLength, label = '策略內容' }) {
   root.innerHTML = `<div class="ed"><div class="ed-lines" aria-hidden="true"></div><div class="ed-body"><pre class="ed-hl" aria-hidden="true"></pre>
-    <textarea class="ed-ta" data-hook="st-source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" maxlength="${maxLength}" aria-label="策略內容"></textarea></div></div>`;
+    <textarea class="ed-ta" data-hook="st-source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" maxlength="${maxLength}" aria-label="${label}"></textarea></div></div>`;
   const ta = root.querySelector('textarea'), hl = root.querySelector('.ed-hl'), ln = root.querySelector('.ed-lines');
   let errors = [];
   const sync = () => { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; ln.scrollTop = ta.scrollTop; };

@@ -25,19 +25,3 @@ jobs:
       - working-directory: tests/browser/shots
         run: |
           for f in *.png; do base64 -w 6000 "$f" | awk -v n="$f" '{print "IMG " n " " NR " " $0}'; done
-  broken:                      # 故意弄壞一條連結，測試要失敗
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
-      - run: python -m tests.browser.make_data tests/browser/.data
-      - run: sed -i "s@'#/season/@'#/fund/@; s@\`#/season/@\`#/fund/@" site/js/stockPages.js && git diff --stat && git diff --quiet && exit 1 || true
-      - working-directory: tests/browser
-        run: |
-          npm ci
-          npx playwright install --with-deps --only-shell chromium
-          if CI= npx playwright test links.spec.mjs -g "連動：(fund|chart)" --project=desktop; then echo "NOT CAUGHT"; exit 1; else echo "CAUGHT"; fi

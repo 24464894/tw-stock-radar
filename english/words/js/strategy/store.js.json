@@ -7,7 +7,7 @@
  "策略是空的": "The strategy is empty",
  "策略太長了，最多 {0} 個字": "The strategy is too long. The limit is {0} characters",
  "未命名": "Untitled",
- "有 {0} 個策略太長，帳號裡存不下，先留在這台裝置": "{0} strategies are too long for your account, so they stay on this device",
+ "有 {0} 個策略太長，帳號裡存不下，先留在這台裝置": "Too long for your account: {0|strategy stays|strategies stay} on this device",
  "帳號已經存滿 {0} 個策略，還有 {1} 個留在這台裝置": "Your account already holds {0} strategies, so {1} stay on this device",
  "雲端策略還沒開放，先存在這台裝置，開放後會自動帶進你的帳號": "Saving strategies online isn't available yet. They stay on this device for now and move to your account once it is",
  "連不上你的雲端策略（{0}），先存在這台裝置，下次連上會自動帶進帳號": "Can't reach your saved strategies ({0}). They stay on this device for now and move to your account next time it connects",

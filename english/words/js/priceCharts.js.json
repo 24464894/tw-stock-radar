@@ -4,7 +4,7 @@
  "欄": "column",
  "{0} 元": "NT${0}",
  "每塊 {0}": "{0} per brick",
- "突破前 {0} 條才反轉": "Reverses after breaking {0} prior lines",
- "反向 {0} 才轉彎": "Turns after a {0} reversal",
- "每格 {0}，反向 {1} 格換欄": "{0} per box, {1}-box reversal"
+ "突破前 {0} 條才反轉": "{0}-line break",
+ "反向 {0} 才轉彎": "{0} reversal",
+ "每格 {0}，反向 {1} 格換欄": "{0} box, {1}-box reversal"
 }

@@ -1,0 +1,26 @@
+name: tmp-links
+on:
+  push:
+    branches: [claude/feature-links-qlgseb]
+permissions:
+  contents: read
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: python -m tests.browser.make_data tests/browser/.data && python -m english.build
+      - working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          npx playwright test -c tmp.config.mjs || true
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: tests/browser/shots, retention-days: 1 }

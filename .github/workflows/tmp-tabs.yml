@@ -1,0 +1,33 @@
+name: tmp-tabs
+on:
+  push:
+    branches: [claude/fixed-tabs-v9lefy]
+permissions:
+  contents: read
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: |
+          git worktree add /tmp/base e9d27cc
+          python -m fetcher.bundle && python -m english.build
+          cp site/data/history.json /tmp/base/site/data/ && (cd /tmp/base && python -m english.build)
+      - working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          SITE=/tmp/base/site DATA=/tmp/base/site/data PORT=5001 node server.mjs &
+          SITE=../../site DATA=../../site/data PORT=5002 node server.mjs &
+          sleep 1; node tmp-shots.mjs
+      - working-directory: tests/browser/shots
+        run: |
+          for f in *.jpg; do base64 -w 6000 "$f" | awk -v n="$f" '{print "IMG " n " " NR " " $0}'; done

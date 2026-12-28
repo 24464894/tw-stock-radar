@@ -55,7 +55,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 /* ---------- 版面 ---------- */
 .workspace { min-height: 0; overflow: hidden; }
 .view { height: 100%; }
-.page { overflow: auto; }
+.page { overflow: auto; scrollbar-gutter: stable; }   /* 捲軸的位置一直留著，換頁時內容才不會左右跳 */
 
 /* ---------- 總覽 ---------- */
 .ov { max-width: 1320px; margin: 0 auto; padding: var(--gap-9) var(--gap-9) 40px; }

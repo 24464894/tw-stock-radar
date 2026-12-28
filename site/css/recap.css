@@ -1,6 +1,5 @@
 /* 盤後重點 */
 .rc-open { display: inline-block; margin-top: var(--gap-5); } .rc-open:hover { text-decoration: none; }
-.rc { max-width: 1120px; }
 .rc-nav { display: flex; align-items: center; gap: var(--gap-3); flex-wrap: wrap; margin-bottom: var(--gap-6); } .rc-nav .btn { color: var(--text); min-width: 38px; text-align: center; } .rc-nav .btn:hover { text-decoration: none; } .rc-nav .off { opacity: .35; pointer-events: none; }
 .rc-hero { margin-bottom: var(--gap-6); } .rc-hero h1 { margin-bottom: var(--gap-4); } .rc-hero .hero-text p { margin: 0 0 var(--gap-1); max-width: none; font-size: var(--fs-6); color: var(--text-2); }
 .rc-main { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-6); align-items: start; } .rc-main > * { min-width: 0; }

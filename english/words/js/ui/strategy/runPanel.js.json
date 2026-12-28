@@ -107,5 +107,7 @@
  "可以選 {0} 到 {1}。": "Data available from {0} to {1}.",
  "{0}正在查更早的歷史…": "{0} Looking for earlier history…",
  "{0}更早的歷史查不到：{1}。": "{0}Older history couldn't be fetched: {1}.",
- "{0}想選更早的，要用你自己的 FinMind token。": "{0}To pick earlier dates, use your own FinMind token."
+ "{0}想選更早的，要用你自己的 FinMind token。": "{0}To pick earlier dates, use your own FinMind token.",
+ "，指標出現提醒訊號": ", indicator signals",
+ "哪個訊號": "Signal"
 }

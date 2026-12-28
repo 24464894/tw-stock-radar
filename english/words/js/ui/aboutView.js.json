@@ -41,5 +41,10 @@
  "更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的": "Older Taiwan history, institutional investors for TWSE stocks, multi-year quarterly reports and multi-year US daily bars need your own ",
  "token。你的瀏覽器會直接向 FinMind 查，資料和 token 都不會經過或存在本站，FinMind 會看到你的 IP 和查的股票。沒接的話，網站不會連到 FinMind，看到的是本站自己的資料。": " token. Your browser queries FinMind directly. Neither the data nor the token passes through or is saved on this site. FinMind sees your IP address and the stocks you look up. Without a token, the site never contacts FinMind and shows its own data.",
  "已經接上，管理 token": "Connected. Manage token",
- "接上 FinMind token": "Connect a FinMind token"
+ "接上 FinMind token": "Connect a FinMind token",
+ "自己寫的指標和策略": "Your own indicators and strategies",
+ "用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的": "Indicators written in Pine Script can be drawn right on a stock's chart. The open-source",
+ "在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。": "engine calculates them in your browser, in an isolated area that can't read your account. Numbers may differ slightly from TradingView. Only the same stock's daily, weekly and monthly bars are available.",
+ "遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。": "After a split or capital reduction, earlier prices are first converted to today's basis, and lines drawn on the price are converted back. This differs from the built-in indicators, which restart from that day.",
+ "開始寫指標": "Start writing an indicator"
 }

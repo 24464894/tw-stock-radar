@@ -52,5 +52,7 @@
  "低 @@ lg-ohlc": "L",
  "收 @@ lg-ohlc": "C",
  "只看自選": "Watchlist only",
- "這張圖用的是你自己的資料：{0}。{1}。{2}": "This chart uses your own data: {0}. {1}. {2}"
+ "這張圖用的是你自己的資料：{0}。{1}。{2}": "This chart uses your own data: {0}. {1}. {2}",
+ "還沒有。先到台股的線圖上按「寫指標」。": "None yet. Press “Write indicator” on a Taiwan stock's chart first.",
+ "我的指標": "My indicators"
 }

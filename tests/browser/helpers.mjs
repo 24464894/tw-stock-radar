@@ -52,6 +52,13 @@ export async function painted(canvas, atLeast = 5) {
     return seen.size;
   })).toBeGreaterThanOrEqual(atLeast);
 }
+/** 左上角的說明不能蓋到圖：說明那一塊範圍裡不能有漲跌的顏色 */
+export const clearOfText = (canvas, t) => expect.poll(() => canvas.evaluate(c => {
+  const box = c.parentElement.querySelector('.kchart-legend.main').getBoundingClientRect(), at = c.getBoundingClientRect(), k = c.width / at.width;
+  const d = c.getContext('2d').getImageData((box.left - at.left) * k, (box.top - at.top) * k, box.width * k, box.height * k).data;
+  let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 150) n++;
+  return n;
+}), t).toBe(0);
 /** 按下去、把下載的檔案讀成文字 */
 export async function downloaded(page, press) {
   const [d] = await Promise.all([page.waitForEvent('download'), press()]);

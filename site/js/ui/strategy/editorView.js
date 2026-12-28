@@ -3,7 +3,6 @@
 import * as account from '../../account.js';
 import * as store from '../../strategy/store.js';
 import { Editing, ALL_EXAMPLES } from '../../strategy/editing.js';
-import * as alerts from '../../alerts.js';
 import { reference } from '../../strategy/reference.js';
 import { isPine, MAX_SOURCE } from '../../strategy/compileAny.js';
 import { DEFAULTS } from '../../strategy/backtest.js';
@@ -13,7 +12,8 @@ import { esc } from '../html.js';
 import { createEditor } from './editor.js';
 import { createRunPanel } from './runPanel.js';
 import { sharePanel } from './sharedView.js';
-import { dialog, toast } from '../widgets.js';
+import { strategyDialog } from '../alertsView.js';
+import { kindOf } from '../../indicator/list.js';
 
 const time = t => new Date(t).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -51,6 +51,7 @@ function build(root, env) {
           <input id="st-name" data-hook="st-name" maxlength="40" placeholder="策略名稱" aria-label="策略名稱">
           <button class="btn primary" id="st-save" data-hook="st-save">儲存</button>
           <button class="btn" id="st-share" data-hook="st-share" hidden>公開</button>
+          <a class="btn" id="st-chart" data-hook="st-chart" title="把這個指標加到個股的 K 線圖" hidden>加到 K 線圖</a>
           <button class="btn" id="st-alert" data-hook="st-alert" hidden>＋ 警示</button>
           <a class="btn" id="st-sim" data-hook="st-simulate" title="到模擬交易頁，用這個策略選股票和時段" hidden>模擬</a>
           <button class="btn" id="st-ver" data-hook="st-versions-open" hidden>版本</button>
@@ -138,14 +139,17 @@ function build(root, env) {
 
   function drawList() {
     const list = store.getState().list;
-    $('#st-mine').innerHTML = list.map(s => `<li class="${s.id === ed.row?.id ? 'active' : ''}"><button data-hook="st-row" data-id="${esc(s.id)}">${esc(s.name)}<small>${isPine(s.source) ? 'Pine · ' : ''}v${esc(s.version)} · ${esc(time(s.updated_at))}</small></button></li>`).join('')
+    $('#st-mine').innerHTML = list.map(s => `<li class="${s.id === ed.row?.id ? 'active' : ''}"><button data-hook="st-row" data-id="${esc(s.id)}">${esc(s.name)}<small>${kindOf(s.source) === 'indicator' ? '指標 · ' : isPine(s.source) ? 'Pine · ' : ''}v${esc(s.version)} · ${esc(time(s.updated_at))}</small></button></li>`).join('')
       || `<li class="empty">${store.getState().loading ? '讀取中…' : '還沒有存過策略'}</li>`;
   }
   function drawTitle() {
     const row = ed.stored, d = ed.dirty;
     $('#st-save').textContent = !row ? '儲存' : d ? '儲存修改' : '已儲存';
     $('#st-save').disabled = Boolean(row) && !d;
-    $('#st-del').hidden = $('#st-ver').hidden = $('#st-alert').hidden = $('#st-sim').hidden = !row;
+    $('#st-del').hidden = $('#st-ver').hidden = !row;
+    const kind = row && kindOf(row.source), signal = kind === 'indicator' && ed.checked?.pine?.signal;      // 指標沒有買賣，不能模擬；有寫 alertcondition 才能設警示
+    $('#st-sim').hidden = !row || kind === 'indicator'; $('#st-alert').hidden = !row || (kind === 'indicator' && !signal); $('#st-chart').hidden = kind !== 'indicator';
+    if (kind === 'indicator') $('#st-chart').href = `#/chart/${encodeURIComponent(ed.settings.code)}?ind=${encodeURIComponent(row.id)}`;
     if (row) $('#st-sim').href = `#/paper/test?s=${encodeURIComponent(`mine:${row.id}`)}`;
     $('#st-share').hidden = !row || store.getState().mode !== 'cloud';
     share.sync();
@@ -201,13 +205,7 @@ function build(root, env) {
     } catch (err) { message(store.friendly(err), 'err'); }
   };
 
-  $('#st-alert').onclick = async () => {
-    const row = ed.stored; if (!row) return;
-    const v = await dialog({ title: `「${row.name}」出現買進訊號就提醒我`, ok: '加入警示',
-      body: `<p class="muted">每次打開網站，用最新的盤後資料檢查一次，只提醒新出現的。第一次檢查只先記下現在有哪些。還不會寄信。</p><label class="dlg-row">檢查 <select name="scope" data-hook="st-alert-scope"><option value="watchlist">自選清單</option><option value="all">上市＋上櫃全部</option></select></label>`,
-      collect: f => { alerts.addStrategy(row, f.elements.scope.value, '', self.env.date); return true; } });
-    if (v) toast('已加入，在「警示」頁可以關掉');
-  };
+  $('#st-alert').onclick = () => { const row = ed.stored; if (row) strategyDialog({ id: row.id, name: row.name, signal: kindOf(row.source) === 'indicator' }, self.env.date); };
 
   async function drawVersions() {
     const box = $('#st-versions');

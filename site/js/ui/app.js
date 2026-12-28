@@ -27,7 +27,7 @@ import { paperFrame } from './paperPage.js';
 import { renderUs, destroyUs } from './usView.js';
 import { renderRecap } from './recapView.js';
 import { renderChips } from './chipsView.js';
-import { renderAlerts, priceDialog } from './alertsView.js';
+import { renderAlerts, priceDialog, strategyDialog } from './alertsView.js';
 import { renderMailCard, renderMailPage } from './alertMailView.js';
 import { renderAccount, renderAdmin } from './accountView.js';
 import { renderAbout } from './aboutView.js';
@@ -59,14 +59,14 @@ function show(name) {
 }
 
 function workbench() {
-  return (wb ||= new Workbench({ toolbar: $('wb-toolbar'), rail: $('wb-rail'), area: $('chart-area'), foot: $('wb-foot') || document.createElement('div') }, {
+  return (wb ||= new Workbench({ toolbar: $('wb-toolbar'), rail: $('wb-rail'), area: $('chart-area'), foot: $('wb-foot') || document.createElement('div'), dock: $('wb-dock') || document.createElement('div') }, {
     byCode, market: data.market, load: data.stock, find: q => findStocks(stocks, q),
     gaps: market => meta?.backfill?.gaps?.[market] || [], exdiv: code => exdivOf.get(code) || [], alertLines: code => alerts.priceLines(code),
     current: () => current || defaultCode(), others: watchCodes, go: code => { if (location.hash === `#/chart/${code}`) openChart(code); else location.hash = `#/chart/${code}`; },
     onActive: (code, doc) => { setCurrent(code); history.replaceState(null, '', `#/chart/${code}`); drawSide(doc); },
     // 多年歷史慢慢載進來時，使用者可能已經到別頁了，不能動網址和標題
     onLong: (code, doc) => { if (!views.chart.hidden && current === code) drawSide(doc); },
-    onAlert: openAlert,
+    onAlert: openAlert, onSignal: item => strategyDialog(item, snapshot.date),
   }));
 }
 /** 價位警示對話框，台股、美股都用這個 */
@@ -94,13 +94,14 @@ function drawSide(doc) {
 
 const defaultCode = () => data.defaultSymbol(byCode, stocks);
 
-async function openChart(code) {
+async function openChart(code, ind = null) {
   show('chart');
   if (!byCode.has(code)) { toast(`找不到 ${code}，請用上方搜尋框輸入代號或名稱`, true); if (current) return; code = defaultCode(); }
   setCurrent(code);
   let doc;
   try { doc = await workbench().open(code, watchCodes()); } catch { return; }   // 錯誤訊息畫在線圖上
   if (doc && current === code) drawSide(doc);
+  if (ind) { history.replaceState(null, '', `#/chart/${code}`); wb.arrive(ind); }
 }
 
 // 右上角的帳號按鈕
@@ -129,10 +130,10 @@ async function openStrategy() {
 }
 
 function route() {
-  const { page, code, date, tab, strategy } = parseRoute(location.hash);
+  const { page, code, date, tab, strategy, ind } = parseRoute(location.hash);
   if (alerts.waiting(snapshot.date)) checkAlerts();        // 策略警示：剛剛不方便查的，換頁時再查
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
-  if (page === 'chart') { openChart(code || defaultCode()); return; }
+  if (page === 'chart') { openChart(code || defaultCode(), ind); return; }
   if (page === 'paper') { show('paper'); if (tab === 'manual') drawPaper(code); else openSimulate({ code, strategy }); return; }
   show(page);
   const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };

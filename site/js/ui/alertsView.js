@@ -19,6 +19,14 @@ export async function priceDialog(code, price, byCode, date) {
   try { const op = alerts.addPrice(code, res.v, res.note, { close: s.close, date }); toast(`已加入：${s.name || code}${op === '>=' ? '漲到' : '跌到'} ${res.v}`); } catch (err) { toast(err.message, true); }
 }
 
+/** 策略或指標出現訊號就提醒。row：{ id, name, signal 是不是指標 }，date 是資料到哪一天 */
+export async function strategyDialog(row, date) {
+  const v = await dialog({ title: row.signal ? `「${row.name}」出現提醒訊號就通知我` : `「${row.name}」出現買進訊號就提醒我`, ok: '加入警示',
+    body: `<p class="muted">每次打開網站，用最新的盤後資料檢查一次，只提醒新出現的。第一次檢查只先記下現在有哪些。還不會寄信。</p><label class="dlg-row">檢查 <select name="scope" data-hook="st-alert-scope"><option value="watchlist">自選清單</option><option value="all">上市＋上櫃全部</option></select></label>`,
+    collect: f => { alerts.addStrategy(row, f.elements.scope.value, '', date); return true; } });
+  if (v) toast('已加入，在「警示」頁可以關掉');
+}
+
 /** strategies()：可以設警示的策略；onStrategies(fn)：清單變了叫 fn；us()：美股的價格 */
 export function renderAlerts(root, { byCode, snapshot, find, mailCard, strategies, onStrategies, us }) {
   const all = alerts.getAll(), read = root.dataset.read ? Number(root.dataset.read) : alerts.readAt();
@@ -39,19 +47,19 @@ export function renderAlerts(root, { byCode, snapshot, find, mailCard, strategie
       </div>
       <div><div class="card"><h3>新增警示</h3>
         <form id="al-form" data-hook="alert-form" class="form">
-          <label>種類<select name="kind" data-hook="alert-kind"><option value="price">股價碰到某個價位</option><option value="field">符合一個條件</option><option value="screen" ${screens.length ? '' : 'disabled'}>選股條件出現新股票${screens.length ? '' : '（先到選股頁存一組條件）'}</option><option value="strategy">策略出現買進訊號</option></select></label>
+          <label>種類<select name="kind" data-hook="alert-kind"><option value="price">股價碰到某個價位</option><option value="field">符合一個條件</option><option value="screen" ${screens.length ? '' : 'disabled'}>選股條件出現新股票${screens.length ? '' : '（先到選股頁存一組條件）'}</option><option value="strategy">策略或指標出現訊號</option></select></label>
           <label data-for="price field">股票<input name="code" list="al-codes" placeholder="代號，例如 2330 或 NVDA" autocomplete="off"><datalist id="al-codes"></datalist></label>
           <label data-for="field" class="check"><input type="checkbox" name="watch" data-hook="alert-watch"> 自選清單的每一檔都檢查</label>
           <label data-for="price">價位<input name="value" type="number" step="any" min="0"></label>
           <label data-for="field">條件<select name="field" data-hook="alert-field">${opts(numFields, 'chg_pct')}${opts(boolFields)}</select></label>
           <div data-for="field" class="two" id="al-op"><select name="op" aria-label="比較">${OPS.map(o => `<option>${o}</option>`).join('')}</select><input name="num" type="number" step="any" value="0" aria-label="數值"></div>
           <label data-for="screen">條件組合<select name="screen">${screens.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label>
-          <label data-for="strategy">策略<select name="strategy" data-hook="alert-strategy"></select></label>
+          <label data-for="strategy">策略或指標<select name="strategy" data-hook="alert-strategy"></select></label>
           <label data-for="strategy">檢查哪些股票<select name="scope"><option value="watchlist">自選清單</option><option value="all">上市＋上櫃全部</option></select></label>
           <label>備註<input name="note" maxlength="60" placeholder="可以不填"></label>
           <div class="form-msg" role="alert"></div><button class="btn primary" data-hook="alert-add">加入</button>
         </form>
-        <div class="note">「價位」會補查你沒開網站的那幾天。「條件」、「選股」和「策略」只看最新一天，而且只提醒新出現的。策略和美股的警示只在打開網站時檢查，還不會寄信。美股只有 IEX 一家交易所的價格，也只補查最近幾天。</div>
+        <div class="note">「價位」會補查你沒開網站的那幾天。「條件」、「選股」和「策略」只看最新一天，而且只提醒新出現的。自己寫的指標要有 alertcondition() 才選得到。策略、指標和美股的警示只在打開網站時檢查，還不會寄信。美股只有 IEX 一家交易所的價格，也只補查最近幾天。</div>
       </div><div id="al-mail" data-hook="mail-card"></div></div>
     </div></div>`;
   mailCard?.(root.querySelector('#al-mail'));
@@ -66,7 +74,7 @@ export function renderAlerts(root, { byCode, snapshot, find, mailCard, strategie
   const fill = () => {
     if (!f.isConnected) { stop(); return; }
     const was = f.strategy.value; mine = strategies();
-    f.strategy.innerHTML = mine.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') || '<option value="">先到策略頁存一個策略</option>';
+    f.strategy.innerHTML = mine.map(s => `<option value="${esc(s.id)}">${s.signal ? '指標：' : ''}${esc(s.name)}</option>`).join('') || '<option value="">先到策略頁存一個策略</option>';
     if (mine.some(s => s.id === was)) f.strategy.value = was;
   };
   const stop = onStrategies(fill); fill();

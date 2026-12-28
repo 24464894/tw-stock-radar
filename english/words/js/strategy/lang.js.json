@@ -57,11 +57,8 @@
  "累計營收年增": null,
  "今年累計營收比去年同期多幾 %": "This year's revenue so far compared with the same period last year, in %",
  "單季EPS": null,
- "最新一季自己的每股盈餘（元）。目前要單一股票＋完整歷史": "Earnings per share for the latest quarter alone (NT$). For now this needs a single stock with Full history",
  "單季毛利率": null,
- "最新一季自己的毛利率 %。目前要單一股票＋完整歷史": "Gross margin % for the latest quarter alone. For now this needs a single stock with Full history",
  "EPS年增": null,
- "累計 EPS 比去年同期多幾 %，去年虧損就沒有。目前要單一股票＋完整歷史": "Year-to-date EPS compared with the same period last year, in %. Blank if last year was a loss. For now this needs a single stock with Full history",
  "數值": "value",
  "均線": null,
  "移動平均": null,
@@ -255,6 +252,9 @@
  "還沒有寫「買進」。例如：買進: 收盤 > 均線(20)": "There is no \"buy\" rule yet. For example: buy: close > ma(20)",
  "沒有寫怎麼賣（賣出、停損、停利、最長持有），買進後會一直抱到最後一天。": "Nothing says when to sell (sell, stop_loss, take_profit or max_hold), so positions are held until the last day.",
  "外資、投信、自營商、三大法人目前只有上櫃股票有資料。上市股票的這些條件一律當作不成立。": "Data for foreign, trust, dealer and insti only covers TPEx stocks for now. For TWSE stocks these conditions always count as false.",
- "季報和營收只從公開之後開始用。本站從 2026-12-24 才開始保存，更早的日子一律當作不成立，所以適合用「選出今天符合的股票」；要回測請選單一股票，並在線圖上方打開「完整歷史」。": "Quarterly reports and revenue are only used from the day they are published. This site has only kept them since 2026-12-24, and conditions on them count as false before that, so they work best with \"Find today's matches\". To backtest them, choose a single stock and turn on Full history above its chart.",
- "單季EPS、單季毛利率、EPS年增 要跟前一季或去年比才算得出來。全市場的季報剛開始保存，前兩項最快要等 2026 年報（2027 年 3 月底）、EPS年增要等 2027 年第 3 季。": "eps_quarter, gross_margin_quarter and eps_yoy need the previous quarter or last year to work out. Whole-market quarterly data has only just started being kept, so the first two need the 2026 annual reports (end of March 2027) and eps_yoy needs Q3 2027."
+ "季報和營收只從公開之後開始用。本站從 2026-12-24 才開始保存，更早的日子一律當作不成立，所以適合用「選出今天符合的股票」；要回測請選單一股票，並接上你的 FinMind token。": "Quarterly reports and revenue are only used from the day they are published. This site has only kept them since 2026-12-24, and conditions on them count as false before that, so they work best with \"Find today's matches\". To backtest them, choose a single stock and connect your FinMind token.",
+ "單季EPS、單季毛利率、EPS年增 要跟前一季或去年比才算得出來。全市場的季報剛開始保存，前兩項最快要等 2026 年報（2027 年 3 月底）、EPS年增要等 2027 年第 3 季。": "eps_quarter, gross_margin_quarter and eps_yoy need the previous quarter or last year to work out. Whole-market quarterly data has only just started being kept, so the first two need the 2026 annual reports (end of March 2027) and eps_yoy needs Q3 2027.",
+ "最新一季自己的每股盈餘（元）。目前要單一股票，並接上 FinMind token": "Earnings per share for the latest quarter alone (NT$). For now this needs a single stock and a connected FinMind token",
+ "最新一季自己的毛利率 %。目前要單一股票，並接上 FinMind token": "Gross margin % for the latest quarter alone. For now this needs a single stock and a connected FinMind token",
+ "累計 EPS 比去年同期多幾 %，去年虧損就沒有。目前要單一股票，並接上 FinMind token": "Year-to-date EPS compared with the same period last year, in %. Blank if last year was a loss. For now this needs a single stock and a connected FinMind token"
 }

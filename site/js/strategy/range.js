@@ -6,7 +6,7 @@ import { periodDays } from './period.js';
 
 /**
  * onRange 會叫一次或兩次：先說本站自己的歷史，單一股票再向 FinMind 查多年的（跟打開線圖一樣，暫存過的不用再查）。
- * { from, to, more: 還在查更早的, long: true 多年 | false 沒打開 | null 查不到, markets: 各市場從哪天開始 }，from 是 null 代表不知道
+ * { from, to, more: 還在查更早的, long: true 多年 | false 沒接 token 或關掉了 | null 查不到（原因在 why）, markets: 各市場從哪天開始 }，from 是 null 代表不知道
  * env: { base, byCode, since: { TWSE, TPEx }, last }
  */
 export async function findRange(set, env, onRange) {
@@ -25,7 +25,7 @@ export async function findRange(set, env, onRange) {
   const on = typeof indexedDB !== 'undefined' && await isOn(true);
   onRange({ ...span(doc), more: on, long: on ? null : false });
   if (!on) return;
-  try { onRange({ ...span(await extend(doc)), long: true }); } catch { onRange({ ...span(doc), long: null }); }
+  try { onRange({ ...span(await extend(doc)), long: true }); } catch (err) { onRange({ ...span(doc), long: null, why: err.message }); }
 }
 
 /** 日期欄要顯示哪兩天：選「近 1 年」就換算出來，超出資料的部分縮到有資料的地方 */

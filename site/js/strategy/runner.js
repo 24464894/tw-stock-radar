@@ -1,4 +1,6 @@
 // 開背景執行緒跑策略，並限制時間。
+import { getToken } from '../finmindToken.js';
+
 const LOAD_LIMIT = 60000;   // 下載歷史資料最多等多久
 const RUN_LIMIT = 20000;    // 真正計算最多跑多久
 
@@ -34,6 +36,6 @@ export function run(type, job) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
     pending = { id, resolve, reject, timer: setTimeout(() => stop('歷史資料下載太久，請檢查網路再試一次'), LOAD_LIMIT) };
-    worker.postMessage({ ...job, id, type });
+    worker.postMessage({ ...job, id, type, token: getToken() });      // 背景執行緒讀不到 localStorage
   });
 }

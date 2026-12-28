@@ -1,6 +1,7 @@
 // 英文版：看得到的地方沒有中文、換語言停在同一頁、存過的東西兩邊共用、新訪客開哪一版。
 // 其他測試也都會在英文版再跑一次（playwright.config.mjs 的 english），這裡只測語言本身。
 import { test, expect, open, go, hook, stored, signIn, ADMIN } from './helpers.mjs';
+import { chinese } from './chinese.mjs';
 import { FEATURES } from '../../site/js/featureMap.js';
 
 const ONCE = () => test.skip(!test.info().project.name.startsWith('english'), '在英文版的那一輪測就好');
@@ -8,19 +9,6 @@ const HOME = '/', EN = '/en/';
 // 連動表 (featureMap.js) 裡的每一頁都要有英文版，再加幾個同一頁但內容不同的
 const PAGES = [...new Set([...FEATURES.map(f => f.open), '#/fund/6488', '#/us', '#/mail', '#/paper/manual'])];
 
-/** 頁面上看得到的中文，連輸入框的提示和 title 也算。標了 lang="zh-Hant" 的是原文（公告、換語言按鈕），不算 */
-export const chinese = page => page.evaluate(() => {
-  const han = /[\u3400-\u9fff]/, out = [];
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    const el = n.nodeType === 3 ? n.parentElement : n;
-    if (el.closest('[lang="zh-Hant"], script, style')) continue;
-    if (n.nodeType === 3) { if (han.test(n.data)) out.push(n.data.trim().slice(0, 80)); continue; }
-    for (const a of ['title', 'aria-label', 'placeholder', 'alt']) if (han.test(el.getAttribute(a) || '')) out.push(`${a}: ${el.getAttribute(a).slice(0, 80)}`);
-  }
-  if (han.test(document.title)) out.push(`document.title: ${document.title}`);
-  return [...new Set(out)];
-});
 // 測試資料自己編的名字，沒有官方英文
 const MADE_UP = /^([甲乙丙]券商|測試積 ADR|測試輝)$/;
 

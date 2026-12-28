@@ -1,22 +1,36 @@
-// 美股頁下半部的畫面：接自己的 API 金鑰、匯入自己的股價檔、用自己的資料回測。規矩和計算在 usOwn.js、usTest.js。
+// 美股頁下半部的畫面：用自己的 FinMind token 看多年歷史、匯入自己的股價檔、用自己的資料回測。規矩和計算在 usOwn.js、usTest.js。
 import { KEY_CONNECTOR, PROVIDERS, COLUMNS, FILE_MAX, keyState, setKey, removeKey, fetchOwn, openFile, readFile, keepFile, removeOwn, saveRows } from '../usOwn.js';
 import { strategies, onStrategies, test } from '../usTest.js';
+import { retry } from '../longHistory.js';
 import { esc, cls } from './html.js';
 import { num, numPct } from '../format.js';
 import { dialog, toast, downloadCSV } from './widgets.js';
 import { miniChart } from './miniChart.js';
+import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
 
 const ID = 'massive', P = PROVIDERS[ID];
 const span = own => `${own.bars[0][0]} 到 ${own.bars.at(-1)[0]}，${own.bars.length.toLocaleString()} 天`;
 let years = P.plans[0][0], pick = null, money = 10000, slip = 0.1, stopList = null;
 
-/** own：{ key, file }；changed(kind) 有新資料或移除之後叫上層重畫，kind 是要切到哪個來源 */
-export function renderOwn(box, { code, name, own, src, changed }) {
-  const has = KEY_CONNECTOR && keyState(ID), got = KEY_CONNECTOR ? own.key : null, file = own.file;
+/** FinMind 那一塊。fm：{ state: 'off' 沒接 | 'loading' | 'on' | 'failed', error, needsToken } */
+function finmindBox(code, fm, got) {
+  const btn = (a, t, main) => `<button type="button" class="btn ${main ? 'primary' : 'small'}" data-a="${a}" data-hook="us-${a}">${t}</button>`;
+  return `<section data-hook="us-finmind" data-state="${fm.state}"><h4>用你的 FinMind token</h4>${{
+    off: () => `<p class="muted small">接上後，你的瀏覽器會直接查 ${esc(code)} 的多年日 K。台股的多年歷史用同一個 token。</p><div class="us-own-row">${btn('fm-open', openLabel(), true)}</div>`,
+    loading: () => `<p class="muted">正在向 FinMind 查 ${esc(code)} 的多年歷史…</p>`,
+    failed: () => `<p class="warn-text" role="alert">${esc(fm.error)}</p><div class="us-own-row">${btn('fm-retry', '再試一次')}${fm.needsToken ? btn('fm-change', '換一個 token') : ''}${btn('fm-about', '說明')}</div>`,
+    on: () => `<p data-hook="us-fm-got" data-n="${got.bars.length}">${span(got)}</p><div class="us-own-row">${btn('fm-about', '說明')}</div><p class="muted small">${finmindCredit()}</p>`,
+  }[fm.state]()}</section>`;
+}
+
+/** own：{ finmind, key, file }；fm 見 finmindBox；reload(show) 重新查 FinMind，show 是查到就切過去看；changed(kind) 有新資料或移除之後叫上層重畫，kind 是要切到哪個來源 */
+export function renderOwn(box, { code, name, own, fm, src, changed, reload }) {
+  const has = KEY_CONNECTOR && keyState(ID), got = KEY_CONNECTOR ? own.key : null, file = own.file, used = { finmind: own.finmind, key: got, file }[src] || own.finmind || got || file;
   box.innerHTML = `<div class="card us-own" data-hook="us-own">
     <h3>看更早的歷史</h3>
-    <p class="muted">${KEY_CONNECTOR ? '下面兩種都是你自己的資料' : '用你自己的股價檔'}，直接進你的瀏覽器。尋牛收不到，也不會存。</p>
-    <div class="${KEY_CONNECTOR ? 'us-own-two' : ''}">
+    <p class="muted">下面都是你自己的資料，直接進你的瀏覽器。尋牛收不到，也不會存。</p>
+    <div class="us-own-two">
+      ${finmindBox(code, fm, own.finmind)}
       ${KEY_CONNECTOR ? `<section data-hook="own-key-box"><h4>接自己的 API 金鑰</h4>
         <p class="muted small" data-hook="own-key-untested">這個功能還沒用真的金鑰測過，可能會查不到。</p>
         ${has ? `<p data-hook="own-key-state">${P.name} 金鑰${has === 'device' ? '記在這個瀏覽器裡' : '只用到關掉這個分頁'} <button type="button" class="btn small" data-a="unkey" data-hook="own-unkey">移除金鑰</button></p>
@@ -42,12 +56,12 @@ export function renderOwn(box, { code, name, own, src, changed }) {
         <p class="muted small">會當成 ${esc(code)} 的日 K。要有日期和收盤價，有開高低和成交量更好。檔案只留在這個瀏覽器。</p>
       </section>
     </div></div>
-    ${got || file ? `<div class="card us-own" data-hook="us-test"><h3>用這份資料回測 <small class="muted">${esc(code)}，${src === 'file' || !got ? '匯入的檔案' : P.name}</small></h3>
+    ${used ? `<div class="card us-own" data-hook="us-test"><h3>用這份資料回測 <small class="muted">${esc(code)}，${{ finmind: 'FinMind', key: P.name, file: '匯入的檔案' }[used.kind]}</small></h3>
       <form class="us-own-row" data-hook="ut-form"><select name="s" data-hook="ut-strategy" aria-label="策略"></select>
         <label>本金 <input name="money" type="number" min="10000" step="1000" value="${money}" data-hook="ut-money"> 美元</label><label>滑價 <input name="slip" type="number" min="0" max="5" step="0.05" value="${slip}" data-hook="ut-slip"> %</label>
         <button class="btn primary" data-hook="ut-run">回測</button></form>
       <p class="muted small">隔天開盤價成交，不算手續費和稅。策略裡的「成交量」單位是千股。過去的結果不代表未來。</p>
-      <div data-hook="ut-out"></div></div>` : ''}`;
+      <div data-hook="ut-out"></div>${used.kind === 'finmind' ? `<p class="muted small">${finmindCredit()}</p>` : ''}</div>` : ''}`;
   const $ = h => box.querySelector(`[data-hook="${h}"]`), say = (h, err) => { const el = $(h); if (el) el.textContent = err ? err.message : ''; };
 
   const form = $('own-key-form');
@@ -61,6 +75,10 @@ export function renderOwn(box, { code, name, own, src, changed }) {
     if (a === 'unkey') { removeKey(ID); await removeOwn(code, 'key'); toast('金鑰移除了'); changed('iex'); }
     if (a === 'drop') { await removeOwn(code, 'key'); changed('iex'); }
     if (a === 'unfile') { await removeOwn(code, 'file'); toast('檔案移除了'); changed('iex'); }
+    if (a === 'fm-open' && await askLong()) reload(true);
+    if (a === 'fm-change' && await askLong({ change: true })) reload(true);
+    if (a === 'fm-about' && await aboutLong()) reload();
+    if (a === 'fm-retry') { retry(); reload(); }
     if (a === 'save') downloadCSV(`${code}.csv`, saveRows(got));
     if (a === 'get') {
       b.disabled = true; b.textContent = '查詢中…'; say('own-key-msg');
@@ -73,7 +91,7 @@ export function renderOwn(box, { code, name, own, src, changed }) {
     const f = e.target.files[0]; e.target.value = '';
     try { if (await importFile(f, code)) changed('file'); } catch (err) { say('own-file-msg', err); }
   };
-  bindTest(box, { own: src === 'file' || !got ? file : got, name });
+  bindTest(box, { own: used, name });
 }
 
 /** 讀檔。欄位或日期寫法不確定時才問。有跳過的列就講清楚 */

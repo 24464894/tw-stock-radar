@@ -13,7 +13,7 @@
 - **市場**：漲跌家數與排行、產業熱力圖、市場寬度（等權指數、站上均線比例、新高新低）、公司重大訊息、行事曆（除權息、股東會、財報與營收公布期限、處置股）
 - **財報與估值**：最新季報、跟同產業比較的位置；另外有多年季報、月營收、股利和本益比 / 淨值比區間圖
 - **還原股價**：線圖上的開關，把除權息、減資、分割的缺口接起來；除權息那天有記號，移過去看差多少
-- **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用「完整歷史」的多年股價；除權息、分割、減資都用參考價換算）
+- **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用多年股價，要接自己的 FinMind token；除權息、分割、減資都用參考價換算）
 - **模擬交易**：選一個策略和一段時間，看當時照著做的損益和每筆買賣；也可以自己下單，用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、季報、K 線型態）、用 EPS / 毛利率 / 營收成長快速找股票、產業與自選篩選、換欄位、下載 CSV
 - **警示**：價位（台股、美股）、單一條件、選股條件出現新股票、策略出現買進訊號。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉；策略和美股的警示還不會寄信）
@@ -197,7 +197,7 @@ python -m fetcher.bundle
 
 - 期間：上市日 K 從 2026-01-26 起，上櫃日 K、融資融券和上櫃三大法人從 2026-07-27 起。
 - 存檔來源：[88jiayu/tw-chip-open-data](https://github.com/88jiayu/tw-chip-open-data)（主要）、[johnsophia-hub/tw-market-opendata-daily](https://github.com/johnsophia-hub/tw-market-opendata-daily) 、[isdnhinet/twse-data](https://github.com/isdnhinet/twse-data) 和 [mayfish/Dashboard](https://github.com/mayfish/Dashboard)（補漏、官方漲跌、上市較早的日子）。每個檔案讀進來前都會驗 checksum；沒有 checksum 的，日期、欄位和數字寫法要跟官方 OpenAPI 完全一樣才收。
-- 缺的日子：上櫃 2026-08-06。沒有開放授權的存檔就留空，不推算；線圖會在那裡標出來，有載入「完整歷史」時由 FinMind 補上。
+- 缺的日子：上櫃 2026-08-06。沒有開放授權的存檔就留空，不推算；線圖會在那裡標出來，接了 FinMind token 時由它補上。
 - 上市 2025-11-25 到 2026-01-23 也有存檔，但缺十幾天，所以沒有收。
 - 更早的歷史：證交所網站查得到，但網站使用條款要求書面同意才能重製、散布，也禁止未經同意的自動下載，所以沒有用。要更長的歷史需要取得授權或付費來源。
 
@@ -211,20 +211,23 @@ git clone --depth 1 https://github.com/mayfish/Dashboard /tmp/d
 python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --twse-long /tmp/d
 ```
 
-### 完整歷史（預設打開）
+### 多年歷史（使用者接自己的 FinMind token）
 
-打開個股、財報或季節性頁時，會讓**使用者的瀏覽器直接向 [FinMind](https://finmind.github.io/) 查詢**正在看的那一檔：多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券，除權息、減資、分割的參考價（線圖和季節性共用）。財報頁另外查季報、月營收、股利和每日本益比。程式在 `site/js/longHistory.js`，策略頁的單一股票回測也會用到。
+使用者在網站上貼一次自己的 [FinMind](https://finmind.github.io/) token，之後打開個股、財報、季節性或美股頁時，**他的瀏覽器會直接向 FinMind 查**正在看的那一檔：台股多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券；財報頁另外查季報、月營收、股利和每日本益比；線圖和季節性頁另外查除權息、減資、分割的參考價；美股頁查 `USStockPrice` 日 K（蘋果從 1980 年起）。策略和模擬交易的單一股票回測也會用到。
 
-- 預設打開，線圖下方寫明資料由 FinMind 提供，按「說明」或線圖上方的「完整歷史」可以關掉，會記住。手機開了省流量模式的人預設關閉。先畫本站的資料，查不到就停在本站的資料。資料只暫存在使用者的瀏覽器 (IndexedDB)，**不經過、不存進本站或這個 repo**，因為 FinMind 的[條款](https://finmind.github.io/Disclaimer/)不允許再散布原始資料。
-- 不帶 token：每個 IP 每小時約 300 次，線圖看一檔用 6 次，財報頁再用 4 次，6 小時內看過的不再查。被 FinMind 回絕 (402 / 403 / 429) 就停半小時，因為一直查會被封鎖 IP。**不要**在程式裡放任何人的 token。
-- 免費資料只限個人、非商業使用。網站開始收費前，要先改用 FinMind 的商業方案 (Sponsor Pro)，並跟他們確認這種用法。
-- 同一天以本站的官方資料為準；收盤價對不起來就不接。
+- **沒接 token 就一次都不連 FinMind**，看到的是本站自己的資料：上市日 K 從 2026-01-26、上櫃從 2026-07-27，財報只有最新一季，季節性頁不能用，上市股票沒有三大法人，美股只有 IEX 最近的資料。以前不用 token 時留在瀏覽器裡的暫存，也會清掉。
+- 依據是 FinMind 2026-12-27 的回信：可以讓用戶在自己的瀏覽器用自己的 token 查，資料只顯示給他本人；不能由本站的伺服器代抓、存放、快取或轉給別人；頁面要標「Data provided by FinMind」；不能提供原始資料下載、不能做鏡像 API、不能顯示即時或延遲報價。所以線圖的「下載資料」只有本站自己的日子（打開還原股價時，也只用本站自己存的參考價）。
+- token 的存法在 `site/js/finmindToken.js`，查詢在 `site/js/longHistory.js`，對話框在 `site/js/ui/longDialog.js`。token 只在使用者的瀏覽器（勾「記在這個瀏覽器」放 localStorage，沒勾就到關掉分頁為止），不跟帳號同步、不進匯出檔。**不要**在程式、測試或 repo 裡放任何人的真 token。
+- 瀏覽器只能用網址參數 `token=` 帶。2026-12-28 用真的瀏覽器試過：`Authorization` 標頭會被跨網域規則擋下；token 不對時 FinMind 回 400，但沒有給跨網域標頭，瀏覽器只看得到「連線失敗」，所以錯誤訊息只能把可能的原因都列出來。
+- 次數：FinMind 寫免費會員（驗證信箱後）每小時 600 次。線圖看一檔用 6 次（股價、法人、融資融券，和除權息、減資、分割的參考價），財報頁再用 4 次，美股一檔 1 次，6 小時內看過的不再查。次數用完停半小時，被拒絕停一分鐘，因為一直查會被封鎖 IP。
+- 台股同一天以本站的官方資料為準；收盤價對不起來就不接。美股另外開一個「FinMind」來源，不跟 IEX 的價格混在一起；價格已還原拆股，沒有還原股利。
+- 網站開始收費前，要再跟 FinMind 確認這種用法。
 
 ### 原始股價和還原股價
 
 線圖上方有「還原股價」開關（`site/js/adjust.js`）：以現在的價格為準，每次除權息以前的價格都乘上「參考價 ÷ 前一天收盤」，減資、分割也一起換算（成交量也換）。選股、警示、回測、模擬交易仍然用原始股價。
 
-- **參考價從哪裡來**：有載入完整歷史時由 FinMind 查（大約 2003 年起）。本站自己的在 `site/data/refs.json`，`fetcher/refs.py` 每晚加：上櫃直接用[除權除息計算結果表](https://data.gov.tw/dataset/11633)，上市只有預告表是開放資料，用裡面的股利和現金增資條件照公式算。從 2026-11-16 起有，以前的補不到；減資、分割沒有開放資料。
+- **參考價從哪裡來**：接了 FinMind token 時由 FinMind 查（大約 2003 年起）。本站自己的在 `site/data/refs.json`，`fetcher/refs.py` 每晚加：上櫃直接用[除權除息計算結果表](https://data.gov.tw/dataset/11633)，上市只有預告表是開放資料，用裡面的股利和現金增資條件照公式算。從 2026-11-16 起有，以前的補不到；減資、分割沒有開放資料。
 - **查不到就停**：往回遇到查不到參考價的除權息，還原股價就從那天開始畫，並寫在線圖上。不用猜的補。
 - **已知的小洞**：上市股票除權息當天官方漲跌寫 0，如果收盤剛好跟前一天一樣，2026-11-16 以前、又沒有 FinMind 的那幾次看不出來。
 - 補 2026-11-16 以後缺的：`python -m fetcher.refs --archive /tmp/b`（`tw-market-opendata-daily` 的每日存檔）。
@@ -309,7 +312,7 @@ site/               網站（直接發佈這個資料夾）
                     route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
                     featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、watchlist.js、search.js、
-                    longHistory.js（完整歷史，瀏覽器直接查 FinMind）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
+                    longHistory.js（多年歷史，瀏覽器用使用者的 token 直接查 FinMind）、finmindToken.js（token 放哪裡）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、
                     worker.js / runner.js（背景執行與時間限制）、editing.js（編輯中的策略）、report.js（執行和結果整理）、

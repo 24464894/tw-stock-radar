@@ -99,6 +99,9 @@ test('多年歷史：還原股價一起往前推，查不到除權息就說', as
   await page.reload();
   await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
   await expect.poll(() => cell(page).getAttribute('data-adj').then(x => x <= from)).toBe(true);
+  const rows = await csv(page), days = rows.filter(r => /^\d{4}-/.test(r));      // FinMind 的資料不能下載：匯出只有本站自己的日子
+  expect(days.length).toBeLessThanOrEqual(130);
+  expect(rows.join('\n')).not.toContain('FinMind');
   await go(page, '#/about');
   await expect(hook(page, 'about-adjust')).toBeVisible();
 });

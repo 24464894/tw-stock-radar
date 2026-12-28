@@ -1,14 +1,20 @@
-// 完整歷史：瀏覽器直接向 FinMind 查「正在看的這一檔」，補上多年的日 K、三大法人、融資融券。預設打開，使用者可以關掉。
-// 資料只在使用者的瀏覽器裡（IndexedDB 暫存），不經過、也不存在本站：FinMind 的條款不允許再散布原始資料。
-// 不能加自訂標頭（對方只接受簡單的跨網域 GET），也不要在這裡內建任何人的 token。
-// 策略回測的背景執行緒也會用這個檔案，所以不能碰 document 和 localStorage。
+// 完整歷史：使用者接上自己的 FinMind token 之後，瀏覽器直接向 FinMind 查「正在看的這一檔」，補上多年的日 K、三大法人、融資融券，和美股日 K。
+// 沒有 token 就完全不查，只看本站的資料。FinMind 2026-12-27 回信：可以讓用戶在自己的瀏覽器用自己的 token 查，資料只給他本人看；
+// 要標示 Data provided by FinMind，不能提供原始資料下載，也不能由本站代抓、存放或轉給別人。
+// 資料只在使用者的瀏覽器裡（IndexedDB 暫存）。不要在這裡內建任何人的 token。
+// 不能加自訂標頭（對方只接受簡單的跨網域 GET），所以 token 放在網址參數。查詢網址不能出現在錯誤訊息裡。
+// 策略回測的背景執行緒也會用這個檔案，所以不能碰 document 和 localStorage（token 由 finmindToken.js 管）。
+import { getToken, cleanToken, saveToken, dropToken } from './finmindToken.js';
 
 const API = 'https://api.finmindtrade.com/api/v4/data';
 const SETS = { price: 'TaiwanStockPrice', insti: 'TaiwanStockInstitutionalInvestorsBuySell', margin: 'TaiwanStockMarginPurchaseShortSale' };
 const FUND = { per: 'TaiwanStockPER', fin: 'TaiwanStockFinancialStatements', rev: 'TaiwanStockMonthRevenue', div: 'TaiwanStockDividend' };
 const ACTS = { div: 'TaiwanStockDividendResult', cut: 'TaiwanStockCapitalReductionReferencePrice', split: 'TaiwanStockSplitPrice' };
-const START = '1990-01-01', FUND_START = '2013-01-01', STALE = 6 * 3600e3, KEEP = 60, TIMEOUT = 25000, REST = 30 * 60e3;
-export const TERMS = 'https://finmind.github.io/Disclaimer/';
+const US = 'USStockPrice', US_START = '1960-01-01';
+const START = '1990-01-01', FUND_START = '2013-01-01', STALE = 6 * 3600e3, KEEP = 60, TIMEOUT = 25000, REST = 30 * 60e3, PAUSE = 60e3;
+export const TERMS = 'https://finmind.github.io/Disclaimer/', SIGN_UP = 'https://finmindtrade.com/analysis/#/account/register', MY_TOKEN = 'https://finmindtrade.com/analysis/#/account/user';
+/** FinMind 要求的來源標示。用到它的資料的每一頁都要放，文字不能改 */
+export const CREDIT = 'Data provided by FinMind';
 
 // ---------- 整理成本站的格式 ----------
 const lots = v => Math.round(v / 1000);
@@ -88,7 +94,7 @@ const byDate = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 /** 後面的蓋掉前面同一天的 */
 const union = (...lists) => [...new Map(lists.flat().map(r => [r[0], r])).values()].sort(byDate);
 
-/** 本站的一檔股票 + FinMind 的歷史。同一天以本站的官方資料為準；對不起來就丟錯，不硬接。 */
+/** 本站的一檔股票 + FinMind 的歷史。own 是合併前的本站資料，匯出檔案只能用這一份。同一天以本站的官方資料為準；對不起來就丟錯，不硬接。 */
 export function mergeDoc(doc, long) {
   const ref = new Map(long.bars.map(b => [b[0], b]));
   let same = 0, diff = 0;
@@ -102,10 +108,13 @@ export function mergeDoc(doc, long) {
   if (diff > Math.max(1, (same + diff) * 0.02)) throw new Error('兩邊的收盤價對不上，先不顯示');
   const margin = new Map(long.margin.map(r => [r[0], r]));
   return {
-    ...doc, long: true, bars: union(long.bars, own), insti: union(long.insti, doc.insti || []),
+    ...doc, long: true, own: doc, bars: union(long.bars, own), insti: union(long.insti, doc.insti || []),
     margin: union(long.margin, (doc.margin || []).filter(r => r[2] !== null || !margin.has(r[0]))),
   };
 }
+
+/** 美股日 K [日期, 開, 高, 低, 收, 股數]。價格已還原拆股，沒有還原股利 */
+export const toUs = rows => rows.filter(r => r.Close > 0).map(r => [r.date, r.Open, r.High, r.Low, r.Close, r.Volume]);
 
 // ---------- 瀏覽器暫存 ----------
 let dbp = null;
@@ -125,21 +134,46 @@ async function tx(store, mode, fn) {
   });
 }
 
-let on = null;   // null = 還沒讀過設定
-/** 沒選過就是打開；手機開了「省流量」的人預設關閉 */
-const byDefault = () => !globalThis.navigator?.connection?.saveData;
+let on = null, swept = false;   // on：開關，null = 還沒讀過
+const clearAll = () => tx('stock', 'readwrite', s => s.clear());
+export const hasToken = () => Boolean(getToken());
+/** 現在能不能看多年歷史：要接了 token，而且沒有把「完整歷史」關掉 */
 export async function isOn(fresh = false) {
-  if (on === null || fresh) { try { on = await tx('meta', 'readonly', s => s.get('on')) ?? byDefault(); } catch { on ??= byDefault(); } }
+  if (!hasToken()) {
+    // 改成要接 token 之前，每個人的瀏覽器都暫存過 FinMind 的資料。沒有 token 就不再顯示，也清掉
+    if (!swept) { swept = true; try { await clearAll(); } catch { /* 無痕模式：本來就沒有 */ } }
+    return false;
+  }
+  if (on === null || fresh) { try { on = await tx('meta', 'readonly', s => s.get('on')) ?? true; } catch { on ??= true; } }
   return on;
 }
 export async function setOn(v) {
   on = v;
   try {
     await tx('meta', 'readwrite', s => s.put(v, 'on'));
-    if (!v) await tx('stock', 'readwrite', s => s.clear());
+    if (!v) await clearAll();
   } catch { /* 無痕模式：這次開著網頁時有效 */ }
 }
+/** 接上 token：先拿它查一次，FinMind 接受了才存。remember：關掉分頁後還要不要記得 */
+export async function connect(text, remember) {
+  const token = cleanToken(text);
+  if (!token) throw new TokenError('這看起來不像 FinMind 的 token，請重新複製再貼一次');
+  restUntil = 0;
+  try { await query(SETS.price, '2330', new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10), token); } catch (err) {
+    if (err.refused || err instanceof TokenError) restUntil = 0;      // 錯的是剛貼的這個，不要擋住原本的
+    if (needsToken(err)) throw new TokenError('FinMind 沒有接受這個 token。請到 FinMind 重新複製再貼一次；也可能是網路不通，或被擋廣告的外掛擋住');
+    if (!(err instanceof LimitError)) throw err;           // 次數用完代表 token 是對的，先存起來
+  }
+  saveToken(token, remember);
+  await setOn(true);
+}
+/** 移除 token，連同暫存的歷史一起清掉 */
+export async function disconnect() {
+  dropToken(); restUntil = 0;
+  try { await clearAll(); } catch { /* 無痕模式 */ }
+}
 async function remember(rec) {
+  if (!hasToken()) return;      // 查到一半移除了 token
   try {
     await tx('stock', 'readwrite', s => s.put(rec));
     const all = await tx('stock', 'readonly', s => s.getAll());
@@ -149,24 +183,32 @@ async function remember(rec) {
 
 // ---------- 查詢 ----------
 export class LimitError extends Error {}
-// 次數用完還一直查，FinMind 會把這個網路位址封鎖 30 分鐘。被擋一次就先停，讓線圖用本站的資料。
-let restUntil = 0;
-function refused(why) { restUntil = Date.now() + REST; return new LimitError(why); }
-const USED_UP = 'FinMind 的免費查詢次數用完了，半小時後會再試';
-async function query(dataset, code, from) {
-  if (Date.now() < restUntil) throw new LimitError(USED_UP);
+export class TokenError extends Error {}
+// 被拒絕還一直查，FinMind 會把這個網路位址封鎖 30 分鐘。被擋一次就先停，讓線圖用本站的資料。
+let restUntil = 0, restWhy = '';
+const rest = (err, ms) => { restUntil = Date.now() + ms; restWhy = err; return err; };
+const USED_UP = '你的 FinMind 查詢次數用完了，半小時後會再試';
+/** token 有問題，畫面要給「換一個 token」 */
+export const needsToken = err => err instanceof TokenError || Boolean(err?.refused);
+async function query(dataset, code, from, token = getToken()) {
+  if (!token) throw new TokenError('還沒接上 FinMind token');
+  if (Date.now() < restUntil) throw restWhy;
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(`${API}?${new URLSearchParams({ dataset, data_id: code, start_date: from })}`, { signal: ctl.signal, credentials: 'omit' });
-    if (r.status === 402 || r.status === 429) throw refused(USED_UP);
-    if (r.status === 403) throw refused('FinMind 暫時不讓這個網路查詢，半小時後會再試');
-    if (!r.ok) throw new Error(`FinMind 沒有回應（${r.status}）`);
-    const j = await r.json();
-    if (j.status === 402) throw refused(USED_UP);
-    if (!Array.isArray(j.data)) throw new Error('FinMind 回傳的格式不對');
+    const r = await fetch(`${API}?${new URLSearchParams({ dataset, data_id: code, start_date: from, token })}`, { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+    if (r.status === 402 || r.status === 429) throw rest(new LimitError(USED_UP), REST);
+    if (r.status === 403) throw rest(new LimitError('FinMind 暫時不讓這個網路查詢，半小時後會再試'), REST);
+    const j = await r.json().catch(() => null), status = j?.status ?? r.status;
+    if (status === 402) throw rest(new LimitError(USED_UP), REST);
+    if (status === 400 && /token/i.test(j?.msg)) throw rest(new TokenError('FinMind 說這個 token 不對，可能已經換過了'), REST);
+    if (!r.ok) throw new Error(`FinMind 沒有回應（${Number(r.status)}）`);
+    if (!Array.isArray(j?.data)) throw new Error('FinMind 回傳的格式不對');
     return j.data;
   } catch (err) {
-    throw err.name === 'AbortError' ? new Error('FinMind 太久沒回應') : err instanceof TypeError ? new Error('連不上 FinMind') : err;
+    if (err.name === 'AbortError') throw new Error('FinMind 太久沒回應');
+    // FinMind 拒絕時（token 不對、次數用完）不讓瀏覽器看原因，看起來跟斷線一樣，只能把可能的原因都說出來
+    if (err instanceof TypeError) throw rest(Object.assign(new LimitError('FinMind 沒有回答。可能是 token 換過了、這小時的次數用完了，或網路不通'), { refused: true }), PAUSE);
+    throw err;
   } finally { clearTimeout(timer); }
 }
 
@@ -175,7 +217,7 @@ const pending = new Map();
 export async function isCached(code) {
   try { return Boolean(await tx('stock', 'readonly', s => s.get(code))); } catch { return false; }
 }
-/** 使用者按「再試一次」：不等半小時 */
+/** 使用者按「再試一次」：不等了 */
 export function retry() { restUntil = 0; }
 /** 一檔股票的完整歷史 { bars, insti, margin }。暫存過的只查最後一天之後的新資料。 */
 export function getLong(code) {
@@ -203,6 +245,31 @@ async function load(code) {
     return rec;
   } catch (err) {
     if (old) return old;      // 查不到新的就先用上次的
+    throw err;
+  }
+}
+/** 美股一檔的多年日 K。symbol 是 FinMind 的代號 (BRK-B)。回傳 toUs 的格式 */
+export function getUs(symbol) {
+  const key = `${symbol}#us`;
+  if (!pending.has(key)) pending.set(key, loadUs(symbol, key).finally(() => pending.delete(key)));
+  return pending.get(key);
+}
+async function loadUs(symbol, key) {
+  let old = null;
+  try { old = await tx('stock', 'readonly', s => s.get(key)); } catch { /* 沒有暫存 */ }
+  if (old && Date.now() - old.at < STALE) return old.bars;
+  try {
+    const last = old?.bars.at(-1);
+    let bars = toUs(await query(US, symbol, last?.[0] ?? US_START));
+    if (last) {      // 接續的那一天價格不一樣，代表中間拆股、以前的價格都重算過了，整份重抓
+      const again = bars.find(b => b[0] === last[0]);
+      bars = again && Math.abs(again[4] / last[4] - 1) < 0.001 ? union(old.bars, bars) : toUs(await query(US, symbol, US_START));
+    }
+    if (!bars.length) throw new Error('FinMind 沒有這檔的歷史');
+    remember({ code: key, at: Date.now(), bars });
+    return bars;
+  } catch (err) {
+    if (old) return old.bars;
     throw err;
   }
 }

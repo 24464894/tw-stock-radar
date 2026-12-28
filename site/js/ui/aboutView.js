@@ -2,6 +2,8 @@
 import { term } from '../i18n.js';
 import { esc } from './html.js';
 import { iexCredit } from './stockNav.js';
+import { hasToken } from '../longHistory.js';
+import { askLong, aboutLong, finmindCredit } from './longDialog.js';
 
 function backfill(meta) {
   const b = meta?.backfill;
@@ -12,7 +14,6 @@ function backfill(meta) {
     <h3>歷史資料</h3>
     <p class="muted">官方開放資料每天只提供當天。${Object.entries(b.since || {}).map(([m, d]) => `${market[m] || esc(m)}從 ${esc(d)}`).join('、') || `從 ${esc(b.first_date)}`}到本站開始抓資料之前的部分，來自其他人每天保存、同樣以政府資料開放授權條款釋出的官方檔案：</p>
     <ul>${(b.archives || []).map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
-    <p class="muted">更早的歷史和上市股票的三大法人，看線圖、財報和季節性時，由你的瀏覽器直接向 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> 查詢。資料不會經過或存在本站，FinMind 會看到你的 IP 和查的股票，限個人非商業使用。不想用的話，按線圖上方的「完整歷史」關掉。</p>
     ${gaps.length ? `<div class="note">這幾天沒有存檔，本站的資料少一根 K 線：${gaps.join('；')}。線圖有載入多年歷史時會補上，沒有時會在那裡標出來。</div>` : ''}
   </div>`;
 }
@@ -32,6 +33,12 @@ export function renderAbout(root, meta) {
             <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
           </div>
           ${backfill(meta)}
+          <div class="card" data-hook="about-finmind">
+            <h3>多年歷史（用你自己的 FinMind token）</h3>
+            <p class="muted">更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> token。你的瀏覽器會直接向 FinMind 查，資料和 token 都不會經過或存在本站，FinMind 會看到你的 IP 和查的股票。沒接的話，網站不會連到 FinMind，看到的是本站自己的資料。</p>
+            <p class="muted small">${finmindCredit()}</p>
+            <button type="button" class="btn" data-long data-hook="about-connect"></button>
+          </div>
           <div class="card" data-hook="about-us">
             <h3>美股（試用）</h3>
             <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單和價位警示。</p>
@@ -45,7 +52,7 @@ export function renderAbout(root, meta) {
           <div class="card" data-hook="about-adjust">
             <h3>還原股價怎麼算</h3>
             <p class="muted">以現在的價格為準，每次除權息以前的價格都乘上「參考價 ÷ 前一天收盤價」。例如收盤 47.1 元、除息 2.4 元，參考價是 44.7 元，以前的價格就都乘上 0.949。這樣每天的漲跌幅是對的，但以前的價格不是當天真正的成交價。減資和分割也一起換算，成交量換成現在的股數。</p>
-            <p class="muted">參考價是交易所公布的。多年的由你的瀏覽器向 FinMind 查，大約從 2003 年開始有；本站自己從 2026-11-16 起每天存，上市股票的是用交易所預告的股利照公式算。查不到參考價的地方，還原股價就停在那一天，不用猜的補。</p>
+            <p class="muted">參考價是交易所公布的。多年的要接上 FinMind token，由你的瀏覽器去查，大約從 2003 年開始有；本站自己從 2026-11-16 起每天存，上市股票的是用交易所預告的股利照公式算。查不到參考價的地方，還原股價就停在那一天，不用猜的補。</p>
             <p class="muted">選股、警示、策略回測和模擬交易仍然用原始股價。</p>
           </div>
           <div class="card" data-hook="about-pine">
@@ -73,4 +80,7 @@ export function renderAbout(root, meta) {
         </div>
       </div>
     </div>`;
+  const b = root.querySelector('[data-long]'), say = () => { b.textContent = hasToken() ? '已經接上，管理 token' : '接上 FinMind token'; };
+  b.onclick = async () => { await (hasToken() ? aboutLong() : askLong()); say(); };
+  say();
 }

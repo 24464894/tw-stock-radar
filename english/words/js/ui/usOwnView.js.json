@@ -1,7 +1,5 @@
 {
  "{0} 到 {1}，{2} 天": "{0} to {1}, {2} days",
- "下面兩種都是你自己的資料": "Both options below use your own data. It goes",
- "用你自己的股價檔": "Use your own price file. It goes",
  "記在這個瀏覽器裡": "is kept in this browser",
  "只用到關掉這個分頁": "is kept only until you close this tab",
  "查到 {0}。重新整理網頁就會清掉。": "Found {0}. Refreshing the page clears it.",
@@ -40,7 +38,6 @@
  "回測": "Backtest",
  "隔天開盤價成交，不算手續費和稅。策略裡的「成交量」單位是千股。過去的結果不代表未來。": "Fills at the next day's open, with no commission or tax. \"Volume\" in a strategy is in thousands of shares. Past results don't predict the future.",
  "看更早的歷史": "See older history",
- "{0}，直接進你的瀏覽器。尋牛收不到，也不會存。": "{0} straight into your browser. TradeNiu never receives or stores it.",
  "匯入自己的股價檔": "Import your own price file",
  "會當成 {0} 的日 K。要有日期和收盤價，有開高低和成交量更好。檔案只留在這個瀏覽器。": "It will be treated as daily prices for {0}. It needs a date and a closing price, and open, high, low and volume help. The file stays in this browser.",
  "金鑰移除了": "Key removed",
@@ -78,5 +75,11 @@
  "報酬": "Return",
  "這段時間沒有買賣訊號。": "No buy or sell signals in this period.",
  "資產變化": "Value over time",
- "這個策略": "This strategy"
+ "這個策略": "This strategy",
+ "接上後，你的瀏覽器會直接查 {0} 的多年日 K。台股的多年歷史用同一個 token。": "Once connected, your browser fetches {0}'s multi-year daily bars directly. Taiwan stocks use the same token.",
+ "正在向 FinMind 查 {0} 的多年歷史…": "Getting {0}'s multi-year history from FinMind…",
+ "再試一次": "Try again",
+ "換一個 token": "Use another token",
+ "用你的 FinMind token": "Use your FinMind token",
+ "下面都是你自己的資料，直接進你的瀏覽器。尋牛收不到，也不會存。": "Everything below is your own data and goes straight into your browser. TradeNiu never receives or saves it."
 }

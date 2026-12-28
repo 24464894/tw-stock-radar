@@ -33,7 +33,6 @@
  "符合 {0} 檔": "{0} match",
  "籌碼": "Flows",
  "我的檔案": "My file",
- "這張圖用的是你自己的資料：{0}。{1}。": "This chart uses your own data: {0}. {1}.",
  "每根 30 分鐘，美東時間。": "Each candle is 30 minutes, US Eastern time. ",
  "30 分 K 只做 IEX 成交最多的 300 檔，這檔先看日 K。": "30-minute candles only cover the 300 stocks traded most on IEX, so this one shows daily candles. ",
  "30 分 K 讀不到，先看日 K。": "The 30-minute candles couldn't be loaded, so this shows daily candles. ",
@@ -53,6 +52,7 @@
  "低 @@ lg-ohlc": "L",
  "收 @@ lg-ohlc": "C",
  "只看自選": "Watchlist only",
+ "這張圖用的是你自己的資料：{0}。{1}。{2}": "This chart uses your own data: {0}. {1}. {2}",
  "還沒有。先到台股的線圖上按「寫指標」。": "None yet. Press “Write indicator” on a Taiwan stock's chart first.",
  "我的指標": "My indicators"
 }

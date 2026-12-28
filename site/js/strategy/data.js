@@ -57,7 +57,7 @@ export function fromDaily(doc, dayIndex) {
   };
 }
 
-// 使用者打開「完整歷史」時多了 FinMind 的多年季報 (doc.fund)
+// 使用者接了 FinMind token 時多了 FinMind 的多年季報 (doc.fund)
 const withFund = (own, doc) => (doc.fund ? joinReports(fundReports(doc.fund, doc.code, doc.name), own) : own);
 
 // 每個市場哪幾天有開盤（上市、上櫃缺的日子不一樣）
@@ -105,12 +105,12 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
     const r = await get(`${base}daily/${encodeURIComponent(c)}.json`);
     return r.ok ? localize(await r.json()) : null;
   };
-  // 單一股票（加上對照用的 0050）而且使用者打開了「完整歷史」：用多年的資料
+  // 單一股票（加上對照用的 0050）而且使用者接了 FinMind token：用多年的資料。finmind 給結果標示來源
   async function longRun(codes, needReports) {
     if (codes?.length > 2 || !codes?.length || typeof indexedDB === 'undefined' || !await isOn(true)) return null;
     try {
       const docs = await Promise.all(codes.map(async c => { const d = await daily(c); if (!d) return d; const [x, fund] = await Promise.all([extend(d), needReports && c === codes[0] && !c.startsWith('00') ? getFund(c).catch(() => null) : null]); return { ...x, fund }; }));
-      return docs.some(Boolean) ? fromDailyDocs(docs) : null;
+      return docs.some(Boolean) ? { ...fromDailyDocs(docs), finmind: true } : null;
     } catch { return null; }   // 查不到就用本站的資料
   }
   return async (codes, needReports = false) => {

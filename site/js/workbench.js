@@ -161,7 +161,8 @@ export function changeFrom(values, from, i) {
   return base && has(values[i]) ? (values[i] / base - 1) * 100 : null;
 }
 
-/** 下載 CSV 的內容。x 是線圖上的樣子：打開「還原股價」時，下載的也是還原價 */
+/** 下載 CSV 的內容。doc 只能是本站自己的資料（合併過多年歷史的要用 doc.own），FinMind 不准網站提供它的原始資料下載 */
+// x 是線圖上的樣子：打開「還原股價」時，下載的也是還原價
 export function csvRows(doc, x, tf, adj = null) {
   const last = k => { const m = new Map((doc[k] || []).map(r => [r[0], r])); return i => m.get(x.times[i]); };
   const day = tf === 'D', mg = last('margin'), ins = last('insti');
@@ -169,7 +170,7 @@ export function csvRows(doc, x, tf, adj = null) {
   return [head, ...x.bars.map((b, i) => [b[0], b[1], b[2], b[3], b[4], b[5], x.chg[i] === null ? null : Math.round(x.chg[i] * 100) / 100]
     .concat(day ? [mg(i)?.[1], mg(i)?.[3], ins(i)?.[1], ins(i)?.[2], ins(i)?.[3]] : [])),
   [], ...(adj ? [[`價格已還原除權息、減資和分割，以 ${x.times.at(-1)} 的價格為準。${adj.stop ? `${adj.start} 以前查不到參考價，沒有放進來。` : ''}`]] : [['價格未還原。']]),
-  [doc.long ? '資料來源：FinMind（原始資料來自臺灣證券交易所、證券櫃檯買賣中心），限個人非商業使用。' : '資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。']];
+  ['資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。']];
 }
 
 /** 歷史回放：從過去某一天開始，一根一根往後看 */

@@ -187,3 +187,8 @@
   .seg { overflow-x: auto; max-width: 100%; } .seg button { white-space: nowrap; } .lg-title { font-size: var(--fs-6); } .kchart-legend { right: 66px; }
   .chart-area.grid-2h, .chart-area.grid-4 { grid-template: 1fr 1fr / 1fr; } .chart-area.grid-4 { grid-template: repeat(4, 1fr) / 1fr; }
 }
+/* 接上 FinMind token */
+.dlg .tk-steps { margin: var(--gap-4) 0; padding-left: var(--gap-7); display: grid; gap: var(--gap-2); }
+.dlg .tk-input { width: 100%; margin-bottom: var(--gap-3); } .dlg .check { white-space: normal; }
+.dlg .tk-more { margin-top: var(--gap-4); color: var(--text-2); } .dlg .tk-more ul, .dlg-body > ul { padding-left: var(--gap-6); display: grid; gap: var(--gap-2); }
+.dlg .tk-acts { display: flex; flex-wrap: wrap; gap: var(--gap-3); }

@@ -1,4 +1,4 @@
-// 美股頁（試用）的畫面：左邊排行和篩選，右邊線圖。計算在 us.js。使用者自己的歷史資料在 usOwnView.js。
+// 美股頁（試用）的畫面：左邊排行和篩選，右邊線圖。st.want 是使用者想看的來源：接了 FinMind 就先看多年歷史，按過 IEX 就留在 IEX。計算在 us.js。使用者自己的歷史資料在 usOwnView.js。
 import { rows, pick, dayBars, halfHours, firstCode, SORTS, LIMIT, CREDIT, CREDIT_LINK, TERMS, yahoo, events } from '../us.js';
 import { fmt, pct, has } from '../format.js';
 import { term } from '../i18n.js';
@@ -8,14 +8,15 @@ import { onChange as onStore } from '../store.js';
 import { popover } from './widgets.js';
 import { starButton, alertButton } from './stockNav.js';
 import { renderOwn } from './usOwnView.js';
-import { ownData, toDoc, PROVIDERS } from '../usOwn.js';
+import { ownData, finmindOwn, toDoc, PROVIDERS } from '../usOwn.js';
+import { isOn, needsToken, CREDIT as FM_CREDIT } from '../longHistory.js';
 import { makeContext, buildStudies, SPANS, spanBars, TF } from '../workbench.js';
 import { STUDIES } from '../studies.js';
 import { mine as myIndicators, onMine } from '../indicator/list.js';
 import { Live } from '../indicator/live.js';
 import { paint, token } from './theme.js';
 
-const st = { sort: 'amt', tf: 'm30', src: 'iex', ownTf: 'D', studies: ['ma', 'vol', 'kd'], f: { q: '', chg: '', price: '', amt: '' }, watch: false };
+const st = { sort: 'amt', tf: 'm30', src: 'iex', want: 'finmind', ownTf: 'D', studies: ['ma', 'vol', 'kd'], f: { q: '', chg: '', price: '', amt: '' }, watch: false };
 let chart = null, live = null, repaint = null, list = null, mine = () => [], redraw = null;
 onStore(() => { if (st.watch) redraw?.(); });      // 加入或移除自選時，「只看自選」的清單馬上跟著變
 const dropChart = () => { chart?.destroy(); chart = null; live?.close(); live = null; repaint = null; };
@@ -99,13 +100,23 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
   form.oninput = e => { if (e.target.name === 'watch') st.watch = e.target.checked; else st.f[e.target.name] = e.target.value; drawList(root, now.code); };
   const own = root.querySelector('[data-hook="us-own-box"]'), at = { doc, m30, code: now.code, name: now.name, alive };
   /** 自己的資料有變動：kind 是要切過去看的來源，null 就不換 */
+  let fm = { state: 'off' }, turn = 0;
   const changed = async kind => {
-    if (kind) st.src = kind;
-    at.own = await ownData(now.code); if (!alive()) return;
-    if (!at.own[st.src]) st.src = 'iex';
-    renderOwn(own, { code: now.code, name: now.name, own: at.own, src: st.src, changed });
+    if (kind) st.want = kind;
+    at.own = { ...await ownData(now.code), finmind: fm.got }; if (!alive()) return;
+    st.src = at.own[st.want] ? st.want : 'iex';
+    renderOwn(own, { code: now.code, name: now.name, own: at.own, fm, src: st.src, changed, reload: load });
     await drawChart(root, at);
     if (kind && kind !== 'iex' && alive()) root.querySelector('[data-hook="us-canvas"]').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  /** 用使用者的 FinMind token 查這一檔。先畫 IEX，查到了再換上去 */
+  const load = async show => {
+    if (show) st.want = 'finmind';
+    const my = ++turn, still = () => alive() && my === turn;
+    fm = { state: await isOn(true) ? 'loading' : 'off' }; if (!still()) return;
+    await changed(null); if (fm.state === 'off' || !still()) return;
+    try { const got = await finmindOwn(now.code); if (!still()) return; fm = got ? { state: 'on', got } : { state: 'off' }; } catch (err) { if (!still()) return; fm = { state: 'failed', error: err.message, needsToken: needsToken(err) }; }
+    await changed(null);
   };
   root.onclick = e => {
     const s = e.target.closest('[data-sort]'), t = e.target.closest('[data-tf]'), r = e.target.closest('[data-us]'), q = e.target.closest('[data-src]'), p = e.target.closest('[data-span]'), a = e.target.closest('[data-a="studies"]');
@@ -117,7 +128,7 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
     if (a) studyMenu(a, () => drawChart(root, at));
   };
   root.onkeydown = e => { if (e.key === 'Enter' && e.target.dataset?.us) location.hash = `#/us/${encodeURIComponent(e.target.dataset.us)}`; };
-  await changed(null);
+  await load();
 }
 
 function drawList(root, code) {
@@ -142,12 +153,12 @@ const seg = (root, hook, attr, items, on) => { const el = root.querySelector(`[d
 async function drawChart(root, at) {
   const { doc, m30, code, name, alive } = at, mine = at.own?.[st.src];
   const $ = h => root.querySelector(`[data-hook="${h}"]`), box = $('us-canvas'), tip = $('us-tip'), notes = $('us-events');
-  seg(root, 'us-src', 'src', [['iex', 'IEX'], ...(at.own?.key ? [['key', PROVIDERS[at.own.key.id].name]] : []), ...(at.own?.file ? [['file', '我的檔案']] : [])], st.src);
+  seg(root, 'us-src', 'src', [['iex', 'IEX'], ...(at.own?.finmind ? [['finmind', 'FinMind']] : []), ...(at.own?.key ? [['key', PROVIDERS[at.own.key.id].name]] : []), ...(at.own?.file ? [['file', '我的檔案']] : [])], st.src);
   $('us-studies').hidden = $('us-spans').hidden = !mine;
   if (mine) {
     seg(root, 'us-tfs', 'tf', TF, st.ownTf);
     notes.hidden = true;
-    tip.textContent = `這張圖用的是你自己的資料：${mine.label}。${term(mine.note)}。`;
+    tip.textContent = `這張圖用的是你自己的資料：${mine.label}。${term(mine.note)}。${mine.kind === 'finmind' ? FM_CREDIT : ''}`;
     drawOwn(box, mine, name);
     return;
   }

@@ -5,6 +5,7 @@ import { EXAMPLES } from './strategy/examples.js';
 import * as store from './strategy/store.js';
 import { run } from './strategy/runner.js';
 import { testDoc, TAIWAN_ONLY } from './usOwn.js';
+import { isIndicator } from './indicator/list.js';
 
 /** 這個策略能不能用在美股。能用回傳 ''，不能就回傳原因 */
 export function whyNot(source) {
@@ -16,7 +17,7 @@ export function whyNot(source) {
 /** 可以選的策略：自己存的在前面，再來是範例。[{ name, source, mine, no }] */
 export function strategies() {
   store.start();
-  return [...store.getState().list.map(s => ({ name: s.name, source: s.source, mine: true })), ...EXAMPLES.map(s => ({ name: s.name, source: s.source, mine: false }))]
+  return [...store.getState().list.filter(s => !isIndicator(s.source)).map(s => ({ name: s.name, source: s.source, mine: true })), ...EXAMPLES.map(s => ({ name: s.name, source: s.source, mine: false }))]
     .map(s => ({ ...s, no: whyNot(s.source) }));
 }
 export const onStrategies = store.onChange;

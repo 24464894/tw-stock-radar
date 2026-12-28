@@ -81,7 +81,7 @@ export function adjust(raw, sources, upto = null) {
     const chg = !prev ? null : at.has(i) || b[6] === undefined || b[6] === null ? r4(px[3] - prev[4]) : m === 1 ? b[6] : r4(b[6] * m);
     out.push([b[0], ...px, shares[i] === 1 ? b[5] : Math.round(b[5] * shares[i]), chg]);
   }
-  const from = out[0]?.[0] ?? '', doc = { ...raw, bars: out };
+  const from = out[0]?.[0] ?? '', doc = { ...raw, bars: out, adj: true };
   if (start) for (const key of KEEP) if (raw[key]) doc[key] = raw[key].filter(r => r[0] >= from);
   const factorAt = d => { let a = start, z = n - 1; while (a < z) { const mid = (a + z + 1) >> 1; if (bars[mid][0] <= d) a = mid; else z = mid - 1; } return n ? f[a] : 1; };
   return { doc, start: from, stop, factorAt };

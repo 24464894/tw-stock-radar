@@ -127,5 +127,12 @@
  "。還原股價從 {0} 開始，更早的查不到除權息參考價，先不畫{1}": ". Adjusted prices start on {0}. No reference price was found for earlier ex-dividend days, so they aren't drawn{1}",
  "加權指數沒有把股利算進去": "The TAIEX leaves out dividends",
  "以前的價格已經換算成現在的基準，不是當天真正的成交價": "Past prices are restated on today's basis and aren't the ones actually traded",
- "還原": "Adjusted"
+ "還原": "Adjusted",
+ "已把「{0}」加到線圖": "Added “{0}” to the chart",
+ "用 Pine Script 自己寫指標，直接畫在這張圖上": "Write your own indicator in Pine Script, drawn on this chart",
+ "寫指標": "Write indicator",
+ "顯示": "Show",
+ "先隱藏": "Hide for now",
+ "隱藏": "Hide",
+ "改程式": "Edit"
 }

@@ -48,6 +48,12 @@ export function renderAbout(root, meta) {
             <p class="muted">參考價是交易所公布的。多年的由你的瀏覽器向 FinMind 查，大約從 2003 年開始有；本站自己從 2026-11-16 起每天存，上市股票的是用交易所預告的股利照公式算。查不到參考價的地方，還原股價就停在那一天，不用猜的補。</p>
             <p class="muted">選股、警示、策略回測和模擬交易仍然用原始股價。</p>
           </div>
+          <div class="card" data-hook="about-pine">
+            <h3>自己寫的指標和策略</h3>
+            <p class="muted">用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的 <a href="https://github.com/LuxAlgo/PineTS" target="_blank" rel="noopener">PineTS</a> 在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。</p>
+            <p class="muted">遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。</p>
+            <p><a href="#/chart?ind=new">開始寫指標</a></p>
+          </div>
         </div>
         <div>
           <div class="card" data-hook="about-fin">

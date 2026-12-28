@@ -102,3 +102,16 @@ test('多年歷史：還原股價一起往前推，查不到除權息就說', as
   await go(page, '#/about');
   await expect(hook(page, 'about-adjust')).toBeVisible();
 });
+
+test('還原股價：自己寫的指標跟著重算', async ({ page }) => {
+  const { d } = await exDividend(page), back = d.bars.at(-41)[4];         // 除息以前的收盤價
+  const source = '//@version=6\nindicator("t", overlay=true)\nplot(close[40], "back40")\n';
+  await openChart(page, CODE, { store: { 'tw-stock-radar.strategies': [{ id: 'local-a1', name: '以前', source, settings: {}, version: 1, updated_at: '2026-12-20T00:00:00Z', history: [] }], 'tw-stock-radar.workbench': { v: 2, studies: [{ key: 'my:local-a1', name: '以前', p: {} }] } } });
+  const shows = async v => expect.poll(async () => Number((await cell(page).innerText()).match(/back40\s*([\d.,]+)/)?.[1]?.replace(/,/g, '')), { timeout: 20000 }).toBeCloseTo(v, 0);
+  await shows(back);
+  await hook(page, 'toggle-adj').click();
+  await shows(back * 0.9);
+  await expect(cell(page)).toHaveAttribute('data-mine', 'ok');
+  await hook(page, 'toggle-adj').click();
+  await shows(back);
+});

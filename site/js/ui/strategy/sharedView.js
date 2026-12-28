@@ -6,6 +6,7 @@ import { highlight } from './editor.js';
 import { createRunPanel } from './runPanel.js';
 import { isPine } from '../../strategy/compileAny.js';
 import * as api from '../../strategy/shared.js';
+import { isIndicator, adopt } from '../../indicator/list.js';
 
 const day = t => new Date(t).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
 const DISCLAIMER = '公開策略是會員自己寫的規則，沒有經過審核，也不是買賣建議。過去的回測結果不保證未來。';
@@ -55,10 +56,10 @@ export async function renderDetail(root, env, id, onCopy) {
   }
   if (my !== turn) return;
   if (!s) { root.innerHTML = `${back}<div class="card"><h3>找不到這個策略</h3><p class="muted">作者可能已經取消公開，或被下架了。</p></div>`; return; }
-  const c = s.checked, admin = account.isAdmin();
+  const c = s.checked, plots = c.ok && isIndicator(s.source), admin = account.isAdmin();
   root.innerHTML = `${back}
     <div class="card">
-      <div class="st-row"><h3 class="sh-title">${esc(s.name)}${isPine(s.source) ? '<span class="badge">Pine Script</span>' : ''}</h3><span class="muted small">${esc(s.author)} · ${esc(day(s.updated_at))}</span></div>
+      <div class="st-row"><h3 class="sh-title">${esc(s.name)}${isPine(s.source) ? '<span class="badge">Pine Script</span>' : ''}${plots ? '<span class="badge">指標</span>' : ''}</h3><span class="muted small">${esc(s.author)} · ${esc(day(s.updated_at))}</span></div>
       ${s.status === 'removed' ? '<div class="msg err">已下架，只有管理員看得到。</div>' : ''}
       ${s.description ? `<p class="sh-desc">${esc(s.description)}</p>` : ''}
       <pre data-hook="shared-code" class="sh-code" tabindex="0" aria-label="策略內容">${highlight(s.source, c.errors)}</pre>
@@ -66,6 +67,7 @@ export async function renderDetail(root, env, id, onCopy) {
       <div class="note">${DISCLAIMER}</div>
       <div id="sh-panel"></div>
       <div class="toolbar">
+        ${plots ? '<button class="btn primary" id="sh-chart" data-hook="shared-chart">加到 K 線圖</button>' : ''}
         <button class="btn" id="sh-copy" data-hook="shared-copy">複製到我的策略</button>
         <button class="btn" id="sh-link">複製網址</button>
         ${s.mine ? '<span class="muted small">這是你公開的策略，要修改請到「我寫的」。</span>' : s.status === 'public' ? '<button class="link-btn" id="sh-report" data-hook="shared-report">檢舉</button>' : ''}
@@ -81,6 +83,10 @@ export async function renderDetail(root, env, id, onCopy) {
   const $ = q => root.querySelector(q), say = t => { $('#sh-msg').textContent = t; };
   if (c.ok) { const p = createRunPanel($('#sh-panel'), $('#sh-result'), { getEnv: () => env, getSource: () => s.source }); p.setKind(Boolean(c.pine)); p.set(s.settings); }
   $('#sh-copy').onclick = () => onCopy(api.copyOf(s));
+  // 指標：複製一份成自己的，直接打開線圖看
+  if (plots) $('#sh-chart').onclick = async () => {
+    try { location.hash = `#/chart?ind=${encodeURIComponent(await adopt(api.copyOf(s)))}`; } catch (err) { say(err.message); }
+  };
   $('#sh-link').onclick = async () => {
     try { await navigator.clipboard.writeText(api.linkOf(s.id)); say('網址已複製'); } catch { say(`網址：${api.linkOf(s.id)}`); }
   };

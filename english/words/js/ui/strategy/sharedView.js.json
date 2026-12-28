@@ -61,5 +61,7 @@
  "沒問題，清掉檢舉": "It's fine, clear the reports",
  "{0}（{1}）": "{0} ({1})",
  "目前沒有檢舉。": "No reports at the moment.",
- "這裡只有「被檢舉」和「已下架」的公開策略。會員沒有公開的策略，管理員看不到。": "This only lists shared strategies that were reported or taken down. Admins can't see strategies members haven't shared."
+ "這裡只有「被檢舉」和「已下架」的公開策略。會員沒有公開的策略，管理員看不到。": "This only lists shared strategies that were reported or taken down. Admins can't see strategies members haven't shared.",
+ "指標": "Indicator",
+ "加到 K 線圖": "Add to chart"
 }

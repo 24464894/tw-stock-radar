@@ -1,4 +1,4 @@
-import { chromium, devices } from '@playwright/test';
+import { chromium, devices } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 mkdirSync('shots', { recursive: true });
 const br = await chromium.launch(), D = '2025-06-12';

@@ -135,6 +135,8 @@ test('匯出再匯入一樣；Excel 吃掉的 0 補回來；民國年、融券�
   const s = { discount: 60, rows: [row('b', '2026-01-05', '0050', 1000, 60, 51), row('s', '2026-02-05', '0050', 500, 70, 29, 35), row('a', '2026-03-05', '0050', -3, 100)] }, byCode = snap([['0050', 80]]);
   const csv = H.csvRows(H.summarize(s, { byCode, day: '2026-12-24', exdiv: [{ code: '0050', date: '2026-12-20', cash: 1 }] }), byCode).map(r => r.map(v => v ?? '').join(',')).join('\r\n');
   const known = c => ['0050', '00878', '2330'].includes(c), opt = { known, discount: 60, today: '2026-12-25' };
+  const english = 'Date,Code,Name,Action,Shares,Price,Commission,Tax,Cash,P/L\n2026-12-01,2330,TSMC,Buy,1000,100,86,0,,\n2026-12-02,2330,TSMC,Opening position,5,90,0,0,,\n2026-12-03,2330,TSMC,Dividend adjustment,0,,,,500,\n2026-12-04,2330,TSMC,Dividend (auto),,,,,1,\n2026-12-05,2330,TSMC,Sell,5,100,20,1,,3\n';
+  const en = H.importRows(english, opt); assert.deepEqual([en.rows.map(r => r.k).join(''), en.bad, en.auto], ['bias', [], 1]);
   const back = H.importRows(csv, opt); assert.deepEqual([back.rows, back.bad, back.auto], [s.rows, [], 1]);
   const other = H.importRows('某某證券\n成交日期,股票代號,買賣別,成交股數,成交價\n115/1/5,50,現股買進,"1,000",60\n2026/02/05,878,現賣,100,20.5\n20260206,2330,融券賣出,1000,900\n亂,2330,買,1,1\n', opt);
   assert.deepEqual(other.rows.map(r => [r.d, r.code, r.k, r.qty, r.px, r.fee, r.tax]), [['2026-01-05', '0050', 'b', 1000, 60, 51, 0], ['2026-02-05', '00878', 's', 100, 20.5, 1, 2]]);

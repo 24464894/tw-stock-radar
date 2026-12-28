@@ -1,0 +1,11 @@
+{
+ "兩邊加起來太多筆": "There are too many entries when both are combined",
+ "最多記 {0} 筆": "You can have up to {0} entries",
+ "這一筆已經在別的地方改過了，請重新整理": "This entry was changed somewhere else. Reload the page",
+ "網站沒有這檔的現價，可能打錯，或是已經下市、還在興櫃。還是可以記。": "This site has no price for that code. It may be mistyped, delisted or on the emerging board. You can still add it.",
+ "那天是週末，確認一下日期。": "That day is a weekend. Check the date.",
+ "那天的價格在 {0} 到 {1} 之間，確認一下成交價。": "That day's prices were between {0} and {1}. Check the price.",
+ "算到那天的庫存是 {0} 股，賣得比較多。": "You held {0|share|shares} by that day, which is less than you're selling.",
+ "那天之前沒有這檔的買進紀錄。": "There's no buy of this stock before that day.",
+ "已經記滿 {0} 筆。": "You already have {0} entries, the maximum."
+}

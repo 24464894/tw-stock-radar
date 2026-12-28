@@ -2,6 +2,8 @@
 import { term } from '../i18n.js';
 import { esc } from './html.js';
 import { iexCredit } from './stockNav.js';
+import { hasToken } from '../longHistory.js';
+import { askLong, aboutLong, finmindCredit } from './longDialog.js';
 
 function backfill(meta) {
   const b = meta?.backfill;
@@ -12,7 +14,6 @@ function backfill(meta) {
     <h3>歷史資料</h3>
     <p class="muted">官方開放資料每天只提供當天。${Object.entries(b.since || {}).map(([m, d]) => `${market[m] || esc(m)}從 ${esc(d)}`).join('、') || `從 ${esc(b.first_date)}`}到本站開始抓資料之前的部分，來自其他人每天保存、同樣以政府資料開放授權條款釋出的官方檔案：</p>
     <ul>${(b.archives || []).map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
-    <p class="muted">更早的歷史和上市股票的三大法人，看線圖、財報和季節性時，由你的瀏覽器直接向 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> 查詢。資料不會經過或存在本站，FinMind 會看到你的 IP 和查的股票，限個人非商業使用。不想用的話，按線圖上方的「完整歷史」關掉。</p>
     ${gaps.length ? `<div class="note">這幾天沒有存檔，本站的資料少一根 K 線：${gaps.join('；')}。線圖有載入多年歷史時會補上，沒有時會在那裡標出來。</div>` : ''}
   </div>`;
 }
@@ -32,6 +33,12 @@ export function renderAbout(root, meta) {
             <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
           </div>
           ${backfill(meta)}
+          <div class="card" data-hook="about-finmind">
+            <h3>多年歷史（用你自己的 FinMind token）</h3>
+            <p class="muted">更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> token。你的瀏覽器會直接向 FinMind 查，資料和 token 都不會經過或存在本站，FinMind 會看到你的 IP 和查的股票。沒接的話，網站不會連到 FinMind，看到的是本站自己的資料。</p>
+            <p class="muted small">${finmindCredit()}</p>
+            <button type="button" class="btn" data-long data-hook="about-connect"></button>
+          </div>
           <div class="card" data-hook="about-us">
             <h3>美股（試用）</h3>
             <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單和價位警示。</p>
@@ -55,10 +62,10 @@ export function renderAbout(root, meta) {
             <p class="muted">EPS、毛利率、營業利益率和稅後純益率取自公司申報的季報，都是<b>從年初累計到最新一季</b>，每年第 1 季會重新算起。公布期間每家公司快慢不同，選股結果會列出每檔累計到哪一季。銀行、金控、保險、證券的報表沒有毛利率，欄位會空著。</p>
             <p class="muted">官方開放資料只給最新一季，本站從 2026-12-24 開始把每一季留下來，也記下第一次看到的日期。單季數字和年增率要等累積到前一季、去年同季才算得出來；單季 EPS 是累計相減，公司配股或增資時會有一點誤差。季底之後 8 個月還沒有新季報的公司，舊數字不再列入選股。</p>
           </div>
-          <div class="card">
+          <div class="card" data-hook="about-holdings">
             <h3>你記的持股存在哪裡</h3>
-            <p class="muted">沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在「持股」頁匯出或全部刪除，刪除帳號時會一起刪掉。</p>
-            <p class="muted">在「持股」頁按了「查股利和歷史股價」後，瀏覽器才會直接向 FinMind 查你記過的股票。它看得到股票代號和你的 IP，看不到股數、成本和金額。</p>
+            <p class="muted">沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在<a href="#/holdings">持股頁</a>匯出或全部刪除，刪除帳號時會一起刪掉。</p>
+            <p class="muted">在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。</p>
           </div>
           <div class="card">
             <h3>免責聲明</h3>
@@ -72,4 +79,7 @@ export function renderAbout(root, meta) {
         </div>
       </div>
     </div>`;
+  const b = root.querySelector('[data-long]'), say = () => { b.textContent = hasToken() ? '已經接上，管理 token' : '接上 FinMind token'; };
+  b.onclick = async () => { await (hasToken() ? aboutLong() : askLong()); say(); };
+  say();
 }

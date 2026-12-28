@@ -1,18 +1,15 @@
 // 季節性頁：自動載入多年歷史；換月份、年數、含不含股利。
-import { test, expect, open, go, openChart, hook, finmind } from './helpers.mjs';
+import { test, expect, open, go, openChart, hook, finmind, pasteToken } from './helpers.mjs';
 
 const stat = (page, m) => hook(page, 'season-stat', `[data-m="${m}"]`);
 
-test('季節性：關掉完整歷史就不連出去，打開後算出 12 個月 @phone', async ({ page }) => {
-  await openChart(page, '2330');
-  await hook(page, 'toggle-long').click();
-  await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'false');
-  const asked = await finmind(page, '2330');
-  await go(page, '#/season/2330');
+test('季節性：沒接 token 就不連出去，接上後算出 12 個月 @phone', async ({ page }) => {
+  const asked = await finmind(page, '2330', { token: false });
+  await open(page, '#/season/2330');
   await expect(hook(page, 'season-open-long')).toBeVisible();
   expect(asked).toEqual([]);
   await hook(page, 'season-open-long').click();
-  await hook(page, 'dialog-ok').click();
+  await pasteToken(page);
   await expect(hook(page, 'season-stat')).toHaveCount(12);
   // 假資料從 2021-01 到 2026-05，本站的資料從 2026-06 接上，接不起來的六月不算，十二月還沒過完
   await expect(stat(page, 2)).toHaveAttribute('data-years', '6');

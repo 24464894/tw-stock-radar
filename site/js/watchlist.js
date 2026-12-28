@@ -27,6 +27,14 @@ export async function addTo(byCode, code) {
   // 新的台股接在台股後面、美股接在最後
   await setWatchlist(isUs(code) ? [...list, key] : [...getList(byCode), key, ...list.slice(getList(byCode).length)]);
 }
+/** 一次加好幾檔台股，已經有的跳過。回傳真的加了幾檔 */
+export async function addMany(byCode, codes) {
+  const mine = getList(byCode), more = codes.filter(c => byCode.has(c) && !mine.includes(c)), list = all(byCode);
+  if (!more.length) return 0;
+  if (list.length + more.length > MAX_WATCHLIST) throw new Error(`自選最多 ${MAX_WATCHLIST} 檔，請先移除一些`);
+  await setWatchlist([...mine, ...more, ...list.slice(mine.length)]);
+  return more.length;
+}
 export const removeFrom = (byCode, code) => setWatchlist(all(byCode).filter(c => c !== pack(code)));
 /** 在自選就移除，不在就加入。回傳現在在不在 */
 export async function toggleWatch(byCode, code) {

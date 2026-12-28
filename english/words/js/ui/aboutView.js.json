@@ -4,8 +4,6 @@
  "這幾天沒有存檔，本站的資料少一根 K 線：{0}。線圖有載入多年歷史時會補上，沒有時會在那裡標出來。": "No saved file exists for these days, so this site's data is missing a candle: {0}. Charts fill the gap when the multi-year history is loaded, and mark it when it isn't.",
  "歷史資料": "Price history",
  "官方開放資料每天只提供當天。{0}到本站開始抓資料之前的部分，來自其他人每天保存、同樣以政府資料開放授權條款釋出的官方檔案：": "Official open data only covers the current day. The earlier part ({0}, up to when this site started collecting) comes from official files that other people saved each day and released under the same open government data license:",
- "更早的歷史和上市股票的三大法人，看線圖、財報和季節性時，由你的瀏覽器直接向": "For older history and TWSE institutional investors, the chart, financials and seasonality pages have your browser query ",
- "查詢。資料不會經過或存在本站，FinMind 會看到你的 IP 和查的股票，限個人非商業使用。不想用的話，按線圖上方的「完整歷史」關掉。": " directly. That data never passes through or stays on this site. FinMind sees your IP address and which stocks you look up, and its data is for personal, non-commercial use only. If you'd rather not use it, turn it off with \"Full history\" above the chart.",
  "略過（{0}）": "skipped ({0})",
  "成功 {0} 筆": "{0} rows",
  "失敗（{0}）": "failed ({0})",
@@ -43,5 +41,15 @@
  "用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的": "Indicators written in Pine Script can be drawn right on a stock's chart. The open-source",
  "在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。": "engine calculates them in your browser, in an isolated area that can't read your account. Numbers may differ slightly from TradingView. Only the same stock's daily, weekly and monthly bars are available.",
  "遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。": "After a split or capital reduction, earlier prices are first converted to today's basis, and lines drawn on the price are converted back. This differs from the built-in indicators, which restart from that day.",
- "開始寫指標": "Start writing an indicator"
+ "開始寫指標": "Start writing an indicator",
+ "多年歷史（用你自己的 FinMind token）": "Multi-year history (with your own FinMind token)",
+ "更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的": "Older Taiwan history, institutional investors for TWSE stocks, multi-year quarterly reports and multi-year US daily bars need your own ",
+ "token。你的瀏覽器會直接向 FinMind 查，資料和 token 都不會經過或存在本站，FinMind 會看到你的 IP 和查的股票。沒接的話，網站不會連到 FinMind，看到的是本站自己的資料。": " token. Your browser queries FinMind directly. Neither the data nor the token passes through or is saved on this site. FinMind sees your IP address and the stocks you look up. Without a token, the site never contacts FinMind and shows its own data.",
+ "已經接上，管理 token": "Connected. Manage token",
+ "接上 FinMind token": "Connect a FinMind token",
+ "你記的持股存在哪裡": "Where your holdings are saved",
+ "沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在": "Without signing in, they stay in this device's browser. Once you sign in, everything you've entered is saved to your account, including entries from before. It's never public, and other members and the site's admin page can't see it, but the person who runs this site can see it in the database. If you don't want anyone to see it, don't sign in. You can export or delete everything at any time on the ",
+ "持股頁": "Holdings page",
+ "匯出或全部刪除，刪除帳號時會一起刪掉。": ". It's also deleted when you delete your account.",
+ "在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。": "Only after you connect your FinMind token on the Holdings page, or press “Look up dividends and past prices” there, does your browser query FinMind directly with your token for the stocks you've entered. FinMind sees the stock codes, your token and your IP address, but not your shares, costs or amounts."
 }

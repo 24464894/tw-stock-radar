@@ -8,13 +8,15 @@ import { esc, cls } from './html.js';
 import { KChart } from './kchart.js';
 import { miniChart } from './miniChart.js';
 import { dialog, toast, downloadCSV } from './widgets.js';
+import { askLong, finmindCredit } from './longDialog.js';
+import { addMany } from '../watchlist.js';
 
 const n0 = v => (has(v) ? (Math.round(v) || 0).toLocaleString() : '—'), sg = v => `${Math.round(v) > 0 ? '+' : ''}${n0(v)}`;
 const pc = v => (has(v) && Number.isFinite(v) ? `${v >= 0.005 ? '+' : ''}${(Math.round(v * 100) / 100 || 0).toFixed(2)}%` : '—');
 const money = v => (has(v) ? `<span class="${cls(Math.round(v))}">${sg(v)}</span>` : '—');
 const shares = q => (q && q % 1000 === 0 ? `${(q / 1000).toLocaleString()} 張` : `${q.toLocaleString()} 股`);
 const FIRST = 20;       // 紀錄先列幾筆
-const NO_LONG = { long: new Map(), bad: [], limit: false };
+const NO_LONG = { long: new Map(), bad: [], why: null };
 
 let chart = null, long = { key: null, ...NO_LONG }, busy = null, on = false, all = false, drawn = 0;
 export const destroyHoldings = () => { chart?.destroy(); chart = null; };
@@ -81,13 +83,13 @@ function draw(root, x) {
       ${tile('hd-divs', '領到的股利', n0(sum.divs), `已實現損益 ${money(sum.realized)}`, '', Math.round(sum.divs))}
       ${tile('hd-total', '總損益', sg(sum.total), `報酬率 ${pc(sum.ret)}　最多投入 ${n0(sum.base)}`, cls(sum.total), Math.round(sum.total))}</section>
     ${gaps.length ? `<div class="note hd-gaps" data-hook="holdings-gaps">${gaps.map(g => `<p data-k="${g.k}"><b>${names(g.codes, byCode)}</b>：${GAP[g.k](g)}。${g.k === 'long' && !on ? '<button class="btn sm" data-a="long">幫我查</button>' : ''}</p>`).join('')}</div>` : ''}
-    <div class="card flush"><header><h3>庫存 <small class="muted">${held.length} 檔</small></h3></header>${held.length ? `<div class="table-wrap tall" data-hook="hd-list"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>當天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code"><b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${early.has(s.code) ? '<span class="tag warn">還沒算分割和股利</span>' : ''}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
-        ${td('數量', shares(s.qty))}${td('均價', fmt(s.cost / s.qty))}${td('現價', fmt(s.price))}${td('當天', money(s.today))}${td('市值', `${n0(s.mv)}${has(s.weight) ? ` <small>${s.weight.toFixed(0)}%</small>` : ''}`)}${td('未實現', `${money(s.float)} <small>${pc(s.floatPct)}</small>`)}${td('股利', n0(s.divs))}${td('總損益', money(s.total))}<td class="hd-act"><button class="btn sm" data-hook="hd-sell" data-sell="${esc(s.code)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">現在沒有庫存。</p>'}</div>
+    <div class="card flush"><header class="row"><h3>庫存 <small class="muted">${held.length} 檔</small></h3>${held.length ? '<button class="btn sm" data-a="watch" data-hook="holdings-watch">全部加進自選</button>' : ''}</header>${held.length ? `<div class="table-wrap tall" data-hook="hd-list"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>當天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code"><b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${early.has(s.code) ? '<span class="tag warn">還沒算分割和股利</span>' : ''}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
+        ${td('數量', shares(s.qty))}${td('均價', fmt(s.cost / s.qty))}${td('現價', fmt(s.price))}${td('當天', money(s.today))}${td('市值', `${n0(s.mv)}${has(s.weight) ? ` <small>${s.weight.toFixed(0)}%</small>` : ''}`)}${td('未實現', `${money(s.float)} <small>${pc(s.floatPct)}</small>`)}${td('股利', n0(s.divs))}${td('總損益', money(s.total))}<td class="hd-act">${byCode.has(s.code) ? `<button class="btn sm" data-bell="${esc(s.code)}" data-hook="hd-alert">警示</button>` : ''}<button class="btn sm" data-hook="hd-sell" data-sell="${esc(s.code)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">現在沒有庫存。</p>'}</div>
     ${versusCard(sum, byCode)}
     ${divCard(sum, name)}
     ${gone.length ? `<div class="card flush"><header><h3>已經賣光 <small class="muted">${gone.length} 檔</small></h3></header><div class="table-wrap"><table class="grid"><thead><tr><th>股票</th><th></th><th>已實現</th><th>股利</th><th>總損益</th></tr></thead><tbody>${gone.map(s => `<tr data-hook="hd-gone" data-code="${esc(s.code)}"><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}</td><td>${money(s.realized)}</td><td>${n0(s.divs)}</td><td>${money(s.total)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
     <div class="card flush"><header class="row"><h3>紀錄 <small class="muted">自己記的 ${state.rows.length} 筆</small></h3><button class="btn sm danger" data-a="clear" data-hook="holdings-clear">全部刪除</button></header><div class="table-wrap tall"><table class="grid hd-log"><thead><tr><th>日期</th><th>股票</th><th>內容</th><th>股數</th><th>價格</th><th>費用</th><th>結果</th><th></th></tr></thead><tbody>${list.map(l => logRow(l, name)).join('')}</tbody></table></div>${log.length > list.length ? `<p class="pad-x"><button class="btn sm" data-a="all" data-hook="hd-all">顯示全部 ${log.length} 筆</button></p>` : ''}</div>
-    <p class="muted small">成本用平均成本法，買進手續費算在成本裡。未實現損益還沒扣賣出時的手續費和稅。股利在除息那天就算進來，沒有扣匯費和二代健保補充保費。沒有算融資利息，也不支援融券。${on ? '歷史股價和股利由 FinMind 提供，限個人非商業使用；它看得到你查了哪些股票代號，看不到股數和金額。<button class="link-btn" data-a="nolook" data-hook="holdings-nolook">不要再查</button>　' : ''}這裡只是記帳，不是投資建議。</p></div>`;
+    <p class="muted small">成本用平均成本法，買進手續費算在成本裡。未實現損益還沒扣賣出時的手續費和稅。股利在除息那天就算進來，沒有扣匯費和二代健保補充保費。沒有算融資利息，也不支援融券。${on ? `以前的股價和股利：${finmindCredit()}。FinMind 看得到你查了哪些股票代號，看不到股數和金額。<button class="link-btn" data-a="nolook" data-hook="holdings-nolook">不要再查</button>　` : ''}這裡只是記帳，不是投資建議。</p></div>`;
   drawVersus(root, sum.versus);
   const years = root.querySelector('.hd-years');
   if (years) miniChart(years, { title: '每年領到的股利', sub: '元', labels: sum.byYear.map(y => String(y[0])), series: [{ name: '股利', values: sum.byYear.map(y => y[1]), color: PAL[3] }], fmt: v => (v >= 1e4 ? `${+(v / 1e4).toFixed(1)}萬` : n0(v)), height: 170 });
@@ -106,11 +108,13 @@ function logRow(l, name) {
 }
 
 const WHY = { init: '用「已經持有」記的，不知道當初哪天買', short: '賣出比庫存多', data: '沒有歷史股價或現價', old: '買的時候還沒有 0050' };
+const SEES = 'FinMind 會看到你記過的股票代號、你的 token 和 IP，看不到股數、成本和金額。';
 function versusCard(sum, byCode) {
   const v = sum.versus, card = body => `<div class="card" data-hook="hd-versus"><h3>同樣的錢，如果都買 0050</h3>${body}</div>`;
-  if (!on) return card(`<p class="muted">要先查你記過的股票多年的股價和股利才能算。查好以後，以前的股利、配股、減資和分割也會自動算進來。</p><button class="btn primary" data-a="long" data-hook="holdings-long">查股利和歷史股價</button>`);
+  if (!on && !longHistory.hasToken()) return card(`<p class="muted">要接上你自己的 FinMind token（免費註冊就有），用它查你記過的股票多年的股價和股利才能算。查好以後，以前的股利、配股、減資和分割也會自動算進來。</p><p class="muted small">${SEES}</p><button class="btn primary" data-a="long" data-hook="holdings-long">接上 FinMind token</button>`);
+  if (!on) return card(`<p class="muted">要先用你的 FinMind token 查你記過的股票多年的股價和股利才能算。查好以後，以前的股利、配股、減資和分割也會自動算進來。</p><button class="btn primary" data-a="long" data-hook="holdings-long">查股利和歷史股價</button>`);
   if (busy) return card('<p class="muted" data-hook="holdings-loading">查股利和歷史股價…</p>');
-  const failed = long.bad.length ? `<p class="warn-text" data-hook="holdings-bad">${names(long.bad, byCode)} 沒查到歷史資料${long.limit ? '，因為 FinMind 的免費查詢次數用完了，半小時後再試' : ''}。<button class="btn sm" data-a="retry" data-hook="holdings-retry">再查一次</button></p>` : '';
+  const failed = long.bad.length ? `<p class="warn-text" data-hook="holdings-bad">${names(long.bad, byCode)} 沒查到歷史資料${long.why ? `：${esc(long.why.message)}` : ''}。<button class="btn sm" data-a="retry" data-hook="holdings-retry">再查一次</button>${longHistory.needsToken(long.why) ? '<button class="btn sm" data-a="token" data-hook="holdings-token">換一個 token</button>' : ''}</p>` : '';
   if (!v) return card(failed || '<p class="muted">0050 的歷史股價沒查到，先不能比。</p>');
   const left = v.left.length ? `<p class="muted small">沒放進來比的：${Object.entries(WHY).map(([k, t]) => { const l = v.left.filter(s => s.why === k); return l.length ? `${names(l.map(s => s.code), byCode)}（${t}）` : ''; }).filter(Boolean).join('；')}。</p>` : '';
   if (!v.use) return card(`${failed}<p class="muted">還沒有可以比的買賣。</p>${left}`);
@@ -132,7 +136,7 @@ function drawVersus(root, v) {
 function divCard(sum, name) {
   if (!sum.byYear.length && !sum.coming.length) return '';
   const per = c => [c.per ? `每股 ${+c.per.toFixed(4)} 元，約 ${n0(c.cash)} 元` : '', c.stock ? `配股約 ${n0(c.shares)} 股` : '', !c.per && !c.stock ? '金額還沒公布' : ''].filter(Boolean).join('，');
-  return `<div class="card"><h3>股利</h3><div class="hd-div">${sum.byYear.length ? '<div class="hd-years" data-hook="hd-years"></div>' : ''}<div><b>接下來除權息</b>${sum.coming.length ? `<ul class="plain" data-hook="hd-coming">${sum.coming.slice(0, 8).map(c => `<li><b>${esc(c.d.slice(5).replace('-', '/'))}</b> ${esc(name(c.code))} <span>${per(c)}</span></li>`).join('')}</ul>` : '<p class="muted">手上的股票最近沒有公布除權息。</p>'}</div></div></div>`;
+  return `<div class="card"><h3>股利</h3><div class="hd-div">${sum.byYear.length ? '<div class="hd-years" data-hook="hd-years"></div>' : ''}<div><b>接下來除權息</b> <a class="btn sm" href="#/calendar" data-hook="hd-calendar">行事曆</a>${sum.coming.length ? `<ul class="plain" data-hook="hd-coming">${sum.coming.slice(0, 8).map(c => `<li><b>${esc(c.d.slice(5).replace('-', '/'))}</b> ${esc(name(c.code))} <span>${per(c)}</span></li>`).join('')}</ul>` : '<p class="muted">手上的股票最近沒有公布除權息。</p>'}</div></div></div>`;
 }
 
 // ---------- 記一筆 ----------
@@ -201,10 +205,19 @@ function bind(root, x, state, sum) {
     try {
       if (a === 'add') await entry(x);
       else if (a === 'import') await importFile(x);
-      else if (a === 'csv') downloadCSV('我的持股.csv', H.csvRows(sum, x.byCode));
+      else if (a === 'csv') {
+        downloadCSV('我的持股.csv', H.csvRows(sum, x.byCode));
+        if (H.leftOut(sum)) toast('檔案裡沒有從 FinMind 查來的除權息，那些不能下載');
+      } else if (a === 'watch') {
+        const n = await addMany(x.byCode, sum.held.map(s => s.code));
+        toast(n ? `加了 ${n} 檔到自選。選股、籌碼、行事曆、公告、警示和回測都能只看自選` : '持股都已經在自選裡了');
+      }
       else if (a === 'long') {
-        if (await dialog({ title: '查股利和歷史股價', ok: '開始查', body: `<p>由你的瀏覽器直接向 FinMind 查你記過的每一檔，和比較用的 0050。</p><ul class="muted small"><li>FinMind 會看到這些股票代號和你的 IP，看不到股數、成本和金額。</li><li>一檔用 5 次查詢，免費的每小時約 300 次。查過的 6 小時內不用再查。</li><li>資料只限個人、非商業使用，<a href="${longHistory.TERMS}" target="_blank" rel="noopener">看條款</a>。</li></ul>` })) { await longHistory.setOn(true); await B.setLook(true); x.again(); }
+        // 還沒接 token 的人，卡片上已經寫了會查什麼，接上就是同意；接過的再問一次，因為持股清單比單看一檔更私密
+        const yes = !longHistory.hasToken() || await dialog({ title: '查股利和歷史股價', ok: '開始查', body: `<p>你的瀏覽器會用你的 token 直接向 FinMind 查你記過的每一檔，和比較用的 0050。</p><ul class="muted small"><li>${SEES}</li><li>一檔用 5 次查詢。查過的 6 小時內不用再查。FinMind 寫免費會員每小時 600 次。</li><li>查到的資料只給你自己看，<a href="${longHistory.TERMS}" target="_blank" rel="noopener">看 FinMind 的條款</a>。</li></ul>` });
+        if (yes && await askLong()) { await B.setLook(true); x.again(); }
       } else if (a === 'nolook') { await B.setLook(false); toast('好，之後不會再查'); x.again(); }
+      else if (a === 'token') { if (await askLong({ change: true })) fetchLong(root, x, true); }
       else if (a === 'retry') { longHistory.retry(); fetchLong(root, x, true); }
       else if (a === 'all') { all = true; draw(root, x); }
       else if (a === 'clear') {

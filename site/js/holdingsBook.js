@@ -27,7 +27,7 @@ export const today = (now = Date.now()) => new Date(now + 8 * 3600e3).toISOStrin
 /** 新增一筆；給 old 就是修改那一筆 */
 export const put = (form, old = null) => { const row = H.makeRow(form, today()); return change(s => { if (old) s.rows.splice(find(s, old), 1, row); else s.rows.push(row); if (Number.isFinite(form.discount)) s.discount = Math.min(100, Math.max(0, form.discount)); }); };
 export const remove = row => change(s => { s.rows.splice(find(s, row), 1); });
-/** 要不要查。持股清單比單看一檔更私密，所以就算「完整歷史」本來就開著，也要在這一頁同意過才查 */
+/** 要不要查。持股清單比單看一檔更私密，所以就算「完整歷史」本來就開著，也要在這一頁同意過才查。在這一頁接上 token 也算同意，那裡寫了會查什麼 */
 export const setLook = async v => { await change(s => { s.look = v; }); if (!v) await longHistory.forgetHolds(); };
 export const mayLook = async () => load().look && await longHistory.isOn(true);
 export const clear = () => { userdata.set(KIND, KEY, null, { silent: true }); return longHistory.forgetHolds(); };
@@ -39,25 +39,25 @@ export async function add(rows, replace = false) { let n = rows.length; await ch
 export function decode(buf) { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('big5').decode(buf); } }
 
 /**
- * 查每一檔從第一次買進起的收盤價和除權息，加上比較用的 0050。使用者在這一頁同意才會查。
- * FinMind 會看到查了哪些代號，不會看到股數和金額。回傳 { long: Map, bad: [代號], limit }。
+ * 查每一檔從第一次買進起的收盤價和除權息，加上比較用的 0050。用的是使用者自己的 FinMind token，沒有 token 或沒在這一頁同意就不會查。
+ * FinMind 會看到查了哪些代號，不會看到股數和金額。回傳 { long: Map, bad: [代號], why: 停下來的原因 }，why 是錯誤物件。
  */
 export async function loadLong(rows, onStep = () => {}) {
   const first = new Map(); let all = null;
   for (const r of rows) { if (!first.has(r.code) || r.d < first.get(r.code)) first.set(r.code, r.d); if (r.k !== 'i' && r.k !== 'a' && (!all || r.d < all)) all = r.d; }
   if (all && !(first.get(H.BENCH) < all)) first.set(H.BENCH, all);
   // 往前多抓幾天，買進那天沒開盤也有前一天的收盤價可以用
-  const list = [...first], long = new Map(), bad = []; let limit = false, n = 0;
+  const list = [...first], long = new Map(), bad = []; let why = null, n = 0;
   const back = d => new Date(Date.parse(d) - 14 * 864e5).toISOString().slice(0, 10);
   const work = async () => {
     for (let x = list.shift(); x; x = list.shift()) {
-      if (limit) { bad.push(x[0]); continue; }
-      try { long.set(x[0], await longHistory.getHold(x[0], back(x[1]))); } catch (err) { bad.push(x[0]); if (err instanceof longHistory.LimitError) limit = true; }
+      if (why) { bad.push(x[0]); continue; }
+      try { long.set(x[0], await longHistory.getHold(x[0], back(x[1]))); } catch (err) { bad.push(x[0]); if (err instanceof longHistory.LimitError || longHistory.needsToken(err)) why ??= err; }
       onStep(++n, first.size);
     }
   };
   await Promise.all([work(), work(), work()]);
-  return { long, bad, limit };
+  return { long, bad, why };
 }
 
 export const summary = (s, ctx) => H.summarize(s, ctx);

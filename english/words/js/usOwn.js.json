@@ -52,5 +52,7 @@
  "第 {0} 欄": "Column {0}",
  "至少要選日期和收盤價是哪一欄": "At least choose which columns are the date and the closing price",
  "整理後沒有剩下能用的資料，請檢查欄位選得對不對": "Nothing usable was left after cleaning up. Check that the columns are right",
- "價格照檔案裡的，沒有另外還原": null
+ "價格照檔案裡的，沒有另外還原": null,
+ "FinMind 查不了 {0} 這種代號": "FinMind can't look up symbols like {0}",
+ "FinMind 沒有 {0} 的資料": "FinMind has no data for {0}"
 }

@@ -295,7 +295,7 @@ test('從線圖加價位警示', async ({ page }) => {
 
 const bars = page => cell(page).getAttribute('data-bars').then(Number);
 
-test('完整歷史：打開個股就自動載入，關掉會記得，也能再打開 @phone', async ({ page }) => {
+test('完整歷史：接了 token，打開個股就自動載入，關掉會記得，也能再打開 @phone', async ({ page }) => {
   const asked = await finmind(page, '2330');
   await openChart(page, '2330');
   await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
@@ -315,8 +315,7 @@ test('完整歷史：打開個股就自動載入，關掉會記得，也能再�
   await expect(cell(page)).toHaveAttribute('data-bars', '130');
   await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'false');
   expect(asked).toHaveLength(3);                     // 關掉之後不能連出去
-  await hook(page, 'long-open').click();
-  await hook(page, 'dialog-ok').click();
+  await hook(page, 'long-open').click();             // token 還在，不用再貼
   await expect.poll(() => bars(page)).toBeGreaterThan(1000);
 });
 

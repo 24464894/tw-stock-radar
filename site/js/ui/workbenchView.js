@@ -14,8 +14,8 @@ import { esc, cls, legendHtml } from './html.js';
 import { KChart } from './kchart.js';
 import { renderDrawings } from './drawingsView.js';
 import { popover, closePopover, dialog, askText, toast, download, downloadCSV } from './widgets.js';
-import { askLong, aboutLong } from './longDialog.js';
 import { mineMenu, inputsDialog, IndicatorDock } from './indicatorView.js';
+import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
 
 const ICON = {
   cursor: 'M4 2l10 8-5 .6L12 16l-2 1-3-5.4L4 15z', trend: 'M3 15L15 3M3 15h.01M15 3h.01', ray: 'M3 15L16 4M3 15h.01M9 10h.01', extend: 'M1 17L17 1M6 12h.01M12 6h.01', arrow: 'M3 15L15 3M8 3h7v7',
@@ -117,7 +117,7 @@ export class Workbench {
       <select data-hook="chart-scale" data-k="scale" aria-label="價格座標">${SCALES.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
       <button class="tb" data-act="alert" data-hook="open-alert" title="股價碰到某個價位時提醒">＋ 警示</button>
       <button class="tb" data-act="replay" data-hook="toggle-replay" title="從過去某一天開始，一根一根往後看">回放</button>
-      <button class="tb" data-act="long" data-hook="toggle-long" title="補上多年的 K 線、三大法人和融資融券">完整歷史</button>
+      <button class="tb" data-act="long" data-hook="toggle-long" title="用你的 FinMind token 補上多年的 K 線、三大法人和融資融券">完整歷史</button>
       <span class="spacer"></span>
       <select data-hook="chart-grid" data-k="grid" aria-label="圖表數量">${GRIDS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
       <button class="tb" data-act="layouts" data-hook="open-layouts">版面</button>
@@ -150,7 +150,8 @@ export class Workbench {
     this.foot.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.span) { for (const c of this.cells) c.showSpan(Number(b.dataset.span)); return; }
-      if (b.dataset.a === 'about') aboutLong().then(off => { if (off) this.reloadAll('已關掉完整歷史'); });
+      if (b.dataset.a === 'about') aboutLong().then(changed => { if (changed) this.reloadAll(); });
+      if (b.dataset.a === 'change') askLong({ change: true }).then(yes => { if (yes) this.reloadAll(); });
       if (b.dataset.a === 'open') this.toggleLong();
       if (b.dataset.a === 'retry') { longHistory.retry(); this.cell().loadLong(this.cell().code); }
     });
@@ -162,10 +163,10 @@ export class Workbench {
     const { bars, long } = c.doc, from = `${esc(bars[0][0])} 起，${bars.length.toLocaleString()} 天`, btn = (a, t) => `<button class="link-btn" data-a="${a}" data-hook="long-${a}">${t}</button>`;
     el.dataset.state = long ? 'on' : c.long;
     el.dataset.days = bars.length;
-    el.innerHTML = long ? `${from}。多年歷史由你的瀏覽器向 FinMind 查 ${btn('about', '說明')}`
+    el.innerHTML = long ? `${from}。${finmindCredit()} ${btn('about', '說明')}`
       : c.long === 'loading' ? `正在向 FinMind 查多年歷史，先看本站的 ${from}`
-        : c.long === 'failed' ? `<span class="warn-text">${esc(c.longError)}</span>，先看本站的 ${from} ${btn('retry', '再試一次')}`
-          : `${from} ${btn('open', '載入多年歷史')}`;
+        : c.long === 'failed' ? `<span class="warn-text">${esc(c.longError)}</span>，先看本站的 ${from} ${btn('retry', '再試一次')} ${c.needsToken ? btn('change', '換一個 token') : btn('about', '說明')}`
+          : `${from} ${btn('open', openLabel())}`;
   }
 
   // ---------- 完整歷史 ----------
@@ -325,8 +326,12 @@ export class Workbench {
       const c = this.cell(); if (!c.x) return;
       if (m === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else this.area.closest('.chart-view').requestFullscreen?.(); return; }
       const last = c.raw.times.at(-1), name = `${c.code}_${last}`, type = TYPES.find(t => t[0] === this.s.type);
-      if (m === 'png') c.chart.toImage(`${c.doc.name} ${c.code}  ${TF.find(t => t[0] === c.tf)[1]}線${c.x.byPrice ? ` ${type[1]} ${priceNote(type[0], this.s.price[type[0]], c.x.box)}` : ''}  ${last}`).toBlob(b => download(`${name}.png`, b));
-      if (m === 'csv') downloadCSV(`${name}.csv`, csvRows(c.doc, c.raw, c.tf));
+      if (m === 'png') c.chart.toImage(`${c.doc.name} ${c.code}  ${TF.find(t => t[0] === c.tf)[1]}線${c.x.byPrice ? ` ${type[1]} ${priceNote(type[0], this.s.price[type[0]], c.x.box)}` : ''}  ${last}${c.doc.long ? `  ${longHistory.CREDIT}` : ''}`).toBlob(b => download(`${name}.png`, b));
+      if (m === 'csv') {      // FinMind 不准網站提供它的原始資料下載，只匯出本站自己的日子
+        const own = c.doc.own || c.doc;
+        downloadCSV(`${name}.csv`, csvRows(own, makeContext(own, c.tf, this.desk.upto, this.ctx.exdiv(c.code)), c.tf));
+        if (c.doc.own) toast('只匯出本站自己的資料，FinMind 的歷史不能下載');
+      }
     });
   }
 
@@ -460,7 +465,7 @@ class Cell {
   }
   /** 先畫本站的資料，完整歷史查到了再換上去。查不到不擋畫面，說明寫在線圖下方 */
   async loadLong(code) {
-    const doc = this.doc, still = () => this.want === code && this.doc === doc, state = (s, why = '') => { this.long = s; this.longError = why; if (this === this.wb.cell()) this.wb.syncFoot(); };
+    const doc = this.doc, still = () => this.want === code && this.doc === doc, state = (s, err = null) => { this.long = s; this.longError = err?.message || ''; this.needsToken = longHistory.needsToken(err); if (this === this.wb.cell()) this.wb.syncFoot(); };
     state('off');
     if (!await longHistory.isOn() || !still()) return;
     state('loading');
@@ -474,7 +479,7 @@ class Cell {
       this.render({ keepView: true });
       state('on');
       if (this === this.wb.cell() && !this.wb.desk.replay) this.wb.ctx.onLong(code, long);
-    } catch (err) { if (still()) state('failed', err.message); }
+    } catch (err) { if (still()) state('failed', err); }
   }
   reloadDrawings() {
     if (!this.code || this.saving) return;
@@ -538,7 +543,7 @@ const note = `${priceNote(s.type, s.price[s.type], x.box)}，只看收盤價${ov
     panes.unshift({ key: 'main', series: main, fmt: v => fmt(v, 2), lastTag: () => ({ value: raw.c[m - 1], color: (raw.chg[m - 1] ?? 0) < 0 ? DOWN : UP }),
       legend: i => {
         const b = x.bars[i], g = x.chg[i];
-        return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${x.byPrice ? `<span class="pill">${type[1]}</span>` : ''}${multi ? '' : `<span class="pill">${market}</span>`}${replay ? '<span class="pill replay">回放中</span>' : ''}${doc.long ? '<span class="pill" title="本站沒有的日子由 FinMind 提供">資料來源 FinMind</span>' : ''}</div>
+        return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${x.byPrice ? `<span class="pill">${type[1]}</span>` : ''}${multi ? '' : `<span class="pill">${market}</span>`}${replay ? '<span class="pill replay">回放中</span>' : ''}${doc.long ? `<span class="pill" title="本站沒有的日子由 FinMind 提供">${longHistory.CREDIT}</span>` : ''}</div>
           ${x.byPrice ? priceLegend(s.type, x, i) : `<div class="lg-ohlc ${cls(g ?? 0)}"><span><em>開</em>${b[1]}</span><span><em>高</em>${b[2]}</span><span><em>低</em>${b[3]}</span><span data-hook="legend-close"><em>收</em>${b[4]}</span>
           <span>${g === null ? '' : `${sign(g)}${fmt(g)} (${sign(g)}${fmt(x.pct(i))}%)`}</span><span><em>量</em>${b[5].toLocaleString()} 張</span><span class="date">${esc(b[0])}</span></div>`}
           ${lostAt.has(i) ? `<div class="lg-row"><span class="lg-muted" data-hook="legend-gap">前面少一天：${esc(lostAt.get(i).join('、'))} 本站沒有資料</span></div>` : ''}

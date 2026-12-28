@@ -7,6 +7,7 @@ import { findRange, shownDays, outOfReach, pickDays } from '../../strategy/range
 import { num, numPct as pct } from '../../format.js';
 import { esc, cls as tone } from '../html.js';
 import { download } from '../widgets.js';
+import { askLong, openLabel, finmindCredit } from '../longDialog.js';
 import { lineChart } from './lineChart.js';
 
 const COLOR = { mine: 'var(--bt-mine)', bench: 'var(--bt-bench)', dd: 'var(--bt-dd)' };
@@ -32,7 +33,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
         <div class="st-when" role="group" aria-label="時段">
           <div class="st-when-pick"><span>時段</span>${Object.entries(PERIODS).filter(([k]) => k !== 'custom').map(([k, v]) => `<button type="button" class="chip-btn" data-hook="set-period" data-period="${k}">${v}</button>`).join('')}</div>
           <div class="st-when-days"><label>從<input type="date" id="s-start" data-hook="set-start"></label><label>到<input type="date" id="s-end" data-hook="set-end"></label></div>
-          <small id="s-range" data-hook="set-range" role="status"></small>
+          <small id="s-range" data-hook="set-range" role="status"></small> <button type="button" class="link-btn" id="s-long" data-hook="set-long" hidden></button>
         </div>
         <div class="toolbar">
           <button class="btn primary" id="st-run" data-hook="run-backtest">開始回測</button>
@@ -69,6 +70,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     });
     for (const k of ['start', 'end']) { const el = $(`#s-${k}`); if (document.activeElement !== el) el.value = days[k]; el.min = range.from || ''; el.max = range.to || ''; }
     $('#s-range').textContent = rangeText();
+    $('#s-long').hidden = range.long !== false; $('#s-long').textContent = openLabel();
   }
   function rangeText() {
     if (!range.from) return range.more ? '正在查有多長的歷史…' : '';
@@ -76,10 +78,11 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     if (range.markets?.length > 1) return `可以選的資料：${range.markets.map(m => `${MARKET[m.market]}從 ${m.from} 開始`).join('，')}，都到 ${range.to}。`;
     const span = `可以選 ${range.from} 到 ${range.to}。`;
     if (range.more) return `${span}正在查更早的歷史…`;
-    if (range.long === null) return `${span}更早的歷史現在查不到，晚點再試。`;
-    return range.long === false ? `${span}想選更早的，先在個股線圖上方打開「完整歷史」。` : span;
+    if (range.long === null) return `${span}更早的歷史查不到：${range.why}。`;
+    return range.long === false ? `${span}想選更早的，要用你自己的 FinMind token。` : span;
   }
   controls.querySelector('.st-when').addEventListener('click', e => { const b = e.target.closest('[data-period]'); if (b) change(changeSetting(settings, 'period', b.dataset.period)); });
+  $('#s-long').onclick = async () => { if (await askLong()) { asked = null; draw(); } };
   controls.querySelector('.st-when').addEventListener('change', () => change(cleanSettings(pickDays(settings, { start: $('#s-start').value, end: $('#s-end').value }))));
   function change(s) { settings = s; draw(); onSettings(settings); }
   controls.querySelector('.st-set').addEventListener('change', e => {
@@ -149,6 +152,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
       </tbody></table></div>${all.length > 500 ? '<p class="muted small">只列出最近 500 筆，完整的請下載 CSV。</p>' : ''}` : '<p class="muted">這段時間沒有任何一筆交易。可能是條件太嚴，或指標天數太長。' + (r.pine ? '也可能是本金不夠買程式裡設定的股數。' : '') + '</p>'}
       <details class="st-how"><summary>這個回測怎麼算、有什麼限制</summary><ul>${rules(r).map(([a, b]) => `<li><b>${a}：</b>${b}</li>`).join('')}
       </ul></details>
+      ${r.finmind ? `<p class="muted small">${finmindCredit()}</p>` : ''}
     </div>`;
     const money = v => num(v, 0), short = v => (Math.abs(v) >= 1e4 ? `${num(v / 1e4, Number.isInteger(v / 1e4) ? 0 : 1)}萬` : num(v, 0));
     lineChart($('#c-eq'), {
@@ -167,7 +171,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     trades = [];
     const plots = plotLines(r);
     out.innerHTML = `<div class="card st-res" data-hook="indicator-result"><h3>${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')} <span class="muted small">指標，沒有買賣</span></h3>
-      <div id="c-px"></div><div id="c-pine"></div></div>`;
+      <div id="c-px"></div><div id="c-pine"></div>${r.finmind ? `<p class="muted small">${finmindCredit()}</p>` : ''}</div>`;
     lineChart($('#c-px'), { dates: r.dates, axis: v => num(v, v < 100 ? 1 : 0), tip: v => num(v), height: 260, series: [{ name: '收盤價', color: COLOR.bench, values: r.price }, ...colored(plots.overlay)] });
     drawPane($('#c-pine'), r, plots);
   }
@@ -178,7 +182,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     run,
     /** 換成別的設定（不會觸發 onSettings） */
     set(s) { settings = cleanSettings(s); draw(); },
-    /** 重新打開這一頁：可以選的時段可能變了（例如剛打開「完整歷史」） */
+    /** 重新打開這一頁：可以選的時段可能變了（例如剛接上 FinMind token） */
     recheck() { asked = null; draw(); },
     setKind(v) { pine = v; draw(); },
     clear() { running = null; cancelRun(); out.innerHTML = ''; $('#st-busy').textContent = ''; $('#st-stop').hidden = true; },

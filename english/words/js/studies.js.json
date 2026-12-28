@@ -76,10 +76,7 @@
  "帶寬": "Bandwidth",
  "能量潮 OBV": "On-balance volume OBV",
  "籌碼": "Flows",
- "上市股票要先打開「完整歷史」": "For TWSE stocks, turn on Full history first",
- "上市股票要按上方「完整歷史」才有": "For TWSE stocks, turn on Full history above",
  "法人累計買賣超": "Institutions, cumulative net buy",
- "從資料第一天開始累加，上市股票要先打開「完整歷史」": "Added up from the first day of data. For TWSE stocks, turn on Full history first",
  "融資餘額": "Margin balance",
  "增減": "Change",
  "融券與券資比": "Short sales and short/margin ratio",
@@ -96,5 +93,8 @@
  "千張以上": "1,000+ lots",
  "400 張以上": "400+ lots",
  "張 @@ item('張'": "Lots",
- "融券": "Shorts"
+ "融券": "Shorts",
+ "上市股票要先接上 FinMind token": "TWSE stocks need a FinMind token",
+ "上市股票要按上方「完整歷史」接上 FinMind token 才有": "For TWSE stocks, press Full history above and connect a FinMind token",
+ "從資料第一天開始累加，上市股票要先接上 FinMind token": "Adds up from the first day of data. TWSE stocks need a FinMind token"
 }

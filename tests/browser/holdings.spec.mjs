@@ -1,5 +1,5 @@
 // 我的持股：記一筆、改、刪、匯出匯入、完整歷史（股利、分割、跟 0050 比）、登入後合併。持股都是編的。
-import { test, expect, open, hook, go, stored, stock, daily, downloaded, csvRows, finmind, signIn, USER, painted } from './helpers.mjs';
+import { test, expect, open, hook, go, stored, stock, daily, downloaded, csvRows, finmind, pasteToken, signIn, USER, painted, FM_TOKEN } from './helpers.mjs';
 
 const KEY = 'tw-stock-radar.doc.holdings/main';
 const seed = (...rows) => ({ store: { [KEY]: { v: 1, discount: 60, rows } } });
@@ -92,8 +92,9 @@ test('匯出再匯入：一樣的不重複；別的檔案看不懂的行會說',
   await expect(hook(page, 'hd-pos')).toHaveAttribute('data-qty', '2000');
 });
 
-test('在這一頁同意前不連出去；同意後算進股利、分割，跟 0050 比；可以反悔 @phone', async ({ page }) => {
-  const asked = await finmind(page, '2330');
+test('沒接 token 不連出去；接上後算進股利、分割，跟 0050 比；可以反悔 @phone', async ({ page }) => {
+  const asked = await finmind(page, '2330', { token: false }), sent = [];
+  page.on('request', r => { if ([r.url(), JSON.stringify(r.headers()), r.postData() || ''].join().includes(FM_TOKEN)) sent.push(new URL(r.url()).hostname); });
   const cors = { 'access-control-allow-origin': '*' }, reply = (re, rows) => page.route(re, r => (r.request().url().includes('data_id=2330') ? r.fulfill({ json: { status: 200, data: rows }, headers: cors }) : r.fallback()));
   await reply(/TaiwanStockDividendResult/, [{ date: '2024-07-01', before_price: 100, after_price: 97, stock_and_cache_dividend: 3, stock_or_cache_dividend: '息' }]);
   await reply(/dataset=TaiwanStockDividend&/, [{ CashExDividendTradingDate: '2024-07-01', CashEarningsDistribution: 3 }]);
@@ -101,15 +102,20 @@ test('在這一頁同意前不連出去；同意後算進股利、分割，跟 0
   await open(page, '#/holdings', seed(['2024-01-02', '2330', 'b', 1000, 100, 0, 0], ['2024-01-02', '2317', 'i', 10, 100, 0, 0]));
   await expect(hook(page, 'holdings-gaps').locator('[data-k=long]')).toBeVisible();
   await expect(hook(page, 'hd-pos', '[data-code="2330"]')).toHaveAttribute('data-qty', '1000');
+  await expect(hook(page, 'finmind-credit')).toHaveCount(0);
   expect(asked).toEqual([]);
-  await hook(page, 'holdings-long').click(); await hook(page, 'dialog-ok').click();
+  await hook(page, 'holdings-long').click(); await pasteToken(page);
   await expect(hook(page, 'hd-pos', '[data-code="2330"]')).toHaveAttribute('data-qty', '2000');
   expect(await n(page, 'hd-divs')).toBe(3000);
   await expect(hook(page, 'hd-me')).toHaveAttribute('data-pl', String(Math.round(2000 * stock('2330').close - 100000 + 3000)));
   await expect(hook(page, 'hd-bench')).toHaveAttribute('data-pl', /^-?\d+$/);
   await painted(hook(page, 'hd-chart').locator('canvas'), 3);
   await expect(hook(page, 'holdings-gaps')).toHaveCount(0);
-  expect(asked.filter(a => !/ (2330|2317|0050)$/.test(a))).toEqual([]);
+  await expect(hook(page, 'finmind-credit')).toHaveText('Data provided by FinMind');
+  expect([...new Set(sent)], 'token 只送給 FinMind').toEqual(['api.finmindtrade.com']);
+  // FinMind 查來的除權息不能下載
+  expect(csvRows(await downloaded(page, () => hook(page, 'holdings-csv').click()))).toHaveLength(3);
+  expect(asked.filter(a => a !== '拒絕' && !/ (2330|2317|0050)$/.test(a))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
   // 自動算的可以換成實際領到的
   await hook(hook(page, 'hd-log', '[data-auto][data-d="2024-07-01"]'), 'hd-fix').click();
@@ -121,6 +127,39 @@ test('在這一頁同意前不連出去；同意後算進股利、分割，跟 0
   expect((await stored(page, KEY)).look).toBe(false);
   const kept = await page.evaluate(() => new Promise(res => { const r = indexedDB.open('tw-stock-radar-history', 1); r.onsuccess = () => { const q = r.result.transaction('stock').objectStore('stock').getAllKeys(); q.onsuccess = () => res(q.result.filter(k => k.endsWith('#hold'))); }; }));
   expect(kept, '反悔之後，這台裝置不留查過的代號').toEqual([]);
+});
+
+test('token 已經接在別頁：持股還是先問過才查；token 移除了就不再查', async ({ page }) => {
+  const asked = await finmind(page, '2330');
+  await open(page, '#/holdings', seed(['2024-01-02', '2330', 'b', 1000, 100, 0, 0]));
+  await expect(hook(page, 'holdings-long')).toBeVisible();
+  expect(asked).toEqual([]);
+  await hook(page, 'holdings-long').click(); await hook(page, 'dialog-ok').click();
+  await expect(hook(page, 'hd-me')).toBeVisible();
+  await go(page, '#/about');
+  await hook(page, 'about-connect').click(); await hook(page, 'fm-remove').click();
+  await expect(hook(page, 'dialog')).toHaveCount(0);
+  const before = asked.length;
+  await go(page, '#/holdings');
+  await expect(hook(page, 'holdings-long')).toBeVisible();
+  await expect(hook(page, 'hd-me')).toHaveCount(0);
+  expect(asked.length).toBe(before);
+});
+
+test('跟其他頁連動：全部加進自選、設警示、點股票看線圖 @phone', async ({ page }) => {
+  await open(page, '#/holdings', { store: { ...seed(['2026-12-01', '2317', 'b', 1000, 100, 0, 0], ['2026-12-01', '6488', 'b', 1000, 100, 0, 0], ['2026-12-01', '2330', 'b', 1000, 100, 0, 0]).store, 'tw-stock-radar.watchlist': ['2330', '2317'] } });
+  await hook(page, 'holdings-watch').click();
+  await expect(hook(page, 'toast')).toBeVisible();
+  expect(await stored(page, 'tw-stock-radar.watchlist')).toEqual(['2330', '2317', '6488']);
+  await hook(hook(page, 'hd-pos', '[data-code="6488"]'), 'hd-alert').click();
+  await expect(hook(page, 'dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await hook(page, 'hd-calendar').click();
+  await expect(hook(page, 'page-calendar')).toBeVisible();
+  await go(page, '#/holdings');
+  await hook(page, 'hd-pos', '[data-code="2317"]').locator('.hd-code').click();
+  await expect(hook(page, 'page-chart')).toBeVisible();
+  expect(page.url()).toContain('#/chart/2317');
 });
 
 test('查不到歷史資料時說清楚，可以再查', async ({ page }) => {

@@ -133,9 +133,9 @@ export function toEvents(rec) {
   return out.sort(byDay);
 }
 /** 本站自己的除權息預告（到 upto 為止的才算發生）→ 同樣的格式 */
-export const ownEvents = (exdiv, code, upto) => exdiv.filter(e => e.code === code && e.date <= upto && (e.cash || e.stock)).map(e => ({ d: e.date, kind: 'div', cash: e.cash || 0, stock: e.stock || 0, mult: 1, back: 0 })).sort(byDay);
-/** 兩邊合起來。前後 7 天內查到的已經有除權息，就是同一次 */
-export const joinEvents = (long, own) => [...long, ...own.filter(o => !long.some(e => e.kind === 'div' && daysBetween(e.d, o.d) <= 7))].sort(byDay);
+export const ownEvents = (exdiv, code, upto) => exdiv.filter(e => e.code === code && e.date <= upto && (e.cash || e.stock)).map(e => ({ d: e.date, kind: 'div', cash: e.cash || 0, stock: e.stock || 0, mult: 1, back: 0, own: true })).sort(byDay);
+/** 兩邊合起來。own：本站自己的政府開放資料也有，可以匯出。前後 7 天內查到的已經有除權息，就是同一次 */
+export const joinEvents = (long, own) => [...long.map(e => (e.kind === 'div' && own.some(o => daysBetween(e.d, o.d) <= 7) ? { ...e, own: true } : e)), ...own.filter(o => !long.some(e => e.kind === 'div' && daysBetween(e.d, o.d) <= 7))].sort(byDay);
 
 // ---------- 重播一檔 ----------
 const ORDER = { a: 0, i: 1, b: 1, s: 2 };
@@ -315,7 +315,10 @@ function walk(days, steps, px, ev, fn) {
 // ---------- 匯出、匯入 ----------
 const HEAD = ['日期', '代號', '名稱', '內容', '股數', '成交價', '手續費', '交易稅', '現金', '損益'];
 const EV_NAME = { div: '除權息（自動）', cut: '減資（自動）', split: '分割（自動）' };
-export const csvRows = (sum, byCode) => [HEAD, ...[...sum.log].reverse().map(l => {
+/** 只有從 FinMind 查來的除權息不放進檔案：FinMind 不准提供資料下載 */
+const mayExport = l => !l.e || l.e.own;
+export const leftOut = sum => sum.log.filter(l => !mayExport(l)).length;
+export const csvRows = (sum, byCode) => [HEAD, ...sum.log.filter(mayExport).reverse().map(l => {
   const name = byCode.get(l.code)?.name || '';
   if (l.e) return [l.d, l.code, name, EV_NAME[l.e.kind], l.shares || null, null, null, null, l.cash + l.back || null, null];
   if (l.r.k === 'a') return [l.d, l.code, name, KINDS.a, l.r.qty, null, null, null, l.r.px, null];
@@ -337,16 +340,18 @@ export function parseCSV(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows.map(r => r.map(c => c.trim().replace(/^'/, ''))).filter(r => r.some(Boolean));
 }
-const COLS = { d: /^(成交|交易|買賣)?日期?$/, code: /^(股票|證券|商品)?(代號|代碼)$/, k: /^(內容|買賣|買賣別|類別|交易類別|交易別)$/, qty: /^(成交|交易)?(股數|數量)$/, px: /^(成交|交易)?(價|價格|單價|均價)$/, fee: /^手續費$/, tax: /^(證?交易?稅|證券交易稅|稅)$/, cash: /^現金$/ };
+// 中文版和英文版匯出的檔案，兩邊都能匯入
+const COLS = { d: /^((成交|交易|買賣)?日期?|(trade|transaction)?date)$/i, code: /^((股票|證券|商品)?(代號|代碼)|(stock)?code|symbol|ticker)$/i, k: /^(內容|買賣|買賣別|類別|交易類別|交易別|action|side|type)$/i, qty: /^((成交|交易)?(股數|數量)|shares|quantity|qty)$/i, px: /^((成交|交易)?(價|價格|單價|均價)|(fill)?price)$/i, fee: /^(手續費|commission|fees?)$/i, tax: /^(證?交易?稅|證券交易稅|稅|(transaction)?tax)$/i, cash: /^(現金|cash)$/i };
 function readDay(s) {
   const m = s.match(/^(\d{2,4})[/\-.年](\d{1,2})[/\-.月](\d{1,2})日?/) || s.match(/^(\d{4}|\d{3})(\d\d)(\d\d)$/); if (!m) return null;
   const y = Number(m[1]), d = `${y < 1911 ? y + 1911 : y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;     // 民國年
   return isDay(d) ? d : null;
 }
 function readKind(s) {
-  if (s.includes('自動')) return 'auto';
+  if (/自動|\(auto\)/i.test(s)) return 'auto';
   if (/券|借/.test(s)) return null;                    // 融券、借券賣出不是賣掉庫存
-  const own = Object.entries(KINDS).find(([, v]) => v === s); if (own) return own[0];
+  if (/^(期初庫存|opening position)$/i.test(s)) return 'i';
+  if (/^(股利調整|dividend adjustment)$/i.test(s)) return 'a';
   return /買|^b/i.test(s) ? 'b' : /賣|^s/i.test(s) ? 's' : null;
 }
 /** 看得懂的變成紀錄。Excel 會把 0050 變成 50，用已知的代號補回來。回傳 { rows, bad: [[第幾行, 原因]], auto } */

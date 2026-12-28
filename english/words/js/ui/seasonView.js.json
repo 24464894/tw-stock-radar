@@ -3,8 +3,6 @@
  "{0} {1} 季節性 · 尋牛 TradeNiu": "{0} {1} seasonality · TradeNiu",
  "過去每一年，各個月份漲還是跌、漲跌多少": "How each month went in every past year, and by how much",
  "要有多年股價才看得出季節性": "Seasonality needs many years of prices",
- "本站自己的股價只有最近幾個月。打開「完整歷史」後，由你的瀏覽器直接向 FinMind 查這一檔多年的股價，馬上算給你看。": "This site's own prices only go back a few months. Turn on Full history and your browser will query FinMind directly for this stock's past years, then work it out right away.",
- "打開完整歷史": "Turn on full history",
  "載入多年股價…": "Loading past years…",
  "多年股價沒載入": "The multi-year prices didn't load",
  "{0}。": "{0}.",
@@ -47,9 +45,11 @@
  "年": "Year",
  "全年": "Full year",
  "空白是還沒過完、還沒上市，或不在選的期間裡。「—」是那個月股價換過基準，停牌過，或那時還在興櫃，查不到參考價，所以不算進去。": "Blanks are months that aren't over, were before listing, or are outside the chosen period. \"—\" means the month isn't counted because the price basis changed, trading was suspended, or the stock was still on the emerging board, and no reference price was found.",
- "這一頁的資料由 FinMind 提供，原始來源是證交所、櫃買中心，由你的瀏覽器直接查，限個人非商業使用。本站的數字從 1994 年 11 月起算。": "This page's data is provided by FinMind and comes from the TWSE and TPEx. Your browser queries it directly, for personal, non-commercial use only. This site's figures start in November 1994. ",
  "查不到參考價，不算進去": "No reference price found, so it isn't counted",
  "{0} 年有 {1} 年上漲": "up in {1} of {0} years",
  "平均和中位數一正一負，代表平均被少數幾年拉走，看中位數比較準。": "The average and the median have opposite signs, so a few years pulled the average. The median is the better guide.",
- "中位數是一半的年份比它好、一半比它差，比平均不怕極端的年份。": "Half of the years were better than the median and half were worse. Unlike the average, extreme years don't move it."
+ "中位數是一半的年份比它好、一半比它差，比平均不怕極端的年份。": "Half of the years were better than the median and half were worse. Unlike the average, extreme years don't move it.",
+ "本站自己的股價只有最近幾個月。接上你自己的 FinMind token，你的瀏覽器就能直接查這一檔多年的股價，馬上算給你看。": "This site's own prices only go back a few months. Connect your own FinMind token and your browser can fetch this stock's multi-year prices directly and work it out right away.",
+ "換一個 token": "Use another token",
+ "{0}。原始來源是證交所、櫃買中心，由你的瀏覽器用你的 token 直接查，只給你自己看。本站的數字從 1994 年 11 月起算。": "{0}. The original sources are TWSE and TPEx. Your browser fetches it directly with your token, for you only. Figures here start from November 1994."
 }

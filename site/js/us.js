@@ -47,8 +47,10 @@ export function halfHours(doc, code) {
 /** 沒指定股票時看哪一檔 */
 export const firstCode = list => (list.some(r => r.code === 'NVDA') ? 'NVDA' : pick(list, {}, 'amt')[0]?.code);
 
-/** 雅虎財經上這一檔的網址，只當連結用。寫法跟 IEX 不同的代號要換；換不了的（權證、單位）就不給連結 */
-export function yahoo(code) {
+/** 雅虎財經和 FinMind 用的代號。寫法跟 IEX 不同的要換 (BRK.B → BRK-B)；換不了的（權證、單位）是 null */
+export function dashSymbol(code) {
   const m = /^([A-Z]+)(?:([.-])([A-Z]))?$/.exec(code);
-  return m ? `https://finance.yahoo.com/quote/${m[1]}${m[2] ? `-${m[2] === '-' ? 'P' : ''}${m[3]}` : ''}/` : null;
+  return m ? `${m[1]}${m[2] ? `-${m[2] === '-' ? 'P' : ''}${m[3]}` : ''}` : null;
 }
+/** 雅虎財經上這一檔的網址，只當連結用 */
+export const yahoo = code => { const s = dashSymbol(code); return s && `https://finance.yahoo.com/quote/${s}/`; };

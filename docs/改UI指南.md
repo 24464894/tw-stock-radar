@@ -32,6 +32,7 @@
 | 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js` |
 | 策略 | `ui/strategy/` | `strategy/` |
 | 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
+| 接 FinMind token（多年歷史），好幾頁共用 | `ui/longDialog.js` | `finmindToken.js`（放哪裡）、`longHistory.js`（查詢） |
 | 帳號、管理後台 | `ui/accountView.js`、`ui/featureMapView.js`（功能連動表） | `account.js`、`admin.js`、`featureMap.js` |
 | 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
 | 資料說明 | `ui/aboutView.js` | 無 |
@@ -43,7 +44,7 @@
 
 加新功能時：
 
-1. **先填表**：在 `FEATURES` 加一列，每一欄（搜尋、線圖、自己寫指標、財報、季節性、自選、警示、選股、策略、模擬交易、盤後重點、美股、帳號、英文版、資料頁、管理頁）都要回答一種：
+1. **先填表**：在 `FEATURES` 加一列，每一欄（搜尋、線圖、自己寫指標、財報、季節性、自選、警示、選股、策略、模擬交易、我的持股、盤後重點、美股、FinMind 多年歷史、帳號、英文版、資料頁、管理頁）都要回答一種：
    - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。
    - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
    - 寫在 `no` 裡：故意不連，和原因。
@@ -92,8 +93,9 @@
 2. **表單欄位的 `name`**，例如 `name="qty"`：送出時靠它讀值。
 3. **`data-` 開頭的其他屬性和 `id`**：按鈕靠它們知道自己是誰。要改名的話，同一個檔案裡用到的地方一起改。
 4. **`esc()`**：別人寫的文字（策略名稱、指標算出來的標記和線的名稱、會員名稱、公告標題）放進網頁前一定要包 `esc()`，不然別人可以在你的網站上執行程式。
-5. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
-6. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
+5. **`Data provided by FinMind`**（`finmindCredit()`）：FinMind 規定的來源文字，用到它的資料的每一頁都要有，字不能改。也不要加「下載 FinMind 資料」的按鈕。
+6. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
+7. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
 
 ## 不要放進 `ui/` 的
 

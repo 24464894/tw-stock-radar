@@ -280,7 +280,7 @@ function gaps(stocks, { exdiv, long, day }) {
 /** 跟同樣的錢買 0050 比。只放得進比較的：不是期初庫存、沒有多賣、查得到完整歷史和現價 */
 function versus(state, stocks, { byCode, day, long, evOf }) {
   const bench = long.get(BENCH), now = byCode.get(BENCH); if (!bench?.px.length || !now) return null;
-  const withNow = (px, x) => (x && x.date === day && px.at(-1)?.[0] < day ? [...px, [day, x.close]] : px);
+  const withNow = (px, x) => (x && x.date === day && !(px.at(-1)?.[0] >= day) ? [...px, [day, x.close]] : px);
   const bpx = withNow(bench.px, now), close = priceAt(bpx), bev = evOf(BENCH), use = [], left = [];
   for (const s of stocks) {
     const why = s.init ? 'init' : s.short ? 'short' : s.total === null || !long.has(s.code) ? 'data' : !s.flows.some(f => f[2] === 't') ? 'none' : null;

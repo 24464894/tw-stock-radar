@@ -16,7 +16,7 @@ const SAFE = `<li>token 只放在你的瀏覽器，查詢時直接送給 FinMind
 /** 接上 token。回傳有沒有接上 */
 async function askToken() {
   const yes = await dialog({ title: '接上你的 FinMind token', ok: '接上',
-    body: `<p>接上後，線圖、財報、季節性、回測和美股都看得到多年歷史。資料由 FinMind 提供，免費註冊就有 token。</p>
+    body: `<p>接上後，線圖、財報、季節性、回測、持股和美股都看得到多年歷史。資料由 FinMind 提供，免費註冊就有 token。</p>
       <ol class="tk-steps"><li>到 ${link(longHistory.SIGN_UP, 'FinMind 註冊')}，並到信箱完成驗證。</li><li>登入後，在${link(longHistory.MY_TOKEN, '使用者資訊頁')}複製 API token。</li><li>貼在下面。</li></ol>
       <input type="password" name="token" class="tk-input" data-hook="fm-token" autocomplete="off" spellcheck="false" placeholder="貼上 FinMind token" aria-label="FinMind token">
       <label class="check"><input type="checkbox" name="keep" data-hook="fm-keep" checked> 記在這個瀏覽器（共用電腦請取消勾選）</label>

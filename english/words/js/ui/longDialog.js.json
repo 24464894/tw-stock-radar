@@ -10,7 +10,7 @@
  "接上": "Connect",
  "FinMind 註冊": "Sign up at FinMind",
  "使用者資訊頁": "user page",
- "接上後，線圖、財報、季節性、回測和美股都看得到多年歷史。資料由 FinMind 提供，免費註冊就有 token。": "Once connected, charts, financials, seasonality, backtests and US stocks show multi-year history. The data comes from FinMind, and a free account gives you a token.",
+ "接上後，線圖、財報、季節性、回測、持股和美股都看得到多年歷史。資料由 FinMind 提供，免費註冊就有 token。": "Once connected, charts, financials, seasonality, backtests, holdings and US stocks show multi-year history. The data comes from FinMind, and a free account gives you a token.",
  "到 {0}，並到信箱完成驗證。": "{0} and verify your email.",
  "登入後，在{0}複製 API token。": "Sign in and copy the API token from your {0}.",
  "貼在下面。": "Paste it below.",

@@ -1,8 +1,8 @@
 {
  "demo": false,
- "latest_trading_date": "2026-12-24",
- "generated_at": "2026-12-26T04:52:35+08:00",
- "stock_count": 2373,
+ "latest_trading_date": "2026-12-28",
+ "generated_at": "2026-12-28T17:04:26+08:00",
+ "stock_count": 2374,
  "license": {
   "name": "政府資料開放授權條款-第1版",
   "url": "https://data.gov.tw/license"
@@ -52,6 +52,11 @@
    "key": "profile_tpex",
    "name": "金管會證期局｜上櫃公司基本資料",
    "dataset": "https://data.gov.tw/dataset/25036"
+  },
+  {
+   "key": "etf_twse",
+   "name": "金管會證期局｜基金基本資料彙總表",
+   "dataset": "https://data.gov.tw/dataset/157399"
   },
   {
    "key": "rev_twse",
@@ -151,36 +156,36 @@
  "last_run": {
   "twse_quotes": {
    "ok": true,
-   "rows": 1339,
-   "date": "2026-12-24",
+   "rows": 1334,
+   "date": "2026-12-28",
    "change_up_down": [
-    862,
-    356
+    315,
+    918
    ]
   },
   "twse_margin": {
    "ok": true,
    "rows": 1317,
-   "date": "2026-12-24"
+   "skipped": "看起來官方還沒更新 (跟上一個交易日相同)"
   },
   "tpex_quotes": {
    "ok": true,
-   "rows": 986,
-   "date": "2026-12-24",
+   "rows": 990,
+   "date": "2026-12-28",
    "change_up_down": [
-    550,
-    331
+    304,
+    589
    ]
   },
   "tpex_margin": {
    "ok": true,
    "rows": 931,
-   "date": "2026-12-24"
+   "skipped": "檔案日期 2026-12-24 不是 2026-12-28"
   },
   "tpex_insti": {
    "ok": true,
-   "rows": 871,
-   "date": "2026-12-24"
+   "rows": 857,
+   "date": "2026-12-28"
   },
   "twse_val": {
    "ok": true,
@@ -197,6 +202,10 @@
   "profile_tpex": {
    "ok": true,
    "rows": 903
+  },
+  "etf_twse": {
+   "ok": true,
+   "rows": 289
   },
   "rev_twse": {
    "ok": true,
@@ -237,11 +246,11 @@
   },
   "exdiv_twse": {
    "ok": true,
-   "rows": 24
+   "rows": 16
   },
   "exdiv_tpex": {
    "ok": true,
-   "rows": 68
+   "rows": 28
   },
   "punish_twse": {
    "ok": true,
@@ -249,7 +258,7 @@
   },
   "punish_tpex": {
    "ok": true,
-   "rows": 10
+   "rows": 9
   },
   "agm_twse": {
    "ok": true,
@@ -261,15 +270,15 @@
   },
   "news_twse": {
    "ok": true,
-   "rows": 162
+   "rows": 4
   },
   "news_tpex": {
    "ok": true,
-   "rows": 79
+   "rows": 3
   },
   "index": {
    "ok": true,
-   "rows": 18
+   "rows": 19
   }
  },
  "backfill": {

@@ -15,6 +15,7 @@ const ready = (list, on = list) => ({ store: { [ST]: list, [WB]: { studies: [{ k
 
 test('寫指標：邊寫邊畫、存、重新整理還在、隱藏、移除 @phone', async ({ page, isMobile }) => {
   await openChart(page, '2330');
+  if (!isEnglish()) { const b = await hook(page, 'write-indicator').boundingBox(); expect(b.x + b.width, '一打開就看得到整個按鈕').toBeLessThanOrEqual(await page.evaluate(() => innerWidth)); }
   await hook(page, 'write-indicator').click();
   await state(page, 'ok'); await drawn(page);
   await type(page, LINE);

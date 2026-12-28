@@ -112,7 +112,7 @@ export class Workbench {
       <select data-hook="chart-type" data-k="type" aria-label="線圖類型">${[...new Set(TYPES.map(t => t[2]))].map(g => `<optgroup label="${g}">${TYPES.filter(t => t[2] === g).map(([k, t, , d]) => `<option value="${k}" title="${d}">${t}</option>`).join('')}</optgroup>`).join('')}</select>
       <button class="tb" data-act="price" data-hook="open-price-set">設定</button>
       <button class="tb" data-act="studies" data-hook="open-studies"><b>＋</b> 指標 <i id="study-n"></i></button>
-      <button class="tb" data-act="write" data-hook="write-indicator" title="用 Pine Script 自己寫指標，直接畫在這張圖上">寫指標</button>
+      <button class="tb write" data-act="write" data-hook="write-indicator" title="用 Pine Script 自己寫指標，直接畫在這張圖上">寫指標</button>
       <button class="tb" data-act="compare" data-hook="open-compare" title="跟其他股票或大盤比漲跌幅">比較 <i id="cmp-n"></i></button>
       <select data-hook="chart-scale" data-k="scale" aria-label="價格座標">${SCALES.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
       <button class="tb" data-act="alert" data-hook="open-alert" title="股價碰到某個價位時提醒">＋ 警示</button>

@@ -31,3 +31,8 @@ jobs:
       - working-directory: tests/browser/shots
         run: |
           for f in *.jpg; do base64 -w 6000 "$f" | awk -v n="$f" '{print "IMG " n " " NR " " $0}'; done
+      - working-directory: tests/browser          # 換回舊的 CSS，新測試要失敗
+        run: |
+          (cd ../.. && python -m tests.browser.make_data tests/browser/.data && git checkout -q e9d27cc -- site/css && python -m english.build)
+          CI= npx playwright test layout.spec.mjs | tee /tmp/o || true
+          grep -q "failed" /tmp/o && echo "CAUGHT" || echo "NOT CAUGHT"

@@ -26,7 +26,7 @@ async function run({ ver, port, lang, w, h }) {
   for (const s of ['paper', 'paper/manual']) { await go(`#/${s}`); await page.waitForTimeout(500); out[s] = await box(page, '.pp-tabs'); }
   await go('#/chips');
   for (const k of await page.$$eval('[data-hook^="chips-tab-"]', l => l.map(e => e.dataset.hook))) { await page.click(`[data-hook="${k}"]`); await page.waitForTimeout(250); out[k] = await box(page, '.toolbar .seg'); }
-  for (const s of ['fund/2330', 'season/2330', 'screener', 'alerts', 'us', 'about']) { await go(`#/${s}`); out[s] = await box(page, '.page-head h2'); }
+  for (const s of ['fund/2330', 'season/2330', 'screener', 'alerts', 'us', 'about']) { await go(`#/${s}`); out[s] = await box(page, s === 'us' ? '.us .page-head h2' : '.page-head h2'); }
   await ctx.close();
   console.log(`POS ${tag} ${JSON.stringify(out)}`);
 }

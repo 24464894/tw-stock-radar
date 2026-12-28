@@ -13,6 +13,7 @@ async function check(page) {
     await expect(nav).toBeVisible();
     await page.waitForLoadState('networkidle');       // 內容載進來之後捲軸才會出現
     const b = await nav.boundingBox();
+    expect(await nav.evaluate(e => e.scrollWidth - e.clientWidth), '六個分頁都要看得到，不用左右滑').toBeLessThanOrEqual(0);
     at[p || 'today'] = [b.x, b.y, b.width].map(Math.round).join(',');
   }
   expect(at).toEqual(Object.fromEntries(Object.keys(at).map(k => [k, at.today])));

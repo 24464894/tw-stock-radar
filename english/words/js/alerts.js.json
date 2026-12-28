@@ -17,5 +17,6 @@
  "已經有一樣的警示了": "You already have that alert",
  "請選一個策略": "Choose a strategy",
  "美股目前只能設價位警示": "US stocks only support price alerts for now",
- "找不到這個美股代號，或 IEX 上成交太少": "No US stock has that code, or it trades too little on IEX"
+ "找不到這個美股代號，或 IEX 上成交太少": "No US stock has that code, or it trades too little on IEX",
+ "指標「{0}」在{1}出現新的提醒訊號": "Indicator “{0}” gives a new signal in {1}"
 }

@@ -7,6 +7,8 @@ import * as userdata from './userdata.js';
 import { term } from './i18n.js';
 import * as longHistory from './longHistory.js';
 import { isPriceType, buildPrice, cleanPriceOpts } from './priceCharts.js';
+import { isMine, cleanInputs, NEW, MAX_MINE } from './indicator/key.js';
+import { buildMine } from './indicator/build.js';
 
 const STORE = 'tw-stock-radar.workbench';
 export const TF = [['D', '日'], ['W', '週'], ['M', '月']];
@@ -78,7 +80,7 @@ export function makeContext(doc, tf, upto = null, exdiv = []) {
   // 官方漲跌；null = 除權息或恢復交易，跟前一根不能直接比；沒有這個欄位才用收盤價相減
   const chg = bars.map((b, i) => (b.length > 6 ? b[6] : i > 0 ? b[4] - bars[i - 1][4] : null));
   return {
-    doc: sub, tf, bars, times, seg, chg, exdiv, o: col(1), h: col(2), l: col(3), c: col(4), v: col(5),
+    doc: sub, tf, bars, day, times, seg, chg, exdiv, o: col(1), h: col(2), l: col(3), c: col(4), v: col(5),
     pct: i => (chg[i] !== null && bars[i][4] - chg[i] > 0 ? chg[i] / (bars[i][4] - chg[i]) * 100 : null),
     group(rows, fn) {                       // rows 照日期排序，分到每一根 K 棒的期間
       let k = 0;
@@ -99,29 +101,41 @@ export function chartContext(raw, type, price, whole) {
 }
 
 /** 主圖的價格線。平均 K 線要另外算一份 */
-export const priceSeries = (x, type) => ({ type: 'candle', style: type === 'heikin' ? 'candle' : type, bars: type === 'heikin' ? heikin(x.bars) : null, cols: x.cols, level: x.box?.level });
+export const priceSeries = (x, type, paint = null) => ({ type: 'candle', style: type === 'heikin' ? 'candle' : type, bars: type === 'heikin' ? heikin(x.bars) : null, cols: x.cols, level: x.box?.level, colors: paint });
 
 // 磚形圖和新價線每一格都有起點和終點，只看價格的指標還算得出來；量和籌碼分不到每一格。
 // 卡吉圖、圈叉圖一格的長短差很多，套指標沒有意義，全部收起來。
 const PRICE_GROUPS = ['趨勢', '動能', '波動'];
 /** 這種線圖能不能用這個指標 */
-export const canStudy = (type, key) => !isPriceType(type) || (['renko', 'break'].includes(type) && PRICE_GROUPS.includes(STUDY[key].group));
+export const canStudy = (type, key) => !isPriceType(type) || (!isMine(key) && ['renko', 'break'].includes(type) && PRICE_GROUPS.includes(STUDY[key].group));
 /** 這種線圖能不能用這個畫線工具、能不能比較 */
 export const canDraw = (type, tool) => !(isPriceType(type) && tool === 'avwap');
 export const canCompare = type => !isPriceType(type);
 
-/** 開著的指標 → { overlays 疊在主圖上, panes 副圖, folded 比較時收起幾個, unfit 這種線圖用不到的 }。legend(i) 回傳第 i 根的說明（見 studies.js） */
-export function buildStudies(x, studies, comparing, type = 'candle') {
+/**
+ * 開著的指標 → { overlays 疊在主圖上, panes 副圖, folded 比較時收起幾個, unfit 這種線圖用不到的, paint 每根 K 棒的顏色 }。legend(i) 回傳第 i 根的說明（見 studies.js）。
+ * live：自己寫的指標在哪裡算 (indicator/live.js)
+ */
+export function buildStudies(x, studies, comparing, type = 'candle', live = null) {
   const overlays = [], panes = [], unfit = [];
-  let folded = 0;
+  let folded = 0, paint = null;
   for (const st of studies) {
-    if (!canStudy(type, st.key)) { unfit.push(STUDY[st.key].label); continue; }
+    if (!canStudy(type, st.key)) { unfit.push(STUDY[st.key]?.label ?? st.name); continue; }
+    if (isMine(st.key)) {
+      if (!live) continue;
+      const m = buildMine(st.off ? { status: 'off', name: st.name } : live.get(st, x), st, x), tag = { key: st.key, label: m.label, mine: m.status, off: st.off, height: st.h, hasParams: m.hasParams };
+      if (comparing && m.over.length) folded++;
+      else if (m.over.length || !m.own) overlays.push({ ...tag, series: m.over, legend: m.overLegend, tools: !m.own });
+      if (m.own) panes.push({ ...tag, series: m.own, legend: m.ownLegend, tools: true });
+      if (!comparing) paint = m.bar || paint;
+      continue;
+    }
     // 比較時主圖已經有好幾條線，疊在 K 線上的指標先收起來，免得顏色混在一起
     if (comparing && !STUDY[st.key].pane && st.key !== 'vol') { folded++; continue; }
     const def = STUDY[st.key], r = def.build(x, cleanParams(st.key, st.p));
     (def.pane ? panes : overlays).push({ ...r, key: st.key, label: def.label, height: st.h, hasParams: def.params.length > 0 });
   }
-  return { overlays, panes, folded, unfit };
+  return { overlays, panes, folded, unfit, paint };
 }
 
 /** 從第 from 根（往後第一個有值的）到第 i 根漲跌幾 % */
@@ -193,6 +207,26 @@ export class Desk {
 
   // ---------- 指標 ----------
   study(key) { return this.s.studies.find(s => s.key === key); }
+  /** 自己寫的指標：加進來（已經有就不動）。太多的話回傳要告訴使用者的話 */
+  addMine(key, name) {
+    const st = this.study(key); if (st) { delete st.off; this.save(); return ''; }
+    if (this.s.studies.filter(s => isMine(s.key)).length >= MAX_MINE) return `自己寫的指標最多同時開 ${MAX_MINE} 個`;
+    if (this.s.studies.length >= MAX_STUDIES) return `最多同時開 ${MAX_STUDIES} 個指標`;
+    this.s.studies.push({ key, name, p: {} }); this.save(); return '';
+  }
+  removeStudy(key) { this.s.studies = this.s.studies.filter(s => s.key !== key); this.save(); }
+  /** 先隱藏，或再顯示 */
+  hideStudy(key) { const st = this.study(key); if (st) { if (st.off) delete st.off; else st.off = true; this.save(); } }
+  /** 編號或名稱變了（登入後帶進帳號、改名）：跟著換。find 是 indicator/list.js 的 saved */
+  follow(find) {
+    let changed = false;
+    for (const st of this.s.studies) {
+      const m = isMine(st.key) && find(st); if (!m || m.key === NEW || (m.key === st.key && m.name === st.name)) continue;
+      if (m.key !== st.key && this.study(m.key)) continue;
+      st.key = m.key; st.name = m.name; changed = true;
+    }
+    if (changed) this.save();
+  }
   /** 開或關一個指標。太多的話回傳要告訴使用者的話 */
   toggleStudy(key) {
     const i = this.s.studies.findIndex(s => s.key === key);
@@ -201,7 +235,7 @@ export class Desk {
     else this.s.studies.push({ key, p: cleanParams(key) });
     this.save(); return '';
   }
-  setStudy(key, params) { this.study(key).p = cleanParams(key, params); this.save(); }
+  setStudy(key, params) { this.study(key).p = isMine(key) ? cleanInputs(params) : cleanParams(key, params); this.save(); }
   setStudyHeight(key, h) { const s = this.study(key); if (s) { s.h = Math.round(h); this.save(); } }
   resetStudies() { this.s.studies = structuredClone(DEFAULT_STUDIES); this.save(); }
 

@@ -74,5 +74,6 @@
  "最多同時開 {0} 個指標": "You can show up to {0} indicators at once",
  "最多比較 {0} 個": "You can compare up to {0}",
  "同產業": "Same sector",
- "{0} 等權": "{0}, equal weight"
+ "{0} 等權": "{0}, equal weight",
+ "自己寫的指標最多同時開 {0} 個": "You can show up to {0} of your own indicators at once"
 }

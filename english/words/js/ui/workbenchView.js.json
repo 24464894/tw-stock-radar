@@ -116,5 +116,12 @@
  "解除鎖定": "Unlock",
  "鎖定": "Lock",
  "粗細 {0}": "Width {0}",
- "複製": "Duplicate"
+ "複製": "Duplicate",
+ "已把「{0}」加到線圖": "Added “{0}” to the chart",
+ "用 Pine Script 自己寫指標，直接畫在這張圖上": "Write your own indicator in Pine Script, drawn on this chart",
+ "寫指標": "Write indicator",
+ "顯示": "Show",
+ "先隱藏": "Hide for now",
+ "隱藏": "Hide",
+ "改程式": "Edit"
 }

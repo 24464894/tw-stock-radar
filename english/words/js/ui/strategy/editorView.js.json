@@ -47,13 +47,9 @@
  "執行。Pine Script 和 TradingView 是 TradingView, Inc. 的商標，本站與 TradingView 沒有關係。": ". Pine Script and TradingView are trademarks of TradingView, Inc. This site is not affiliated with TradingView.",
  "已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。": "Copied to the editor. Change it as you like. When you press Save, it becomes your own strategy and the original isn't affected.",
  "＋ 警示": "+ Alert",
- "「{0}」出現買進訊號就提醒我": "Alert me when “{0}” gives a buy signal",
- "加入警示": "Add alert",
- "每次打開網站，用最新的盤後資料檢查一次，只提醒新出現的。第一次檢查只先記下現在有哪些。還不會寄信。": "Checked with the latest end-of-day data each time you open the site, and only new matches are reported. The first check just notes what matches now. Not emailed yet.",
- "檢查": "Check",
- "自選清單": "Watchlist",
- "上市＋上櫃全部": "All TWSE + TPEx",
- "已加入，在「警示」頁可以關掉": "Added. Turn it off on the Alerts page",
  "模擬": "Simulate",
- "到模擬交易頁，用這個策略選股票和時段": "Go to Paper trading and run this strategy on any stock and period"
+ "到模擬交易頁，用這個策略選股票和時段": "Go to Paper trading and run this strategy on any stock and period",
+ "把這個指標加到個股的 K 線圖": "Add this indicator to a stock's chart",
+ "加到 K 線圖": "Add to chart",
+ "指標 ·": "Indicator ·"
 }

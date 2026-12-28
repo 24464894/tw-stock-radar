@@ -1,5 +1,5 @@
 // 財報頁的畫面：跟同產業比、季報、月營收、股利、本益比區間圖。計算在 fundamentals.js。
-// 最新一季和估值來自政府開放資料；多年歷史要使用者打開「完整歷史」，由瀏覽器直接向 FinMind 查。
+// 最新一季和估值來自政府開放資料；多年歷史要使用者接上自己的 FinMind token，由瀏覽器直接查。
 import { isNum as has, PEER, rankIn, peerRows, river, quarters } from '../fundamentals.js';
 import { common } from '../market.js';
 import * as longHistory from '../longHistory.js';
@@ -9,7 +9,7 @@ import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
 import { KChart } from './kchart.js';
 import { miniChart } from './miniChart.js';
-import { askLong, aboutLong } from './longDialog.js';
+import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
 import { stockLinks, starButton, alertButton } from './stockNav.js';
 
 const BAND = [1, 2, 3, 4, 5].map(i => `var(--band-${i})`);   // 便宜 → 貴，中間是灰色
@@ -65,14 +65,15 @@ async function drawLong(root, token, x) {
   const box = root.querySelector('#fd-long');
   if (!common(x.s)) return;
   if (!await longHistory.isOn(true)) {
-    box.innerHTML = `<div class="card center"><h3>多年季報、月營收、股利和本益比區間圖</h3><p class="muted">官方開放資料只提供最新一季。更早的歷史，打開「完整歷史」後由你的瀏覽器直接向 FinMind 查。</p><button class="btn primary" data-hook="fund-open-long">打開完整歷史</button></div>`;
+    box.innerHTML = `<div class="card center"><h3>多年季報、月營收、股利和本益比區間圖</h3><p class="muted">官方開放資料只提供最新一季。更早的歷史，要接上你自己的 FinMind token，由你的瀏覽器直接查。</p><button class="btn primary" data-hook="fund-open-long">${openLabel()}</button></div>`;
     box.querySelector('button').onclick = async () => { if (await askLong() && root.token === token) drawLong(root, token, x); };
     return;
   }
   box.innerHTML = '<div class="card"><p class="muted">載入多年歷史…</p></div>';
   let f, bars;
   try { [f, bars] = await Promise.all([longHistory.getFund(x.code), longHistory.extend(x.doc).then(d => d.bars)]); } catch (err) {
-    if (root.token === token) box.innerHTML = `<div class="card"><h3>多年歷史沒載入</h3><p class="muted">${esc(err.message)}。上面的官方資料不受影響。</p></div>`;
+    if (root.token === token) box.innerHTML = `<div class="card"><h3>多年歷史沒載入</h3><p class="muted">${esc(err.message)}。上面的官方資料不受影響。</p><button class="btn" data-a="retry" data-hook="fund-retry">再試一次</button>${longHistory.needsToken(err) ? ' <button class="btn" data-a="change" data-hook="fund-change">換一個 token</button>' : ''}</div>`;
+    box.onclick = async e => { const a = e.target.dataset.a; if (!a) return; if (a === 'change' && !await askLong({ change: true })) return; longHistory.retry(); box.onclick = null; if (root.token === token) drawLong(root, token, x); };
     return;
   }
   if (root.token !== token) return;
@@ -82,7 +83,7 @@ async function drawLong(root, token, x) {
       <p class="muted small">每條線是一個固定倍數 × 當天的每股盈餘或淨值。倍數取自這段期間：最下面那條，只有 10% 的日子比它便宜；最上面那條，90% 的日子比它便宜。這是跟自己的過去比，不代表合理價。</p></div>
     <div class="card"><header class="row"><h3>季報</h3>${seg('q', [[8, '2 年'], [12, '3 年'], [20, '5 年'], [60, '全部']])}</header><div class="mc-grid"><div data-hook="fund-chart-rev" data-c="rev"></div><div data-hook="fund-chart-eps" data-c="eps"></div><div data-hook="fund-chart-mar" data-c="mar"></div><div data-hook="fund-chart-mon" data-c="mon"></div></div><div data-hook="fund-table" class="table-wrap fin-table"></div></div>
     <div class="card"><h3>股利</h3><div data-hook="fund-chart-div" data-c="div"></div></div>
-    <p class="muted small">這一區的資料由 FinMind 提供，原始來源是公開資訊觀測站和證交所、櫃買中心，由你的瀏覽器直接查，限個人非商業使用。單季數字，金額單位是億元。<button class="link-btn" data-about data-hook="long-about">說明</button></p>`;
+    <p class="muted small">${finmindCredit()}。原始來源是公開資訊觀測站和證交所、櫃買中心，由你的瀏覽器用你的 token 直接查，只給你自己看。單季數字，金額單位是億元。<button class="link-btn" data-about data-hook="long-about">說明</button></p>`;
   box.querySelector('[data-about]').onclick = async () => { if (await aboutLong() && root.token === token) { box.onclick = null; drawLong(root, token, x); } };
   const drawRiver = () => {
     destroyRiver();

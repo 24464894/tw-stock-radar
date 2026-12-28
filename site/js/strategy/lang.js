@@ -35,9 +35,9 @@ export const SERIES = {
   net_margin: { zh: ['純益率'], doc: '稅後純益率 %，年初到最新一季。金融業沒有', src: 'fin', later: true },
   rev_yoy: { zh: ['營收年增'], doc: '最新一個月營收比去年同月多幾 %', src: 'fin', later: true },
   rev_cum_yoy: { zh: ['累計營收年增'], doc: '今年累計營收比去年同期多幾 %', src: 'fin', later: true },
-  eps_quarter: { zh: ['單季EPS'], doc: '最新一季自己的每股盈餘（元）。目前要單一股票＋完整歷史', src: 'past', later: true },
-  gross_margin_quarter: { zh: ['單季毛利率'], doc: '最新一季自己的毛利率 %。目前要單一股票＋完整歷史', src: 'past', later: true },
-  eps_yoy: { zh: ['EPS年增'], doc: '累計 EPS 比去年同期多幾 %，去年虧損就沒有。目前要單一股票＋完整歷史', src: 'past', later: true },
+  eps_quarter: { zh: ['單季EPS'], doc: '最新一季自己的每股盈餘（元）。目前要單一股票，並接上 FinMind token', src: 'past', later: true },
+  gross_margin_quarter: { zh: ['單季毛利率'], doc: '最新一季自己的毛利率 %。目前要單一股票，並接上 FinMind token', src: 'past', later: true },
+  eps_yoy: { zh: ['EPS年增'], doc: '累計 EPS 比去年同期多幾 %，去年虧損就沒有。目前要單一股票，並接上 FinMind token', src: 'past', later: true },
 };
 
 // 參數種類：num = 每天一個數字；bool = 條件；period = 固定天數；const = 固定數字
@@ -532,7 +532,7 @@ export function compile(source) {
     warnings.push('外資、投信、自營商、三大法人目前只有上櫃股票有資料。上市股票的這些條件一律當作不成立。');
   }
   if (prog.uses.includes('fin')) {
-    warnings.push('季報和營收只從公開之後開始用。本站從 2026-12-24 才開始保存，更早的日子一律當作不成立，所以適合用「選出今天符合的股票」；要回測請選單一股票，並在線圖上方打開「完整歷史」。');
+    warnings.push('季報和營收只從公開之後開始用。本站從 2026-12-24 才開始保存，更早的日子一律當作不成立，所以適合用「選出今天符合的股票」；要回測請選單一股票，並接上你的 FinMind token。');
   }
   if (prog.uses.includes('past')) {
     warnings.push('單季EPS、單季毛利率、EPS年增 要跟前一季或去年比才算得出來。全市場的季報剛開始保存，前兩項最快要等 2026 年報（2027 年 3 月底）、EPS年增要等 2027 年第 3 季。');

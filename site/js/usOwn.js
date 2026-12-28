@@ -1,6 +1,7 @@
-// 美股：使用者自己的資料。兩種來源，都不經過本站：
-//   1. 用使用者自己的 API 金鑰，瀏覽器直接向資料商查。要加別家，就在 PROVIDERS 多寫一個。
+// 美股：使用者自己的資料。三種來源，都不經過本站：
+//   1. 用使用者自己的 FinMind token 查。token 在 finmindToken.js，查詢在 longHistory.js，跟台股的多年歷史共用。
 //   2. 使用者自己有的股價檔 (CSV)。
+//   3. 用使用者自己的 API 金鑰向其他資料商查（現在關著）。要加別家，就在 PROVIDERS 多寫一個。
 //
 // 金鑰的規矩：
 //   * 只放在這個瀏覽器：預設只到關掉分頁為止 (sessionStorage)，使用者勾了「記住」才放 localStorage。
@@ -8,6 +9,9 @@
 //   * 名稱故意不用 tw-stock-radar 開頭：雲端同步和版面存檔只認那個開頭，不會帶到金鑰。
 //   * 會員寫的策略在背景執行緒裡只當文字解析，Pine 在隔離的 iframe 跑，兩邊都讀不到這裡存的東西。
 // 向資料商查來的資料只留在記憶體，重新整理就沒了。匯入的檔案存在 IndexedDB，直到使用者按移除。
+
+import { getUs, isOn } from './longHistory.js';
+import { dashSymbol } from './us.js';
 
 const day = 86400e3, iso = t => new Date(t).toISOString().slice(0, 10);
 export class OwnError extends Error {}
@@ -73,6 +77,17 @@ export async function fetchOwn(id, code, years, { get = fetch, now = Date.now(),
   const own = { code, kind: 'key', id, label: p.name, note: p.adjusted, bars, skipped: skipped.length };
   memory.set(code, { ...memory.get(code), key: own });
   return own;
+}
+
+// ---------- FinMind ----------
+/** 用使用者的 FinMind token 查一檔的多年日 K。沒接或關掉了是 null；查不到就丟錯 */
+export async function finmindOwn(code) {
+  if (!await isOn(true)) return null;
+  const symbol = dashSymbol(code);
+  if (!symbol) throw new OwnError(`FinMind 查不了 ${code} 這種代號`);
+  const { bars, skipped } = tidy((await getUs(symbol)).map((r, i) => ({ line: i + 1, r })));
+  if (!bars.length) throw new OwnError(`FinMind 沒有 ${code} 的資料`);
+  return { code, kind: 'finmind', label: 'FinMind', note: '價格已還原拆股，沒有還原股利', bars, skipped: skipped.length };
 }
 
 // ---------- 讀股價檔 ----------

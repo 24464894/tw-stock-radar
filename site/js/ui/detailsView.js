@@ -45,7 +45,7 @@ export function renderDetails(el, doc, snap) {
     <div class="sec-title">三大法人 <em>張</em></div>
     ${insti.length ? `<table class="mini"><thead><tr><th>日期</th><th>外資</th><th>投信</th><th>自營</th><th>合計</th></tr></thead><tbody>${
       insti.map(r => `<tr><td>${esc(r[0].slice(5).replace('-', '/'))}</td>${r.slice(1).map(v => `<td class="${cls(v)}">${lots(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
-      : `<div class="side-note">${doc.market === 'TWSE' ? '上市股票的三大法人不在政府開放資料裡。按線圖上方的「完整歷史」就能看。' : '還沒有資料。'}</div>`}
+      : `<div class="side-note">${doc.market === 'TWSE' ? '上市股票的三大法人不在政府開放資料裡。按線圖上方的「完整歷史」，接上自己的 FinMind token 就能看。' : '還沒有資料。'}</div>`}
     <div class="sec-title">融資融券 <em>張</em></div>
     ${margin.length ? `<table class="mini"><thead><tr><th>日期</th><th>融資</th><th>增減</th><th>融券</th><th>增減</th></tr></thead><tbody>${
       margin.map(r => {

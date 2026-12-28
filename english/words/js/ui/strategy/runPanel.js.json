@@ -106,6 +106,6 @@
  "可以選的資料：{0}，都到 {1}。": "Data available: {0}, all up to {1}.",
  "可以選 {0} 到 {1}。": "Data available from {0} to {1}.",
  "{0}正在查更早的歷史…": "{0} Looking for earlier history…",
- "{0}更早的歷史現在查不到，晚點再試。": "{0} Earlier history can't be loaded right now. Try again later.",
- "{0}想選更早的，先在個股線圖上方打開「完整歷史」。": "{0} For earlier dates, first turn on Full history above a stock's chart."
+ "{0}更早的歷史查不到：{1}。": "{0}Older history couldn't be fetched: {1}.",
+ "{0}想選更早的，要用你自己的 FinMind token。": "{0}To pick earlier dates, use your own FinMind token."
 }

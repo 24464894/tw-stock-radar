@@ -131,14 +131,14 @@ export function changeFrom(values, from, i) {
   return base && has(values[i]) ? (values[i] / base - 1) * 100 : null;
 }
 
-/** 下載 CSV 的內容 */
+/** 下載 CSV 的內容。doc 只能是本站自己的資料（合併過多年歷史的要用 doc.own），FinMind 不准網站提供它的原始資料下載 */
 export function csvRows(doc, x, tf) {
   const last = k => { const m = new Map((doc[k] || []).map(r => [r[0], r])); return i => m.get(x.times[i]); };
   const day = tf === 'D', mg = last('margin'), ins = last('insti');
   const head = ['日期', '開盤', '最高', '最低', '收盤', '成交量(張)', '漲跌'].concat(day ? ['融資餘額(張)', '融券餘額(張)', '外資買賣超(張)', '投信買賣超(張)', '自營商買賣超(張)'] : []);
   return [head, ...x.bars.map((b, i) => [b[0], b[1], b[2], b[3], b[4], b[5], x.chg[i] === null ? null : Math.round(x.chg[i] * 100) / 100]
     .concat(day ? [mg(i)?.[1], mg(i)?.[3], ins(i)?.[1], ins(i)?.[2], ins(i)?.[3]] : [])),
-  [], [doc.long ? '資料來源：FinMind（原始資料來自臺灣證券交易所、證券櫃檯買賣中心），限個人非商業使用。價格未還原。' : '資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。價格未還原。']];
+  [], ['資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。價格未還原。']];
 }
 
 /** 歷史回放：從過去某一天開始，一根一根往後看 */

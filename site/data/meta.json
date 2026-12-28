@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-28",
- "generated_at": "2026-12-28T17:04:26+08:00",
+ "generated_at": "2026-12-28T22:43:57+08:00",
  "stock_count": 2374,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -124,6 +124,11 @@
    "dataset": "https://data.gov.tw/dataset/11634"
   },
   {
+   "key": "exright_tpex",
+   "name": "證券櫃檯買賣中心｜上櫃股票除權除息計算結果表",
+   "dataset": "https://data.gov.tw/dataset/11633"
+  },
+  {
    "key": "punish_twse",
    "name": "臺灣證券交易所｜集中市場公布處置股票",
    "dataset": "https://data.gov.tw/dataset/29082"
@@ -166,7 +171,7 @@
   "twse_margin": {
    "ok": true,
    "rows": 1317,
-   "skipped": "看起來官方還沒更新 (跟上一個交易日相同)"
+   "date": "2026-12-28"
   },
   "tpex_quotes": {
    "ok": true,
@@ -180,7 +185,7 @@
   "tpex_margin": {
    "ok": true,
    "rows": 931,
-   "skipped": "檔案日期 2026-12-24 不是 2026-12-28"
+   "date": "2026-12-28"
   },
   "tpex_insti": {
    "ok": true,
@@ -193,7 +198,7 @@
   },
   "tpex_val": {
    "ok": true,
-   "rows": 899
+   "rows": 900
   },
   "profile_twse": {
    "ok": true,
@@ -246,11 +251,15 @@
   },
   "exdiv_twse": {
    "ok": true,
-   "rows": 16
+   "rows": 17
   },
   "exdiv_tpex": {
    "ok": true,
    "rows": 28
+  },
+  "exright_tpex": {
+   "ok": true,
+   "rows": 4
   },
   "punish_twse": {
    "ok": true,
@@ -258,7 +267,7 @@
   },
   "punish_tpex": {
    "ok": true,
-   "rows": 9
+   "rows": 11
   },
   "agm_twse": {
    "ok": true,

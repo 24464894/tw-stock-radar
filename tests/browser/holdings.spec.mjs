@@ -1,5 +1,5 @@
 // 我的持股：記一筆、改、刪、匯出匯入、完整歷史（股利、分割、跟 0050 比）、登入後合併。持股都是編的。
-import { test, expect, open, hook, go, stored, stock, daily, downloaded, csvRows, finmind, pasteToken, signIn, USER, painted, FM_TOKEN } from './helpers.mjs';
+import { test, expect, open, hook, go, stored, stock, daily, downloaded, csvRows, finmind, pasteToken, signIn, USER, painted, isEnglish, FM_TOKEN } from './helpers.mjs';
 
 const KEY = 'tw-stock-radar.doc.holdings/main';
 const seed = (...rows) => ({ store: { [KEY]: { v: 1, discount: 60, rows } } });
@@ -18,6 +18,7 @@ test('記一筆買進再賣出一部分，算出成本和損益，重新整理�
   const fee = Math.max(20, Math.floor(1000 * day[4] * 0.001425 * 0.6));
   await expect(form(page).locator('[name=fee]')).toHaveValue(String(fee));
   await hook(page, 'dialog-ok').click();
+  await expect(hook(page, 'toast')).toContainText(isEnglish() ? 'Buy' : '買進');
   await expect(hook(page, 'hd-pos')).toHaveAttribute('data-qty', '1000');
   expect(await n(page, 'hd-mv')).toBe(Math.round(1000 * now));
   expect(await n(page, 'hd-float')).toBe(Math.round(1000 * now - 1000 * day[4] - fee));

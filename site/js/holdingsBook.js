@@ -24,8 +24,8 @@ async function change(fn) { await refresh(); const s = load(); fn(s); s.rows.sor
 const find = (s, row) => { const i = s.rows.findIndex(r => H.same(r, row)); if (i < 0) throw new Error('這一筆已經在別的地方改過了，請重新整理'); return i; };
 
 export const today = (now = Date.now()) => new Date(now + 8 * 3600e3).toISOString().slice(0, 10);
-/** 新增一筆；給 old 就是修改那一筆 */
-export const put = (form, old = null) => { const row = H.makeRow(form, today()); return change(s => { if (old) s.rows.splice(find(s, old), 1, row); else s.rows.push(row); if (Number.isFinite(form.discount)) s.discount = Math.min(100, Math.max(0, form.discount)); }); };
+/** 新增一筆；給 old 就是修改那一筆。回傳存好的那一筆 */
+export const put = async (form, old = null) => { const row = H.makeRow(form, today()); await change(s => { if (old) s.rows.splice(find(s, old), 1, row); else s.rows.push(row); if (Number.isFinite(form.discount)) s.discount = Math.min(100, Math.max(0, form.discount)); }); return row; };
 export const remove = row => change(s => { s.rows.splice(find(s, row), 1); });
 /** 要不要查。持股清單比單看一檔更私密，所以就算「完整歷史」本來就開著，也要在這一頁同意過才查。在這一頁接上 token 也算同意，那裡寫了會查什麼 */
 export const setLook = async v => { await change(s => { s.look = v; }); if (!v) await longHistory.forgetHolds(); };

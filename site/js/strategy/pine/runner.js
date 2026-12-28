@@ -23,7 +23,7 @@ export async function run(type, { source, settings, base, onProgress = () => {} 
   const indicator = check.pine.kind === 'indicator';
   if (indicator && (type === 'screen' || settings.universe !== 'single')) throw new Error('這是指標 indicator()，沒有買賣指令。只能選「單一股票」按開始，看它畫的線');
 
-  const { days, stocks } = await runner.run('pine-data', { settings, base });
+  const { days, stocks } = await runner.run('pine-data', { settings, base, mode: type });
   if (my !== turn) throw new Error('已停止');
   const mine = box = openSandbox(), rows = [];
   try {

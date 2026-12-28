@@ -1,6 +1,9 @@
 import { defineConfig } from 'playwright/test';
 
 const PORT = Number(process.env.PORT || 4173);
+const desktop = { browserName: 'chromium', viewport: { width: 1440, height: 900 } };
+const phone = { browserName: 'chromium', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+const EN = { baseURL: `http://127.0.0.1:${PORT}/en/` };
 export default defineConfig({
   testDir: '.',
   timeout: 30000,
@@ -15,9 +18,12 @@ export default defineConfig({
     trace: 'on-first-retry', screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } } },
+    { name: 'desktop', use: desktop },
     // 手機：同樣的功能，窄螢幕加觸控。只跑標了 @phone 的
-    { name: 'phone', grep: /@phone/, use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } },
+    { name: 'phone', grep: /@phone/, use: phone },
+    // 英文版：同一批測試再跑一次，功能要跟中文版一樣
+    { name: 'english', use: { ...desktop, ...EN } },
+    { name: 'english-phone', grep: /@phone/, use: { ...phone, ...EN } },
   ],
   webServer: { command: 'node server.mjs', url: `http://127.0.0.1:${PORT}/data/meta.json`, env: { PORT: String(PORT) }, reuseExistingServer: false },
 });

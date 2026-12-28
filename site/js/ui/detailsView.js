@@ -1,8 +1,10 @@
 // 線圖右側的個股資訊。數字在 chart.js 算好。
 import { details } from '../chart.js';
 import { has, fmt, lots } from '../format.js';
+import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
 import { chipCheckHtml } from './chipsView.js';
+import { stockLinks } from './stockNav.js';
 
 const sign = v => (v > 0 ? '+' : '');
 
@@ -10,7 +12,7 @@ function fundamentals(s) {
   if (!has(s.mcap) && !has(s.pe) && !has(s.rev)) return '';
   const p = v => (has(v) ? `<span class="${cls(v)}">${sign(v)}${fmt(v)}%</span>` : '—');
   const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-  return `<div class="sec-title">基本面${s.industry ? ` <em>${esc(s.industry)}</em>` : ''}</div><div class="kv">
+  return `<div class="sec-title">基本面${s.industry ? ` <em>${esc(term(s.industry))}</em>` : ''}</div><div class="kv">
     ${row('市值', has(s.mcap) ? `${Math.round(s.mcap).toLocaleString()} 億` : '—')}${row('本益比', has(s.pe) ? fmt(s.pe) : '虧損或無')}${row('殖利率', has(s.yield) ? `${fmt(s.yield)}%` : '—')}${row('淨值比', fmt(s.pb))}
     ${row(s.rev_ym ? `${Number(s.rev_ym.slice(5))} 月營收` : '月營收', has(s.rev) ? `${fmt(s.rev)} 億` : '—')}${row('年增', p(s.rev_yoy))}${row('月增', p(s.rev_mom))}${row('累計年增', p(s.rev_cum_yoy))}</div>
     ${s.exdiv_date ? `<div class="side-note">${esc(s.exdiv_date)} 除權息${s.exdiv_in > 0 ? `，還有 ${s.exdiv_in} 天` : '，就是最新交易日'}</div>` : ''}`;
@@ -33,7 +35,7 @@ export function renderDetails(el, doc, snap) {
       <div class="range"><span>${d.low}</span><div class="track"><i style="left:${d.pos}%"></i></div><span>${d.high}</span></div>
       <div class="range-label"><span>日低</span><span>日高</span></div>
     </div>
-    <div class="side-act"><a class="btn sm" href="#/fund/${esc(doc.code)}">財報</a><a class="btn sm" href="#/season/${esc(doc.code)}" data-hook="open-season">季節性</a><a class="btn sm" href="#/holdings?code=${esc(doc.code)}" data-hook="open-holdings">記持股</a><a class="btn sm" href="#/paper?code=${esc(doc.code)}">模擬</a></div>
+    <div class="side-act">${stockLinks(doc.code, 'chart', 'btn sm')}</div>
     <div class="sec-title">行情</div>
     ${kv([['開盤', d.open], ['成交量', `${d.volume.toLocaleString()} 張`], ['量比', fmt(s.vol_ratio)], ['20日乖離', s.bias20 === null || s.bias20 === undefined ? '—' : `${fmt(s.bias20)}%`], ['MA20', fmt(s.ma20)], ['MA60', fmt(s.ma60)]])}
     <div class="sec-title">動能</div>

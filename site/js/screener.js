@@ -1,6 +1,7 @@
 // 選股的計算：條件怎麼判斷、排序、存檔、匯出。畫面在 ui/screenerView.js。
 import { FIELDS, FIELD, PRESETS, COLUMN_SETS } from './fields.js';
 import * as store from './store.js';
+import { term, byTerm } from './i18n.js';
 
 export const OPS = ['>', '>=', '<', '<=', '='];
 const STORE_KEY = 'tw-stock-radar.conditions';
@@ -11,7 +12,7 @@ export const INDUSTRY = '_industry';
 
 /** 把一個條件寫成人看得懂的字 */
 export function condText(c) {
-  if (c.field === INDUSTRY) return `產業是${c.value}`;
+  if (c.field === INDUSTRY) return `產業是${term(c.value)}`;
   const f = FIELD[c.field]; if (!f) return '';
   return f.type === 'bool' ? f.label : `${f.label} ${c.op || '>'} ${c.rhsField ? FIELD[c.rhsField]?.label : c.value}`;
 }
@@ -104,7 +105,7 @@ export class Screener {
     const n = this.rows.map(r => r.days).sort((a, b) => a - b);
     this.days = n.length ? n[Math.floor(n.length / 2)] : 0;
     this.presets = PRESETS.map(p => ({ ...p, ready: p.needs <= this.days }));
-    this.industries = [...new Set(this.rows.map(r => r.industry).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    this.industries = [...new Set(this.rows.map(r => r.industry).filter(Boolean))].sort(byTerm);
     this.twseInstiMissing = Boolean(meta?.coverage && meta.coverage.twse_insti === false);
     let draft = null;
     try { draft = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { /* 壞掉就用範例 */ }

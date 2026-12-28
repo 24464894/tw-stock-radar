@@ -1,16 +1,36 @@
-// 自選清單 (watchlist)。沒登入存在瀏覽器，登入後存在帳號裡（見 store.js）。
-import { getWatchlist, setWatchlist, DEFAULT_WATCHLIST } from './store.js';
+// 自選清單 (watchlist)，台股和美股都放在同一份。沒登入存在瀏覽器，登入後存在帳號裡（見 store.js）。
+import { getWatchlist, setWatchlist, DEFAULT_WATCHLIST, MAX_WATCHLIST } from './store.js';
+import { isUs } from './stockPages.js';
 
+// 帳號的資料庫只收英文和數字。美股代號沒有數字，所以把 BRK.B 的「.」存成 0，讀出來再換回來
+const MARKS = '.-+=^#*$~/';
+const pack = code => (isUs(code) ? code.replace(/[^A-Z]/g, ch => { const i = MARKS.indexOf(ch); if (i < 0) throw new Error('這個代號不能加入自選'); return i; }) : code);
+const unpack = code => (isUs(code) ? code.replace(/\d/g, d => MARKS[d]) : code);
+
+/** 台股的自選。有「只看自選」的頁面都用這個 */
 export function getList(byCode) {
   const saved = getWatchlist();
   if (saved) return saved.filter(c => byCode.has(c));
   const list = DEFAULT_WATCHLIST.filter(c => byCode.has(c));
   return list.length ? list : [...byCode.keys()].slice(0, 10);  // 示範資料沒有這些代號時
 }
-// 存的時候保留目前資料裡暫時沒有的代號（例如下市或示範資料），免得被默默刪掉
-function save(byCode, list) {
-  const hidden = (getWatchlist() || []).filter(c => !byCode.has(c));
-  return setWatchlist([...list, ...hidden]);
+/** 美股的自選 */
+export const getUsList = () => (getWatchlist() || []).filter(isUs).map(unpack);
+// 存的時候保留目前資料裡暫時沒有的代號（美股、下市或示範資料），免得被默默刪掉
+const all = byCode => [...getList(byCode), ...(getWatchlist() || []).filter(c => !byCode.has(c))];
+
+export const isWatched = (byCode, code) => (isUs(code) ? getUsList() : getList(byCode)).includes(code);
+export async function addTo(byCode, code) {
+  const list = all(byCode), key = pack(code);
+  if (list.includes(key)) return;
+  if (list.length >= MAX_WATCHLIST) throw new Error(`自選最多 ${MAX_WATCHLIST} 檔，請先移除一些`);
+  // 新的台股接在台股後面、美股接在最後
+  await setWatchlist(isUs(code) ? [...list, key] : [...getList(byCode), key, ...list.slice(getList(byCode).length)]);
 }
-export async function addTo(byCode, code) { const list = getList(byCode); if (!list.includes(code)) await save(byCode, [...list, code]); }
-export const removeFrom = (byCode, code) => save(byCode, getList(byCode).filter(c => c !== code));
+export const removeFrom = (byCode, code) => setWatchlist(all(byCode).filter(c => c !== pack(code)));
+/** 在自選就移除，不在就加入。回傳現在在不在 */
+export async function toggleWatch(byCode, code) {
+  const on = isWatched(byCode, code);
+  await (on ? removeFrom(byCode, code) : addTo(byCode, code));
+  return !on;
+}

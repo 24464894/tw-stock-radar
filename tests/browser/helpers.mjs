@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { Cloud, installFinMind } from './cloud.mjs';
 
 export { expect };
+/** 現在測的是英文版嗎？只有要打字給程式比對、或檢查文字的測試才需要分 */
+export const isEnglish = () => test.info().project.name.startsWith('english');
 const data = name => JSON.parse(readFileSync(new URL(`./.data/${name}`, import.meta.url), 'utf8'));
 export const snapshot = data('snapshot.json');
 export const stock = code => snapshot.stocks.find(s => s.code === code);
@@ -31,7 +33,7 @@ export const test = base.extend({
 export const hook = (at, name, more = '') => at.locator(`[data-hook="${name}"]${more}`);
 /** 打開一頁。給 store 的話，先寫進瀏覽器的儲存空間（模擬以前存過的資料） */
 export async function open(page, hash = '#/', { store = null } = {}) {
-  if (store) await page.addInitScript(s => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, store);
+  if (store) await page.addInitScript(s => { if (origin === 'null') return; if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, store);
   await page.goto(hash);
   await expect(hook(page, 'data-date')).toContainText('2026-12-23');
 }

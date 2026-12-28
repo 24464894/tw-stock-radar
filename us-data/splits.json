@@ -1,0 +1,469 @@
+{
+ "splits": [
+  {
+   "code": "APVO",
+   "date": "2026-12-21",
+   "factor": 0.1,
+   "form": "8-K",
+   "filed": "2026-12-18",
+   "url": "https://www.sec.gov/Archives/edgar/data/1671584/000119312526503402/0001193125-26-503402-index.htm"
+  },
+  {
+   "code": "BOLD",
+   "date": "2026-12-21",
+   "factor": 6.0,
+   "form": "8-K",
+   "filed": "2026-12-07",
+   "url": "https://www.sec.gov/Archives/edgar/data/1782303/000119312526488904/0001193125-26-488904-index.htm"
+  },
+  {
+   "code": "BTTC",
+   "date": "2026-12-21",
+   "factor": 0.090909,
+   "form": "6-K",
+   "filed": "2026-12-17",
+   "url": "https://www.sec.gov/Archives/edgar/data/2034400/000149315226057151/0001493152-26-057151-index.htm"
+  },
+  {
+   "code": "CDT",
+   "date": "2026-12-21",
+   "factor": 0.0125,
+   "form": "424B3",
+   "filed": "2026-12-17",
+   "url": "https://www.sec.gov/Archives/edgar/data/1896212/000149315226057133/0001493152-26-057133-index.htm"
+  },
+  {
+   "code": "GLTR",
+   "date": "2026-12-21",
+   "factor": 10.0,
+   "form": "424B3",
+   "filed": "2026-12-21",
+   "url": "https://www.sec.gov/Archives/edgar/data/1483386/000199937126028152/0001999371-26-028152-index.htm"
+  },
+  {
+   "code": "KAPA",
+   "date": "2026-12-21",
+   "factor": 0.1,
+   "form": "8-K",
+   "filed": "2026-12-11",
+   "url": "https://www.sec.gov/Archives/edgar/data/1962011/000149315226056466/0001493152-26-056466-index.htm"
+  },
+  {
+   "code": "QNME",
+   "date": "2026-12-21",
+   "factor": 0.02,
+   "form": "8-K",
+   "filed": "2026-12-17",
+   "url": "https://www.sec.gov/Archives/edgar/data/1996192/000121390026130226/0001213900-26-130226-index.htm"
+  },
+  {
+   "code": "FRGT",
+   "date": "2026-12-22",
+   "factor": 0.266667,
+   "form": "6-K",
+   "filed": "2026-12-18",
+   "url": "https://www.sec.gov/Archives/edgar/data/1687542/000149315226057300/0001493152-26-057300-index.htm"
+  },
+  {
+   "code": "MTEK",
+   "date": "2026-12-22",
+   "factor": 0.066667,
+   "form": "6-K",
+   "filed": "2026-12-16",
+   "url": "https://www.sec.gov/Archives/edgar/data/1872964/000118518526006075/0001185185-26-006075-index.htm"
+  },
+  {
+   "code": "OLB",
+   "date": "2026-12-22",
+   "factor": 0.05,
+   "form": "8-K",
+   "filed": "2026-12-17",
+   "url": "https://www.sec.gov/Archives/edgar/data/1314196/000118518526006108/0001185185-26-006108-index.htm"
+  },
+  {
+   "code": "PWCM",
+   "date": "2026-12-22",
+   "factor": 0.166667,
+   "form": "8-K",
+   "filed": "2026-12-18",
+   "url": "https://www.sec.gov/Archives/edgar/data/1640384/000119312526503276/0001193125-26-503276-index.htm"
+  },
+  {
+   "code": "BMGL",
+   "date": "2026-12-23",
+   "factor": 0.1,
+   "form": "6-K",
+   "filed": "2026-12-17",
+   "url": "https://www.sec.gov/Archives/edgar/data/2004489/000149315226057141/0001493152-26-057141-index.htm"
+  },
+  {
+   "code": "FLD",
+   "date": "2026-12-23",
+   "factor": 0.04,
+   "form": "424B3",
+   "filed": "2026-12-18",
+   "url": "https://www.sec.gov/Archives/edgar/data/1889123/000119312526503203/0001193125-26-503203-index.htm"
+  },
+  {
+   "code": "IRE",
+   "date": "2026-12-23",
+   "factor": 0.033333,
+   "form": "497",
+   "filed": "2026-12-11",
+   "url": "https://www.sec.gov/Archives/edgar/data/1924868/000199937126027438/0001999371-26-027438-index.htm"
+  },
+  {
+   "code": "XXII",
+   "date": "2026-12-23",
+   "factor": 0.1,
+   "form": "8-K",
+   "filed": "2026-12-21",
+   "url": "https://www.sec.gov/Archives/edgar/data/1347858/000149315226057600/0001493152-26-057600-index.htm"
+  },
+  {
+   "code": "ZBAO",
+   "date": "2026-12-23",
+   "factor": 0.033333,
+   "form": "6-K",
+   "filed": "2026-12-18",
+   "url": "https://www.sec.gov/Archives/edgar/data/1966750/000121390026130763/0001213900-26-130763-index.htm"
+  }
+ ],
+ "unknown": [
+  {
+   "code": "AIL",
+   "date": "2026-12-21",
+   "times": 1.2071
+  },
+  {
+   "code": "ALT",
+   "date": "2026-12-21",
+   "times": 0.8192
+  },
+  {
+   "code": "ANTC",
+   "date": "2026-12-21",
+   "times": 1.2783
+  },
+  {
+   "code": "ASTX",
+   "date": "2026-12-21",
+   "times": 0.6981
+  },
+  {
+   "code": "CARS",
+   "date": "2026-12-21",
+   "times": 0.7531
+  },
+  {
+   "code": "CRIS",
+   "date": "2026-12-21",
+   "times": 2.6302
+  },
+  {
+   "code": "HEPS",
+   "date": "2026-12-21",
+   "times": 2.0603
+  },
+  {
+   "code": "JUNS",
+   "date": "2026-12-21",
+   "times": 1.4357
+  },
+  {
+   "code": "MYND",
+   "date": "2026-12-21",
+   "times": 0.4712
+  },
+  {
+   "code": "NANO",
+   "date": "2026-12-21",
+   "times": 1.2625
+  },
+  {
+   "code": "NBCM",
+   "date": "2026-12-21",
+   "times": 1.3583
+  },
+  {
+   "code": "OMSW",
+   "date": "2026-12-21",
+   "times": 3.4071
+  },
+  {
+   "code": "ONDL",
+   "date": "2026-12-21",
+   "times": 0.7817
+  },
+  {
+   "code": "PDBC",
+   "date": "2026-12-21",
+   "times": 1.2093
+  },
+  {
+   "code": "RETO",
+   "date": "2026-12-21",
+   "times": 0.0165
+  },
+  {
+   "code": "SKIL",
+   "date": "2026-12-21",
+   "times": 0.7771
+  },
+  {
+   "code": "SVAQ",
+   "date": "2026-12-21",
+   "times": 1.8579
+  },
+  {
+   "code": "SXTC",
+   "date": "2026-12-21",
+   "times": 0.0375
+  },
+  {
+   "code": "TSLQ",
+   "date": "2026-12-21",
+   "times": 1.2198
+  },
+  {
+   "code": "AXTX",
+   "date": "2026-12-22",
+   "times": 1.2281
+  },
+  {
+   "code": "CGEM",
+   "date": "2026-12-22",
+   "times": 1.2343
+  },
+  {
+   "code": "COHH",
+   "date": "2026-12-22",
+   "times": 1.3209
+  },
+  {
+   "code": "COHX",
+   "date": "2026-12-22",
+   "times": 1.2474
+  },
+  {
+   "code": "DAVEW",
+   "date": "2026-12-22",
+   "times": 0.457
+  },
+  {
+   "code": "EZGO",
+   "date": "2026-12-22",
+   "times": 3.2443
+  },
+  {
+   "code": "FLD",
+   "date": "2026-12-22",
+   "times": 0.7721
+  },
+  {
+   "code": "HCAI",
+   "date": "2026-12-22",
+   "times": 1.9231
+  },
+  {
+   "code": "IBACR",
+   "date": "2026-12-22",
+   "times": 0.5259
+  },
+  {
+   "code": "JDZG",
+   "date": "2026-12-22",
+   "times": 0.7945
+  },
+  {
+   "code": "NIVF",
+   "date": "2026-12-22",
+   "times": 1.3519
+  },
+  {
+   "code": "OMSW",
+   "date": "2026-12-22",
+   "times": 3.17
+  },
+  {
+   "code": "PEPG",
+   "date": "2026-12-22",
+   "times": 0.827
+  },
+  {
+   "code": "PMAX",
+   "date": "2026-12-22",
+   "times": 0.5534
+  },
+  {
+   "code": "RFIL",
+   "date": "2026-12-22",
+   "times": 1.3213
+  },
+  {
+   "code": "SIF",
+   "date": "2026-12-22",
+   "times": 0.6872
+  },
+  {
+   "code": "SOC",
+   "date": "2026-12-22",
+   "times": 0.6929
+  },
+  {
+   "code": "SRFM",
+   "date": "2026-12-22",
+   "times": 0.7867
+  },
+  {
+   "code": "SXTP",
+   "date": "2026-12-22",
+   "times": 2.242
+  },
+  {
+   "code": "TRNR",
+   "date": "2026-12-22",
+   "times": 0.0562
+  },
+  {
+   "code": "VRAX",
+   "date": "2026-12-22",
+   "times": 1.3261
+  },
+  {
+   "code": "WYY",
+   "date": "2026-12-22",
+   "times": 0.7421
+  },
+  {
+   "code": "DAVEW",
+   "date": "2026-12-23",
+   "times": 0.5325
+  },
+  {
+   "code": "EHGO",
+   "date": "2026-12-23",
+   "times": 0.7097
+  },
+  {
+   "code": "HUBG",
+   "date": "2026-12-23",
+   "times": 1.2323
+  },
+  {
+   "code": "JDZG",
+   "date": "2026-12-23",
+   "times": 0.8252
+  },
+  {
+   "code": "JUNS",
+   "date": "2026-12-23",
+   "times": 0.8316
+  },
+  {
+   "code": "MNOV",
+   "date": "2026-12-23",
+   "times": 3.1484
+  },
+  {
+   "code": "OMSW",
+   "date": "2026-12-23",
+   "times": 1.4178
+  },
+  {
+   "code": "SDCI",
+   "date": "2026-12-23",
+   "times": 1.2136
+  },
+  {
+   "code": "STK",
+   "date": "2026-12-23",
+   "times": 1.3325
+  },
+  {
+   "code": "CLRB",
+   "date": "2026-12-24",
+   "times": 0.5468
+  },
+  {
+   "code": "CLRO",
+   "date": "2026-12-24",
+   "times": 1.2167
+  },
+  {
+   "code": "CMRC",
+   "date": "2026-12-24",
+   "times": 0.7864
+  },
+  {
+   "code": "EHGO",
+   "date": "2026-12-24",
+   "times": 0.7599
+  },
+  {
+   "code": "FBLG",
+   "date": "2026-12-24",
+   "times": 0.4676
+  },
+  {
+   "code": "FOFO",
+   "date": "2026-12-24",
+   "times": 0.5535
+  },
+  {
+   "code": "JDZG",
+   "date": "2026-12-24",
+   "times": 0.8075
+  },
+  {
+   "code": "JUNS",
+   "date": "2026-12-24",
+   "times": 0.7185
+  },
+  {
+   "code": "NIVF",
+   "date": "2026-12-24",
+   "times": 1.2099
+  },
+  {
+   "code": "NUCLW",
+   "date": "2026-12-24",
+   "times": 0.4429
+  },
+  {
+   "code": "OMSW",
+   "date": "2026-12-24",
+   "times": 1.2746
+  },
+  {
+   "code": "RETO",
+   "date": "2026-12-24",
+   "times": 14.0872
+  },
+  {
+   "code": "RGP",
+   "date": "2026-12-24",
+   "times": 0.7445
+  },
+  {
+   "code": "SGLY",
+   "date": "2026-12-24",
+   "times": 0.466
+  },
+  {
+   "code": "SNOU",
+   "date": "2026-12-24",
+   "times": 1.9453
+  },
+  {
+   "code": "WYFI",
+   "date": "2026-12-24",
+   "times": 1.293
+  },
+  {
+   "code": "XIFR",
+   "date": "2026-12-24",
+   "times": 0.5076
+  }
+ ]
+}

@@ -3,6 +3,7 @@
 import * as account from '../../account.js';
 import * as store from '../../strategy/store.js';
 import { Editing, ALL_EXAMPLES } from '../../strategy/editing.js';
+import * as alerts from '../../alerts.js';
 import { reference } from '../../strategy/reference.js';
 import { isPine, MAX_SOURCE } from '../../strategy/compileAny.js';
 import { DEFAULTS } from '../../strategy/backtest.js';
@@ -12,6 +13,7 @@ import { esc } from '../html.js';
 import { createEditor } from './editor.js';
 import { createRunPanel } from './runPanel.js';
 import { sharePanel } from './sharedView.js';
+import { dialog, toast } from '../widgets.js';
 
 const time = t => new Date(t).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -22,10 +24,14 @@ export function renderEditor(root, env) {
   ui = build(root, env);
 }
 export function openCopy(item) { return ui.openCopy(item); }
+/** 別頁帶過來的策略。note 是打開之後要說的話 */
+export function openFrom(item, note) { return ui.openCopy(item, note); }
+/** 直接打開存好的某一個策略（#/strategy?edit=編號） */
+export function openSaved(id) { return ui.openSaved(id); }
 
 function build(root, env) {
   const self = { env }, ed = new Editing();
-  let timer = 0, deep = 0;
+  let timer = 0, deep = 0, waiting = null;       // waiting：等清單讀到就要打開的那一個
 
   root.innerHTML = `
     <div id="st-sync"></div>
@@ -45,6 +51,8 @@ function build(root, env) {
           <input id="st-name" data-hook="st-name" maxlength="40" placeholder="策略名稱" aria-label="策略名稱">
           <button class="btn primary" id="st-save" data-hook="st-save">儲存</button>
           <button class="btn" id="st-share" data-hook="st-share" hidden>公開</button>
+          <button class="btn" id="st-alert" data-hook="st-alert" hidden>＋ 警示</button>
+          <a class="btn" id="st-sim" data-hook="st-simulate" title="到模擬交易頁，用這個策略選股票和時段" hidden>模擬</a>
           <button class="btn" id="st-ver" data-hook="st-versions-open" hidden>版本</button>
           <button class="btn danger" id="st-del" data-hook="st-delete" hidden>刪除</button>
         </div>
@@ -137,7 +145,8 @@ function build(root, env) {
     const row = ed.stored, d = ed.dirty;
     $('#st-save').textContent = !row ? '儲存' : d ? '儲存修改' : '已儲存';
     $('#st-save').disabled = Boolean(row) && !d;
-    $('#st-del').hidden = $('#st-ver').hidden = !row;
+    $('#st-del').hidden = $('#st-ver').hidden = $('#st-alert').hidden = $('#st-sim').hidden = !row;
+    if (row) $('#st-sim').href = `#/paper/test?s=${encodeURIComponent(`mine:${row.id}`)}`;
     $('#st-share').hidden = !row || store.getState().mode !== 'cloud';
     share.sync();
   }
@@ -192,6 +201,14 @@ function build(root, env) {
     } catch (err) { message(store.friendly(err), 'err'); }
   };
 
+  $('#st-alert').onclick = async () => {
+    const row = ed.stored; if (!row) return;
+    const v = await dialog({ title: `「${row.name}」出現買進訊號就提醒我`, ok: '加入警示',
+      body: `<p class="muted">每次打開網站，用最新的盤後資料檢查一次，只提醒新出現的。第一次檢查只先記下現在有哪些。還不會寄信。</p><label class="dlg-row">檢查 <select name="scope" data-hook="st-alert-scope"><option value="watchlist">自選清單</option><option value="all">上市＋上櫃全部</option></select></label>`,
+      collect: f => { alerts.addStrategy(row, f.elements.scope.value, '', self.env.date); return true; } });
+    if (v) toast('已加入，在「警示」頁可以關掉');
+  };
+
   async function drawVersions() {
     const box = $('#st-versions');
     box.hidden = false;
@@ -231,6 +248,7 @@ function build(root, env) {
     // 登出或換人：把上一個人的策略從畫面上清掉
     if (ed.switchUser(account.getState().user?.id ?? null)) { open({ name: '', source: BLANK, settings: DEFAULTS }); panel.clear(); }
     ed.relink();
+    openWaiting();
     drawList(); drawTitle(); drawSync();
   });
   window.addEventListener('beforeunload', e => { if (!root.hidden && ed.row && ed.dirty) e.preventDefault(); });
@@ -241,12 +259,20 @@ function build(root, env) {
   store.start();
   ed.relink();
   drawList(); drawTitle(); drawSync();
-  self.refresh = () => { panel.set(ed.settings); drawSync(); };
+  self.refresh = () => { panel.set(ed.settings); panel.recheck(); drawSync(); };
+  /** 帳號裡的策略可能還沒讀完，先記著，清單來了再打開 */
+  function openWaiting() {
+    const s = waiting && store.getState().list.find(x => x.id === waiting);
+    if (!s) return;
+    waiting = null;
+    if (ed.row?.id !== s.id && okToLeave()) open(s, { row: s });
+  }
+  self.openSaved = id => { waiting = id; openWaiting(); };
   /** 從公開策略複製過來：放進編輯器，按儲存才會存 */
-  self.openCopy = item => {
+  self.openCopy = (item, note = '已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。') => {
     if (!okToLeave()) return false;
     open({ ...item, settings: { ...ed.settings, ...item.settings } });
-    message('已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。', 'info');
+    message(note, 'info');
     return true;
   };
   return self;

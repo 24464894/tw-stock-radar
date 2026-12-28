@@ -25,11 +25,63 @@
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js` |
 | 我的持股 | `ui/holdingsView.js` | `holdings.js`（計算）、`holdingsBook.js`（存檔） |
-| 模擬交易 | `ui/paperView.js` | `paperBook.js`、`paper.js` |
+| 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算） |
+| ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |
+| 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js` |
 | 策略 | `ui/strategy/` | `strategy/` |
-| 帳號、管理後台 | `ui/accountView.js` | `account.js`、`admin.js` |
+| 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
+| 帳號、管理後台 | `ui/accountView.js`、`ui/featureMapView.js`（功能連動表） | `account.js`、`admin.js`、`featureMap.js` |
+| 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
 | 資料說明 | `ui/aboutView.js` | 無 |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
+
+## 新功能要先填連動表
+
+`site/js/featureMap.js` 列出每個功能，和它該跟哪些舊功能連動。管理後台的「功能連動表」照這份檔案畫，測試也照這份檔案檢查。
+
+加新功能時：
+
+1. **先填表**：在 `FEATURES` 加一列，每一欄（搜尋、線圖、財報、季節性、自選、警示、選股、策略、模擬交易、盤後重點、美股、帳號、英文版、資料頁、管理頁）都要回答一種：
+   - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。
+   - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
+   - 寫在 `no` 裡：故意不連，和原因。
+2. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
+3. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
+4. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
+
+漏了會怎樣：
+
+| 漏了什麼 | 哪個測試會失敗 |
+| --- | --- |
+| 新頁面、新畫面檔案、新存的資料沒寫進表 | `tests/test_feature_map.py` |
+| 有一欄沒回答、寫了不存在的按鈕或測試 | `tests/test_feature_map.py` |
+| 表裡說連上了，按下去卻沒有到 | `tests/browser/links.spec.mjs` |
+
+失敗就不會發佈，網站停在原來的版本。這張表也只抓得到「有寫下來」的事：該不該連、連得順不順，還是要人判斷。
+
+這個檔案是公開的，不要寫不能公開的事。
+
+## 英文版
+
+英文版 (`網址/en/`) 不是另外一份網站：發佈前 `python3 -m english.build` 會讀中文版的程式，把中文字換成 `english/words/` 裡的英文，產生 `site/en/`（不存進 git）。所以**中文版照常改就好**，排版、顏色、功能會自動跟著變。
+
+新增或改了看得到的中文字，就要補英文，不然 `tests/test_english.py` 會失敗、網站不會更新：
+
+1. 跑 `python3 -m english.build --missing`，會列出缺英文的字和該放進哪個檔案，例如 `english/words/js/ui/newsView.js.json`。新頁面就新增一個同名的檔案。
+2. 把英文填進去。`${…}` 會寫成 `{0}`、`{1}`，英文裡都要用到，順序可以換。要分單複數寫 `{0|stock|stocks}`，月份寫 `{0:month}`，「億」寫 `{0:yi}`，「萬」寫 `{0:wan}`。
+3. 給程式比對用、不能翻的字（例如資料欄位名）填 `null`。
+4. 同樣的字在兩個地方要翻得不一樣：鍵寫成 `字 @@ 同一行的一段程式`。
+5. 跑 `python3 -m english.build --unused`，把已經用不到的舊英文刪掉。
+
+| 其他 | 在哪裡 |
+| --- | --- |
+| 到處都會出現的字（買進、收盤價…） | `english/words/common.json` |
+| 資料檔、資料庫訊息裡的固定用詞（產業、券商、除權息…） | `english/words/terms.json`，程式顯示時包 `term()` |
+| 公司和 ETF 的官方英文名稱 | `site/data/names_en.json`，每晚自動更新，沒有英文的顯示中文 |
+| 英文比較長、要調的排版 | `english/files/en.css` |
+| 選語言的規則、換語言按鈕 | `site/index.html` 開頭那一小段、`site/js/i18n.js` |
+
+在自己電腦上看英文版：先跑 `python3 -m english.build`，再打開 `http://localhost:8000/en/`。
 
 ## 改的時候要留著的
 
@@ -49,7 +101,7 @@
 在自己的分支上改，推上 GitHub 開 pull request，會自動跑兩種測試：
 
 - **unit**：計算、資料庫權限、寄信，還有「兩層有沒有分開」（`tests/test_layers.py`）。
-- **browser**：用真的瀏覽器打開每一頁，照使用者的方式按（`tests/browser/`），電腦和手機寬度都有。
+- **browser**：用真的瀏覽器打開每一頁，照使用者的方式按（`tests/browser/`），電腦和手機寬度都有，中文版和英文版各跑一次。
 
 合併到 main 之後，發佈前會再跑一次。**有任何一項沒過，網站就停在原來的版本，不會更新。**
 
@@ -64,6 +116,7 @@ python -m unittest tests.test_layers            # 幾秒鐘，檢查有沒有寫
 
 ```bash
 python -m tests.browser.make_data tests/browser/.data
+python3 -m english.build
 cd tests/browser && npm ci && npx playwright install chromium && npx playwright test
 ```
 

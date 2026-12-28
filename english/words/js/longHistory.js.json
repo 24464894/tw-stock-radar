@@ -1,0 +1,11 @@
+{
+ "兩邊的收盤價對不上，先不顯示": "The closing prices from the two sources don't match, so the longer history isn't shown",
+ "FinMind 的免費查詢次數用完了，半小時後會再試": "FinMind's free query limit is used up. We'll try again in half an hour",
+ "FinMind 暫時不讓這個網路查詢，半小時後會再試": "FinMind is refusing queries from this network for now. We'll try again in half an hour",
+ "FinMind 沒有回應（{0}）": "FinMind didn't respond ({0})",
+ "FinMind 回傳的格式不對": "FinMind sent back data in the wrong format",
+ "FinMind 太久沒回應": "FinMind took too long to respond",
+ "連不上 FinMind": "Can't reach FinMind",
+ "FinMind 沒有這檔的歷史": "FinMind has no history for this stock",
+ "FinMind 沒有回應": "FinMind didn't respond"
+}

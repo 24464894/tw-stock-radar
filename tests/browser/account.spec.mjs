@@ -1,5 +1,5 @@
 // 會員：登入、註冊、忘記密碼、改名、改密碼、登出、刪除、雲端同步、管理後台。會員伺服器是假的 (cloud.mjs)。
-import { test, expect, open, go, hook, stored, signIn, USER, ADMIN } from './helpers.mjs';
+import { test, expect, open, go, hook, stored, signIn, USER, ADMIN, isEnglish } from './helpers.mjs';
 
 test('密碼錯會說，對了就進去，登出回到登入 @phone', async ({ page }) => {
   page.cloud.addUser(USER.email, USER.password);
@@ -52,7 +52,7 @@ test('改名、改密碼、刪除帳號', async ({ page }) => {
   await d.locator('[name=confirm]').fill('不是'); await d.locator('[name=confirm]').press('Enter');
   await expect(hook(d, 'msg-err')).toBeVisible();
   expect(page.cloud.table('profiles')).toHaveLength(1);
-  await d.locator('[name=confirm]').fill('刪除'); await d.locator('[name=confirm]').press('Enter');
+  await d.locator('[name=confirm]').fill(isEnglish() ? 'delete' : '刪除'); await d.locator('[name=confirm]').press('Enter');
   await expect.poll(() => page.cloud.table('profiles').length).toBe(0);
 });
 

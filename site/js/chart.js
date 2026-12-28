@@ -1,10 +1,11 @@
 // 個股資料的讀取，和線圖右側個股資訊要用的數字。畫面在 ui/detailsView.js，線圖本身在 workbench.js 和 ui/workbenchView.js。
 import { sma, segmentStarts } from './indicators.js';
+import { localize } from './i18n.js';
 
 export async function loadStock(base, code) {
   const res = await fetch(`${base}daily/${encodeURIComponent(code)}.json`, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${code}: ${res.status}`);
-  return res.json();
+  return localize(await res.json());
 }
 
 /** doc: 個股檔，snap: 快照裡那一列 → 右側欄要的數字 */

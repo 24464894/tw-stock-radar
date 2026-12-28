@@ -2,6 +2,8 @@
 // 執行、提醒、買賣點在 strategy/report.js，回測本身在 strategy/backtest.js。
 import { UNIVERSES, DEFAULTS, cleanSettings, drawdown } from '../../strategy/backtest.js';
 import { changeSetting, runStrategy, cancelRun, allTrades, why, cautions, rules, perStock, plotLines, short as plain, tradeMarks, tradesCSV } from '../../strategy/report.js';
+import { PERIODS } from '../../strategy/period.js';
+import { findRange, shownDays, outOfReach, pickDays } from '../../strategy/range.js';
 import { num, numPct as pct } from '../../format.js';
 import { esc, cls as tone } from '../html.js';
 import { download } from '../widgets.js';
@@ -13,10 +15,10 @@ const colored = lines => lines.map((l, i) => ({ ...l, color: plotColor(i) }));
 
 /**
  * controls 放設定和按鈕，out 放結果。
- * getSource() 回傳要跑的策略文字，null 代表現在不能跑。
+ * getSource() 回傳要跑的策略文字，null 代表現在不能跑。canScreen：要不要有「選出今天符合的股票」。
  */
-export function createRunPanel(controls, out, { getEnv, getSource, onSettings = () => {} }) {
-  let settings = { ...DEFAULTS }, trades = [], running = null, pine = false;
+export function createRunPanel(controls, out, { getEnv, getSource, onSettings = () => {}, canScreen = true }) {
+  let settings = { ...DEFAULTS }, trades = [], running = null, pine = false, range = {}, asked = null, asking = 0;
   controls.innerHTML = `
         <div class="st-set">
           <label>股票範圍<select id="s-universe" data-hook="set-universe">${Object.entries(UNIVERSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
@@ -27,9 +29,14 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
           <label id="s-discount-box" title="60 代表 6 折。手續費 0.1425%，每筆最低 20 元">手續費折扣 %<input id="s-discount" data-hook="set-discount" type="number" min="0" max="100"></label>
           <label id="s-slippage-box" title="實際成交價比開盤價差多少">滑價 %<input id="s-slippage" data-hook="set-slippage" type="number" min="0" max="5" step="0.05"></label>
         </div>
+        <div class="st-when" role="group" aria-label="時段">
+          <div class="st-when-pick"><span>時段</span>${Object.entries(PERIODS).filter(([k]) => k !== 'custom').map(([k, v]) => `<button type="button" class="chip-btn" data-hook="set-period" data-period="${k}">${v}</button>`).join('')}</div>
+          <div class="st-when-days"><label>從<input type="date" id="s-start" data-hook="set-start"></label><label>到<input type="date" id="s-end" data-hook="set-end"></label></div>
+          <small id="s-range" data-hook="set-range" role="status"></small>
+        </div>
         <div class="toolbar">
           <button class="btn primary" id="st-run" data-hook="run-backtest">開始回測</button>
-          <button class="btn" id="st-screen" data-hook="run-screen">選出今天符合的股票</button>
+          <button class="btn" id="st-screen" data-hook="run-screen" ${canScreen ? '' : 'hidden'}>選出今天符合的股票</button>
           <button class="btn" id="st-stop" data-hook="run-stop" hidden>停止</button>
           <span id="st-busy" data-hook="run-busy" class="muted" role="status"></span>
         </div>`;
@@ -44,10 +51,39 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     $('#s-cost').value = settings.cost === 'script' ? 'script' : 'tw';
     for (const k of ['capital', 'discount', 'slippage']) $(`#s-${k}-box`).hidden = script;
     $('#s-code-name').textContent = getEnv().byCode.get(settings.code)?.name || '找不到這個代號';
+    askRange(); drawPeriod();
   }
+  /** 換股票範圍或代號時，重新問可以選哪一段 */
+  function askRange() {
+    const env = getEnv(), key = `${settings.universe} ${settings.universe === 'single' ? settings.code : ''}`;
+    if (key === asked) return;
+    asked = key; range = { from: null, to: env.last, more: true };
+    clearTimeout(asking);      // 剛打開時會連續設定好幾次，只問最後那一次
+    asking = setTimeout(() => findRange(settings, env, r => { if (asked === key) { range = r; drawPeriod(); } }));
+  }
+  function drawPeriod() {
+    const now = settings.period || 'all', days = shownDays(settings, range);
+    controls.querySelectorAll('[data-period]').forEach(b => {
+      const on = b.dataset.period === now, far = !on && outOfReach(b.dataset.period, range);
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); b.disabled = far; b.title = far ? '資料沒有這麼長' : '';
+    });
+    for (const k of ['start', 'end']) { const el = $(`#s-${k}`); if (document.activeElement !== el) el.value = days[k]; el.min = range.from || ''; el.max = range.to || ''; }
+    $('#s-range').textContent = rangeText();
+  }
+  function rangeText() {
+    if (!range.from) return range.more ? '正在查有多長的歷史…' : '';
+    const MARKET = { TWSE: '上市', TPEx: '上櫃' };
+    if (range.markets?.length > 1) return `可以選的資料：${range.markets.map(m => `${MARKET[m.market]}從 ${m.from} 開始`).join('，')}，都到 ${range.to}。`;
+    const span = `可以選 ${range.from} 到 ${range.to}。`;
+    if (range.more) return `${span}正在查更早的歷史…`;
+    if (range.long === null) return `${span}更早的歷史現在查不到，晚點再試。`;
+    return range.long === false ? `${span}想選更早的，先在個股線圖上方打開「完整歷史」。` : span;
+  }
+  controls.querySelector('.st-when').addEventListener('click', e => { const b = e.target.closest('[data-period]'); if (b) change(changeSetting(settings, 'period', b.dataset.period)); });
+  controls.querySelector('.st-when').addEventListener('change', () => change(cleanSettings(pickDays(settings, { start: $('#s-start').value, end: $('#s-end').value }))));
+  function change(s) { settings = s; draw(); onSettings(settings); }
   controls.querySelector('.st-set').addEventListener('change', e => {
-    settings = changeSetting(settings, e.target.id.slice(2), e.target.value);
-    draw(); onSettings(settings);
+    change(changeSetting(settings, e.target.id.slice(2), e.target.value));
   });
 
   async function run(type) {
@@ -90,7 +126,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     const many = r.pine && !single;
     const all = trades = allTrades(r), plots = plotLines(r);
     const tile = (label, value, sub = '', cls = '') => `<div class="stat"><span>${label}</span><b class="${cls}">${value}</b><small>${sub}</small></div>`;
-    out.innerHTML = `<div class="card st-res" data-hook="bt-result" data-trades="${all.length}" data-return="${s.totalReturn}" data-final="${s.final ?? ''}">
+    out.innerHTML = `<div class="card st-res" data-hook="bt-result" data-trades="${all.length}" data-from="${r.dates[0]}" data-to="${r.dates.at(-1)}" data-return="${s.totalReturn}" data-final="${s.final ?? ''}">
       <h3>回測結果 <span class="muted small">${esc(UNIVERSES[r.settings.universe])}${single ? ` ${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')}` : `，${r.stocks.toLocaleString()} 檔`}，${r.dates[0]} 到 ${r.dates.at(-1)}</span></h3>
       <div class="note st-caution"><b>先看這裡</b><ul>${cautions(r).map(c => `<li>${esc(c)}</li>`).join('')}<li>過去的結果不保證未來，也不是投資建議。</li></ul></div>
       <div class="st-tiles">
@@ -142,6 +178,8 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     run,
     /** 換成別的設定（不會觸發 onSettings） */
     set(s) { settings = cleanSettings(s); draw(); },
+    /** 重新打開這一頁：可以選的時段可能變了（例如剛打開「完整歷史」） */
+    recheck() { asked = null; draw(); },
     setKind(v) { pine = v; draw(); },
     clear() { running = null; cancelRun(); out.innerHTML = ''; $('#st-busy').textContent = ''; $('#st-stop').hidden = true; },
   };

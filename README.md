@@ -13,9 +13,10 @@
 - **財報與估值**：最新季報、跟同產業比較的位置；另外有多年季報、月營收、股利和本益比 / 淨值比區間圖
 - **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用「完整歷史」的多年股價；除權息、分割、減資都用參考價換算）
 - **我的持股**：自己記買賣，算成本、已實現和未實現損益、股利、報酬率，跟同樣的錢買 0050 比；可以匯入匯出 CSV
-- **模擬交易**：用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
+- **模擬交易**：選一個策略和一段時間，看當時照著做的損益和每筆買賣；也可以自己下單，用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、季報、K 線型態）、用 EPS / 毛利率 / 營收成長快速找股票、產業與自選篩選、換欄位、下載 CSV
-- **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉）
+- **警示**：價位（台股、美股）、單一條件、選股條件出現新股票、策略出現買進訊號。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉；策略和美股的警示還不會寄信）
+- **功能互相連動**：每個功能該跟哪些功能連，寫在 [`site/js/featureMap.js`](site/js/featureMap.js)，管理後台看得到，發佈前會照表檢查。加新功能的步驟見 [`docs/改UI指南.md`](docs/改UI指南.md)
 
 - 策略：會員自己寫買賣規則、用歷史股價回測、挑出今天符合的股票，也可以公開給別人看
 
@@ -74,6 +75,8 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 3. 到 **Actions → daily-data**，按 **Run workflow** 手動跑第一次。
 
 之後每個交易日台北時間 22:37 會自動抓資料、存回 repo，再自動發佈網站；23:43 會再跑一次當備用，因為 GitHub 忙的時候排程可能延遲或漏跑。
+
+GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 23:32 叫它更新台股，每天 17:24 收美股：照 `supabase/nightly_timer.sql` 最上面的步驟做，需要一個只能操作這個 repo Actions 的 GitHub token。
 
 ## 會員帳號（Supabase）
 
@@ -261,6 +264,8 @@ K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD �
 
 ## 專案結構
 
+英文版 (`/en/`) 是發佈時由 `python3 -m english.build` 從中文版產生的，英文放在 `english/words/`，寫法見改 UI 指南的「英文版」。
+
 畫面和功能分開放：`site/js/ui/`、`site/css/`、`site/index.html` 是畫面，`site/js/` 其他檔案是功能。要改外觀先看 [改 UI 指南](docs/改UI指南.md)。
 
 ```
@@ -277,6 +282,8 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   enrich.py         快照的進階欄位、market.json（市場寬度、產業）
   demo.py           產生示範資料
   bundle.py         把全部歷史打包成 history.json 給回測用
+  english_names.py  公司和 ETF 的官方英文名稱（英文版用）
+english/            英文版：build.py（產生 site/en/）、words/（中文對英文）、files/（英文版專用的檔案）
 mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）
 site/               網站（直接發佈這個資料夾）
   index.html
@@ -284,19 +291,19 @@ site/               網站（直接發佈這個資料夾）
   js/               功能：計算、存檔、連線，不碰網頁
                     route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
-                    alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、watchlist.js、search.js、
+                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、watchlist.js、search.js、
                     longHistory.js（完整歷史，瀏覽器直接查 FinMind）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、
                     worker.js / runner.js（背景執行與時間限制）、editing.js（編輯中的策略）、report.js（執行和結果整理）、
-                    reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
+                    alertScan.js（策略警示）、fromScreen.js（選股條件換成策略）、handoff.js（從別頁帶東西過來）、reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
   js/strategy/pine/ Pine Script：lint.js（檢查與錯誤說明）、sandbox.js（隔離區）、guest.js（隔離區裡執行 PineTS）、
                     market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、examples.js
   js/ui/            畫面：每一頁一個 *View.js，加上 kchart.js（自製 K 線引擎）、widgets.js（選單、對話框）、theme.js（canvas 讀顏色）
   vendor/           supabase-js（MIT）、pinets/（PineTS，AGPL-3.0，見裡面的 NOTICE.md）
   img/              品牌標誌「尋牛鏡」：logo.svg（大圖）、icon.svg（網站上方和瀏覽器分頁的小圖示）
   data/             真實資料（由 GitHub Actions 每天更新）
-supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表），貼到 Supabase SQL Editor 執行
+supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表）、nightly_timer.sql（每晚的定時器），貼到 Supabase SQL Editor 執行
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則、畫面和功能有沒有分開）
 tests/browser/      用真的瀏覽器操作每一頁（Playwright，資料和會員伺服器都是假的）
 docs/改UI指南.md     改外觀時哪些檔案可以動、要留著什麼

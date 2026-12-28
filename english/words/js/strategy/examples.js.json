@@ -1,0 +1,23 @@
+{
+ "均線黃金交叉": "Moving average golden cross",
+ "最基本的寫法：短均線往上穿過長均線就買，往下穿就賣。": "The simplest pattern: buy when the short average crosses above the long one, and sell when it crosses below.",
+ "# 均線黃金交叉\n短 = 5\n長 = 20\n\n買進: 上穿(均線(短), 均線(長)) 而且 成交量 > 500\n賣出: 下穿(均線(短), 均線(長))\n停損: 8%": "# Moving average golden cross\nshort_ma = 5\nlong_ma = 20\n\nbuy: cross_up(ma(short_ma), ma(long_ma)) and volume > 500\nsell: cross_down(ma(short_ma), ma(long_ma))\nstop_loss: 8%\n",
+ "帶量突破 20 日高": "20-day breakout on volume",
+ "收盤站上前 20 天最高點，而且量放大。": "The close moves above the high of the previous 20 days on heavier volume.",
+ "# 帶量突破\n前高 = 近高(20)[1]      # [1] 是昨天，所以不含今天\n\n買進: 收盤 > 前高 而且 量比(20) > 1.5 而且 成交量 > 1000\n移動停損: 8%\n最長持有: 20\n排序: 量比(20)          # 太多檔成立時，量比大的先買": "# Breakout on volume\nprior_high = highest(20)[1]      # [1] means yesterday, so today isn't included\n\nbuy: close > prior_high and vol_ratio(20) > 1.5 and volume > 1000\ntrailing_stop: 8%\nmax_hold: 20\nrank: vol_ratio(20)          # when too many match, buy the heaviest volume first\n",
+ "KD 低檔黃金交叉": "KD golden cross from low levels",
+ "K 值在低檔往上穿過 D 值。": "K crosses above D while both are low.",
+ "# KD 低檔黃金交叉\n買進: 上穿(k(9), d(9)) 而且 k(9) < 30 而且 成交量 > 500\n賣出: 下穿(k(9), d(9)) 而且 k(9) > 70\n停損: 7%\n停利: 15%": "# KD golden cross from low levels\nbuy: cross_up(k(9), d(9)) and k(9) < 30 and volume > 500\nsell: cross_down(k(9), d(9)) and k(9) > 70\nstop_loss: 7%\ntake_profit: 15%\n",
+ "投信連買（上櫃）": "Trusts keep buying (TPEx)",
+ "用籌碼資料。投信、外資目前只有上櫃股票有。": "Uses institutional data. Trust and foreign figures only cover TPEx stocks for now.",
+ "# 投信連買 3 天，股價在月線之上\n買進: 連續(投信 > 0) >= 3 而且 收盤 > 均線(20)\n賣出: 連續(投信 < 0) >= 2\n停損: 8%\n最長持有: 15\n排序: 合計(投信, 3)": "# Investment trusts net buying 3 days in a row, price above the 20-day average\nbuy: streak(trust > 0) >= 3 and close > ma(20)\nsell: streak(trust < 0) >= 2\nstop_loss: 8%\nmax_hold: 15\nrank: sum(trust, 3)\n",
+ "融資退、股價撐住": "Margin falls, price holds",
+ "融資 5 天減少超過 5%，股價卻沒有跌破均線。": "Margin loans fall more than 5% in 5 days, yet the price stays above its average.",
+ "# 融資減少但股價沒跌\n融資變化 = 變化率(融資, 5)\n\n買進: 融資變化 < -5 而且 收盤 > 均線(10) 而且 變化率(5) > 0 而且 融資 > 500\n賣出: 收盤 < 均線(10)\n停損: 6%": "# Margin loans fall but the price doesn't\nmargin_move = roc(margin, 5)\n\nbuy: margin_move < -5 and close > ma(10) and roc(5) > 0 and margin > 500\nsell: close < ma(10)\nstop_loss: 6%\n",
+ "季報選股：賺錢、毛利高、營收成長": "Quarterly: profitable, high margin, growing",
+ "用季報和月營收挑公司，再用均線決定進出。適合按「選出今天符合的股票」。": "Picks companies by quarterly reports and monthly revenue, then uses a moving average to enter and exit. Works best with \"Find today's matches\".",
+ "# EPS 和毛利率是今年第 1 季累計到最新一季\n買進: 累計EPS >= 3 而且 毛利率 >= 30 而且 累計營收年增 >= 20 而且 收盤 > 均線(60)\n賣出: 收盤 < 均線(60)\n停損: 10%\n排序: 累計營收年增      # 太多檔成立時，成長快的先買": "# EPS and gross margin are added up from Q1 to the latest quarter\nbuy: eps >= 3 and gross_margin >= 30 and rev_cum_yoy >= 20 and close > ma(60)\nsell: close < ma(60)\nstop_loss: 10%\nrank: rev_cum_yoy      # when too many match, buy the fastest growing first\n",
+ "布林通道（英文寫法）": "Bollinger rebound",
+ "同一套語法也可以全部用英文寫。": "Buys when the price climbs back above the lower band.",
+ "# 我的策略\n買進: 收盤 > 均線(20) 而且 成交量 > 500\n賣出: 收盤 < 均線(20)\n停損: 8%": "# My strategy\nbuy: close > ma(20) and volume > 500\nsell: close < ma(20)\nstop_loss: 8%\n"
+}

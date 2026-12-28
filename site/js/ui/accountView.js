@@ -2,6 +2,11 @@
 import * as account from '../account.js';
 import { adminStats, filterUsers, changeUser } from '../admin.js';
 import { getWatchlist, getScreens } from '../store.js';
+import { getAll as getAlerts } from '../alerts.js';
+import { release } from '../data.js';
+import * as userdata from '../userdata.js';
+import { SYNCED } from '../featureMap.js';
+import { renderMap } from './featureMapView.js';
 import { esc } from './html.js';
 
 const fmtTime = t => t ? new Date(t).toLocaleString('zh-TW', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -32,7 +37,7 @@ export function renderAccount(root) {
   else { body = profilePage(st); authTab = 'login'; }   // 登出後回到登入分頁
 
   root.innerHTML = `<div class="wrap narrow">
-    <div class="page-head"><div><h2>我的帳號</h2><p>登入後自選清單和存好的選股條件會跟著帳號走，換電腦、換手機都看得到。</p></div></div>
+    <div class="page-head"><div><h2>我的帳號</h2><p>登入後這些會跟著帳號走，換電腦、換手機都看得到：<span data-hook="account-synced">${SYNCED.join('、')}</span>。</p></div></div>
     ${st.error && account.configured() ? `<div class="msg err">${esc(st.error)}</div>` : ''}
     ${body}
   </div>`;
@@ -107,14 +112,14 @@ function profilePage(st) {
       <dl class="kv">
         <dt>Email</dt><dd data-hook="account-email">${esc(st.user.email)}</dd>
         <dt>註冊時間</dt><dd>${fmtTime(p.created_at)}</dd>
-        <dt>雲端資料</dt><dd>自選 ${wl ? wl.length : 0} 檔 · 選股條件 ${getScreens().length} 組</dd>
+        <dt>雲端資料</dt><dd>自選 ${wl ? wl.length : 0} 檔 · 選股條件 ${getScreens().length} 組 · 警示 ${getAlerts().length} 個 · 有畫線的股票 ${userdata.keys('drawings').length} 檔</dd>
       </dl>
       <form id="f-name" data-hook="form-name" class="form inline">
         <label>顯示名稱<input name="name" maxlength="40" value="${esc(p.display_name || '')}"></label>
         <button class="btn">儲存</button>
         <div class="form-msg"></div>
       </form>
-      ${p.role === 'admin' ? '<p><a class="btn" href="#/admin">前往管理後台 →</a></p>' : ''}
+      ${p.role === 'admin' ? '<p><a class="btn" href="#/admin" data-hook="open-admin">前往管理後台 →</a></p>' : ''}
     </div>
     <div class="card">
       <h3>變更密碼</h3>
@@ -129,7 +134,7 @@ function profilePage(st) {
       <h3>登出與刪除帳號</h3>
       <div class="toolbar"><button class="btn" id="signout" data-hook="sign-out">登出</button></div>
       <form id="f-delete" data-hook="form-delete" class="form danger-zone">
-        <p class="muted">刪除帳號會一起刪掉雲端的自選清單、選股條件和策略，無法復原。確定的話請輸入「刪除」。</p>
+        <p class="muted">刪除帳號會一起刪掉雲端的${SYNCED.join('、')}，無法復原。確定的話請輸入「刪除」。</p>
         <label>確認<input name="confirm" autocomplete="off" placeholder="刪除"></label>
         <button class="btn danger">刪除我的帳號</button>
         <div class="form-msg"></div>
@@ -214,7 +219,7 @@ function drawAdmin(root) {
   root.innerHTML = `<div class="wrap">
     <div class="page-head">
       <div><h2>管理後台</h2><p>會員帳號管理。停用的帳號登入不了，也讀寫不到自己的資料；管理員看不到會員的自選清單、選股條件和策略內容。</p></div>
-      <div class="toolbar"><a class="btn" href="#/strategy/review">公開策略檢舉</a><button class="btn" id="adm-reload" data-hook="admin-reload">重新整理</button></div>
+      <div class="toolbar"><a class="btn" href="#/strategy/review" data-hook="admin-reports">公開策略檢舉</a><button class="btn" id="adm-reload" data-hook="admin-reload">重新整理</button></div>
     </div>
     ${loadError ? `<div class="msg err">${esc(loadError)}</div>` : ''}
     <div class="stat-row">
@@ -242,7 +247,9 @@ function drawAdmin(root) {
         </tr>`).join('') || '<tr><td colspan="9" class="muted">沒有符合的會員</td></tr>'}</tbody>
       </table></div>
     </div>
+    <div id="adm-map"></div>
   </div>`;
+  renderMap(root.querySelector('#adm-map'), release);
 
   root.querySelector('#adm-reload').onclick = () => renderAdmin(root, { reload: true });
   const q = root.querySelector('#adm-q');

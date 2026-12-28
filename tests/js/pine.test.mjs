@@ -175,7 +175,7 @@ test('均線交叉：每一檔的進出場日期和價格都跟原本的回測�
   const tie = s => { const c = Array.from(s.close, v => Math.round(v * 100)), sum = (i, n) => c.slice(i - n + 1, i + 1).reduce((a, b) => a + b, 0); for (let i = 19; i < s.n; i++) if (4 * sum(i, 5) === sum(i, 20)) return true; return false; };
   let same = 0, trades = 0; const diff = [];
   for (const s of real.stocks) {
-    if (adjusted(s).breaks || tie(s)) continue;
+    if (adjusted(s).breaks || tie(s) || s.n <= own.prog.need) continue;   // 剛上市、天數不夠算指標的跳過
     const r = backtest(own.prog, real, { universe: 'single', code: s.code, capital: 10000, discount: 0, slippage: 0 });
     if (r.skipped.noTrade || r.skipped.limitUp || r.skipped.cash || r.sellBlocked || r.settings.capital !== 10000) continue;   // 我們會擋、Pine 不擋的情況
     const a = [...r.trades, ...r.open].map(t => `${t.entry} ${t.entryPrice} ${t.exit}`).sort().join('|'), b = (mine.get(s.code) || []).sort().join('|');

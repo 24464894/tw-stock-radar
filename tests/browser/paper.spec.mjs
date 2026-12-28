@@ -1,11 +1,11 @@
-// 模擬交易：開始、下單、取消、成交、賣出、匯出、重來。
+// 模擬交易的「自己下單」：開始、下單、取消、成交、賣出、匯出、重來。
 import { test, expect, open, hook, stored, daily, downloaded, csvRows } from './helpers.mjs';
 
 const KEY = 'tw-stock-radar.doc.paper/main';
 const form = page => hook(page, 'paper-form');
 
 test('開始、下單、取消，重新整理還在 @phone', async ({ page }) => {
-  await open(page, '#/paper');
+  await open(page, '#/paper/manual');
   await page.locator('[name=cash]').fill('500000');
   await hook(page, 'paper-start').click();
   await expect(hook(page, 'paper-book')).toHaveAttribute('data-equity', '500000');
@@ -24,7 +24,7 @@ test('開始、下單、取消，重新整理還在 @phone', async ({ page }) =>
 
 test('以前下的單會用真的開盤價成交，賣出、匯出、重來', async ({ page }) => {
   const bars = daily('2330').bars, day = bars.at(-3), before = bars.at(-4)[0], at = Date.parse(`${before}T20:00:00+08:00`);
-  await open(page, '#/paper', { store: { [KEY]: { v: 1, cash: 1000000, discount: 60, at: at - 3600e3, divs: [], orders: [{ id: 'p1', code: '2330', side: 'buy', type: 'open', qty: 2000, at, st: 'wait' }] } } });
+  await open(page, '#/paper/manual', { store: { [KEY]: { v: 1, cash: 1000000, discount: 60, at: at - 3600e3, divs: [], orders: [{ id: 'p1', code: '2330', side: 'buy', type: 'open', qty: 2000, at, st: 'wait' }] } } });
   await expect(hook(page, 'paper-pos')).toHaveAttribute('data-code', '2330');
   const o = (await stored(page, KEY)).orders[0], fee = Math.max(20, Math.floor(2000 * day[1] * 0.001425 * 0.6));
   expect(o).toMatchObject({ st: 'done', d: day[0], px: day[1], fee, tax: 0 });

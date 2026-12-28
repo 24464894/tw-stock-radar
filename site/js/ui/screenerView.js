@@ -2,8 +2,12 @@
 import { Screener, OPS, INDUSTRY, QUICK, fieldLabel, columnLabel, kindOf, pickable, quarterName, reportPeriods } from '../screener.js';
 import { FIELDS, FIELD, COLUMN_SETS } from '../fields.js';
 import * as store from '../store.js';
+import { term } from '../i18n.js';
+import * as alerts from '../alerts.js';
+import { fromScreen } from '../strategy/fromScreen.js';
+import { send } from '../strategy/handoff.js';
 import { esc, cls } from './html.js';
-import { downloadCSV } from './widgets.js';
+import { downloadCSV, toast } from './widgets.js';
 
 function fmt(v, key) {
   if (v === null || v === undefined) return '<span class="muted">—</span>';
@@ -61,7 +65,7 @@ export function renderScreener(root, snapshot, meta, opts) {
         <div class="toolbar">
           <button id="add" data-hook="cond-add" class="btn">＋ 加條件</button>
           <select id="market" data-hook="screen-market" aria-label="市場"><option value="all">上市＋上櫃</option><option value="TWSE">只看上市</option><option value="TPEx">只看上櫃</option></select>
-          <select id="industry" data-hook="screen-industry" aria-label="產業"><option value="">全部產業</option>${s.industries.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+          <select id="industry" data-hook="screen-industry" aria-label="產業"><option value="">全部產業</option>${s.industries.map(x => `<option value="${esc(x)}">${esc(term(x))}</option>`).join('')}</select>
           <label class="check"><input type="checkbox" id="only-watch" data-hook="screen-only-watch"> 只看自選</label>
           <button id="run" data-hook="screen-run" class="btn primary">開始選股</button>
           <span id="count" data-hook="screen-count" class="count"></span>
@@ -70,7 +74,9 @@ export function renderScreener(root, snapshot, meta, opts) {
         <div class="toolbar saved-bar">
           <input id="screen-name" data-hook="screen-name" maxlength="40" placeholder="幫目前的條件取個名字" style="width:200px">
           <button id="save-screen" data-hook="screen-save" class="btn">儲存條件</button>
-          <span id="save-msg" class="muted small"></span>
+          <button id="screen-alert" data-hook="screen-alert" class="btn">有新股票就提醒我</button>
+          <button id="screen-test" data-hook="screen-test" class="btn">拿這些條件去回測</button>
+          <span id="save-msg" data-hook="screen-msg" class="muted small" role="status"></span>
         </div>
         <div id="saved" class="chips"></div>
         ${days < 60 ? `<div class="note">目前資料只累積了 ${days} 個交易日（官方開放資料每天只給當天）。漲跌幅、成交量、當日籌碼現在就能篩；均線、KD、MACD、RSI 這類條件要等資料累積夠才會有結果。</div>` : ''}
@@ -89,7 +95,7 @@ export function renderScreener(root, snapshot, meta, opts) {
     const now = s.quick(), quick = root.querySelector('#quick');
     for (const q of QUICK) quick.elements[q.key].value = now[q.key];
     condsEl.innerHTML = s.conds.map((c, i) => {
-      if (c.field === INDUSTRY) return `<div class="cond" data-hook="cond" data-i="${i}"><span class="and">${i === 0 ? '條件' : '而且'}</span><span>產業是 <b>${esc(c.value)}</b></span><button data-hook="cond-remove" class="remove" data-k="remove" title="刪除">✕</button></div>`;
+      if (c.field === INDUSTRY) return `<div class="cond" data-hook="cond" data-i="${i}"><span class="and">${i === 0 ? '條件' : '而且'}</span><span>產業是 <b>${esc(term(c.value))}</b></span><button data-hook="cond-remove" class="remove" data-k="remove" title="刪除">✕</button></div>`;
       const f = FIELD[c.field] || FIELDS[0];
       const isBool = f.type === 'bool';
       const rhsMode = c.rhsField ? 'field' : 'value';
@@ -169,6 +175,22 @@ export function renderScreener(root, snapshot, meta, opts) {
       s.market = root.querySelector('#market').value;
       const saved = await s.save(name);
       saveMsg.textContent = `已存「${saved.name}」${store.isCloud() ? '到帳號' : '在這台裝置'}`;
+    } catch (err) { saveMsg.textContent = err.message; }
+  };
+  /** 警示記的是存好的那一組，所以先存再加 */
+  root.querySelector('#screen-alert').onclick = async () => {
+    try {
+      s.market = root.querySelector('#market').value;
+      const saved = await s.save(root.querySelector('#screen-name').value);
+      alerts.addScreen(saved, '', snapshot.date);
+      saveMsg.textContent = ''; toast(`已加入：「${saved.name}」出現新的股票就提醒你，在「警示」頁可以關掉`);
+    } catch (err) { saveMsg.textContent = err.message; }
+  };
+  root.querySelector('#screen-test').onclick = () => {
+    try {
+      const { skipped, ...item } = fromScreen({ name: root.querySelector('#screen-name').value, conds: s.conds, market: root.querySelector('#market').value, onlyWatch: root.querySelector('#only-watch').checked });
+      send(item, `選股條件已經換成策略，按「開始回測」就能跑。什麼時候賣是先幫你填的，請改成你要的。${skipped.length ? `這些條件沒有每天的歷史，回測沒有算進去：${skipped.join('、')}。` : ''}`);
+      location.hash = '#/strategy';
     } catch (err) { saveMsg.textContent = err.message; }
   };
   store.onChange(drawSaved);

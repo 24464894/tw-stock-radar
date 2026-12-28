@@ -76,8 +76,10 @@ test('每個範例都通過檢查', async ({ page }) => {
 test('語法速查：搜尋、點了插進編輯器', async ({ page }) => {
   await open(page, '#/strategy');
   await write(page, RULE);
+  await expect(hook(page, 'ref-insert').and(page.locator('[data-ins^="ta."]'))).toHaveCount(0);   // 打字停一下才會從 Pine 換成中文語法，換的時候會清掉搜尋
   await hook(page, 'ref-find').fill('rsi');
   const ins = hook(page, 'ref-insert').first(), text = await ins.getAttribute('data-ins');
+  expect(text).toMatch(/rsi/i);
   await ins.click();
   expect(await hook(page, 'st-source').inputValue()).toContain(text.trim());
 });

@@ -15,11 +15,34 @@ from pathlib import Path
 from fetcher import bundle, recap
 from fetcher.demo import trading_days
 from fetcher.fetch_daily import write_outputs
+from fetcher.iex.build import index
 from fetcher.store import Store
 
 LAST = date(2026, 12, 23)
 INDUSTRIES = ["半導體業", "電子零組件業", "金融保險業", "航運業", "生技醫療業"]
 NAMED = {"0050": ("測試五十", "TWSE"), "2330": ("測試積電", "TWSE"), "2317": ("測試海", "TWSE"), "6488": ("測試晶", "TPEx")}
+
+
+def us(out: Path, rng: random.Random) -> None:
+    """美股試用頁：130 檔、5 天，前 3 檔有 30 分 K。"""
+    out.mkdir(exist_ok=True)
+    days, stocks, m30 = ["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"], [], {}
+    for i, code in enumerate(["NVDA", "TSM", "BRK.B", *(f"T{i:03d}" for i in range(127))]):
+        p, bars = rng.uniform(5, 400), []
+        for _ in days:
+            o, p = p, max(1.0, p * (1 + rng.gauss(0, 0.02)))
+            bars.append([round(o, 2), round(max(o, p) * 1.01, 2), round(min(o, p) * 0.99, 2), round(p, 2), rng.randint(1000, 900000)])
+        stocks.append({"code": code, "name": {"NVDA": "測試輝", "TSM": "測試積 ADR"}.get(code, ""), "amt": rng.randint(50_000, 90_000_000), "bars": bars})
+        if i == 1:
+            stocks[-1]["splits"] = [[2, 10, "https://www.sec.gov/Archives/edgar/data/1/a-index.htm"]]
+        if i == 2:
+            stocks[-1]["jumps"] = [[3, 1.8]]
+        if i < 3:
+            m30[code] = [[d, k, *bars[d]] for d in range(5) for k in range(13)]
+    daily = {"days": days, "seen": 9000, "stocks": sorted(stocks, key=lambda s: s["code"])}
+    (out / "daily.json").write_text(json.dumps(daily, ensure_ascii=False), encoding="utf-8")
+    (out / "index.json").write_text(json.dumps(index(daily), ensure_ascii=False), encoding="utf-8")
+    (out / "m30.json").write_text(json.dumps({"days": days, "stocks": m30}), encoding="utf-8")
 
 
 def codes() -> list[tuple[str, str, str]]:
@@ -76,10 +99,12 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write("brokers.json", [{"code": "6488", "date": days[-1], "rows": [["甲券商", 900, 100], ["乙券商", 300, 800], ["丙券商", 120, 80]]}])
     store.save_all()
     write_outputs(data_dir, {"twse_quotes": {"ok": True, "rows": 80, "date": days[-1]}, "holders": {"ok": True, "rows": 124, "date": "2026-12-18"}})
+    write("names_en.json", {c: f"TEST {c}" for c, _, _ in codes()})        # 英文版的公司名稱
     write("history.json", bundle.build(data_dir))
+    us(data_dir / "us", rng)
     recap.run(data_dir, past=5)
     meta = json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))
-    write("meta.json", meta | {"generated_at": "2026-12-23T22:35:00+08:00"})
+    write("meta.json", meta | {"generated_at": "2026-12-23T22:35:00+08:00", "backfill": {"since": {"TWSE": days[0], "TPEx": days[0]}}})
 
 
 if __name__ == "__main__":

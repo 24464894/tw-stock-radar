@@ -14,8 +14,8 @@ import { esc, cls, legendHtml } from './html.js';
 import { KChart } from './kchart.js';
 import { renderDrawings } from './drawingsView.js';
 import { popover, closePopover, dialog, askText, toast, download, downloadCSV } from './widgets.js';
-import { mineMenu, inputsDialog, IndicatorDock } from './indicatorView.js';
 import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
+import { mineMenu, inputsDialog, IndicatorDock } from './indicatorView.js';
 
 const ICON = {
   cursor: 'M4 2l10 8-5 .6L12 16l-2 1-3-5.4L4 15z', trend: 'M3 15L15 3M3 15h.01M15 3h.01', ray: 'M3 15L16 4M3 15h.01M9 10h.01', extend: 'M1 17L17 1M6 12h.01M12 6h.01', arrow: 'M3 15L15 3M8 3h7v7',

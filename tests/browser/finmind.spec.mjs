@@ -153,6 +153,19 @@ test('美股：接上 token 就有多年日 K，可以換回 IEX，也能回測 
   expect(asked.filter(a => a === 'USStockPrice BRK-B'), '看過的不用再查').toHaveLength(1);
 });
 
+test('接了 token，自己寫的指標也用多年歷史算', async ({ page }) => {
+  const mine = { id: 'local-a1', name: '均線', source: '//@version=6\nindicator("t", overlay=true)\nplot(ta.sma(close, 5), "avg", color=color.orange)\n', settings: {}, version: 1, updated_at: '2026-12-20T00:00:00Z', history: [] };
+  await finmind(page, '2330');
+  await openChart(page, '2330', { store: { 'tw-stock-radar.strategies': [mine], 'tw-stock-radar.workbench': { studies: [{ key: 'vol' }, { key: 'my:local-a1', name: '均線', p: {} }] } } });
+  await expect.poll(() => cell(page).getAttribute('data-bars').then(Number)).toBeGreaterThan(1000);
+  await expect(cell(page)).toHaveAttribute('data-mine', 'ok', { timeout: 30000 });
+  await go(page, '#/us/NVDA');
+  const canvas = hook(page, 'us-canvas'); await expect(canvas).toHaveAttribute('data-src', 'finmind');
+  await hook(page, 'us-studies').click(); await hook(page, 'us-study-my:local-a1').check();
+  await expect(canvas).toHaveAttribute('data-mine', 'ok', { timeout: 30000 });
+  await expect(canvas).toContainText('均線');
+});
+
 test('對話框：英文版沒有中文，手機不會超出去 @phone', async ({ page }) => {
   await finmind(page, '2330', { token: false });
   await open(page, '#/about');

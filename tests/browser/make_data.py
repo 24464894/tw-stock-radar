@@ -94,6 +94,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
         "exdiv": [{"code": "2330", "name": "測試積電", "date": "2026-12-28", "type": "息", "cash": 6.0, "stock": None}, {"code": "1102", "name": "測試股002", "date": "2027-01-06", "type": "權息", "cash": 1.0, "stock": 0.05}],
         "disposal": [{"code": "1105", "name": "測試股005", "from": "2026-12-20", "to": "2027-01-05", "reason": "連續三次"}],
         "agm": [{"code": "2317", "name": "測試海", "date": "2027-01-20", "type": "臨時會", "elect": True}]})
+    write("refs.json", {"since": {"TWSE": days[0], "TPEx": days[0]}, "rows": {}})
     write("news.json", [{"code": "2330", "name": "測試積電", "date": "2026-12-23", "time": "18:05", "title": "公告本公司董事會決議股利"}, {"code": "1101", "name": "測試股001", "date": "2026-12-23", "time": "17:30", "title": "公告本公司取得設備"},
                         {"code": "2317", "name": "測試海", "date": "2026-12-22", "time": "16:00", "title": "公告本公司法說會"}])
     write("brokers.json", [{"code": "6488", "date": days[-1], "rows": [["甲券商", 900, 100], ["乙券商", 300, 800], ["丙券商", 120, 80]]}])

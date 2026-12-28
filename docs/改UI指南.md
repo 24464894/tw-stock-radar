@@ -17,7 +17,7 @@
 | 總覽 | `ui/overviewView.js` | `overview.js` |
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
-| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等） |
+| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`adjust.js`（還原股價） |
 | 自己寫的指標（線圖旁的編輯器、指標選單的「我的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）。存在策略清單裡，內容是 `indicator()` |
 | ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
 | 個股右側資訊、自選、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
@@ -49,8 +49,9 @@
    - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
    - 寫在 `no` 裡：故意不連，和原因。
 2. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
-3. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
-4. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
+3. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。
+4. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
+5. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
 
 漏了會怎樣：
 

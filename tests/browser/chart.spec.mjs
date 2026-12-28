@@ -231,10 +231,10 @@ test('讀得到以前存的畫線和線圖設定', async ({ page }) => {
   await expect(cell(page)).toHaveAttribute('data-tf', 'W');
   await expect(cell(page)).toHaveAttribute('data-type', 'hollow');
   await expect(cell(page)).toHaveAttribute('data-scale', 'log');
-  await expect(cell(page)).toHaveAttribute('data-studies', 'boll rsi');
+  await expect(cell(page)).toHaveAttribute('data-studies', 'boll rsi events');       // 除權息的記號是後來加的，舊設定會補上一次
   await page.reload();
   const s = await stored(page, 'tw-stock-radar.workbench');
-  expect(s.studies).toEqual([{ key: 'boll', p: { n: 10, m: 1.5 } }, { key: 'rsi', p: { a: 5, b: 10 }, h: 120 }]);
+  expect(s.studies).toEqual([{ key: 'boll', p: { n: 10, m: 1.5 } }, { key: 'rsi', p: { a: 5, b: 10 }, h: 120 }, { key: 'events', p: {} }]);
 });
 
 test('四張圖、版面存檔再叫回來', async ({ page }) => {
@@ -304,9 +304,10 @@ test('完整歷史：接了 token，打開個股就自動載入，關掉會記�
   await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'true');
   await painted(canvas(page));
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  await expect.poll(() => asked.length, '股價、法人、融資券，再加除權息、減資、分割').toBe(6);
   await page.reload();                              // 暫存過的不再查
   await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
-  expect(asked).toHaveLength(3);
+  expect(asked).toHaveLength(6);
   await hook(page, 'long-about').click();
   await hook(page, 'long-off').click();
   await expect(cell(page)).toHaveAttribute('data-bars', '130');
@@ -314,7 +315,7 @@ test('完整歷史：接了 token，打開個股就自動載入，關掉會記�
   await page.reload();
   await expect(cell(page)).toHaveAttribute('data-bars', '130');
   await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'false');
-  expect(asked).toHaveLength(3);                     // 關掉之後不能連出去
+  expect(asked).toHaveLength(6);                     // 關掉之後不能連出去
   await hook(page, 'long-open').click();             // token 還在，不用再貼
   await expect.poll(() => bars(page)).toBeGreaterThan(1000);
 });

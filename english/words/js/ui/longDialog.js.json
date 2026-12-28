@@ -1,6 +1,5 @@
 {
  "知道了": "Got it",
- "看一檔台股用 3 次查詢，財報頁再用 4 次，季節性頁再用 3 次，美股一檔用 1 次。看過的 6 小時內不用再查。FinMind 寫免費會員每小時 600 次。": "Each Taiwan stock uses 3 queries, the financials page 4 more, the seasonality page 3 more, and each US stock 1. Anything viewed in the last 6 hours isn't queried again. FinMind lists 600 queries an hour for free members.",
  "看 FinMind 的條款": "See FinMind's terms",
  "token 只放在你的瀏覽器，查詢時直接送給 FinMind。尋牛收不到，也不會跟著帳號、匯出檔或分享的策略出去。": "The token stays in your browser and goes straight to FinMind with each query. TradeNiu never receives it, and it doesn't go out with your account, exported files or shared strategies.",
  "瀏覽器查詢時，token 會寫在送給 FinMind 的網址裡，所以請不要把開發者工具的網路紀錄或 HAR 檔給別人。同一個瀏覽器的外掛也可能讀得到。": "When your browser queries FinMind, the token is part of the address it sends, so don't share your developer tools network log or HAR files. Extensions in the same browser may also be able to read it.",
@@ -29,5 +28,6 @@
  "移除 token": "Remove token",
  "你看哪一檔，瀏覽器就用你的 token 直接向 FinMind 查那一檔。{0}。": "When you look at a stock, your browser uses your token to query FinMind for it directly. {0}.",
  "已關掉完整歷史": "Full history is off",
- "token 移除了，暫存的歷史也清掉了": "The token is removed, and the cached history is cleared"
+ "token 移除了，暫存的歷史也清掉了": "The token is removed, and the cached history is cleared",
+ "看一檔台股用 6 次查詢（股價、法人、融資融券，和三種除權息參考價），財報頁再用 4 次，美股一檔用 1 次。看過的 6 小時內不用再查。FinMind 寫免費會員每小時 600 次。": "Each Taiwan stock uses 6 queries (prices, institutions, margin and three kinds of reference price), the financials page 4 more, and a US stock 1. Anything viewed in the last 6 hours isn't queried again. FinMind says free members get 600 queries an hour."
 }

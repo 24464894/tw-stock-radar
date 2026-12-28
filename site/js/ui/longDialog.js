@@ -7,7 +7,7 @@ const link = (url, t) => `<a href="${url}" target="_blank" rel="noopener norefer
 /** FinMind 要求的來源標示，用到它的資料的地方都放這一段 */
 export const finmindCredit = () => `<span data-hook="finmind-credit">${longHistory.CREDIT}</span>`;
 
-const USES = '<li>看一檔台股用 3 次查詢，財報頁再用 4 次，季節性頁再用 3 次，美股一檔用 1 次。看過的 6 小時內不用再查。FinMind 寫免費會員每小時 600 次。</li>';
+const USES = '<li>看一檔台股用 6 次查詢（股價、法人、融資融券，和三種除權息參考價），財報頁再用 4 次，美股一檔用 1 次。看過的 6 小時內不用再查。FinMind 寫免費會員每小時 600 次。</li>';
 const SAFE = `<li>token 只放在你的瀏覽器，查詢時直接送給 FinMind。尋牛收不到，也不會跟著帳號、匯出檔或分享的策略出去。</li>
     <li>瀏覽器查詢時，token 會寫在送給 FinMind 的網址裡，所以請不要把開發者工具的網路紀錄或 HAR 檔給別人。同一個瀏覽器的外掛也可能讀得到。</li>
     <li>懷疑 token 外流，就到 FinMind 的使用者資訊頁更新，舊的會馬上失效。</li>

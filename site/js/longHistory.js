@@ -160,7 +160,7 @@ export async function connect(text, remember) {
   restUntil = 0;
   try { await query(SETS.price, '2330', new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10), token); } catch (err) {
     if (err.refused || err instanceof TokenError) restUntil = 0;      // 錯的是剛貼的這個，不要擋住原本的
-    if (err.refused) throw new TokenError('FinMind 沒有接受這個 token。請到 FinMind 重新複製再貼一次；也可能是網路不通，或被擋廣告的外掛擋住');
+    if (needsToken(err)) throw new TokenError('FinMind 沒有接受這個 token。請到 FinMind 重新複製再貼一次；也可能是網路不通，或被擋廣告的外掛擋住');
     if (!(err instanceof LimitError)) throw err;           // 次數用完代表 token 是對的，先存起來
   }
   saveToken(token, remember);

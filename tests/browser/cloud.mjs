@@ -127,13 +127,13 @@ export class Cloud {
 export const FM_TOKEN = 'fake-finmind-token-for-tests.0123456789';
 /**
  * 假的 FinMind：六年的日 K、法人、融資券、季報、月營收、股利和本益比，加上美股。沒帶 token 或 token 不對就跟真的一樣：
- * 回 400，而且不給跨網域標頭，瀏覽器只看得到連線失敗（2026-12-28 用真的 FinMind 和錯的 token 試過）。
+ * 真的會回 400 但不給跨網域標頭，瀏覽器只看得到連線失敗，所以這裡直接斷線（2026-12-28 用真的 FinMind 和錯的 token 試過）。
  */
 export async function installFinMind(page, { snapshotClose }) {
   const asked = [];
   await page.route(/api\.finmindtrade\.com/, async route => {
     const q = new URL(route.request().url()).searchParams, set = q.get('dataset'), code = q.get('data_id'), from = q.get('start_date');
-    if (q.get('token') !== FM_TOKEN) { asked.push('拒絕'); await route.fulfill({ status: 400, json: { msg: 'Token is illegal.', status: 400 } }); return; }
+    if (q.get('token') !== FM_TOKEN) { asked.push('拒絕'); await route.abort('failed'); return; }
     asked.push(`${set} ${code}`);
     const days = []; for (let t = Date.UTC(2021, 0, 4); t < Date.UTC(2026, 5, 20); t += 864e5) { const d = new Date(t); if (d.getUTCDay() % 6) days.push(d.toISOString().slice(0, 10)); }
     const px = i => Math.round((snapshotClose * (0.6 + 0.0002 * i + 0.1 * Math.sin(i / 60))) * 100) / 100;

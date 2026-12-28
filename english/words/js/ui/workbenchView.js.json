@@ -65,7 +65,6 @@
  "存成圖片 (PNG)": "Save as image (PNG)",
  "下載資料 (CSV)": "Download data (CSV)",
  "全螢幕": "Full screen",
- "{0} {1}  {2}線{3}  {4}": "{0} {1}  {2}{3}  {4}",
  "資料太少，還不能回放": "There isn't enough data to replay yet",
  "上一根": "Previous candle",
  "自動播放": "Play",
@@ -116,5 +115,17 @@
  "解除鎖定": "Unlock",
  "鎖定": "Lock",
  "粗細 {0}": "Width {0}",
- "複製": "Duplicate"
+ "複製": "Duplicate",
+ "把除權息、減資和分割留下的缺口接起來。以現在的價格為準，換算以前的價格": "Closes the gaps left by dividends, rights issues, capital reductions and splits. Today's price stays as it is and earlier prices are converted",
+ "還原股價": "Adjusted",
+ "_還原": "_adjusted",
+ " 還原股價": " Adjusted",
+ "{0} {1}  {2}線{3}{4}  {5}": "{0} {1}  {2}{3}{4}  {5}",
+ "。{0} 以前看不出哪天除權息，還原股價不畫": ". Before {0} the ex-dividend days can't be told apart, so adjusted prices aren't drawn",
+ "（這次沒查到 FinMind 的除權息）": " (FinMind's dividend data couldn't be loaded this time)",
+ "（載入多年歷史可以看更早）": " (load the multi-year history to go further back)",
+ "。還原股價從 {0} 開始，更早的查不到除權息參考價，先不畫{1}": ". Adjusted prices start on {0}. No reference price was found for earlier ex-dividend days, so they aren't drawn{1}",
+ "加權指數沒有把股利算進去": "The TAIEX leaves out dividends",
+ "以前的價格已經換算成現在的基準，不是當天真正的成交價": "Past prices are restated on today's basis and aren't the ones actually traded",
+ "還原": "Adjusted"
 }

@@ -82,7 +82,7 @@ class PriceChartsTest(unittest.TestCase):
         out.bad = [...r.overlays, ...r.panes].filter(s => s.series.some(q => q.values && q.values.length < x.bars.length) || /undefined|NaN/.test(JSON.stringify(s.legend(x.bars.length - 1)))).map(s => s.key);
         out.pf = W.buildStudies(W.chartContext(raw, 'pf', price, raw.bars), all, false, 'pf').unfit.length === all.length;
         out.allow = [W.canCompare('renko'), W.canCompare('line'), W.canDraw('kagi', 'avwap'), W.canDraw('kagi', 'trend'), W.canDraw('candle', 'avwap')];
-        out.csv = [W.csvRows(raw.doc, x.raw, 'D').length - 3, raw.bars.length];
+        out.csv = [W.csvRows(raw.doc, x.raw, 'D').length - 4, raw.bars.length];
         // 同一天有好幾塊磚：圖形要停在價格最近的那一塊
         const times = ['2026-01-02', '2026-01-05', '2026-01-05', '2026-01-05', '2026-01-09'], bars = [[100, 110], [110, 120], [120, 130], [130, 140], [140, 150]].map(([a, z], i) => [times[i], a, z, a, z, 0]);
         const chart = { times, bars, indexOfTime: t => { const i = times.findIndex(q => q >= t); return i < 0 ? null : i; } }, d = new Drawings({});

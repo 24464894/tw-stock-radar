@@ -3,8 +3,9 @@
 // build 回傳 { series, fixed, levels, legend(i) => 一段一段的文字資料 }。ctx 由 workbench.js 準備。
 import { sma, ema, kd, macd, rsi, bySegment } from './indicators.js';
 import * as ta from './ta.js';
-import { PAL, UP, DOWN, alpha } from './colors.js';
+import { PAL, UP, DOWN, MUTED, alpha } from './colors.js';
 import { fmt, lots, signed } from './format.js';
+import { term } from './i18n.js';
 
 const UP_A = alpha(UP, .55), DOWN_A = alpha(DOWN, .55);
 // legend 的一段：item 有顏色的數值、word 依正負變色、muted 灰字。怎麼畫由 ui/html.js 的 legendHtml 決定
@@ -12,6 +13,7 @@ const item = (label, value, color) => ({ label, value, color });
 const word = (label, v, value = signed(v)) => ({ label, value, sign: v });
 const muted = text => ({ muted: text });
 const N = (k, label, def, min = 1, max = 250, step = 1) => ({ k, label, def, min, max, step });
+const SHORT = { 息: '息', 權: '權', 權息: '權息', 減資: '減', 分割: '分' };      // K 棒下面的記號
 const line = (values, color, width = 1.4, extra = {}) => ({ type: 'line', values, color, width, ...extra });
 const each = (x, fn, ...src) => bySegment(x.seg, fn, ...src);
 
@@ -79,11 +81,17 @@ export const STUDIES = [
       const items = by.flatMap((ks, i) => ks.map(k => ({ i, text: ta.PATTERN[k][0], color: ta.PATTERN[k][1] > 0 ? UP : DOWN, below: ta.PATTERN[k][1] > 0 })));
       return { series: [{ type: 'marks', items }], legend: i => (by[i].length ? by[i].map(k => word('', ta.PATTERN[k][1], ta.PATTERN[k][0])) : [muted('這根沒有')]) };
     } },
-  { key: 'events', label: '除權息標記', group: '訊號', desc: '除權息或恢復交易那天標「除」；股價有缺口是正常的', params: [],
+  { key: 'events', label: '除權息', group: '訊號', desc: '在除息、除權、減資和分割那天做記號，移過去看差多少。問號是查不到參考價', params: [],
     build(x) {
-      const known = new Set(x.exdiv);
-      const items = x.bars.flatMap((b, i) => ((b[6] === null && i > 0 && x.tf === 'D') || known.has(b[0]) ? [{ i, text: '除', color: PAL[3], below: true }] : []));
-      return { series: [{ type: 'marks', items }], legend: () => [muted(items.length ? `期間內 ${items.length} 次` : '期間內沒有')] };
+      const list = (x.events || []).filter(e => e.ref !== null || e.sure), at = new Map(list.map(e => [e.i, e]));
+      const items = list.map(e => ({ i: e.i, text: SHORT[e.kind] || '？', color: e.ref === null ? MUTED : PAL[3], below: true }));
+      return { series: [{ type: 'marks', items }], legend: i => {
+        const e = at.get(i);
+        if (!e) return [muted(list.length ? `共 ${list.length} 次` : '期間內沒有')];
+        if (e.ref === null) return [muted(`${e.date}　除權息或恢復交易，查不到參考價`)];
+        const what = e.share ? term(e.kind) : `除${term(e.kind)}`;
+        return [item(`${e.date} ${what}`, `${fmt(e.prev)} → ${fmt(e.ref)}`, PAL[3]), muted(e.cash ? `股利 ${fmt(e.prev - e.ref)} 元` : '前一天收盤 → 參考價')];
+      } };
     } },
   // ---------------- 自己一個分窗 ----------------
   { key: 'kd', label: 'KD', group: '動能', pane: true, params: [N('n', '天數', 9, 2)],
@@ -163,7 +171,7 @@ export const STUDIES = [
     } },
 ];
 export const STUDY = Object.fromEntries(STUDIES.map(s => [s.key, s]));
-export const DEFAULT_STUDIES = ['ma', 'vol', 'kd', 'macd'].map(key => ({ key, p: {} }));
+export const DEFAULT_STUDIES = ['ma', 'events', 'vol', 'kd', 'macd'].map(key => ({ key, p: {} }));
 
 /** 補上預設值，把超出範圍或看不懂的參數改回來 */
 export function cleanParams(key, p = {}) {

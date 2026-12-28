@@ -76,10 +76,11 @@ export function toDiv(rows) {
 }
 
 // ---------- 除權息、減資、分割當天的參考價 ----------
-/** 三種資料統一成 [日期, 前一天收盤, 參考價]。div 是除權息；share 是減資、分割、變更面額 */
+/** 三種資料統一成 [日期, 前一天收盤, 參考價]。div 是除權息（第四格是「息」「權」「權息」）；share 是減資、分割、變更面額 */
 export function toActs(div, cut, split) {
   const pick = (rows, before, after) => rows.map(r => [r.date, Number(r[before]), Number(r[after])]).filter(r => r[1] > 0 && r[2] > 0);
-  return { div: pick(div, 'before_price', 'after_price'),
+  const kind = new Map(div.map(r => [r.date, r.stock_or_cache_dividend]));
+  return { div: pick(div, 'before_price', 'after_price').map(r => (kind.get(r[0]) ? [...r, kind.get(r[0])] : r)),
     share: [...pick(cut, 'ClosingPriceonTheLastTradingDay', 'PostReductionReferencePrice'), ...pick(split, 'before_price', 'after_price')].sort(byDate) };
 }
 

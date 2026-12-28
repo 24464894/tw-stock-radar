@@ -8,24 +8,11 @@
 //     冷門股隔幾天才成交也會這樣。2011 年起三種參考價都查得到，沒有登記就是單純沒成交，照收盤價算。
 //   * 前一個月整月沒有交易。
 import { quantile } from './fundamentals.js';
+import { FIRST, LISTED, LIMIT, factor, skippedDays } from './adjust.js';
 
-const FROM = '1994-10-01';     // FinMind 寫明的起點；更早的漲跌欄位有錯，看不出哪天除權息
 export const MIN_YEARS = 5, FEW_YEARS = 10;
-const LISTED = '2011-01-01', LIMIT = 0.105;     // 三種參考價都有的起點；一天漲跌停 10%，留一點進位的空間
-/** 中間有沒有跳過平日（當天沒成交，或放假） */
-const skipped = (a, b) => { const t = new Date(`${a}T00:00:00Z`); do t.setUTCDate(t.getUTCDate() + 1); while (t.getUTCDay() % 6 === 0); return t.toISOString().slice(0, 10) < b; };
+const FROM = FIRST;
 const nextMonth = ym => { const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5)); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
-
-/** 同一個開盤日的參考價倍數乘在一起。同一件事被登記兩次（颱風順延、分割和變更面額）只算一次 */
-function factor(list, prev) {
-  const seen = []; let f = 1;
-  for (const [, before, after] of list) {
-    if (Math.abs(before / prev - 1) > 0.01) return null;       // 跟實際的前一天收盤價對不上
-    const r = after / before;
-    if (!seen.some(s => Math.abs(s / r - 1) < 0.001)) { seen.push(r); f *= r; }
-  }
-  return f;
-}
 
 /**
  * bars: 日 K [日期, 開, 高, 低, 收, 量, 漲跌]；acts: { div, share }，每筆 [日期, 前一天收盤, 參考價]
@@ -46,7 +33,7 @@ export function monthly(bars, acts) {
     const fd = factor(d, prev), fs = factor(s, prev), known = d.length + s.length > 0;
     // 沒有除權息、分割、減資的日子，官方的漲跌要跟前一天的收盤對得起來
     const near = Math.abs(close / prev - 1) <= LIMIT, same = chg === undefined ? near : chg !== null && Math.abs(close - chg - prev) <= Math.max(0.011, prev * 0.003);
-    const thin = near && day >= LISTED && skipped(days[i - 1][0], day);
+    const thin = near && day >= LISTED && skippedDays(days[i - 1][0], day) > 0;
     if (fd === null || fs === null || (!known && !same && !thin)) { cur.ok = false; continue; }
     cur.adj *= close / (prev * fd * fs);
     cur.raw *= close / (prev * fs);

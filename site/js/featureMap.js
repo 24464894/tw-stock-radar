@@ -18,7 +18,7 @@ const ok = (how, check) => ({ state: 'ok', how, check });
 const todo = why => ({ state: 'todo', how: why });
 
 /** 每個功能都要回答的欄位：新功能加進來時，這些舊功能一個一個都要想過 */
-export const COLUMNS = ['search', 'chart', 'fund', 'season', 'watch', 'alerts', 'screener', 'strategy', 'paper', 'recap', 'us', 'account', 'english', 'about', 'admin'];
+export const COLUMNS = ['search', 'chart', 'fund', 'season', 'watch', 'alerts', 'screener', 'strategy', 'paper', 'recap', 'us', 'account', 'english', 'about', 'admin', 'adjust'];
 /** 只當欄位、不是一個功能的 */
 export const COLUMN_NAME = { english: '英文版' };
 
@@ -90,6 +90,10 @@ export const FEATURES = [
     links: { fund: FUND, season: SEASON, strategy: TEST, paper: PAPER, watch: ok('右邊有自選清單和加入', { hook: 'watch-add' }), alerts: ok('線圖上方有「警示」，圖上也能按右鍵', { hook: 'open-alert' }),
       account: ok('畫線和版面跟著帳號走', { store: 'tw-stock-radar.doc.drawings' }), about: ok('資料頁寫了官方資料和 FinMind', { at: '#/about', hook: 'about-open' }) },
     no: [['選股是找股票，這裡是看一檔', 'screener'], [RECAP_AUTO, 'recap'], ['美股有自己的線圖', 'us'], [PRIVATE, 'admin']] },
+  { id: 'adjust', name: '還原股價', open: '#/chart/2330', files: [],
+    links: { chart: ok('線圖上方的開關。日、週、月線、每種線圖、指標、比較、多張圖、回放、畫線和匯出都跟著換，除權息那天有記號', { test: 'adjust.spec.mjs › 還原股價：缺口接起來，記號和數字都對 @phone' }), season: ok('跟季節性的「含股利」用同一份參考價', { test: 'season.spec.mjs › 季節性：選月份、換成不含股利，數字一致' }),
+      account: ok('開關存在版面裡，跟著帳號走', { store: 'tw-stock-radar.doc.layout' }), about: ok('資料頁寫了怎麼換算、哪裡查不到', { at: '#/about', hook: 'about-adjust' }), english: ok('跟個股頁一起檢查', { hook: 'toggle-adj' }) },
+    no: [['在線圖上切換', 'search fund'], ['打開以後，換哪一檔都是還原的', 'watch'], ['其他功能用哪一種股價，寫在各自那一列的「還原股價」', 'alerts screener strategy paper recap us'], [NO_ADMIN, 'admin']] },
   { id: 'watch', name: '自選清單', open: '#/chart/2330', files: ['watchlistView.js'],
     links: { search: ok('搜尋到的股票，進個股頁就能加入', { hook: 'watch-add' }), chart: ok('點自選打開線圖', { hook: 'watch-row', to: '#/chart/' }), fund: ok('財報頁上面列出自選，可以直接換', { at: '#/fund/2330', hook: 'fund-others', to: '#/fund/' }), season: ok('季節性頁上面列出自選，可以直接換', { at: '#/season/2330', hook: 'season-others', to: '#/season/' }),
       alerts: ok('一個警示可以檢查整份自選', { at: '#/alerts', do: [['select', 'alert-kind', 'field'], ['check', 'alert-watch']], hook: 'alert-watch' }), screener: ok('選股可以只看自選', { at: '#/screener', hook: 'screen-only-watch' }),
@@ -161,6 +165,19 @@ export const FEATURES = [
     no: [['只說明資料從哪裡來', 'season watch alerts screener strategy paper recap'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
 ];
 
+/** 「還原股價」那一欄：每個功能該用真正的成交價，還是還原除權息之後的價格。新功能也要在這裡回答 */
+const DAY_ONLY = '只看當天的漲跌，官方算漲跌時已經扣掉除權息', NO_PRICE = '沒有用到以前的股價', REAL = '要用真正的成交價';
+const why = how => ({ state: 'no', how });
+export const PRICE_BASIS = {
+  overview: why(DAY_ONLY), recap: why(DAY_ONLY), heatmap: why(DAY_ONLY), breadth: why('漲跌用官方的漲跌幅平均，已經扣掉除權息'),
+  calendar: why('預告的是還沒除權息的日子，過了以後線圖會做記號'), news: why(NO_PRICE), watch: why(DAY_ONLY), search: why(NO_PRICE), chips: why(NO_PRICE),
+  chart: ok('線圖上方有「還原股價」', { hook: 'toggle-adj' }), season: ok('有含股利和不含股利兩種', { test: 'season.spec.mjs › 季節性：選月份、換成不含股利，數字一致' }),
+  fund: why('本益比和殖利率要用當時真正的股價'), alerts: why(`價位警示${REAL}`), mail: why(`價位警示${REAL}`), paper: why(`下單${REAL}，持有期間的現金股利另外入帳`),
+  screener: todo('均線、KD 這些還是用原始股價算，剛除權息的股票會偏低。要等本站存夠除權息參考價'), strategy: todo('回測還是用原始股價，沒有算進股利'), shared: why('跟策略頁用同一個回測'),
+  us: why('拆股已經還原，沒有股利資料'), usOwn: why('照使用者匯入的價格畫'),
+  account: why(NO_PRICE), admin: why(NO_PRICE), about: ok('寫了怎麼換算', { hook: 'about-adjust' }),
+};
+
 /** 不屬於哪一個功能的畫面檔案，好幾頁共用 */
 export const SHARED_FILES = { 'app.js': '網站的骨架', 'html.js': '小工具', 'widgets.js': '對話框和提示', 'theme.js': '讀顏色', 'stockNav.js': '一檔股票的按鈕，每一頁共用' };
 
@@ -171,6 +188,7 @@ const EVERY = { search: ok('每一頁上面都有', { hook: 'search-input' }), e
 export function cell(f, col) {
   if (f.id === col) return { state: 'self', how: '' };
   if (f.links[col]) return f.links[col];
+  if (col === 'adjust') return PRICE_BASIS[f.id] || null;
   const why = f.no.find(([, cols]) => cols.split(' ').includes(col));
   return why ? { state: 'no', how: why[0] } : (f.page && EVERY[col]) || null;
 }

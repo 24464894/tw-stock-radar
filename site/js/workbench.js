@@ -7,6 +7,7 @@ import * as userdata from './userdata.js';
 import { term } from './i18n.js';
 import * as longHistory from './longHistory.js';
 import { isPriceType, buildPrice, cleanPriceOpts } from './priceCharts.js';
+import { adjust, events, ownSource, finSource } from './adjust.js';
 
 const STORE = 'tw-stock-radar.workbench';
 export const TF = [['D', '日'], ['W', '週'], ['M', '月']];
@@ -59,12 +60,16 @@ export function cleanLayout(s) {
   const grid = pick(GRIDS, s.grid), n = GRIDS.find(g => g[0] === grid)[2];
   const cells = (Array.isArray(s.cells) ? s.cells : []).slice(0, 4).map(c => ({ code: CODE.test(c?.code) ? c.code : null, tf: pick(TF, c?.tf) }));
   while (cells.length < n) cells.push({ code: null, tf: 'D' });
-  return { grid, cells, type: pick(TYPES, s.type), price: cleanPriceOpts(s.price), scale: pick(SCALES, s.scale), studies: cleanStudies(s.studies),
+  const studies = cleanStudies(s.studies);
+  // 除權息的記號是後來才預設打開的 (v 2)：以前存的設定補上一次，之後自己關掉就不會再出現
+  if (!(s.v >= 2) && !studies.some(q => q.key === 'events') && studies.length < MAX_STUDIES) studies.push({ key: 'events', p: {} });
+  return { v: 2, grid, cells, type: pick(TYPES, s.type), price: cleanPriceOpts(s.price), scale: pick(SCALES, s.scale), adj: s.adj === true, studies,
     compare: (Array.isArray(s.compare) ? s.compare : []).filter(c => CODE.test(c) || SPECIAL.test(c)).slice(0, MAX_COMPARE) };
 }
 
 // 把日 K 整理成指標需要的樣子
-export function makeContext(doc, tf, upto = null, exdiv = []) {
+// marks：除權息、減資、分割的日子 (adjust.js 的 events)
+export function makeContext(doc, tf, upto = null, marks = []) {
   let day = doc.bars, sub = doc;
   if (upto) {
     const cut = k => (doc[k] || []).filter(r => r[0] <= upto);
@@ -72,14 +77,16 @@ export function makeContext(doc, tf, upto = null, exdiv = []) {
     sub = { ...doc, insti: cut('insti'), margin: cut('margin'), sbl: cut('sbl'), holders: cut('holders') };
   }
   const dayseg = segmentStarts(day), bars = resample(day, tf, dayseg);
-  const times = bars.map(b => b[0]);
+  const times = bars.map(b => b[0]), n = bars.length;
   const seg = tf === 'D' ? dayseg : [...new Set(dayseg.map(i => times.findIndex(t => t >= day[i][0])))];
   const col = k => bars.map(b => b[k]);
   // 官方漲跌；null = 除權息或恢復交易，跟前一根不能直接比；沒有這個欄位才用收盤價相減
   const chg = bars.map((b, i) => (b.length > 6 ? b[6] : i > 0 ? b[4] - bars[i - 1][4] : null));
   return {
-    doc: sub, tf, bars, times, seg, chg, exdiv, o: col(1), h: col(2), l: col(3), c: col(4), v: col(5),
+    doc: sub, tf, bars, times, seg, chg, o: col(1), h: col(2), l: col(3), c: col(4), v: col(5),
     pct: i => (chg[i] !== null && bars[i][4] - chg[i] > 0 ? chg[i] / (bars[i][4] - chg[i]) * 100 : null),
+    // 週線、月線：記在那一天所在的那根；還原價沒有畫的那段就不記
+    events: marks.filter(e => n && e.date >= day[0][0] && e.date <= times[n - 1]).map(e => ({ ...e, i: times.findIndex(t => t >= e.date) })),
     group(rows, fn) {                       // rows 照日期排序，分到每一根 K 棒的期間
       let k = 0;
       return times.map((t, i) => {
@@ -89,6 +96,15 @@ export function makeContext(doc, tf, upto = null, exdiv = []) {
       });
     },
   };
+}
+
+/**
+ * 一檔股票要畫的價格。on 是有沒有打開「還原股價」，fin 是 FinMind 查來的除權息（沒有就是 null），refs 是本站自己存的。
+ * 回傳 { doc 要畫的資料, adj 還原的結果 (adjust.js)，沒打開是 null, marks 給 makeContext 的記號 }
+ */
+export function prices(doc, { on, fin, refs, upto = null }) {
+  const sources = [finSource(fin), ownSource(refs, doc.code, doc.market)], adj = on ? adjust(doc, sources, upto) : null;
+  return { doc: adj ? adj.doc : doc, adj, marks: events(doc.bars, sources) };
 }
 
 /** 線圖類型不看時間的話，把 K 棒換成磚塊、線段或 X、O 欄，其他照舊。raw 是原本的 K 棒 */
@@ -131,14 +147,15 @@ export function changeFrom(values, from, i) {
   return base && has(values[i]) ? (values[i] / base - 1) * 100 : null;
 }
 
-/** 下載 CSV 的內容 */
-export function csvRows(doc, x, tf) {
+/** 下載 CSV 的內容。x 是線圖上的樣子：打開「還原股價」時，下載的也是還原價 */
+export function csvRows(doc, x, tf, adj = null) {
   const last = k => { const m = new Map((doc[k] || []).map(r => [r[0], r])); return i => m.get(x.times[i]); };
   const day = tf === 'D', mg = last('margin'), ins = last('insti');
   const head = ['日期', '開盤', '最高', '最低', '收盤', '成交量(張)', '漲跌'].concat(day ? ['融資餘額(張)', '融券餘額(張)', '外資買賣超(張)', '投信買賣超(張)', '自營商買賣超(張)'] : []);
   return [head, ...x.bars.map((b, i) => [b[0], b[1], b[2], b[3], b[4], b[5], x.chg[i] === null ? null : Math.round(x.chg[i] * 100) / 100]
     .concat(day ? [mg(i)?.[1], mg(i)?.[3], ins(i)?.[1], ins(i)?.[2], ins(i)?.[3]] : [])),
-  [], [doc.long ? '資料來源：FinMind（原始資料來自臺灣證券交易所、證券櫃檯買賣中心），限個人非商業使用。價格未還原。' : '資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。價格未還原。']];
+  [], ...(adj ? [[`價格已還原除權息、減資和分割，以 ${x.times.at(-1)} 的價格為準。${adj.stop ? `${adj.start} 以前查不到參考價，沒有放進來。` : ''}`]] : [['價格未還原。']]),
+  [doc.long ? '資料來源：FinMind（原始資料來自臺灣證券交易所、證券櫃檯買賣中心），限個人非商業使用。' : '資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。']];
 }
 
 /** 歷史回放：從過去某一天開始，一根一根往後看 */
@@ -155,7 +172,7 @@ export class Replay {
 
 /** 工作台的狀態。畫面只透過這裡的方法改它 */
 export class Desk {
-  /** ctx: { load(code), byCode, market() } */
+  /** ctx: { load(code), byCode, market(), refs() } */
   constructor(ctx) {
     this.ctx = ctx;
     let saved = null;
@@ -173,7 +190,7 @@ export class Desk {
   get count() { return GRIDS.find(g => g[0] === this.s.grid)[2]; }
   tf(i = this.active) { return this.s.cells[i].tf; }
   setTf(tf) { this.s.cells[this.active].tf = tf; this.save(); }
-  /** k: type 線圖類型、scale 座標、grid 圖表數量 */
+  /** k: type 線圖類型、scale 座標、grid 圖表數量、adj 還原股價 */
   setOption(k, v) { this.s[k] = v; if (k === 'grid') this.s = cleanLayout(this.s); this.save(); }
   /** 磚形圖、圈叉圖這幾種的格子大小 */
   setPrice(type, opts) { this.s.price = cleanPriceOpts({ ...this.s.price, [type]: opts }); this.save(); }
@@ -227,14 +244,19 @@ export class Desk {
     await Promise.all(this.s.compare.map(async code => {
       try {
         if (code[0] === '@') { this.market ||= await this.ctx.market(); return; }
-        if (!this.cache.has(code)) { let d = await this.ctx.load(code); if (await longHistory.isOn()) d = await longHistory.extend(d).catch(() => d); this.cache.set(code, new Map(d.bars.map(b => [b[0], b[4]]))); }
+        if (!this.cache.has(code)) { let d = await this.ctx.load(code); if (await longHistory.isOn()) d = await longHistory.extend(d).catch(() => d); this.cache.set(code, { doc: d, fin: undefined, lines: {} }); }
+        const c = this.cache.get(code);
+        if (this.s.adj && c.fin === undefined) { c.fin = c.doc.long ? await longHistory.getActs(code).catch(() => null) : null; c.lines = {}; }
       } catch { this.s.compare = this.s.compare.filter(c => c !== code); failed.push(code); }
     }));
     return failed;
   }
   /** Map(日期 → 值)，沒有就是 null */
   compareSeries(code, own) {
-    if (code[0] !== '@') return this.cache.get(code);
+    if (code[0] !== '@') {      // 主圖還原的話，比較的那一檔也要還原，不然是拿含股利的跟不含股利的比
+      const c = this.cache.get(code); if (!c) return null;
+      return (c.lines[this.s.adj] ||= new Map(prices(c.doc, { on: this.s.adj, fin: c.fin, refs: this.ctx.refs?.() }).doc.bars.map(b => [b[0], b[4]])));
+    }
     const m = this.market; if (!m) return null;
     if (code === '@TAIEX') return new Map((m.taiex || []).map(r => [r[0], r[4]]));
     if (code === '@EW') return new Map(m.days.map(r => [r[0], r[4]]));

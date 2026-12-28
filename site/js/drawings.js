@@ -44,7 +44,16 @@ export class Drawings {
     this.shapes = []; this.tool = 'cursor'; this.draft = null; this.sel = null;
     this.magnet = true; this.hidden = false; this.color = COLORS[1]; this.width = 2;
     this.undoStack = []; this.redoStack = []; this.drag = null;
+    this.basis = null;          // 線圖畫還原股價時：{ factorAt(日期), from 還原價從哪天開始 }，見 adjust.js
   }
+
+  // 存的一律是原始股價。線圖切到還原股價時，畫的時候才換算，所以線會跟著那幾根 K 棒走，切回來也在原位。
+  // 水平線例外：它是「現在的某個價位」，兩種畫法都在同一個價錢。
+  _k(t, d) { return t === 'hline' || !this.basis ? 1 : this.basis.factorAt(d); }
+  /** 圖形現在該畫在哪些價位 */
+  shown(s) { return this.basis ? { ...s, pts: s.pts.map(p => ({ ...p, p: p.p * this._k(s.t, p.d) })), ...(s.cur ? { cur: { ...s.cur, p: s.cur.p * this._k(s.t, s.cur.d) } } : {}) } : s; }
+  /** 還原價沒有畫到那麼早，那時候的圖形先不畫 */
+  cutOff(s) { return Boolean(this.basis) && s.t !== 'hline' && s.pts.some(p => p.d < this.basis.from); }
 
   get busy() { return this.tool !== 'cursor' || Boolean(this.drag); }
   get cursor() { return this.tool !== 'cursor' ? 'crosshair' : this.hot ? 'pointer' : ''; }
@@ -80,7 +89,7 @@ export class Drawings {
   }
 
   // ---------- 座標 ----------
-  _pt(chart, x, y, snap = this.magnet) {
+  _pt(chart, x, y, snap = this.magnet, t = this.tool) {
     const n = chart.bars.length, i = chart.indexAt(x);
     let p = chart.priceAt(y);
     if (snap && i >= 0 && i < n) {     // 磁鐵：靠近開高低收 8px 內就吸過去
@@ -88,7 +97,7 @@ export class Drawings {
       if (best[0] <= 8) p = best[1];
     }
     const k = Math.max(0, Math.min(n - 1, i));
-    return { d: chart.times[k], p: round(p), ...(i > n - 1 ? { f: i - n + 1 } : {}) };
+    return { d: chart.times[k], p: round(p / this._k(t, chart.times[k])), ...(i > n - 1 ? { f: i - n + 1 } : {}) };
   }
   _idx(chart, p) {
     let i = chart.indexOfTime(p.d);
@@ -122,13 +131,14 @@ export class Drawings {
   move(chart, x, y) {
     if (this.drag) {
       const s = this.shapes.find(q => q.id === this.drag.shape.id); if (!s) { this.drag = null; return true; }
-      if (this.drag.handle !== null) s.pts[this.drag.handle] = this._pt(chart, x, y);
+      if (this.drag.handle !== null) s.pts[this.drag.handle] = this._pt(chart, x, y, this.magnet, s.t);
       else {
         const di = chart.indexAt(x) - chart.indexAt(this.drag.x), n = chart.bars.length;
         const y0 = this.drag.y;
         s.pts = this.drag.orig.map(p => {
-          const i = Math.max(0, this._idx(chart, p) + di);
-          return { d: chart.times[Math.min(i, n - 1)], p: round(chart.priceAt(chart.yOf(p.p) + y - y0)), ...(i > n - 1 ? { f: i - n + 1 } : {}) };
+          const i = Math.max(0, this._idx(chart, { ...p, p: p.p * this._k(s.t, p.d) }) + di);
+          const d = chart.times[Math.min(i, n - 1)];
+          return { d, p: round(chart.priceAt(chart.yOf(p.p * this._k(s.t, p.d)) + y - y0) / this._k(s.t, d)), ...(i > n - 1 ? { f: i - n + 1 } : {}) };
         });
       }
       return true;
@@ -182,9 +192,10 @@ export class Drawings {
   _hit(chart, x, y) {
     if (this.hidden) return null;
     for (let k = this.shapes.length - 1; k >= 0; k--) {
-      const s = this.shapes[k], P = s.pts.map(p => this._xy(chart, p));
+      const s = this.shapes[k]; if (this.cutOff(s)) continue;
+      const v = this.shown(s), P = v.pts.map(p => this._xy(chart, p));
       if (this.sel === s.id && s.t !== 'brush' && !(chart.byPrice && s.t === 'avwap')) { const h = P.findIndex(q => Math.hypot(q[0] - x, q[1] - y) <= HIT + 2); if (h >= 0) return { shape: s, handle: h }; }
-      if (this._near(chart, s, P, x, y)) return { shape: s, handle: null };
+      if (this._near(chart, v, P, x, y)) return { shape: s, handle: null };
     }
     return null;
   }

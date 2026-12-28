@@ -17,7 +17,7 @@
 | 總覽 | `ui/overviewView.js` | `overview.js` |
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
-| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等） |
+| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`adjust.js`（還原股價） |
 | 個股右側資訊、自選、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
 | 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js` |
 | 籌碼 | `ui/chipsView.js` | `chips.js` |
@@ -45,8 +45,9 @@
    - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
    - 寫在 `no` 裡：故意不連，和原因。
 2. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
-3. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
-4. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
+3. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。
+4. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
+5. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
 
 漏了會怎樣：
 

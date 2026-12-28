@@ -17,6 +17,8 @@ const lazy = {};
 const once = path => (lazy[path] ||= getJSON(path).catch(err => { delete lazy[path]; throw err; }));
 export const market = () => once('market.json');
 export const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [], agm: [] }));
+/** 每次除權息的參考價 (fetcher/refs.py) */
+export const refs = () => once('refs.json').catch(() => null);
 export const news = () => once('news.json').catch(() => []);
 export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
 export const us = () => once('us/daily.json');        // 美股（試用）
@@ -36,13 +38,6 @@ export async function loadCore() {
   const [meta, snapshot, stocks] = await Promise.all([getJSON('meta.json'), getJSON('snapshot.json'), getJSON('stocks.json')]);
   return { meta, snapshot, stocks, byCode: new Map(snapshot.stocks.map(s => [s.code, s])) };
 }
-/** 代號 → 除權息日期 */
-export function exdivDates(ev) {
-  const of = new Map();
-  for (const e of ev.exdiv) of.set(e.code, [...(of.get(e.code) || []), e.date]);
-  return of;
-}
-
 export const rememberSymbol = code => localStorage.setItem(LAST, code);
 /** 沒指定股票時要開哪一檔：上次看的，沒有就台積電 */
 export function defaultSymbol(byCode, stocks) {

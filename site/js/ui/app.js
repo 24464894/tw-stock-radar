@@ -44,7 +44,7 @@ let meta = null, snapshot = null, stocks = [], byCode = new Map();
 let current = null, screenerReady = false, overviewReady = false, wb = null;
 const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', recap: 'overview', fund: 'chart', season: 'chart' };   // 這幾頁算在「總覽」或「個股」底下
 
-let exdivOf = new Map();
+let refs = null;
 const watchCodes = () => getList(byCode);
 
 function show(name) {
@@ -61,7 +61,7 @@ function show(name) {
 function workbench() {
   return (wb ||= new Workbench({ toolbar: $('wb-toolbar'), rail: $('wb-rail'), area: $('chart-area'), foot: $('wb-foot') || document.createElement('div') }, {
     byCode, market: data.market, load: data.stock, find: q => findStocks(stocks, q),
-    gaps: market => meta?.backfill?.gaps?.[market] || [], exdiv: code => exdivOf.get(code) || [], alertLines: code => alerts.priceLines(code),
+    gaps: market => meta?.backfill?.gaps?.[market] || [], refs: () => refs, alertLines: code => alerts.priceLines(code),
     current: () => current || defaultCode(), others: watchCodes, go: code => { if (location.hash === `#/chart/${code}`) openChart(code); else location.hash = `#/chart/${code}`; },
     onActive: (code, doc) => { setCurrent(code); history.replaceState(null, '', `#/chart/${code}`); drawSide(doc); },
     // 多年歷史慢慢載進來時，使用者可能已經到別頁了，不能動網址和標題
@@ -230,10 +230,7 @@ async function init() {
   bindStockButtons(byCode, openAlert);
   onStoreChange(() => { drawWatchlist(); drawAccountLink(); });
   window.addEventListener('hashchange', route);
-  data.events().then(ev => {
-    exdivOf = data.exdivDates(ev);
-    if (!views.chart.hidden) wb?.refresh();
-  });
+  data.refs().then(r => { refs = r; if (!views.chart.hidden) wb?.refresh(); });
   route();
   checkAlerts();
 }

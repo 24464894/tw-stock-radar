@@ -10,7 +10,7 @@
   rev_log  [[第一次看到的日期, "YYYY-MM", 年增 %, 累計年增 %], ...]
   sbl      [日期, 借券賣出餘額 (張), 前一日餘額 (張)]                              (只有上櫃)
   brokers  [日期, [[券商, 買 (張), 賣 (張)], ...]]                                 (只有上櫃熱門股)
-另外寫 profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、股東會、處置)、
+另外寫 refs.json (除權息參考價，見 refs.py)、profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、股東會、處置)、
 news.json (最近幾天的重大訊息標題)、names_en.json (公司和 ETF 的官方英文名稱)、index.json (加權指數)。
 """
 
@@ -26,7 +26,7 @@ import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import english_names, reports
+from . import english_names, refs, reports
 from .parse import CODE_RE, clean, num, parse_date, pick, read_table
 
 _T = "https://www.twse.com.tw"
@@ -58,6 +58,7 @@ SOURCES = {
                    "url": f"{_T}/exchangeReport/TWT48U_ALL?response=open_data"},
     "exdiv_tpex": {"name": "證券櫃檯買賣中心｜上櫃股票除權除息預告表", "dataset": f"{_D}/11634",
                    "url": f"{_O}/stock/exright/preAnnounce/prepost_result.php?l=zh-tw&o=data"},
+    "exright_tpex": refs.SOURCE,
     "punish_twse": {"name": "臺灣證券交易所｜集中市場公布處置股票", "dataset": f"{_D}/29082",
                     "url": f"{_T}/announcement/punish?response=open_data"},
     "punish_tpex": {"name": "證券櫃檯買賣中心｜上櫃處置有價證券資訊", "dataset": f"{_D}/11396",
@@ -210,10 +211,14 @@ def parse_exdiv(text: str) -> list[dict]:
         if not CODE_RE.match(code) or not day:
             continue
         kind = clean(pick(r, "除權息"))
-        out.append({"code": code, "name": clean(pick(r, "名稱")), "date": day,
-                    "type": "權息" if "權" in kind and "息" in kind else "權" if "權" in kind else "息",
-                    "cash": num(pick(r, "現金股利")) or None,
-                    "stock": num(pick(r, "無償配股率", "每股無償配股率")) or None})
+        e = {"code": code, "name": clean(pick(r, "名稱")), "date": day,
+             "type": "權息" if "權" in kind and "息" in kind else "權" if "權" in kind else "息",
+             "cash": num(pick(r, "現金股利")) or None,
+             "stock": num(pick(r, "無償配股率", "每股無償配股率")) or None}
+        paid = num(pick(r, "現金增資配股率"))
+        if paid:                                       # 現金增資：認購價常常晚幾天才公告
+            e |= {"sub": paid, "sub_price": num(pick(r, "現金增資認購價")) or None}
+        out.append(e)
     return out
 
 
@@ -341,6 +346,11 @@ def run(store, download, today: date) -> dict:
     ex = {(e["code"], e["date"]): e for e in ev["exdiv"] if e["date"] >= ex_from}
     for key in ("exdiv_twse", "exdiv_tpex"):
         ex.update({(e["code"], e["date"]): e for e in fetch(key, parse_exdiv) or []})
+    results = fetch("exright_tpex", refs.parse_results)
+    try:
+        refs.update(store, list(ex.values()), results, today.isoformat())
+    except Exception as err:  # noqa: BLE001 只影響還原股價，不要擋住其他資料
+        print(f"[warn] refs: {err}", file=sys.stderr)
     pu = {(e["code"], e["from"]): e for e in ev["disposal"] if e["to"] >= keep_from}
     for key in ("punish_twse", "punish_tpex"):
         pu.update({(e["code"], e["from"]): e for e in fetch(key, parse_punish) or []})

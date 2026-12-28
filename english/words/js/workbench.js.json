@@ -69,10 +69,13 @@
  "外資買賣超(張)": "Foreign net buy (lots)",
  "投信買賣超(張)": "Trusts net buy (lots)",
  "自營商買賣超(張)": "Dealers net buy (lots)",
- "資料來源：FinMind（原始資料來自臺灣證券交易所、證券櫃檯買賣中心），限個人非商業使用。價格未還原。": "Source: FinMind (originally from the Taiwan Stock Exchange and Taipei Exchange), for personal, non-commercial use only. Prices are unadjusted.",
- "資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。價格未還原。": "Sources: Taiwan Stock Exchange and Taipei Exchange, used under the Open Government Data License, version 1.0. Prices are unadjusted.",
  "最多同時開 {0} 個指標": "You can show up to {0} indicators at once",
  "最多比較 {0} 個": "You can compare up to {0}",
  "同產業": "Same sector",
- "{0} 等權": "{0}, equal weight"
+ "{0} 等權": "{0}, equal weight",
+ "{0} 以前查不到參考價，沒有放進來。": "Days before {0} are left out because no reference price was found.",
+ "價格已還原除權息、減資和分割，以 {0} 的價格為準。{1}": "Prices are adjusted for dividends, rights issues, capital reductions and splits, based on the price on {0}. {1}",
+ "價格未還原。": "Prices are unadjusted.",
+ "資料來源：FinMind（原始資料來自臺灣證券交易所、證券櫃檯買賣中心），限個人非商業使用。": "Source: FinMind (originally from the Taiwan Stock Exchange and Taipei Exchange), for personal, non-commercial use only.",
+ "資料來源：臺灣證券交易所、證券櫃檯買賣中心，依政府資料開放授權條款-第1版使用。": "Sources: Taiwan Stock Exchange and Taipei Exchange, used under the Open Government Data License, version 1."
 }

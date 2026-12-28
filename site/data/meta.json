@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-28",
- "generated_at": "2026-12-28T22:43:57+08:00",
+ "generated_at": "2026-12-28T23:33:21+08:00",
  "stock_count": 2374,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -275,7 +275,7 @@
   },
   "agm_tpex": {
    "ok": true,
-   "rows": 973
+   "rows": 976
   },
   "news_twse": {
    "ok": true,

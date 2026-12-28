@@ -114,7 +114,7 @@ test('存檔：看得懂的留下，看不懂的丟掉，內建指標不受影�
   const list = cleanStudies([{ key: 'ma', p: { a: 7 } }, { key: 'my:abc', name: '我的', p: { n: 3 }, off: true, h: 90 }, { key: 'my:abc', name: '重複' }, { key: 'nope' }, ...Array.from({ length: 9 }, (_, i) => ({ key: `my:${i}`, name: `${i}` }))]);
   assert.deepEqual(list[1], { key: 'my:abc', name: '我的', p: { n: 3 }, off: true, h: 90 });
   assert.equal(list.filter(s => isMine(s.key)).length <= 6, true); assert.equal(list[0].p.a, 7);
-  assert.deepEqual(cleanLayout({ studies: [{ key: 'my:abc', name: '我的' }] }).studies, [{ key: 'my:abc', name: '我的', p: {} }]);
+  assert.deepEqual(cleanLayout({ v: 2, studies: [{ key: 'my:abc', name: '我的' }] }).studies, [{ key: 'my:abc', name: '我的', p: {} }]);
 });
 
 test('線圖上：上一次的結果照日期對回去，磚形圖和比較時先收起來', async () => {

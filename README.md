@@ -216,6 +216,7 @@ python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --tws
 
 使用者在網站上貼一次自己的 [FinMind](https://finmind.github.io/) token，之後打開個股、財報、季節性或美股頁時，**他的瀏覽器會直接向 FinMind 查**正在看的那一檔：台股多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券；財報頁另外查季報、月營收、股利和每日本益比；線圖和季節性頁另外查除權息、減資、分割的參考價；美股頁查 `USStockPrice` 日 K（蘋果從 1980 年起）。策略和模擬交易的單一股票回測也會用到。
 
+- **教學**：資料頁第一格教從註冊 FinMind 到貼回來的六個步驟，各頁打開的視窗裡也看得到同一份（`longDialog.js` 的 `tokenGuide`）。FinMind 改版時，註冊頁、登入頁和「api token 金鑰」這幾個名稱要跟著改。貼成 API 網址會直接說明，不會送出去。
 - **沒接 token 就一次都不連 FinMind**，看到的是本站自己的資料：上市日 K 從 2026-01-26、上櫃從 2026-07-27，財報只有最新一季，季節性頁不能用，上市股票沒有三大法人，美股只有 IEX 最近的資料。以前不用 token 時留在瀏覽器裡的暫存，也會清掉。
 - 依據是 FinMind 2026-12-27 的回信：可以讓用戶在自己的瀏覽器用自己的 token 查，資料只顯示給他本人；不能由本站的伺服器代抓、存放、快取或轉給別人；頁面要標「Data provided by FinMind」；不能提供原始資料下載、不能做鏡像 API、不能顯示即時或延遲報價。所以線圖的「下載資料」只有本站自己的日子（打開還原股價時，也只用本站自己存的參考價）。
 - token 的存法在 `site/js/finmindToken.js`，查詢在 `site/js/longHistory.js`，對話框在 `site/js/ui/longDialog.js`。token 只在使用者的瀏覽器（勾「記在這個瀏覽器」放 localStorage，沒勾就到關掉分頁為止），不跟帳號同步、不進匯出檔。**不要**在程式、測試或 repo 裡放任何人的真 token。

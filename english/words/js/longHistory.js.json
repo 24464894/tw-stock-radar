@@ -11,5 +11,6 @@
  "你的 FinMind 查詢次數用完了，半小時後會再試": "Your FinMind query limit is used up. We'll try again in half an hour",
  "還沒接上 FinMind token": "No FinMind token is connected",
  "FinMind 說這個 token 不對，可能已經換過了": "FinMind says this token is wrong. It may have been replaced",
- "FinMind 沒有回答。可能是 token 換過了、這小時的次數用完了，或網路不通": "FinMind didn't answer. The token may have been replaced, this hour's queries may be used up, or the network may be down"
+ "FinMind 沒有回答。可能是 token 換過了、這小時的次數用完了，或網路不通": "FinMind didn't answer. The token may have been replaced, this hour's queries may be used up, or the network may be down",
+ "你貼的是網址，不是 token。請到 FinMind 的使用者資訊頁，複製「api token 金鑰」那一欄": "That's a web address, not a token. Go to FinMind's user page and copy the \"api token\" field"
 }

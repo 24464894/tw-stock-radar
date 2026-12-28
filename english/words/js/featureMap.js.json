@@ -248,13 +248,10 @@
  "跟策略頁同一個面板": "Same panel as the Strategies page",
  "同一個 token 看美股多年日 K": "The same token shows multi-year US daily bars",
  "finmind.spec.mjs › 美股：接上 token 就有多年日 K，可以換回 IEX，也能回測 @phone": null,
- "資料頁說明，也能管理 token": "The Data page explains it, and you can manage the token there",
- "對話框也有英文": "The dialogs are in English too",
  "finmind.spec.mjs › 對話框：英文版沒有中文，手機不會超出去 @phone": null,
  "先打開一檔股票，再查那一檔": "Open a stock first, then its history is fetched",
  "token 只留在使用者的瀏覽器，不跟帳號走": "The token stays in the user's browser and doesn't follow the account",
  "管理員看不到誰接了 token": "Admins can't see who has connected a token",
- "寫了要接自己的 token，也能從這裡管理": "Explains connecting your own token, and you can manage it here",
  "策略和自己寫的指標": "strategies and your own indicators",
  "上方有「寫指標」，寫好直接畫在圖上": "“Write indicator” above the chart draws it right there",
  "在線圖上開著的指標，換哪一檔自選都會畫": "An indicator that is on the chart is drawn for every stock on the watchlist",
@@ -321,5 +318,8 @@
  "持股還不能記美股，寫在美股那一列": "Holdings can't include US stocks yet; see the US row",
  "接上後，持股會算進以前的股利和分割，也能跟 0050 比": "Once connected, holdings count past dividends and splits and can be compared with 0050",
  "管理頁看不到會員的持股": "The admin page can't see members' holdings",
- "寫了持股存在哪裡、誰看得到": "Explains where holdings are saved and who can see them"
+ "寫了持股存在哪裡、誰看得到": "Explains where holdings are saved and who can see them",
+ "資料頁教怎麼註冊、拿到 token 和貼回來，也能管理": "The data page teaches how to sign up, get a token and paste it back, and lets people manage it",
+ "教學和對話框也有英文": "The guide and the dialog are in English too",
+ "有從註冊到接上的教學，也能從這裡管理 token": "Has a guide from signing up to connecting, and the token can be managed here"
 }

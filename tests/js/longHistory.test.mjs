@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toBars, toInsti, toMargin, toUs, mergeDoc, getLong, getUs, isOn, setOn, retry, connect, disconnect, needsToken, LimitError, TokenError } from '../../site/js/longHistory.js';
-import { cleanToken, getToken, lendToken, tokenState } from '../../site/js/finmindToken.js';
+import { cleanToken, getToken, isAddress, lendToken, tokenState } from '../../site/js/finmindToken.js';
 import { finmindOwn } from '../../site/js/usOwn.js';
 
 const TOKEN = 'fake-token-for-tests-0123456789';
@@ -46,6 +46,9 @@ test('沒有 token：關著，而且一次都不連出去', async t => {
 
 test('接上 token：整理貼上的文字，先查一次確認，錯的不存', async t => {
   assert.equal(cleanToken(`  Bearer ${TOKEN}\n`), TOKEN); assert.equal(cleanToken(`"${TOKEN}"`), TOKEN);
+  // 從 FinMind 的 API 說明頁複製到網址是最常見的錯，要說清楚，不能拿去問 FinMind
+  for (const url of ['https://api.finmindtrade.com/api/v4/data?', 'api.finmindtrade.com/api/v4/data']) { assert.ok(isAddress(url)); await assert.rejects(connect(url, true), err => err instanceof TokenError && err.message.includes('網址')); }
+  assert.ok(!isAddress(TOKEN));
   for (const bad of ['', 'abc', '有中文的 token 不會是真的', `${TOKEN} ${TOKEN}`]) assert.equal(cleanToken(bad), null);
   const urls = []; let reply = () => { throw new TypeError('Failed to fetch'); };        // token 不對時，瀏覽器看到的就是這樣
   t.mock.method(globalThis, 'fetch', async (url, opt) => { urls.push([new URL(url), opt]); return reply(); });

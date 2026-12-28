@@ -166,13 +166,34 @@ test('接了 token，自己寫的指標也用多年歷史算', async ({ page }) 
   await expect(canvas).toContainText('均線');
 });
 
+test('資料頁教怎麼註冊和拿到 token；貼成 API 的網址會說清楚；接上後教學收起來 @phone', async ({ page }) => {
+  const asked = await finmind(page, '2330', { token: false }), guide = hook(page, 'about-guide');
+  await open(page, '#/about');
+  await expect(guide.locator('li')).toHaveCount(6); await expect(guide.locator('li').first()).toBeVisible();       // 沒接過的人不用先展開
+  const urls = ['https://finmindtrade.com/analysis/#/account/register', 'https://finmindtrade.com/analysis/#/account/user'];
+  for (const u of urls) await expect(guide.locator(`a[href="${u}"]`)).toHaveAttribute('target', '_blank');
+  await expect(guide.locator('[data-hook="fm-not-url"]')).toContainText('api.finmindtrade.com');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '頁面不能左右滑').toBeLessThanOrEqual(0);
+  if (isEnglish()) expect(await chinese(page)).toEqual([]);
+  await hook(page, 'about-connect').click();
+  await hook(page, 'fm-guide').locator('summary').click();                                  // 其他頁也是打開這個視窗，在這裡就看得到同一份教學
+  await expect(hook(page, 'fm-guide').locator('li')).toHaveCount(6); await expect(hook(page, 'fm-guide').locator('li').last()).toBeVisible();
+  const b = await hook(page, 'dialog').boundingBox(); expect(b.y).toBeGreaterThanOrEqual(0); expect(b.y + b.height, '比畫面高就在視窗裡捲').toBeLessThanOrEqual(page.viewportSize().height);
+  await hook(page, 'fm-guide').locator('summary').click();
+  await pasteToken(page, 'https://api.finmindtrade.com/api/v4/data?');
+  await expect(hook(page, 'dialog').locator('.dlg-msg')).toContainText(isEnglish() ? 'web address' : '網址，不是 token'); expect(asked).toEqual([]);
+  await pasteToken(page);
+  await expect(hook(page, 'dialog')).toHaveCount(0);
+  await expect(guide).not.toHaveAttribute('open');
+});
+
 test('對話框：英文版沒有中文，手機不會超出去 @phone', async ({ page }) => {
   await finmind(page, '2330', { token: false });
   await open(page, '#/about');
   const fits = async () => { const b = await hook(page, 'dialog').boundingBox(), v = page.viewportSize(); expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(v.width); expect(b.y).toBeGreaterThanOrEqual(0); expect(b.y + b.height).toBeLessThanOrEqual(v.height); };
   const none = async () => { if (isEnglish()) expect(await chinese(page)).toEqual([]); };
   await hook(page, 'about-connect').click();
-  await hook(page, 'dialog').locator('summary').click(); await fits(); await none();
+  await hook(page, 'fm-more').locator('summary').click(); await fits(); await none();
   await pasteToken(page);
   await expect(hook(page, 'dialog')).toHaveCount(0); await none();
   await hook(page, 'about-connect').click();

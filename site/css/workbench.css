@@ -190,5 +190,6 @@
 /* 接上 FinMind token */
 .dlg .tk-steps { margin: var(--gap-4) 0; padding-left: var(--gap-7); display: grid; gap: var(--gap-2); }
 .dlg .tk-input { width: 100%; margin-bottom: var(--gap-3); } .dlg .check { white-space: normal; }
-.dlg .tk-more { margin-top: var(--gap-4); color: var(--text-2); } .dlg .tk-more ul, .dlg-body > ul { padding-left: var(--gap-6); display: grid; gap: var(--gap-2); }
+.tk-more { margin-top: var(--gap-4); color: var(--text-2); } .tk-more summary, .tk-how summary { cursor: pointer; } .tk-how summary { font-weight: 700; }
+.tk-guide { padding-left: var(--gap-8); margin: var(--gap-4) 0; } .tk-guide li { margin: var(--gap-3) 0; } .dlg .tk-guide { padding-left: var(--gap-7); } .dlg .tk-more ul, .dlg-body > ul { padding-left: var(--gap-6); display: grid; gap: var(--gap-2); }
 .dlg .tk-acts { display: flex; flex-wrap: wrap; gap: var(--gap-3); }

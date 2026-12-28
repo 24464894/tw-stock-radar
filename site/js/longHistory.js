@@ -4,7 +4,7 @@
 // 資料只在使用者的瀏覽器裡（IndexedDB 暫存）。不要在這裡內建任何人的 token。
 // 不能加自訂標頭（對方只接受簡單的跨網域 GET），所以 token 放在網址參數。查詢網址不能出現在錯誤訊息裡。
 // 策略回測的背景執行緒也會用這個檔案，所以不能碰 document 和 localStorage（token 由 finmindToken.js 管）。
-import { getToken, cleanToken, saveToken, dropToken } from './finmindToken.js';
+import { getToken, cleanToken, isAddress, saveToken, dropToken } from './finmindToken.js';
 
 const API = 'https://api.finmindtrade.com/api/v4/data';
 const SETS = { price: 'TaiwanStockPrice', insti: 'TaiwanStockInstitutionalInvestorsBuySell', margin: 'TaiwanStockMarginPurchaseShortSale' };
@@ -156,6 +156,7 @@ export async function setOn(v) {
 }
 /** 接上 token：先拿它查一次，FinMind 接受了才存。remember：關掉分頁後還要不要記得 */
 export async function connect(text, remember) {
+  if (isAddress(text)) throw new TokenError('你貼的是網址，不是 token。請到 FinMind 的使用者資訊頁，複製「api token 金鑰」那一欄');
   const token = cleanToken(text);
   if (!token) throw new TokenError('這看起來不像 FinMind 的 token，請重新複製再貼一次');
   restUntil = 0;

@@ -13,14 +13,38 @@ const SAFE = `<li>token 只放在你的瀏覽器，查詢時直接送給 FinMind
     <li>懷疑 token 外流，就到 FinMind 的使用者資訊頁更新，舊的會馬上失效。</li>
     <li>查到的資料只給你自己看，請不要轉給別人。${link(longHistory.TERMS, '看 FinMind 的條款')}</li>`;
 
+/**
+ * 給第一次接的人看的教學，從註冊到確認成功。資料頁和視窗共用同一份，要改就改這裡。
+ * FinMind 的欄位和按鈕名稱：註冊頁、登入頁是 2026-12-28 直接看的；登入後的「api token 金鑰」「更新 token」照它的官方說明
+ * (finmind.github.io/login、/update_token)，沒有登入看過。英文版不能有中文，所以用位置說明。
+ */
+export const tokenGuide = (inDialog = false) => `<p>token 是一長串英文和數字，代表你的 FinMind 帳號，像密碼一樣不要給別人。</p>
+  <p class="note" data-hook="fm-not-url"><b>token 不是網址。</b>FinMind 的「API 使用說明」頁上，api.finmindtrade.com 開頭的網址是給寫程式的人用的。尋牛已經接好了，你不用複製它。</p>
+  <ol class="tk-guide">
+    <li><b>註冊</b>：打開 ${link(longHistory.SIGN_UP, 'FinMind 註冊頁')}，填 User ID、Email 和密碼（至少 8 碼，要填兩次）。看過服務條款，勾選同意，再按「以 Email 建立帳號」。也可以用 Google 帳號註冊。</li>
+    <li><b>驗證信箱</b>：到你填的信箱，打開 FinMind 寄來的信，照信裡的說明完成驗證。沒看到信就找一下垃圾郵件。</li>
+    <li><b>登入</b>：打開 ${link(longHistory.MY_TOKEN, 'FinMind 使用者資訊頁')}，還沒登入會先請你登入。登入後如果跳到別頁，再點一次這個連結。</li>
+    <li><b>複製 token</b>：找到「api token 金鑰」那一欄，把整串複製起來。它下面的「更新 token」不用按，按了會換一個新的，舊的就不能用了。</li>
+    ${inDialog ? '<li><b>貼回這裡</b>：貼在上面那一格，按「接上」。</li><li><b>確認成功</b>：這個視窗會關掉，並出現「接上 FinMind 了」。</li>'
+    : `<li><b>貼回尋牛</b>：按下面的「接上 FinMind token」，貼上剛才複製的 token，再按「接上」。</li>
+    <li><b>確認成功</b>：會出現「接上 FinMind 了」。打開<a href="#/chart/2330">台積電的線圖</a>，下方的起始日期變成 1994 年就對了。</li>`}
+  </ol>`;
+/** 貼了沒成功怎麼辦，放在資料頁 */
+export const tokenHelp = () => `<ul class="muted">
+    <li><b>說你貼的是網址</b>：你複製到 API 的網址了。回到第 4 步，複製「api token 金鑰」那一欄。</li>
+    <li><b>說看起來不像 token</b>：多半只複製到一部分，請整串重新複製。</li>
+    <li><b>說 FinMind 沒有接受</b>：先重新複製一次。還是不行，就關掉擋廣告的外掛，或換個網路再試。</li>
+  </ul>`;
+
 /** 接上 token。回傳有沒有接上 */
 async function askToken() {
   const yes = await dialog({ title: '接上你的 FinMind token', ok: '接上',
     body: `<p>接上後，線圖、財報、季節性、回測、持股和美股都看得到多年歷史。資料由 FinMind 提供，免費註冊就有 token。</p>
-      <ol class="tk-steps"><li>到 ${link(longHistory.SIGN_UP, 'FinMind 註冊')}，並到信箱完成驗證。</li><li>登入後，在${link(longHistory.MY_TOKEN, '使用者資訊頁')}複製 API token。</li><li>貼在下面。</li></ol>
+      <ol class="tk-steps"><li>到 ${link(longHistory.SIGN_UP, 'FinMind 註冊')}，並到信箱完成驗證。</li><li>登入後，在${link(longHistory.MY_TOKEN, '使用者資訊頁')}複製「api token 金鑰」那一欄。</li><li>貼在下面。要貼的是那一長串 token，不是 API 的網址。</li></ol>
       <input type="password" name="token" class="tk-input" data-hook="fm-token" autocomplete="off" spellcheck="false" placeholder="貼上 FinMind token" aria-label="FinMind token">
       <label class="check"><input type="checkbox" name="keep" data-hook="fm-keep" checked> 記在這個瀏覽器（共用電腦請取消勾選）</label>
-      <details class="small tk-more"><summary>token 放在哪裡、有什麼限制</summary><ul class="muted">${SAFE}${USES}</ul></details>`,
+      <details class="small tk-more" data-hook="fm-guide"><summary>第一次用？看每一步怎麼做</summary>${tokenGuide(true)}</details>
+      <details class="small tk-more" data-hook="fm-more"><summary>token 放在哪裡、有什麼限制</summary><ul class="muted">${SAFE}${USES}</ul></details>`,
     collect: async f => {
       const ok = f.querySelector('[data-hook=dialog-ok]'), msg = f.querySelector('.dlg-msg');
       ok.disabled = true; msg.textContent = '正在跟 FinMind 確認…';

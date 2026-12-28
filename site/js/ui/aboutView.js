@@ -3,7 +3,7 @@ import { term } from '../i18n.js';
 import { esc } from './html.js';
 import { iexCredit } from './stockNav.js';
 import { hasToken } from '../longHistory.js';
-import { askLong, aboutLong, finmindCredit } from './longDialog.js';
+import { askLong, aboutLong, finmindCredit, tokenGuide, tokenHelp } from './longDialog.js';
 
 function backfill(meta) {
   const b = meta?.backfill;
@@ -26,6 +26,14 @@ export function renderAbout(root, meta) {
       <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div></div>
       <div class="about-grid">
         <div>
+          <div class="card" data-hook="about-finmind">
+            <h3>多年歷史（用你自己的 FinMind token）</h3>
+            <p class="muted">更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的免費 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> token。你的瀏覽器會直接向 FinMind 查，資料和 token 都不會經過或存在本站，FinMind 會看到你的 IP 和查的股票。沒接的話，網站不會連到 FinMind，看到的是本站自己的資料。</p>
+            <details class="tk-how" data-hook="about-guide"><summary>怎麼註冊 FinMind、拿到 token</summary>${tokenGuide()}</details>
+            <p><button type="button" class="btn primary" data-long data-hook="about-connect"></button></p>
+            <details class="small tk-more"><summary>貼上後沒有成功？</summary>${tokenHelp()}</details>
+            <p class="muted small">${finmindCredit()}</p>
+          </div>
           <div class="card" data-hook="about-open">
             <h3>開放資料</h3>
             <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(term(meta?.license?.name || '政府資料開放授權條款-第1版'))}</a>」使用：</p>
@@ -33,12 +41,6 @@ export function renderAbout(root, meta) {
             <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
           </div>
           ${backfill(meta)}
-          <div class="card" data-hook="about-finmind">
-            <h3>多年歷史（用你自己的 FinMind token）</h3>
-            <p class="muted">更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> token。你的瀏覽器會直接向 FinMind 查，資料和 token 都不會經過或存在本站，FinMind 會看到你的 IP 和查的股票。沒接的話，網站不會連到 FinMind，看到的是本站自己的資料。</p>
-            <p class="muted small">${finmindCredit()}</p>
-            <button type="button" class="btn" data-long data-hook="about-connect"></button>
-          </div>
           <div class="card" data-hook="about-us">
             <h3>美股（試用）</h3>
             <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單和價位警示。</p>
@@ -85,7 +87,7 @@ export function renderAbout(root, meta) {
         </div>
       </div>
     </div>`;
-  const b = root.querySelector('[data-long]'), say = () => { b.textContent = hasToken() ? '已經接上，管理 token' : '接上 FinMind token'; };
+  const b = root.querySelector('[data-long]'), say = () => { root.querySelector('[data-hook=about-guide]').open = !hasToken(); b.textContent = hasToken() ? '已經接上，管理 token' : '接上 FinMind token'; };
   b.onclick = async () => { await (hasToken() ? aboutLong() : askLong()); say(); };
   say();
 }

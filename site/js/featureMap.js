@@ -174,7 +174,7 @@ export const FEATURES = [
   { id: 'finmind', name: '多年歷史（自己的 FinMind token）', open: '#/about', files: ['longDialog.js'],
     links: { holdings: ok('接上後，持股會算進以前的股利和分割，也能跟 0050 比', { test: 'holdings.spec.mjs › 沒接 token 不連出去；接上後算進股利、分割，跟 0050 比；可以反悔 @phone' }), indicator: ok('接上後，自己寫的指標用多年歷史算', { test: 'finmind.spec.mjs › 接了 token，自己寫的指標也用多年歷史算' }), chart: ok('接上後，線圖換成多年歷史', { test: 'finmind.spec.mjs › 接上 token：線圖有多年歷史，token 只送給 FinMind @phone' }), fund: ok('接上後，有多年季報、股利和本益比區間', { at: '#/fund/2330', hook: 'fund-open-long' }), season: ok('接上後才算得出季節性', { at: '#/season/2330', hook: 'season-open-long' }),
       strategy: ok('接上後，單一股票可以回測多年', { test: 'finmind.spec.mjs › 回測：沒接時可以從時段下面接上，接上就能選以前的時段' }), paper: ok('跟策略頁同一個面板', { at: '#/paper', do: [['select', 'set-universe', 'single']], hook: 'set-long' }), us: ok('同一個 token 看美股多年日 K', { test: 'finmind.spec.mjs › 美股：接上 token 就有多年日 K，可以換回 IEX，也能回測 @phone' }),
-      about: ok('資料頁說明，也能管理 token', { hook: 'about-connect' }), english: ok('對話框也有英文', { test: 'finmind.spec.mjs › 對話框：英文版沒有中文，手機不會超出去 @phone' }) },
+      about: ok('資料頁教怎麼註冊、拿到 token 和貼回來，也能管理', { hook: 'about-guide' }), english: ok('教學和對話框也有英文', { test: 'finmind.spec.mjs › 對話框：英文版沒有中文，手機不會超出去 @phone' }) },
     no: [['先打開一檔股票，再查那一檔', 'search watch'], ['警示用本站每天更新的資料', 'alerts'], ['選股要看全市場，FinMind 一次只能查一檔', 'screener'], [RECAP_AUTO, 'recap'], ['token 只留在使用者的瀏覽器，不跟帳號走', 'account'], ['管理員看不到誰接了 token', 'admin']] },
 
   { id: 'account', name: '我的帳號', page: 'account', open: '#/account', files: ['accountView.js'],
@@ -184,7 +184,7 @@ export const FEATURES = [
     links: { account: ok('列出會員，可以停用', { as: 'admin', hook: 'user-row' }), shared: ok('有按鈕去處理檢舉', { as: 'admin', hook: 'admin-reports', to: '#/strategy/review' }) },
     no: [['管理頁看不到會員的持股', 'holdings'], ['管理員看不到誰接了 token', 'finmind'], [NOT_STOCK, 'chart fund season recap us'], ['管理員看不到會員自己的東西，只看得到數量', 'watch alerts screener strategy paper indicator'], ['沒有新的資料', 'about']] },
   { id: 'about', name: '資料說明', page: 'about', open: '#/about', files: ['aboutView.js'],
-    links: { holdings: ok('寫了持股存在哪裡、誰看得到', { hook: 'about-holdings', to: '#/holdings' }), finmind: ok('寫了要接自己的 token，也能從這裡管理', { hook: 'about-connect' }), indicator: ok('寫了 Pine 指標怎麼跑、有什麼不能用', { hook: 'about-pine' }), us: ok('寫了 IEX，連到美股頁', { hook: 'about-us', to: '#/us' }), chart: ok('寫了技術指標怎麼算', { hook: 'about-ta' }), fund: ok('寫了季報怎麼看', { hook: 'about-fin' }) },
+    links: { holdings: ok('寫了持股存在哪裡、誰看得到', { hook: 'about-holdings', to: '#/holdings' }), finmind: ok('有從註冊到接上的教學，也能從這裡管理 token', { hook: 'about-connect' }), indicator: ok('寫了 Pine 指標怎麼跑、有什麼不能用', { hook: 'about-pine' }), us: ok('寫了 IEX，連到美股頁', { hook: 'about-us', to: '#/us' }), chart: ok('寫了技術指標怎麼算', { hook: 'about-ta' }), fund: ok('寫了季報怎麼看', { hook: 'about-fin' }) },
     no: [['只說明資料從哪裡來', 'season watch alerts screener strategy paper recap'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
 ];
 

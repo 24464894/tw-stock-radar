@@ -25,6 +25,8 @@ export function cleanToken(text) {
   const t = String(text ?? '').trim().replace(/^bearer\s+/i, '').replace(/^["'“”]+|["'“”]+$/g, '');
   return /^[\x21-\x7e]{16,4000}$/.test(t) ? t : null;
 }
+/** 貼上的是網址，不是 token。最常見的錯：從 FinMind 的 API 說明頁複製到查詢網址 */
+export const isAddress = text => /:\/\/|finmindtrade\.com/i.test(String(text ?? ''));
 export function saveToken(token, remember) {
   dropToken();
   if (!guard(() => { globalThis[remember ? 'localStorage' : 'sessionStorage'].setItem(SLOT, token); return true; })) kept = token;

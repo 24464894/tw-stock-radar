@@ -127,6 +127,38 @@
    "form": "6-K",
    "filed": "2026-12-18",
    "url": "https://www.sec.gov/Archives/edgar/data/1966750/000121390026130763/0001213900-26-130763-index.htm"
+  },
+  {
+   "code": "ENLV",
+   "date": "2026-12-28",
+   "factor": 0.2,
+   "form": "6-K",
+   "filed": "2026-12-22",
+   "url": "https://www.sec.gov/Archives/edgar/data/1596812/000121390026131978/0001213900-26-131978-index.htm"
+  },
+  {
+   "code": "SMX",
+   "date": "2026-12-28",
+   "factor": 0.267568,
+   "form": "6-K",
+   "filed": "2026-12-22",
+   "url": "https://www.sec.gov/Archives/edgar/data/1940674/000149315226057936/0001493152-26-057936-index.htm"
+  },
+  {
+   "code": "TCRX",
+   "date": "2026-12-28",
+   "factor": 0.02,
+   "form": "8-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/1783328/000119312526507515/0001193125-26-507515-index.htm"
+  },
+  {
+   "code": "YOUL",
+   "date": "2026-12-28",
+   "factor": 0.05,
+   "form": "6-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/2028177/000121390026132136/0001213900-26-132136-index.htm"
   }
  ],
  "unknown": [
@@ -159,6 +191,11 @@
    "code": "CRIS",
    "date": "2026-12-21",
    "times": 2.6302
+  },
+  {
+   "code": "DH",
+   "date": "2026-12-21",
+   "times": 1.2335
   },
   {
    "code": "HEPS",
@@ -464,6 +501,41 @@
    "code": "XIFR",
    "date": "2026-12-24",
    "times": 0.5076
+  },
+  {
+   "code": "DAIC",
+   "date": "2026-12-28",
+   "times": 1.8192
+  },
+  {
+   "code": "EHGO",
+   "date": "2026-12-28",
+   "times": 0.7912
+  },
+  {
+   "code": "NIVF",
+   "date": "2026-12-28",
+   "times": 0.0055
+  },
+  {
+   "code": "PDX",
+   "date": "2026-12-28",
+   "times": 1.2137
+  },
+  {
+   "code": "RETO",
+   "date": "2026-12-28",
+   "times": 2.4548
+  },
+  {
+   "code": "SRFM",
+   "date": "2026-12-28",
+   "times": 1.3131
+  },
+  {
+   "code": "SRTM",
+   "date": "2026-12-28",
+   "times": 0.0501
   }
  ]
 }

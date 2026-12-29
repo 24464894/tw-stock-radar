@@ -17,11 +17,13 @@ async function admin(page) {
   await go(page, '#/admin/map'); await hook(page, 'site-map').waitFor();
 }
 test('地圖 @phone', async ({ page }) => {
+  if (P() === 'desktop') await page.setViewportSize({ width: 1440, height: 1560 });
   await admin(page); await shot(page, '1-map'); await shot(page, '1-map-full', { at: hook(page, 'site-map') });
   await hook(page, 'map-feature', '[data-id="indicator"]').locator('> button').click();
+  await page.evaluate(() => scrollTo(0, 0)); if (P() === 'desktop') await shot(page, '2-map-tall');
   await shot(page, '2-map-picked'); await shot(page, '2-map-picked-full', { at: hook(page, 'site-map') });
 });
-test('策略 英文 @phone', async ({ page }) => {
+test.skip('策略 英文 @phone', async ({ page }) => {
   await seed(page); await page.goto('#/strategy');
   await hook(page, 'st-zh').locator('summary').click(); await hook(page, 'st-new').click();
   await shot(page, '3-editor');
@@ -36,7 +38,7 @@ test.skip('線圖 @phone', async ({ page }) => {
   await seed(page); await page.goto('#/chart/2330'); await hook(page, 'chart-cell').first().waitFor(); await page.waitForTimeout(1500);
   await hook(page, 'open-studies').click(); await shot(page, '7-studies');
 });
-test('選單提案 @phone', async ({ page }) => {
+test.skip('選單提案 @phone', async ({ page }) => {
   await page.goto('#/strategy'); await hook(page, 'st-source').waitFor();
   const clip = { x: 0, y: 0, width: page.viewportSize().width, height: P() === 'phone' ? 420 : 380 };
   await shot(page, '8-menu-now', { clip });

@@ -84,12 +84,6 @@
     return { list: out, other };
   }
 
-  /** 指標放進中文策略：要的那幾條線，每一根的數字 (indicator/parts.js 的 probe 把線取名叫 tn:o1、tn:o2…) */
-  function valuesOf(ctx, n, ids) {
-    const by = new Map(Object.values(ctx.plots || {}).map(p => [p?.title, p]));
-    return ids.map(id => { const d = by.get(`tn:${id}`)?.data; return Array.isArray(d) ? Array.from({ length: n }, (_, i) => num(d[i]?.value)) : null; });
-  }
-
   /**
    * 選了開始日：第 from 根之前照樣執行程式（指標和變數要先累積），但下的單在成交之前就丟掉，部位一直是空的。
    * 等於在程式裡每個下單都加上「時間 >= 開始日」。_executeIterations 是 PineTS 一根一根跑的地方，換新版時測試會檢查還在不在。
@@ -123,7 +117,6 @@
       row.p = st.pending_orders.filter(o => o.category !== 'exit' && o.status === 'pending' && o.direction > 0).slice(0, 5)
         .map(o => [o.type, num(o.limit), num(o.stop), short(o.comment || o.id, 40)]);
     }
-    if (job.values) row.v = valuesOf(ctx, p.bars.length, job.values);
     if (job.plots) row.plots = plotsOf(ctx, p.bars.length);
     if (ctx.warnings?.length) row.w = [...new Set(ctx.warnings.map(w => short(w?.message, 200)))].slice(0, 5);
     return row;

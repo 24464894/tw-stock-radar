@@ -61,7 +61,7 @@ for (const k of Object.keys(ARGS)) ARGS[k] = new Set(ARGS[k].split(' '));
 const JOINS = new Set(['+', '-', '*', '/', '%', ',', '?', ':', '=', ':=', '==', '!=', '<', '>', '<=', '>=', 'and', 'or', 'not', '(', '[', '.', '+=', '-=', '*=', '/=']);
 
 /** 把 tokens 分成一行一行的敘述，記住每行開頭縮幾格 */
-export function statements(src, toks) {
+function statements(src, toks) {
   const list = []; let cur = null, depth = 0;
   for (const t of toks) {
     if (t.t === 'comment') continue;

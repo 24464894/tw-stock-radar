@@ -150,18 +150,3 @@ ul.sh-desc { white-space: normal; padding-left: var(--gap-8); }
   .sim-pick { flex-wrap: wrap; } .sim-pick label { flex: 1 0 100%; }
 }
 #sim-panel { display: flex; flex-direction: column; } #sim-panel .st-when { order: -1; }      /* 這一頁先選策略和時段，再選股票和本金 */
-
-/* 用指標當條件 */
-.st-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-2) var(--gap-4); margin-bottom: var(--gap-4); }
-.st-used { margin-top: var(--gap-4); padding: var(--gap-4) var(--gap-5); background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-lg); }
-.st-used .label { margin: 0 0 var(--gap-1); } .st-used ul { list-style: none; margin: 0; padding: 0; }
-.st-used li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-1) var(--gap-4); padding: var(--gap-1) 0; overflow-wrap: anywhere; } .st-used li[data-state=changed] span { color: var(--accent); }
-.dlg.pk-dlg { width: 560px; }
-.pk { display: grid; gap: var(--gap-5); } .pk > label { display: flex; flex-direction: column; gap: var(--gap-1); color: var(--muted); font-size: var(--fs-3); } .pk > label select { width: 100%; font-weight: 700; font-size: var(--fs-6); }
-.pk p { margin: 0; } .pk [data-pk]:empty { display: none; }
-.pk-cond { display: flex; flex-wrap: wrap; gap: var(--gap-3); } .pk-cond select { flex: 1 1 120px; min-width: 0; } .pk-cond input { flex: 0 1 100px; min-width: 70px; }
-.pk-where { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--gap-3) var(--gap-5); align-items: start; } .pk-where > .pk-radios + .pk-radios { grid-column: 2; }
-.pk-radios { display: flex; flex-wrap: wrap; gap: var(--gap-2) var(--gap-6); } .pk-radios label { display: flex; align-items: center; gap: var(--gap-2); color: var(--text-2); } .pk-radios input { width: auto; margin: 0; }
-.pk-code { margin: 0; padding: var(--gap-4) var(--gap-5); max-height: 140px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-md); font: var(--fs-4)/1.6 var(--font-code); }
-.sh-ind summary { cursor: pointer; color: var(--text-2); }
-@media (max-width: 760px) { .pk select, .pk input { font-size: 16px; } }

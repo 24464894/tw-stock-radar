@@ -18,8 +18,7 @@ export function mineMenu(query, on, fits, typeName) {
     ${list.map(m => `<div class="study ${on.has(m.key) ? 'on' : ''}"><button data-hook="mine-toggle" data-mine="${esc(m.key)}" data-name="${esc(m.name)}" aria-pressed="${on.has(m.key)}"><span class="ck">${on.has(m.key) ? '✓' : ''}</span><span><b>${esc(m.name)}</b>${fits ? '' : `<small>${typeName}用不到，換回 K 線就會出現</small>`}</span></button>
       <button class="gear" data-edit="${esc(m.key)}" data-hook="mine-edit">改程式</button></div>`).join('')}
     ${!all.length && !q ? `<p class="muted small study-tip">${loading() ? '讀取中…' : '還沒有。可以從範例開始改，或貼上 TradingView 的 Pine 指標。'}</p>` : ''}
-    <div class="study-new"><button class="btn sm primary" data-new data-hook="mine-new">＋ 自己寫指標</button><a class="small" href="#/strategy/public">看別人公開的</a></div>
-    <div class="study-new"><a class="small" href="#/strategy?ind=pick" data-hook="ind-to-strategy">把指標當成策略的買賣條件 →</a></div>`;
+    <div class="study-new"><button class="btn sm primary" data-new data-hook="mine-new">＋ 自己寫指標</button><a class="small" href="#/strategy/public">看別人公開的</a></div>`;
 }
 
 // ---------------------------------------------------------------- 調參數
@@ -160,12 +159,11 @@ export class IndicatorDock {
   }
   more(anchor) {
     const id = this.ed.row?.id; if (!id) return;
-    const el = popover(anchor, x => { x.innerHTML = `<ul class="pop-list">${anchor.dataset.signal === 'true' ? '<li><button data-m="alert" data-hook="ind-alert">設警示：出現訊號就提醒</button></li>' : ''}<li><button data-m="use" data-hook="ind-use">用在策略裡：當買賣條件</button></li><li><button data-m="page" data-hook="ind-page">到策略頁：公開、舊版本、用它選股</button></li><li><button data-m="del" data-hook="ind-delete" class="up">刪除這個指標</button></li></ul>`; });
+    const el = popover(anchor, x => { x.innerHTML = `<ul class="pop-list">${anchor.dataset.signal === 'true' ? '<li><button data-m="alert" data-hook="ind-alert">設警示：出現訊號就提醒</button></li>' : ''}<li><button data-m="page" data-hook="ind-page">到策略頁：公開、舊版本、用它選股</button></li><li><button data-m="del" data-hook="ind-delete" class="up">刪除這個指標</button></li></ul>`; });
     el?.addEventListener('click', async e => {
       const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return;
       closePopover();
       if (m === 'alert') this.wb.alert({ id, name: this.ed.row.name, signal: true });
-      if (m === 'use') location.hash = `#/strategy?ind=${encodeURIComponent(id)}`;
       if (m === 'page') location.hash = `#/strategy?edit=${encodeURIComponent(id)}`;
       if (m === 'del') {
         const { name } = this.ed.row, key = this.key;

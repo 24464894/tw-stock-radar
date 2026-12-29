@@ -118,32 +118,6 @@ class Built(unittest.TestCase):
             r = subprocess.run(["node", "--check", "--input-type=module"], input=p.read_bytes(), capture_output=True)
             self.assertEqual(r.returncode, 0, f"{p.name}: {r.stderr.decode()[:500]}")
 
-    @unittest.skipUnless(shutil.which("node"), "沒有 node")
-    def test_indicator_conditions_in_english(self):
-        """英文版的「用指標當條件」寫出來的策略，自己要看得懂"""
-        (self.dir / "package.json").write_text('{"type":"module"}')
-        js = self.dir / "en/js/strategy"
-        code = """
-const [js] = process.argv.slice(-1), load = f => import(`file://${js}/${f}`);
-const { PICKS, pick } = await load('picks.js'), { addCondition } = await load('wire.js'), { compile } = await load('lang.js'), { FROM_INDICATOR } = await load('examples.js'), { lintPine } = await load('pine/lint.js');
-const HAN = /[\\u3000-\\u9fff]/, bad = [];
-for (const k of Object.keys(PICKS)) {
-  const d = pick(k), pine = pick(k, true);
-  if (!d.no) for (const l of d.lines) for (const how of ['and', 'or']) {
-    let s = FROM_INDICATOR;
-    for (const [side, op] of [['buy', '>'], ['sell', '<'], ['buy', '<']]) s = addCondition(s, { what: { key: k, p: {} }, cond: l.kind === 'bool' ? [l.id] : [l.id, op, 1], side, how }).source;
-    if (HAN.test(s) || !compile(s).ok) bad.push(s);
-  }
-  if (!pine.no) for (const side of ['buy', 'sell']) {
-    const s = addCondition('//@version=6\\nstrategy("a")\\n', { what: { key: k, p: {} }, cond: d.first, side, how: 'and' }).source;
-    if (HAN.test(s) || !lintPine(s).ok) bad.push(s);
-  }
-}
-if (bad.length) { console.error(bad.slice(0, 3).join('\\n----\\n')); process.exit(1); }
-"""
-        r = subprocess.run(["node", "--input-type=module", "-e", code, str(js)], capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stderr[:1500])
-
 
 if __name__ == "__main__":
     unittest.main()

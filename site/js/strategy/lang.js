@@ -5,8 +5,6 @@
 // 長度、步驟數、括號層數、天數都有上限，再加上 worker.js 的時間限制，寫錯也不會卡死網頁。
 
 import { word } from '../i18n.js';
-import { split } from './attached.js';
-import { partsOf, probe } from '../indicator/parts.js';
 
 export const LANG_VERSION = 1;
 export const LIMITS = { source: 6000, nodes: 400, depth: 40, vars: 40, period: 250, errors: 5 };
@@ -44,7 +42,6 @@ export const SERIES = {
 
 // 參數種類：num = 每天一個數字；bool = 條件；period = 固定天數；const = 固定數字
 const P = (name, def) => ({ kind: 'period', name, def });
-const C = (name, def) => ({ kind: 'const', name, def });
 const X = (def) => ({ kind: 'num', name: '數值', def });
 export const FUNCS = {
   ma: { zh: ['均線', '移動平均'], params: [X('close'), P('天數')], ret: 'num', doc: 'N 日均線。均線(20) 就是收盤的 20 日均線，也可以寫 均線(成交量, 20)', use: '均線(20)', need: (n) => n - 1 },
@@ -74,30 +71,7 @@ export const FUNCS = {
   abs: { zh: ['絕對值'], params: [{ kind: 'num', name: '數值' }], ret: 'num', doc: '去掉正負號', use: 'abs(漲跌幅)', need: () => 0 },
   max: { zh: ['較大'], params: [{ kind: 'num', name: '數值' }, { kind: 'num', name: '數值' }], ret: 'num', doc: '兩個數字取大的', use: 'max(開盤, 收盤)', need: () => 0 },
   min: { zh: ['較小'], params: [{ kind: 'num', name: '數值' }, { kind: 'num', name: '數值' }], ret: 'num', doc: '兩個數字取小的', use: 'min(開盤, 收盤)', need: () => 0 },
-  // 線圖上的其他內建指標，公式跟線圖同一份 (ta.js)。later = 後來才加的名字，以前的策略如果已經自己取了同名的變數，照舊用變數
-  wma: { zh: ['加權均線'], params: [X('close'), P('天數')], ret: 'num', doc: 'N 日加權移動平均，越近的日子越重', use: '加權均線(20)', need: (n) => n - 1, later: true },
-  vwma: { zh: ['成交量加權均價'], params: [P('天數', 20)], ret: 'num', doc: '最近 N 天大家的平均成交成本（用日資料估算）', use: '成交量加權均價(20)', need: (n) => n - 1, prices: true, later: true },
-  supertrend: { zh: ['超級趨勢'], params: [P('天數', 10), C('倍數', 3)], ret: 'num', doc: '超級趨勢的那條線。收盤在線上面是多方，在下面是空方', use: '收盤 > 超級趨勢(10, 3)', need: (n) => n - 1, prices: true, later: true },
-  sar: { zh: ['拋物線停損點'], params: [C('加速', 0.02), C('上限', 0.2)], ret: 'num', doc: 'SAR 停損點。收盤在上面是多方，在下面是空方', use: '收盤 > sar(0.02, 0.2)', need: () => 1, prices: true, later: true },
-  conv: { zh: ['轉換線'], params: [P('天數', 9)], ret: 'num', doc: '一目均衡表的轉換線', use: '轉換線(9)', need: (n) => n - 1, prices: true, later: true },
-  base: { zh: ['基準線'], params: [P('天數', 26)], ret: 'num', doc: '一目均衡表的基準線', use: '基準線(26)', need: (n) => n - 1, prices: true, later: true },
-  span_a: { zh: ['先行帶A'], params: [P('轉換線', 9), P('基準線', 26)], ret: 'num', doc: '一目均衡表今天那一格的先行帶 A，是 25 天前就算好的', use: '先行帶A(9, 26)', need: (a, b) => Math.max(a, b) + b - 2, prices: true, later: true },
-  span_b: { zh: ['先行帶B'], params: [P('天數', 52), P('基準線', 26)], ret: 'num', doc: '一目均衡表今天那一格的先行帶 B，是 25 天前就算好的', use: '先行帶B(52, 26)', need: (n, b) => n + b - 2, prices: true, later: true },
-  plus_di: { zh: ['多方DI'], params: [P('天數', 14)], ret: 'num', doc: 'DMI 的 +DI', use: '多方DI(14)', need: (n) => n, prices: true, later: true },
-  minus_di: { zh: ['空方DI'], params: [P('天數', 14)], ret: 'num', doc: 'DMI 的 −DI', use: '空方DI(14)', need: (n) => n, prices: true, later: true },
-  adx: { zh: [], params: [P('天數', 14)], ret: 'num', doc: '趨勢有多明顯，不分漲跌。25 以上常被當成有趨勢', use: 'adx(14)', need: (n) => n * 2 - 1, prices: true, later: true },
-  cci: { zh: [], params: [P('天數', 20)], ret: 'num', doc: 'CCI，大約在 -100 到 100 之間', use: 'cci(20)', need: (n) => n - 1, prices: true, later: true },
-  wr: { zh: ['威廉指標'], params: [P('天數', 14)], ret: 'num', doc: '威廉 %R，-100 到 0', use: 'wr(14)', need: (n) => n - 1, prices: true, later: true },
-  psy: { zh: ['心理線'], params: [P('天數', 12)], ret: 'num', doc: '最近 N 天裡有幾 % 是上漲', use: '心理線(12)', need: (n) => n, prices: true, later: true },
-  mfi: { zh: ['資金流量'], params: [P('天數', 14)], ret: 'num', doc: '加上成交量的 RSI，0 到 100', use: '資金流量(14)', need: (n) => n, prices: true, later: true },
-  boll_bw: { zh: ['布林帶寬'], params: [P('天數', 20)], ret: 'num', doc: '布林通道有多寬，占中線的幾 %。越窄代表波動越小', use: '布林帶寬(20)', need: (n) => n - 1, prices: true, later: true },
-  obv: { zh: ['能量潮'], params: [], ret: 'num', doc: '能量潮 OBV（張），從資料第一天累加，所以只能跟它自己的均線或以前的值比', use: '能量潮()', need: () => 0, prices: true, later: true },
-  pattern: { zh: ['型態'], params: [{ kind: 'text', name: '型態' }], ret: 'bool', doc: 'K 線型態出現的那一天。可以寫：多頭吞噬、空頭吞噬、錘子線、流星線、晨星、夜星、紅三兵、黑三兵', use: '型態("晨星")', need: () => 5, prices: true, later: true },
-  my_indicator: { zh: ['指標', '我的指標'], params: [{ kind: 'text', name: '指標名稱' }, { kind: 'text', name: '哪一條線' }], ret: 'num', doc: '自己用 Pine 寫的指標。按編輯器上面的「用指標當條件」放進來', use: null, need: () => 0, later: true },
 };
-/** 型態在策略裡怎麼寫。中文和英文都認得，中文版寫的策略在英文版也能跑 */
-export const PATTERNS = { bull_engulf: '多頭吞噬', bear_engulf: '空頭吞噬', hammer: '錘子線', shooting: '流星線', morning: '晨星', evening: '夜星', three_red: '紅三兵', three_black: '黑三兵' };
-export const MAX_ATTACHED = 4;      // 一個策略最多放幾個自己寫的指標：每一個都要另外算一遍全部的股票
 
 // 冒號前面的規則
 export const RULES = {
@@ -134,7 +108,6 @@ export class StrategyError extends Error {
 }
 
 const FULL = { '（': '(', '）': ')', '，': ',', '：': ':', '＞': '>', '＜': '<', '＝': '=', '％': '%', '＋': '+', '－': '-', '＊': '*', '／': '/', '！': '!', '［': '[', '］': ']', '×': '*', '÷': '/', '≥': '≥', '≧': '≥', '≤': '≤', '≦': '≤', '．': '.', '\u3000': ' ', '\u00a0': ' ', '＃': '#', '、': ',' };
-const QUOTE = { __proto__: null, '"': '"', "'": "'", '“': '”"', '”': '”"', '「': '」' };
 const isDigit = c => c >= '0' && c <= '9';
 const isWord = c => c !== undefined && /[\p{L}\p{N}_]/u.test(c);
 const SPLIT = /(而且|並且|或者|不是)/;
@@ -154,13 +127,6 @@ export function tokenize(source, { comments = false } = {}) {
       let j = i; while (j < s.length && s[j] !== '\n') j++;
       if (comments) push('comment', source.slice(i, j), i, j);
       i = j; continue;
-    }
-    const close = QUOTE[c];      // 指標和型態的名稱
-    if (close) {
-      let j = i + 1; while (j < s.length && s[j] !== '\n' && !close.includes(s[j])) j++;
-      const ends = j < s.length && s[j] !== '\n';
-      push(ends ? 'str' : 'bad', source.slice(i + (ends ? 1 : 0), j), i, ends ? j + 1 : j);
-      i = ends ? j + 1 : j; continue;
     }
     if (isDigit(c) || (c === '.' && isDigit(s[i + 1] ?? ''))) {
       let j = i; while (j < s.length && (isDigit(s[j]) || s[j] === '.')) j++;
@@ -244,8 +210,7 @@ const WORD_HINT = { __proto__: null, 大於: '>', 小於: '<', 等於: '==', 大
 const TYPE_NAME = { num: '數字', bool: '條件' };
 
 class Parser {
-  constructor(toks, attached = []) {
-    this.attached = attached; this.mine = [];
+  constructor(toks) {
     this.toks = toks; this.i = 0; this.depth = 0;
     this.nodes = []; this.intern = new Map(); this.vars = new Map(); this.poisoned = new Set(); this.uses = new Set();
   }
@@ -382,14 +347,11 @@ class Parser {
       return e;
     }
     if (t.t === 'id') return this.name();
-    if (t.t === 'str') this.fail(`引號裡的文字只能放在 ${word('my_indicator', '指標')}(…) 和 ${word('pattern', '型態')}(…) 裡面`);
     this.fail(t.t === 'eof' || t.t === 'nl' ? '這一句還沒寫完' : this.unexpected());
   }
 
   unexpected() {
     const t = this.tok;
-    if (t.t === 'bad' && QUOTE[t.v[0]]) return '這個引號沒有關起來';
-    if (t.t === 'str') return `「${t.v}」前面少了運算符號（例如 > 、而且、+ ）`;
     if (t.t === 'bad') return /^[\d.]+$/.test(t.v) ? `「${t.v}」不是正確的數字` : `不認得「${t.v}」這個符號`;
     if (t.t === 'num' || t.t === 'id') return `「${t.v}」前面少了運算符號（例如 > 、而且、+ ）`;
     if (t.t === '=') return '比較相等要寫兩個等號 ==';
@@ -411,7 +373,7 @@ class Parser {
       if (sr) this.fail(`${name} 不用加括號。昨天的${name}寫 ${name}[1]`, t);
     } else {
       if (sr) return this.series(sr);
-      if (fn) this.fail(FUNCS[fn].use ? `${name} 後面要加括號，例如 ${FUNCS[fn].use}` : `${name} 後面要加括號，寫指標的名稱`, t);
+      if (fn) this.fail(`${name} 後面要加括號，例如 ${FUNCS[fn].use}`, t);
     }
     this.unknown(name, t);
   }
@@ -427,8 +389,6 @@ class Parser {
 
   call(fn, t) {
     const def = FUNCS[fn], open = this.next();
-    if (fn === 'pattern') return this.pattern(t);
-    if (fn === 'my_indicator') return this.indicator(t);
     const args = [];
     while (!this.is(')')) {
       if (args.length) this.expect(',', this.is('eof') || this.is('nl') ? '少了右括號 )' : this.unexpected());
@@ -440,10 +400,10 @@ class Parser {
     this.next();
     const ps = def.params;
     // 均線(20) = 均線(收盤, 20)：第一個有預設資料、只給天數時自動補上
-    if (ps[0]?.kind === 'num' && ps[0].def && args.length < ps.length && (args.length === 0 || args[0].e.value !== undefined)) {
+    if (ps[0].kind === 'num' && ps[0].def && args.length < ps.length && (args.length === 0 || args[0].e.value !== undefined)) {
       args.unshift({ e: this.series(ps[0].def), at: t });
     }
-    if (args.length > ps.length) this.fail(ps.length ? `${t.v} 最多放 ${ps.length} 個東西，例如 ${def.use}` : `${t.v} 的括號裡不用放東西`, t);
+    if (args.length > ps.length) this.fail(`${t.v} 最多放 ${ps.length} 個東西，例如 ${def.use}`, t);
     const ids = [], consts = [];
     let need = 0;
     ps.forEach((p, i) => {
@@ -464,44 +424,6 @@ class Parser {
       }
     });
     return this.node('call', ids, { fn, c: consts }, { type: def.ret, need: need + def.need(...consts) });
-  }
-
-  /** 括號裡的引號文字 → [{ v, 位置 }]，讀到右括號為止 */
-  texts(t, most) {
-    const out = [];
-    while (!this.is(')')) {
-      if (out.length) this.expect(',', this.unexpected());
-      if (!this.is('str')) this.fail(this.is('eof') || this.is('nl') ? '少了右括號 )' : this.is('bad') ? this.unexpected() : `${t.v} 的括號裡要放引號，例如 ${t.v}("名稱")`);
-      out.push(this.next());
-      if (out.length > most) this.fail(`${t.v} 最多放 ${most} 個東西`, out.at(-1));
-    }
-    this.next();
-    return out;
-  }
-  pattern(t) {
-    const [a] = this.texts(t, 1), names = Object.entries(PATTERNS);
-    if (!a) this.fail(`${t.v} 的括號裡要寫型態，例如 ${FUNCS.pattern.use}`, t);
-    const hit = names.find(([k, zh]) => [k, zh].some(x => x.toLowerCase() === a.v.trim().toLowerCase()));
-    if (!hit) this.fail(`沒有「${a.v}」這個型態。可以寫：${names.map(([k, zh]) => word(k, zh)).join('、')}`, a);
-    return this.node('call', [], { fn: 'pattern', c: [hit[0]] }, { type: 'bool', need: 5 });
-  }
-  /** 指標("名稱", "哪一條線")。程式附在策略後面 (attached.js)，數字在隔離區算好才給 engine.js */
-  indicator(t) {
-    const [a, b] = this.texts(t, 2);
-    if (!a) this.fail(`${t.v} 的括號裡要寫指標的名稱，例如 ${t.v}("名稱")`, t);
-    const own = this.attached.find(x => x.name === a.v.trim());
-    if (!own) this.fail(`策略裡沒有放「${a.v}」這個指標。請按編輯器上面的「用指標當條件」把它放進來`, a);
-    const parts = partsOf(own.source);
-    if (!parts.ok) this.fail(`指標「${own.name}」有錯：${parts.error.message}`, a);
-    if (!parts.lines.length) this.fail(`指標「${own.name}」沒有線 (plot) 也沒有訊號，不能當條件`, a);
-    const all = parts.lines.map(l => `「${l.title}」`).join('、');
-    if (!b && parts.lines.length > 1) this.fail(`指標「${own.name}」有好幾條線，要寫是哪一條：${all}`, a);
-    const line = b ? parts.lines.find(l => l.title === b.v.trim()) : parts.lines[0];
-    if (!line) this.fail(`指標「${own.name}」沒有「${b.v}」這條線。有的是：${all}`, b);
-    let k = this.mine.findIndex(m => m.name === own.name && m.id === line.id);
-    if (k < 0) k = this.mine.push({ name: own.name, id: line.id, over: line.over }) - 1;
-    this.uses.add('mine');
-    return this.node('mine', null, { k }, { type: line.kind });
   }
 
   // ------------------------------------------------ 一句一句讀
@@ -525,8 +447,7 @@ class Parser {
     if (after.t === '=') {
       const name = t.v;
       const sr = lookup(SERIES_BY, name);
-      const f = lookup(FUNC_BY, name);
-      if ((sr && !SERIES[sr].later) || (f && !FUNCS[f].later) || lookup(RULE_BY, name)) this.fail(`「${name}」已經有固定的意思，請換一個名字`, t);
+      if ((sr && !SERIES[sr].later) || lookup(FUNC_BY, name) || lookup(RULE_BY, name)) this.fail(`「${name}」已經有固定的意思，請換一個名字`, t);
       if (this.vars.has(name) || this.poisoned.has(name)) this.fail(`「${name}」前面已經用過了，請換一個名字`, t);
       if (this.vars.size >= LIMITS.vars) this.fail(`最多自訂 ${LIMITS.vars} 個名字`, t);
       this.next(); this.next();
@@ -575,11 +496,10 @@ export function compile(source) {
   source = String(source ?? '');
   const errors = [], warnings = [];
   const add = e => errors.push({ message: e.message, line: e.line, col: e.col, len: e.len, pos: e.pos });
-  const { text, list: attached } = split(source);
-  if (text.length > LIMITS.source) {
-    return { ok: false, errors: [{ message: `策略太長了（${text.length} 個字），最多 ${LIMITS.source} 個字`, line: 1, col: 1, len: 1, pos: 0 }], warnings, prog: null };
+  if (source.length > LIMITS.source) {
+    return { ok: false, errors: [{ message: `策略太長了（${source.length} 個字），最多 ${LIMITS.source} 個字`, line: 1, col: 1, len: 1, pos: 0 }], warnings, prog: null };
   }
-  const p = new Parser(joinLines(tokenize(text)), attached);
+  const p = new Parser(joinLines(tokenize(source)));
   const rules = {};
   while (!p.is('eof')) {
     if (p.is('nl')) { p.next(); continue; }
@@ -604,15 +524,7 @@ export function compile(source) {
     lang: LANG_VERSION, nodes: p.nodes, buy: id('buy'), sell: id('sell'), rank: id('rank'),
     stop: v('stop_loss'), take: v('take_profit'), trail: v('trailing_stop'), hold: v('max_hold'),
     need: Math.max(rules.buy.need, rules.sell?.need ?? 0) + 1, uses: [...p.uses],
-    // 自己寫的指標：mine 是用到的每一條線，indicators 是要先在隔離區跑的程式
-    ...(p.mine.length && { mine: p.mine, indicators: attached.filter(a => p.mine.some(m => m.name === a.name)).map(a => ({ name: a.name, source: probe(a.source), inputs: a.p, lines: p.mine.filter(m => m.name === a.name).map(m => m.id) })) }),
   };
-  if (prog.indicators?.length > MAX_ATTACHED) return { ok: false, errors: [{ message: `一個策略最多用 ${MAX_ATTACHED} 個自己寫的指標`, line: 1, col: 1, len: 1, pos: 0 }], warnings, prog: null };
-  for (const a of attached.filter(x => p.mine.some(m => m.name === x.name))) {
-    const { volume, warnings: more } = partsOf(a.source);
-    if (volume) warnings.push(`指標「${a.name}」用到成交量，單位是股（1 張是 1000 股）。這裡的「${word('volume', '成交量')}」單位是張，兩個要一起比的話先乘 1000。`);
-    for (const w of more) warnings.push(`指標「${a.name}」：${w}`);
-  }
   if (prog.sell === null && !prog.stop && !prog.take && !prog.trail && !prog.hold) {
     warnings.push('沒有寫怎麼賣（賣出、停損、停利、最長持有），買進後會一直抱到最後一天。');
   }
@@ -626,16 +538,4 @@ export function compile(source) {
     warnings.push('單季EPS、單季毛利率、EPS年增 要跟前一季或去年比才算得出來。全市場的季報剛開始保存，前兩項最快要等 2026 年報（2027 年 3 月底）、EPS年增要等 2027 年第 3 季。');
   }
   return { ok: true, errors, warnings, prog };
-}
-
-/** 某一條規則寫在哪裡：{ from 冒號後面, to 最後一個字後面, or 最外層有沒有「或」 }，沒寫是 null。給 wire.js 加條件用 */
-export function ruleSpan(text, rule) {
-  const toks = joinLines(tokenize(text));
-  for (let i = 0; i < toks.length; i++) {
-    if ((i && toks[i - 1].t !== 'nl') || toks[i].t !== 'id' || toks[i + 1]?.t !== ':' || lookup(RULE_BY, toks[i].v) !== rule) continue;
-    let j = i + 2, depth = 0, or = false;
-    for (; toks[j].t !== 'nl' && toks[j].t !== 'eof'; j++) { if (toks[j].t === '(') depth++; else if (toks[j].t === ')') depth--; else if (depth === 0 && toks[j].t === 'kw' && toks[j].v === 'or') or = true; }
-    return j > i + 2 ? { from: toks[i + 2].pos, to: toks[j - 1].end, or } : { from: toks[i + 1].end, to: toks[i + 1].end, or: false };
-  }
-  return null;
 }

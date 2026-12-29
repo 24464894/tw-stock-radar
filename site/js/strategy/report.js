@@ -3,21 +3,20 @@ import { getWatchlist, DEFAULT_WATCHLIST } from '../store.js';
 import { cleanSettings, REASON } from './backtest.js';
 import { num } from '../format.js';
 import * as runner from './runner.js';
-import * as own from './withMine.js';
 import { isPine } from './compileAny.js';
 import * as pineRunner from './pine/runner.js';
 
 /** 改一個設定。k 是設定名稱，v 是輸入框裡的文字 */
 export const changeSetting = (settings, k, v) => cleanSettings({ ...settings, [k]: k === 'code' ? v.trim().toUpperCase() : v });
 
-/** type: 'backtest' 回測、'screen' 選股。onProgress(第幾檔, 共幾檔) 只有 Pine，和用到自己寫的指標時會叫 */
+/** type: 'backtest' 回測、'screen' 選股。onProgress(第幾檔, 共幾檔) 只有 Pine 會叫 */
 export async function runStrategy(type, { source, settings, base, onProgress }) {
   const codes = settings.universe === 'watchlist' ? getWatchlist() ?? DEFAULT_WATCHLIST : undefined, job = { source, settings: { ...settings, codes }, base };
-  try { return isPine(source) ? await pineRunner.run(type, { ...job, onProgress }) : await own.run(type, job, onProgress); } catch (err) {
+  try { return isPine(source) ? await pineRunner.run(type, { ...job, onProgress }) : await runner.run(type, job); } catch (err) {
     throw /Failed to fetch|NetworkError|Load failed/i.test(err.message) ? new Error('歷史資料下載失敗，請檢查網路再試一次') : err;
   }
 }
-export const cancelRun = () => { pineRunner.cancel(); own.cancel(); runner.cancel(); };
+export const cancelRun = () => { pineRunner.cancel(); runner.cancel(); };
 
 export const why = t => (Object.hasOwn(REASON, t.reason) ? REASON[t.reason] : t.reason);   // Pine 的原因是程式裡寫的文字，放進網頁要 esc()
 /** 全部交易（含還沒賣的），新的在前 */
@@ -35,7 +34,6 @@ export function cautions(r) {
     r.late ? `${r.late.market === 'TPEx' ? '上櫃' : '上市'}股票的歷史從 ${r.late.date} 才開始，之前的日子只有${r.late.market === 'TPEx' ? '上市' : '上櫃'}股票。` : '',
     s.trades < 30 ? `只有 ${s.trades} 筆賣掉的交易，太少了，結果很可能是運氣。` : '',
     r.skipped.slots ? `有 ${r.skipped.slots.toLocaleString()} 次訊號因為名額滿了沒買到。改「排序」或持有檔數，結果可能差很多。` : '',
-    r.mineFailed ? `有 ${r.mineFailed.length} 檔的指標算不出來，用到它的條件當作不成立。例如 ${r.mineFailed[0].code}：${r.mineFailed[0].message}` : '',
     ...(r.pine ? pineCautions(r) : []),
   ].filter(Boolean);
 }

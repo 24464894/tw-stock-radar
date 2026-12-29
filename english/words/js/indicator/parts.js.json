@@ -1,7 +1,0 @@
-{
- "這個指標把 {0}() 跟別的東西寫在同一行或放在縮排裡，沒辦法自動放進 Pine 策略。可以改用中文寫的策略": "This indicator has {0}() on the same line as something else or indented, so it can't be put into a Pine strategy automatically. A strategy written in this site's rules can use it",
- "這個指標設定用「{0}」週期算 (timeframe)，策略只能用日線": "This indicator is set to the \"{0}\" timeframe, but strategies only use daily candles",
- "這個指標有錯，請先改好：{0}": "This indicator has an error. Fix it first: {0}",
- "這個指標沒有線 (plot) 也沒有訊號，不能當條件": "This indicator has no line (plot) or signal, so it can't be a condition",
- "這個指標是 Pine v{0}，策略是 v{1}，兩版的算法有些不同，不能混在一起。請先把其中一個改成一樣的版本，或改用中文寫的策略": "This indicator is Pine v{0} and the strategy is v{1}. They work slightly differently and can't be mixed. Change one to match the other, or use a strategy written in this site's rules"
-}

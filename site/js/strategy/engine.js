@@ -3,7 +3,6 @@
 // 第 i 天的結果只會用到第 0 到 i 天的資料 (no look-ahead)，tests 會檢查這件事。
 
 import { reportColumns, KEYS as REPORT_KEYS } from './reports.js';
-import * as ta from '../ta.js';
 
 const NA = NaN;
 const fill = (n, v) => new Float64Array(n).fill(v);
@@ -124,35 +123,7 @@ function macdLines(s, fast, slow, signal) {
   return { dif: cut(raw, from), dea: cut(sig, from + signal - 1), osc: cut(osc, from + signal - 1) };
 }
 
-// 跟線圖共用 ta.js 的指標：那邊用一般陣列，沒有資料是 null
-const plain = s => (s.plain ??= Object.fromEntries(['open', 'high', 'low', 'close', 'volume'].map(k => [k, Array.from(s[k], v => (Number.isNaN(v) ? 0 : v))])));
-const back = list => Float64Array.from(list, v => (v === null || v === undefined || !Number.isFinite(v) ? NA : v));
-const chart = f => (_, c, s) => { const { open: o, high: h, low: l, close: x, volume: v } = plain(s); return back(f({ o, h, l, c: x, v }, ...c)); };
-const either = ([a, b]) => a.map((v, i) => v ?? b[i]);
-
 const CALL = {
-  vwma: chart((x, n) => ta.vwma(x.h, x.l, x.c, x.v, n)),
-  supertrend: chart((x, n, m) => either(ta.supertrend(x.h, x.l, x.c, n, m))),
-  sar: chart((x, step, max) => ta.sar(x.h, x.l, step, max)),
-  conv: chart((x, n) => ta.ichimoku(x.h, x.l, x.c, n).conv),
-  base: chart((x, n) => ta.ichimoku(x.h, x.l, x.c, 9, n).base),
-  span_a: chart((x, a, b) => ta.ichimoku(x.h, x.l, x.c, a, b).spanA.slice(0, x.c.length)),
-  span_b: chart((x, n, b) => ta.ichimoku(x.h, x.l, x.c, 9, b, n).spanB.slice(0, x.c.length)),
-  plus_di: chart((x, n) => ta.dmi(x.h, x.l, x.c, n)[0]),
-  minus_di: chart((x, n) => ta.dmi(x.h, x.l, x.c, n)[1]),
-  adx: chart((x, n) => ta.dmi(x.h, x.l, x.c, n)[2]),
-  cci: chart((x, n) => ta.cci(x.h, x.l, x.c, n)),
-  wr: chart((x, n) => ta.williams(x.h, x.l, x.c, n)),
-  psy: chart((x, n) => ta.psy(x.c, n)),
-  mfi: chart((x, n) => ta.mfi(x.h, x.l, x.c, x.v, n)),
-  boll_bw: chart((x, n) => { const [u, m, l] = ta.boll(x.c, n); return u.map((a, i) => (a === null || !m[i] ? null : (a - l[i]) / m[i] * 100)); }),
-  obv: chart(x => ta.obv(x.c, x.v)),
-  pattern: chart((x, k) => x.c.map((_, i) => (i < 5 ? null : bool(ta.patternsAt(x.o, x.h, x.l, x.c, i).includes(k))))),
-  wma: ([x], [n]) => {
-    const out = fill(x.length, NA), w = n * (n + 1) / 2;
-    for (let i = n - 1; i < x.length; i++) { let s = 0; for (let j = 0; j < n; j++) s += x[i - j] * (n - j); out[i] = s / w; }
-    return out;
-  },
   ma: ([x], [n]) => ma(x, n),
   ema: ([x], [n]) => ema(x, n),
   rsi: ([x], [n]) => rsi(x, n),
@@ -212,7 +183,6 @@ function evalSegment(prog, s) {
     switch (nd.op) {
       case 'num': val[i] = fill(s.n, nd.v); break;
       case 'series': val[i] = (SERIES_OF[nd.name] ? SERIES_OF[nd.name](s) : s[nd.name]); break;
-      case 'mine': val[i] = s.mine[nd.k]; break;
       case 'call': val[i] = CALL[nd.fn](x, nd.c, s); break;
       case 'cmp': { const f = CMP[nd.v]; val[i] = zip(x[0], x[1], (a, b) => (Number.isNaN(a) || Number.isNaN(b) ? NA : bool(f(a, b)))); break; }
       case 'and': val[i] = zip(x[0], x[1], (a, b) => (a === 0 || b === 0 ? 0 : a + b === 2 ? 1 : NA)); break;
@@ -233,7 +203,6 @@ const COLUMNS = ['open', 'high', 'low', 'close', 'volume', 'chg', 'foreign', 'tr
 function slice(s, a, b, more) {
   const out = { n: b - a };
   for (const c of COLUMNS) out[c] = s[c].subarray(a, b);
-  if (s.mine) out.mine = s.mine.map(x => x.subarray(a, b));
   if (more) for (const c of REPORT_KEYS) out[c] = more[c].subarray(a, b);
   return out;
 }
@@ -244,7 +213,6 @@ function slice(s, a, b, more) {
  * seg[i] = 1 代表這天開始是新的價格基準。用到季報或營收時多一個 since：第幾根 K 線才開始有數字（都沒有是 -1）。
  */
 export function signals(prog, s) {
-  if (prog.mine && !s.mine) throw new Error('指標還沒有算好，請再按一次');
   const starts = segments(s), more = prog.uses.includes('fin') ? reportColumns(s) : null;
   const buy = new Uint8Array(s.n), sell = new Uint8Array(s.n), rank = fill(s.n, NA), seg = new Uint8Array(s.n);
   starts.forEach((from, j) => {

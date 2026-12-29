@@ -34,13 +34,12 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /**
  * 策略頁底下的分頁：
  *   #/strategy               我寫的        { tab: 'mine' }。#/strategy?edit=<編號> 直接打開那一個，多一個 edit
- *                            #/strategy?ind=<指標> 用這個指標寫策略，多一個 ind：內建的代號 (kd)、自己的編號，或 pick 還沒選
  *   #/strategy/public        公開策略清單   { tab: 'public', id: null }
  *   #/strategy/public/<編號>  一個公開策略   { tab: 'public', id }
  *   #/strategy/review        管理員處理檢舉 { tab: 'review' }
  */
 export function parseStrategyRoute(hash) {
-  const [path, query] = hash.split('?'), [, , sub, id] = path.split('/'), q = new URLSearchParams(query || ''), edit = q.get('edit'), ind = /^[\w-]{1,64}$/.exec(q.get('ind') || '')?.[0];
+  const [path, query] = hash.split('?'), [, , sub, id] = path.split('/'), edit = new URLSearchParams(query || '').get('edit');
   if (sub === 'review') return { tab: 'review' };
-  return sub === 'public' ? { tab: 'public', id: id && UUID.test(id) ? id : null } : { tab: 'mine', ...(edit && { edit }), ...(ind && { ind }) };
+  return sub === 'public' ? { tab: 'public', id: id && UUID.test(id) ? id : null } : { tab: 'mine', ...(edit && { edit }) };
 }

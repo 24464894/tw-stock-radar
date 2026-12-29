@@ -7,9 +7,6 @@ import { createRunPanel } from './runPanel.js';
 import { isPine } from '../../strategy/compileAny.js';
 import * as api from '../../strategy/shared.js';
 import { isIndicator, adopt } from '../../indicator/list.js';
-import { split } from '../../strategy/attached.js';
-import { usedIndicators } from '../../strategy/wire.js';
-import { attachedCode } from './indicatorPicker.js';
 
 const day = t => new Date(t).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
 const DISCLAIMER = '公開策略是會員自己寫的規則，沒有經過審核，也不是買賣建議。過去的回測結果不保證未來。';
@@ -65,7 +62,7 @@ export async function renderDetail(root, env, id, onCopy) {
       <div class="st-row"><h3 class="sh-title">${esc(s.name)}${isPine(s.source) ? '<span class="badge">Pine Script</span>' : ''}${plots ? '<span class="badge">指標</span>' : ''}</h3><span class="muted small">${esc(s.author)} · ${esc(day(s.updated_at))}</span></div>
       ${s.status === 'removed' ? '<div class="msg err">已下架，只有管理員看得到。</div>' : ''}
       ${s.description ? `<p class="sh-desc">${esc(s.description)}</p>` : ''}
-      <pre data-hook="shared-code" class="sh-code" tabindex="0" aria-label="策略內容">${highlight(split(s.source).text, c.errors)}</pre>${attachedCode(split(s.source).list)}
+      <pre data-hook="shared-code" class="sh-code" tabindex="0" aria-label="策略內容">${highlight(s.source, c.errors)}</pre>
       ${c.ok ? c.warnings.map(w => `<div class="st-warn">⚠ ${esc(w)}</div>`).join('') : `<div class="msg err">這個策略目前的語法有錯，不能執行。第 ${c.errors[0].line} 行：${esc(c.errors[0].message)}</div>`}
       <div class="note">${DISCLAIMER}</div>
       <div id="sh-panel"></div>
@@ -136,13 +133,12 @@ export function sharePanel(btn, box, { getRow, isDirty, isValid }) {
   }
   function draw(msg = '') {
     const row = getRow(); if (!row) { box.hidden = true; return; }
-    const s = shared.get(row.id), shown = api.authorName(account.getState().profile?.display_name), inds = isIndicator(row.source) ? [] : usedIndicators(row.source, []).map(u => u.name);
+    const s = shared.get(row.id), shown = api.authorName(account.getState().profile?.display_name);
     box.hidden = false;
     box.innerHTML = `<div data-hook="share-box" data-state="${s ? s.status : 'private'}" class="st-row"><div class="label">公開這個策略</div><button class="icon-btn" data-x>關閉</button></div>
       ${s?.status === 'removed' ? `<div class="msg err">這個策略已被管理員下架${s.removed_reason ? `，原因：${esc(s.removed_reason)}` : ''}。你自己的這份還在，只是不能公開。</div>` : `
       <p class="muted">任何人（沒登入也可以）都能看到名稱、說明和完整的策略內容，也能複製一份去改。會顯示作者「<b>${esc(shown)}</b>」，不會顯示 Email 和本金。名字可以到<a href="#/account">我的帳號</a>改。</p>
       <p class="muted">公開的是現在這一版。之後的修改要再按一次更新才會公開，也可以隨時取消，但別人已經複製走的收不回來。</p>
-      ${inds.length ? `<p class="msg info" data-hook="share-indicators">這個策略裡放了指標「${esc(inds.join('」「'))}」，公開後別人也看得到指標的程式。</p>` : ''}
       <label class="pb-label">說明（最多 500 字，請寫規則的想法，不要寫保證獲利或叫人買賣）<textarea id="pb-desc" data-hook="share-desc" maxlength="500" rows="3">${esc(s?.description ?? '')}</textarea></label>
       <div class="toolbar"><button class="btn primary" id="pb-go" data-hook="share-go">${s ? '更新公開內容' : '確定公開'}</button>
         ${s ? `<a class="btn" href="#/strategy/public/${esc(s.id)}">看公開頁</a><button class="btn danger" id="pb-stop" data-hook="share-stop">取消公開</button>` : ''}

@@ -12,10 +12,6 @@ import { isMine, cleanInputs, NEW, MAX_MINE } from './indicator/key.js';
 import { buildMine } from './indicator/build.js';
 
 const STORE = 'tw-stock-radar.workbench';
-/** 線圖上這個指標現在的參數，沒開就是 null。策略頁選同一個指標時先填好 */
-export function chartParams(key) {
-  try { const s = JSON.parse(localStorage.getItem(STORE) || 'null')?.studies?.find(x => x?.key === key); return s ? (isMine(key) ? cleanInputs(s.p) : cleanParams(key, s.p)) : null; } catch { return null; }
-}
 export const TF = [['D', '日'], ['W', '週'], ['M', '月']];
 /** 線圖類型：[代號, 名稱, 分類, 適合看什麼] */
 const BARS = 'K 線', LINES = '線和面積', PRICE = '只看價格，不看時間';

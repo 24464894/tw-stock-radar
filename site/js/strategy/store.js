@@ -6,7 +6,6 @@ import * as account from '../account.js';
 import { cleanSettings } from './backtest.js';
 import { LANG_VERSION, LIMITS } from './lang.js';
 import { isPine, PINE_LIMIT, PINE_VERSION } from './pine/lint.js';
-import { split } from './attached.js';
 
 const LOCAL = 'tw-stock-radar.strategies';
 export const MAX = 30;
@@ -35,7 +34,7 @@ export function isMissingTable(err) {
 const tooLong = err => /strategies_source_check/.test(err?.message || '');
 export function friendly(err) {
   const msg = String(err?.message || '');
-  if (tooLong(err)) return `這份策略太長，帳號裡存不下（目前一份最多 ${LIMITS.source} 個字）。放進去的指標程式也算在內。可以刪掉一些註解，或請站長放寬上限`;
+  if (tooLong(err)) return `這份策略太長，帳號裡存不下（目前一份最多 ${LIMITS.source} 個字）。可以刪掉一些註解，或請站長放寬上限`;
   if (/strategies_name_check/.test(msg)) return '名稱要 1 到 40 個字';
   return account.friendlyError(err);
 }
@@ -61,8 +60,7 @@ function record({ name, source, settings }) {
   source = String(source || '');
   if (!source.trim()) throw new Error('內容是空的');
   const pine = isPine(source), max = pine ? PINE_LIMIT : LIMITS.source;
-  if (!pine && source.length > PINE_LIMIT) throw new Error(`加上放進去的指標，總共 ${source.length} 個字，最多 ${PINE_LIMIT} 個字。請拿掉一個指標`);
-  if ((pine ? source : split(source).text).length > max) throw new Error(`太長了，最多 ${max} 個字`);
+  if (source.length > max) throw new Error(`太長了，最多 ${max} 個字`);
   return { name, source, settings: cleanSettings(settings), lang_version: pine ? PINE_VERSION : LANG_VERSION };
 }
 

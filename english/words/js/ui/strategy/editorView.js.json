@@ -51,12 +51,5 @@
  "到模擬交易頁，用這個策略選股票和時段": "Go to Paper trading and run this strategy on any stock and period",
  "把這個指標加到個股的 K 線圖": "Add this indicator to a stock's chart",
  "加到 K 線圖": "Add to chart",
- "指標 ·": "Indicator ·",
- "用這個指標寫一個新的策略": "Write a new strategy with this indicator",
- "用在策略裡": "Use in a strategy",
- "＋ 用指標當條件": "+ Use an indicator",
- "內建的和你自己寫的都可以選": "Built-in or your own",
- "「{0}」換成新的內容了，按「儲存修改」才會存。": "\"{0}\" is updated. Press Save changes to keep it.",
- "　{0}": ". {0}",
- "已加到{0}：{1}{2}": "Added to {0}: {1}{2}"
+ "指標 ·": "Indicator ·"
 }

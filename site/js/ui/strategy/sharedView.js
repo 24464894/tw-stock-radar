@@ -90,7 +90,7 @@ export async function renderDetail(root, env, id, onCopy, onKind) {
       </form>
     </div>
     <div id="sh-result"></div>`;
-  const $ = q => root.querySelector(q), say = t => { $('#sh-msg').textContent = t; };
+  const $ = q => root.querySelector(q), say = t => { const el = $('#sh-msg'); if (el) el.textContent = t; };      // 等伺服器的時候可能已經換頁
   if (c.ok) { const p = createRunPanel($('#sh-panel'), $('#sh-result'), { getEnv: () => env, getSource: () => s.source }); p.setKind(Boolean(c.pine)); p.set(s.settings); }
   $('#sh-copy').onclick = () => onCopy(api.copyOf(s));
   // 指標：複製一份成自己的，直接打開線圖看
@@ -195,7 +195,7 @@ export async function renderReview(root) {
       ${s.reasons?.length ? `<ul class="sh-desc">${s.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <div class="toolbar">${s.status === 'removed' ? '<button class="btn" data-act="restore" data-hook="review-restore">恢復公開</button>' : '<button class="btn danger" data-act="remove" data-hook="review-remove">下架</button><button class="btn" data-act="dismiss" data-hook="review-dismiss">沒問題，清掉檢舉</button>'}</div>
     </div>`).join('') || '<div class="card"><p class="muted">目前沒有檢舉。</p></div>'}`;
-  const say = t => { root.querySelector('#rv-msg').textContent = t; };
+  const say = t => { const el = root.querySelector('#rv-msg'); if (el) el.textContent = t; };
   root.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
     const s = rows.find(x => x.id === b.closest('[data-id]').dataset.id);
     if (b.dataset.act === 'remove') { takedown(s, () => renderReview(root), say); return; }

@@ -3,7 +3,7 @@
 // 兩種來源，生效日的算法不同：
 //   seen  本站每晚從官方開放資料存下來的 (fetcher/reports.py)。at 是第一次看到的日期，那天晚上才抓到，
 //         所以從「at 當天或之前最近的交易日」收盤後可以用，最早下一個交易日開盤買。
-//   due   使用者自己打開「完整歷史」時 FinMind 的多年季報。它沒有公布日期，用法定期限當公開日，寧可晚用不要偷看。
+//   due   使用者接了自己的 token 時 FinMind 的多年季報。它沒有公布日期，用法定期限當公開日，寧可晚用不要偷看。
 // 每筆季報都是「年初累計到這一季」：{ at, due, q: 'YYYYQn', rev, eps, gm, om, nm }。沒有的數字是 null，不用 0 代替。
 
 export const KEYS = ['eps', 'eps_quarter', 'eps_yoy', 'gross_margin', 'gross_margin_quarter', 'operating_margin', 'net_margin', 'rev_yoy', 'rev_cum_yoy'];

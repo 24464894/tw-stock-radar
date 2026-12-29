@@ -64,6 +64,8 @@ class SupabaseSchemaTest(unittest.TestCase):
         cls.sql_file(ROOT / "supabase/migrations/004_paper_trading.sql")
         cls.sql_file(ROOT / "supabase/migrations/005_alert_mail.sql")
         cls.sql_file(ROOT / "supabase/migrations/005_alert_mail.sql")
+        cls.sql_file(ROOT / "supabase/migrations/006_holdings.sql")
+        cls.sql_file(ROOT / "supabase/migrations/006_holdings.sql")
 
     @classmethod
     def tearDownClass(cls):
@@ -169,7 +171,14 @@ class SupabaseSchemaTest(unittest.TestCase):
         self.assertIn("check", self.fails(self.a, put.format("evil", "x", "{}")))
         self.ok(self.a, put.format("paper", "main", '{"v":1}'))
         self.assertIn("存滿", self.fails(self.a, put.format("paper", "two", "{}")))
-        self.ok(self.a, "delete from public.user_docs where kind = 'paper'")
+        # 我的持股 (migrations/006)：每人一份，別的會員和管理員都讀不到
+        self.ok(self.a, put.format("holdings", "main", '{"v":1}'))
+        self.assertIn("存滿", self.fails(self.a, put.format("holdings", "two", "{}")))
+        self.assertEqual(self.ok(self.b, "select count(*) from public.user_docs"), "0")
+        self.admin_sql(f"update public.profiles set role = 'admin' where id = '{self.b}'")
+        self.assertEqual(self.ok(self.b, "select count(*) from public.user_docs"), "0")
+        self.admin_sql(f"update public.profiles set role = 'user' where id = '{self.b}'")
+        self.ok(self.a, "delete from public.user_docs where kind in ('paper', 'holdings')")
         self.assertIn("check", self.fails(self.a, "insert into public.user_docs (kind, key, data) values ('layout', 'big', to_jsonb(repeat('x', 100001)))"))
         self.ok(self.a, put.format("alerts", "all", "{}"))
         self.assertIn("存滿", self.fails(self.a, put.format("alerts", "two", "{}")))

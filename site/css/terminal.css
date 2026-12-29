@@ -1,0 +1,124 @@
+/* 交易終端機的外框：上方導覽、行情帶、左邊的功能列、個股頁的三欄。最後載入。
+   每一塊是一個面板 (.panel)，中間露出來的近黑色就是分隔線。 */
+.app { display: grid; grid-template-columns: 66px minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "top top" "tape tape" "demo demo" "rail work" "foot foot"; height: 100vh; }
+.topbar { grid-area: top; } .tape { grid-area: tape; } .demo-banner { grid-area: demo; } .rail { grid-area: rail; } .workspace { grid-area: work; } .statusbar { grid-area: foot; }
+.panel { background: var(--surface); border-radius: var(--r-md); min-width: 0; min-height: 0; }
+
+/* ---------- 上方導覽 ---------- */
+.topbar { display: flex; align-items: center; gap: var(--gap-7); height: 54px; padding: 0 var(--gap-7) 0 var(--gap-5); background: var(--surface); }
+.brand { display: flex; align-items: center; gap: var(--gap-4); color: var(--text); } .brand:hover { text-decoration: none; }
+.brand img { display: block; }
+.brand-name { display: flex; align-items: baseline; gap: var(--gap-2); font-weight: 800; font-size: var(--fs-8); white-space: nowrap; }
+.brand-name small { font-size: var(--fs-3); font-weight: 500; color: var(--muted); }
+.tabs { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs a { flex: none; color: var(--muted); padding: 7px var(--gap-4); border-radius: var(--r-sm); font-size: var(--fs-5); font-weight: 600; white-space: nowrap; transition: color .15s; }
+.tabs a:hover { color: var(--text); text-decoration: none; }
+.tabs a.active { color: var(--accent); }
+.symbol-search { order: 2; } .topbar .lang-link { order: 3; } .topbar .account-link { order: 4; } .topbar .spacer { order: 1; } .topbar .data-date { order: 1; white-space: nowrap; }
+.symbol-search input { width: 210px; border-color: transparent; border-radius: var(--r-pill); }
+.dropdown { left: auto; right: 0; }
+.account-link { margin-left: 0; padding: 6px var(--gap-7); border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.account-link:hover, .account-link.active { color: var(--on-accent); background: var(--text); text-decoration: none; }
+
+/* ---------- 行情帶：自選和成交值最大的股票 ---------- */
+.tape { display: flex; gap: var(--gap-1); margin-top: 2px; padding: var(--gap-1) var(--gap-4); min-height: 36px; background: var(--surface); overflow-x: auto; scrollbar-width: none; }
+.tape a { flex: none; display: flex; align-items: center; gap: var(--gap-2); padding: 3px var(--gap-4); border-radius: var(--r-pill); color: var(--text); font-size: var(--fs-3); }
+.tape a:hover { background: var(--surface-3); text-decoration: none; }
+.tape b { font-weight: 600; } .tape span { color: var(--text-2); } .tape em { font-style: normal; font-weight: 600; }
+.tape a.up em { color: var(--up); } .tape a.down em { color: var(--down); }
+
+/* ---------- 左邊的功能列 ---------- */
+.rail { display: flex; flex-direction: column; gap: 2px; margin-top: var(--gap-2); padding: var(--gap-2) var(--gap-1); background: var(--surface); border-radius: 0 var(--r-md) 0 0; overflow-y: auto; scrollbar-width: none; }
+.rail a { flex: none; display: grid; justify-items: center; gap: 3px; padding: 7px 0 5px; border-radius: var(--r-md); color: var(--muted); font-size: var(--fs-1); line-height: 1.3; white-space: nowrap; }
+.rail a:hover { color: var(--text); background: var(--surface-3); text-decoration: none; }
+.rail a.active { color: var(--accent); background: var(--accent-soft); }
+.rail svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.workspace { padding: var(--gap-2) 0 0 var(--gap-2); }
+.statusbar { margin-top: var(--gap-2); background: var(--surface); border-top: 0; }
+
+/* ---------- 個股頁：清單｜報價、線圖、法人｜下單、籌碼 ---------- */
+.chart-view { display: grid; gap: var(--gap-2); min-height: 0; grid-template: "list mid side" minmax(0, 1fr) / 258px minmax(0, 1fr) 300px; }
+.chart-view > .watchlist { grid-area: list; } .chart-view > .mid { grid-area: mid; } .chart-view > .sidebar { grid-area: side; } .chart-view > .dock { grid-area: dock; border-radius: var(--r-md); }
+.chart-view.writing { grid-template: "mid dock" minmax(0, 1fr) / minmax(0, 1fr) clamp(400px, 37vw, 620px); }
+.chart-view.writing > .watchlist, .chart-view.writing > .sidebar, .chart-view.writing .desk { display: none; }
+
+/* 清單 */
+.watchlist { display: flex; flex-direction: column; overflow: hidden; }
+.line-tabs { display: flex; align-items: center; gap: var(--gap-6); padding: 0 var(--gap-5); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
+.line-tabs button, .line-tabs a { flex: none; border: 0; background: none; padding: 9px 2px 8px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.line-tabs button:hover, .line-tabs a:hover { color: var(--text); text-decoration: none; }
+.line-tabs .active { color: var(--text); border-bottom-color: var(--accent); }
+.line-tabs .icon-btn { margin-left: auto; padding: 1px var(--gap-3); border: 1px solid var(--line-2); }
+.list-head { display: flex; justify-content: space-between; padding: 6px var(--gap-5) 4px; color: var(--dim); font-size: var(--fs-2); flex: none; }
+.icon-btn { border: 1px solid var(--line-2); background: transparent; color: var(--muted); border-radius: var(--r-btn-sm); font-size: var(--fs-3); }
+.icon-btn:hover { color: var(--accent); border-color: var(--accent-50); }
+.rows { list-style: none; margin: 0; padding: 0 var(--gap-1) var(--gap-2); overflow: auto; flex: 1; min-height: 0; }
+.rows li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 var(--gap-3); align-items: center; min-height: 46px; padding: 4px var(--gap-3); border-radius: var(--r-sm); cursor: pointer; }
+.rows li:hover { background: var(--surface-2); } .rows li.active { background: var(--surface-3); }
+.rows .ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: var(--fs-4); }
+.rows .sym { min-width: 0; } .rows .sym b, .rows .sym span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.4; }
+.rows .sym b { font-weight: 600; } .rows .sym span { color: var(--dim); font-size: var(--fs-2); }
+.rows .px { text-align: right; line-height: 1.4; } .rows .px b { display: block; font-weight: 600; } .rows .px span { font-size: var(--fs-3); font-weight: 600; }
+.rows .rm { position: absolute; right: var(--gap-2); top: 50%; transform: translateY(-50%); visibility: hidden; border: 0; border-radius: var(--r-sm); width: 28px; height: 28px; background: var(--surface-3); color: var(--muted); }
+.rows li:hover .rm, .rows .rm:focus-visible { visibility: visible; } .rows .rm:hover { color: var(--up); }
+.rows li.muted { display: block; padding: var(--gap-5) var(--gap-3); }
+
+/* 中間：報價、線圖、下面的表 */
+.mid { display: flex; flex-direction: column; gap: var(--gap-2); overflow-y: auto; scrollbar-width: none; }
+.quote-strip { display: flex; align-items: center; gap: var(--gap-8); flex: none; padding: var(--gap-3) var(--gap-5); overflow-x: auto; scrollbar-width: none; }
+.quote-strip > * { flex: none; }
+.quote-strip .q-name { font-size: var(--fs-7); font-weight: 700; line-height: 1.35; } .quote-strip .q-name span { display: block; margin: 0; }
+.quote-strip .q-price { margin: 0; line-height: 1.2; } .quote-strip .q-price small { display: block; margin: 0; font-size: var(--fs-3); font-weight: 600; }
+.quote-strip dl { margin: 0; line-height: 1.45; } .quote-strip dt { color: var(--dim); font-size: var(--fs-2); } .quote-strip dd { margin: 0; font-weight: 600; }
+.chart-col { display: flex; flex-direction: column; flex: 1 0 550px; border: 0; overflow: hidden; }
+.chart-toolbar, .draw-rail, .chart-foot { background: var(--surface); }
+.tb, .chart-toolbar select { background: transparent; border-color: transparent; } .tb:hover, .chart-toolbar select:hover { background: var(--surface-3); border-color: transparent; }
+.tb.on { background: var(--accent-soft); border-color: transparent; }
+.chart-toolbar { padding: 3px var(--gap-3); gap: 2px; } .chart-toolbar .tb { padding: var(--gap-1) var(--gap-3); } .chart-toolbar select { max-width: 104px; padding: var(--gap-1) 2px; }
+/* 只有一張圖時，名稱在上面的報價列；標記（日線、還原、資料來源）跟開高低收排成一行 */
+@media (min-width: 761px) { .chart-area.grid-1 .lg-title { display: inline-flex; font-size: 0; margin-right: var(--gap-4); vertical-align: middle; } .chart-area.grid-1 .lg-title > span:not(.pill) { display: none; } .chart-area.grid-1 .lg-title + .lg-ohlc { display: inline; } }
+.desk { flex: none; height: 186px; display: flex; flex-direction: column; overflow: hidden; }
+.desk-body { flex: 1; min-height: 0; overflow: auto; }
+.desk .mini { font-size: var(--fs-3); } .desk .mini th { position: sticky; top: 0; background: var(--surface); } .desk .mini tr[data-code] { cursor: pointer; } .desk .mini tr[data-code]:hover { background: var(--surface-3); }
+.desk .side-note { padding: var(--gap-5); }
+.side-tag { display: inline-block; min-width: 34px; text-align: center; padding: 0 var(--gap-2); border-radius: var(--r-tag); font-weight: 600; } .side-tag.up { background: var(--up-soft); } .side-tag.down { background: var(--down-soft); }
+
+/* 右邊：下單、價位分布、籌碼 */
+.sidebar { display: flex; flex-direction: column; gap: var(--gap-2); overflow-y: auto; scrollbar-width: none; }
+.sidebar > * { flex: none; }
+.trade { padding: var(--gap-4) var(--gap-5) var(--gap-5); }
+.trade h3 { margin: 0 0 var(--gap-3); font-size: var(--fs-5); font-weight: 700; } .trade h3 small { color: var(--dim); font-weight: 500; margin-left: var(--gap-2); }
+.bs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-2); border-radius: var(--r-md); overflow: hidden; }
+.bs button { border: 0; background: none; padding: 7px 0; color: var(--muted); font-weight: 700; }
+.bs button.active { color: var(--on-color); } .bs .buy.active { background: var(--up-btn); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); } .bs .sell.active { background: var(--down-btn); clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); }
+.trade .line-tabs { padding: 0; margin-bottom: var(--gap-4); }
+.trade .kv1 { display: flex; justify-content: space-between; gap: var(--gap-4); color: var(--muted); font-size: var(--fs-3); margin: 5px 0; } .trade .kv1 b { color: var(--text); font-weight: 600; text-align: right; }
+.field { display: flex; align-items: center; margin: var(--gap-3) 0; padding: 0 var(--gap-4); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-md); color: var(--muted); font-size: var(--fs-3); }
+.field:focus-within { border-color: var(--accent); } .field input { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; text-align: right; padding: 7px var(--gap-3); font-size: var(--fs-5); font-weight: 600; } .field input:focus { box-shadow: none; }
+.field input::-webkit-inner-spin-button { display: none; } .field input { appearance: textfield; } .field b { color: var(--text-2); font-weight: 500; }
+.trade input[type=range] { display: block; width: 100%; margin: var(--gap-5) 0 0; padding: 0; accent-color: var(--accent); }
+.ticks { display: flex; justify-content: space-between; margin-bottom: var(--gap-3); } .ticks button { border: 0; background: none; padding: 2px 0; color: var(--dim); font-size: var(--fs-2); } .ticks button:hover { color: var(--accent); }
+.trade .send { width: 100%; margin-top: var(--gap-3); padding: 9px 0; border: 0; border-radius: var(--r-md); color: var(--on-color); background: var(--up-btn); font-weight: 700; font-size: var(--fs-5); } .trade .send.sell { background: var(--down-btn); } .trade .send.start { background: var(--accent); color: var(--on-accent); }
+.trade .send:hover { filter: brightness(1.12); }
+.trade .side-note { padding: var(--gap-3) 0 0; }
+.levels { list-style: none; margin: 0; padding: 0 var(--gap-5) var(--gap-4); font-size: var(--fs-3); }
+.levels li { position: relative; display: flex; justify-content: space-between; padding: 2px var(--gap-2); margin-bottom: 1px; } .levels li > * { position: relative; }
+.levels li i { position: absolute; inset: 0 0 0 auto; background: var(--blue-12); border-radius: 2px; } .levels li b { font-weight: 600; } .levels li span { color: var(--text-2); }
+.levels li.now { box-shadow: inset 0 0 0 1px var(--accent-50); border-radius: 2px; } .levels li.now b { color: var(--accent); }
+.details { overflow: visible; padding-bottom: var(--gap-6); border: 0; }
+
+@media (max-width: 1320px) { .chart-view { grid-template: "mid list" minmax(170px, 36%) "mid side" minmax(0, 1fr) / minmax(0, 1fr) 300px; } .brand-name small, .topbar .data-date { display: none; } .symbol-search input { width: 170px; } }
+@media (max-width: 1100px) { .symbol-search kbd { display: none; } .symbol-search input { width: 130px; } .topbar { gap: var(--gap-4); } .tabs a { padding: 7px var(--gap-3); } }
+@media (max-width: 900px) { .chart-view.writing { grid-template: "mid" auto "dock" 320px "list" auto "side" auto / minmax(0, 1fr); } .chart-view.writing .chart-col { flex: none; height: 340px; } .chart-view.writing > .watchlist, .chart-view.writing > .sidebar { display: flex; } }
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "tape" "demo" "work" "foot"; } .rail { display: none; }
+  .topbar { flex-wrap: wrap; height: auto; gap: var(--gap-3) var(--gap-4); padding: var(--gap-3) var(--gap-5) 0; }
+  .tabs { order: 9; width: 100%; } .tabs a { padding: var(--gap-2) var(--gap-3) var(--gap-4); }
+  .symbol-search { flex: 1; min-width: 0; } .symbol-search input { width: 100%; }
+  .workspace { padding: var(--gap-2) 0 0; overflow: auto; }
+  .statusbar { margin-top: 0; border-top: 1px solid var(--line); } .statusbar .long { display: none; }
+  .chart-view { height: auto; grid-template: "mid" auto "list" auto "side" auto / minmax(0, 1fr); }
+  .mid, .sidebar { overflow: visible; } .chart-col { flex: none; height: 70vh; } .rows { max-height: 300px; } .panel { border-radius: 0; }
+}
+@media (min-width: 761px) { .statusbar .short { display: none; } }
+@media (hover: none) { .rows .rm { visibility: visible; background: none; position: static; transform: none; } .rows li { grid-template-columns: 32px minmax(0, 1fr) auto auto; } }

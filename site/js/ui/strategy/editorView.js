@@ -12,6 +12,8 @@ import { esc } from '../html.js';
 import { createEditor } from './editor.js';
 import { createRunPanel } from './runPanel.js';
 import { sharePanel } from './sharedView.js';
+import { strategyDialog } from '../alertsView.js';
+import { kindOf } from '../../indicator/list.js';
 
 const time = t => new Date(t).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -22,10 +24,14 @@ export function renderEditor(root, env) {
   ui = build(root, env);
 }
 export function openCopy(item) { return ui.openCopy(item); }
+/** 別頁帶過來的策略。note 是打開之後要說的話 */
+export function openFrom(item, note) { return ui.openCopy(item, note); }
+/** 直接打開存好的某一個策略（#/strategy?edit=編號） */
+export function openSaved(id) { return ui.openSaved(id); }
 
 function build(root, env) {
   const self = { env }, ed = new Editing();
-  let timer = 0, deep = 0;
+  let timer = 0, deep = 0, waiting = null;       // waiting：等清單讀到就要打開的那一個
 
   root.innerHTML = `
     <div id="st-sync"></div>
@@ -45,6 +51,9 @@ function build(root, env) {
           <input id="st-name" data-hook="st-name" maxlength="40" placeholder="策略名稱" aria-label="策略名稱">
           <button class="btn primary" id="st-save" data-hook="st-save">儲存</button>
           <button class="btn" id="st-share" data-hook="st-share" hidden>公開</button>
+          <a class="btn" id="st-chart" data-hook="st-chart" title="把這個指標加到個股的 K 線圖" hidden>加到 K 線圖</a>
+          <button class="btn" id="st-alert" data-hook="st-alert" hidden>＋ 警示</button>
+          <a class="btn" id="st-sim" data-hook="st-simulate" title="到模擬交易頁，用這個策略選股票和時段" hidden>模擬</a>
           <button class="btn" id="st-ver" data-hook="st-versions-open" hidden>版本</button>
           <button class="btn danger" id="st-del" data-hook="st-delete" hidden>刪除</button>
         </div>
@@ -130,7 +139,7 @@ function build(root, env) {
 
   function drawList() {
     const list = store.getState().list;
-    $('#st-mine').innerHTML = list.map(s => `<li class="${s.id === ed.row?.id ? 'active' : ''}"><button data-hook="st-row" data-id="${esc(s.id)}">${esc(s.name)}<small>${isPine(s.source) ? 'Pine · ' : ''}v${esc(s.version)} · ${esc(time(s.updated_at))}</small></button></li>`).join('')
+    $('#st-mine').innerHTML = list.map(s => `<li class="${s.id === ed.row?.id ? 'active' : ''}"><button data-hook="st-row" data-id="${esc(s.id)}">${esc(s.name)}<small>${kindOf(s.source) === 'indicator' ? '指標 · ' : isPine(s.source) ? 'Pine · ' : ''}v${esc(s.version)} · ${esc(time(s.updated_at))}</small></button></li>`).join('')
       || `<li class="empty">${store.getState().loading ? '讀取中…' : '還沒有存過策略'}</li>`;
   }
   function drawTitle() {
@@ -138,6 +147,10 @@ function build(root, env) {
     $('#st-save').textContent = !row ? '儲存' : d ? '儲存修改' : '已儲存';
     $('#st-save').disabled = Boolean(row) && !d;
     $('#st-del').hidden = $('#st-ver').hidden = !row;
+    const kind = row && kindOf(row.source), signal = kind === 'indicator' && ed.checked?.pine?.signal;      // 指標沒有買賣，不能模擬；有寫 alertcondition 才能設警示
+    $('#st-sim').hidden = !row || kind === 'indicator'; $('#st-alert').hidden = !row || (kind === 'indicator' && !signal); $('#st-chart').hidden = kind !== 'indicator';
+    if (kind === 'indicator') $('#st-chart').href = `#/chart/${encodeURIComponent(ed.settings.code)}?ind=${encodeURIComponent(row.id)}`;
+    if (row) $('#st-sim').href = `#/paper/test?s=${encodeURIComponent(`mine:${row.id}`)}`;
     $('#st-share').hidden = !row || store.getState().mode !== 'cloud';
     share.sync();
   }
@@ -192,6 +205,8 @@ function build(root, env) {
     } catch (err) { message(store.friendly(err), 'err'); }
   };
 
+  $('#st-alert').onclick = () => { const row = ed.stored; if (row) strategyDialog({ id: row.id, name: row.name, signal: kindOf(row.source) === 'indicator' }, self.env.date); };
+
   async function drawVersions() {
     const box = $('#st-versions');
     box.hidden = false;
@@ -231,6 +246,7 @@ function build(root, env) {
     // 登出或換人：把上一個人的策略從畫面上清掉
     if (ed.switchUser(account.getState().user?.id ?? null)) { open({ name: '', source: BLANK, settings: DEFAULTS }); panel.clear(); }
     ed.relink();
+    openWaiting();
     drawList(); drawTitle(); drawSync();
   });
   window.addEventListener('beforeunload', e => { if (!root.hidden && ed.row && ed.dirty) e.preventDefault(); });
@@ -241,12 +257,20 @@ function build(root, env) {
   store.start();
   ed.relink();
   drawList(); drawTitle(); drawSync();
-  self.refresh = () => { panel.set(ed.settings); drawSync(); };
+  self.refresh = () => { panel.set(ed.settings); panel.recheck(); drawSync(); };
+  /** 帳號裡的策略可能還沒讀完，先記著，清單來了再打開 */
+  function openWaiting() {
+    const s = waiting && store.getState().list.find(x => x.id === waiting);
+    if (!s) return;
+    waiting = null;
+    if (ed.row?.id !== s.id && okToLeave()) open(s, { row: s });
+  }
+  self.openSaved = id => { waiting = id; openWaiting(); };
   /** 從公開策略複製過來：放進編輯器，按儲存才會存 */
-  self.openCopy = item => {
+  self.openCopy = (item, note = '已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。') => {
     if (!okToLeave()) return false;
     open({ ...item, settings: { ...ed.settings, ...item.settings } });
-    message('已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。', 'info');
+    message(note, 'info');
     return true;
   };
   return self;

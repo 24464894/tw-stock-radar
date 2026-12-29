@@ -7,14 +7,18 @@
 第一版 (v1)：只用政府資料開放平臺上的**免費盤後資料**，做出
 
 - **線圖工作台**：日 / 週 / 月線、17 種線圖類型（含磚形圖、新價線、卡吉圖、圈叉圖）、30 種指標（多數可調參數）、14 種會自動存檔的畫線工具、跟其他股票或大盤比較、對數 / 百分比座標、1 到 4 張圖、歷史回放、版面存檔、匯出 PNG / CSV
+- **自己寫指標**：用 Pine Script 寫或貼上，直接畫在個股 K 線圖上，參數可調、存進帳號、可以公開
 - **籌碼雷達**：集保大戶持股（上市、上櫃）、價資四象限、券資比、借券賣出、上櫃法人、產業資金移動、上櫃熱門股券商進出、個股籌碼健檢
 - **盤後重點**：每個交易日自動產生一頁，大盤一段話、三件跟平常最不一樣的事、不尋常的股票、籌碼異常、資金往哪些產業移動、接下來一週的日期，和一段可以直接複製的短影片文字；可以往回看每一天
 - **市場**：漲跌家數與排行、產業熱力圖、市場寬度（等權指數、站上均線比例、新高新低）、公司重大訊息、行事曆（除權息、股東會、財報與營收公布期限、處置股）
 - **財報與估值**：最新季報、跟同產業比較的位置；另外有多年季報、月營收、股利和本益比 / 淨值比區間圖
-- **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用「完整歷史」的多年股價；除權息、分割、減資都用參考價換算）
-- **模擬交易**：用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
+- **還原股價**：線圖上的開關，把除權息、減資、分割的缺口接起來；除權息那天有記號，移過去看差多少
+- **我的持股**：自己記買賣，算成本、已實現和未實現損益、股利、報酬率，跟同樣的錢買 0050 比（以前的股利和分割、跟 0050 比，要接自己的 FinMind token）；可以匯入匯出 CSV
+- **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用多年股價，要接自己的 FinMind token；除權息、分割、減資都用參考價換算）
+- **模擬交易**：選一個策略和一段時間，看當時照著做的損益和每筆買賣；也可以自己下單，用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、季報、K 線型態）、用 EPS / 毛利率 / 營收成長快速找股票、產業與自選篩選、換欄位、下載 CSV
-- **警示**：價位、單一條件、選股條件出現新股票。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉）
+- **警示**：價位（台股、美股）、單一條件、選股條件出現新股票、策略出現買進訊號。打開網站時用盤後資料檢查；會員可以打開每晚寄信（預設關閉；策略和美股的警示還不會寄信）
+- **功能互相連動**：每個功能該跟哪些功能連，寫在 [`site/js/featureMap.js`](site/js/featureMap.js)，管理後台看得到，發佈前會照表檢查。加新功能的步驟見 [`docs/改UI指南.md`](docs/改UI指南.md)
 
 - 策略：會員自己寫買賣規則、用歷史股價回測、挑出今天符合的股票，也可以公開給別人看
 
@@ -74,6 +78,8 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 
 之後每個交易日台北時間 22:37 會自動抓資料、存回 repo，再自動發佈網站；23:43 會再跑一次當備用，因為 GitHub 忙的時候排程可能延遲或漏跑。
 
+GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 23:32 叫它更新台股，每天 17:24 收美股：照 `supabase/nightly_timer.sql` 最上面的步驟做，需要一個只能操作這個 repo Actions 的 GitHub token。
+
 ## 會員帳號（Supabase）
 
 網站可以開會員功能：註冊 / 登入、自選清單和存好的選股條件跟著帳號走（換電腦、換手機都看得到）、管理後台（看會員列表、停用 / 啟用、設管理員、刪除帳號）。
@@ -82,7 +88,7 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 - 後端用 [Supabase](https://supabase.com) 免費方案：GitHub Pages 只能放靜態網頁，帳號和資料庫交給 Supabase。選它是因為資料庫是 PostgreSQL，「每個人只能碰自己的資料、只有管理員能管帳號」可以直接寫成資料庫權限規則（Row Level Security），網頁不需要任何秘密金鑰。
 - 權限規則在 [`supabase/schema.sql`](supabase/schema.sql)，`tests/test_supabase_schema.py` 會用本機 PostgreSQL 實際檢查（有裝 PostgreSQL 才會跑）。
 
-- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`004_paper_trading.sql`](supabase/migrations/004_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。
+- 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`004_paper_trading.sql`](supabase/migrations/004_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。我的持股也一樣，要加跑 [`006_holdings.sql`](supabase/migrations/006_holdings.sql)。
 
 ### 設定步驟
 
@@ -142,12 +148,20 @@ python -m unittest discover -s tests -t . -v      # 跑測試（有裝 node 的�
 
 ### Pine Script
 
-- **能跑的**：`strategy()` 的進出場、停損停利、掛單、加碼、放空，`ta.*` 指標、陣列、自訂函式與型別、`request.security` 的週線和月線（同一檔）。`indicator()` 只能看線，不能回測。
+- **能跑的**：`strategy()` 的進出場、停損停利、掛單、加碼、放空，`ta.*` 指標、陣列、自訂函式與型別、`request.security` 的週線和月線（同一檔）。`indicator()` 不能回測，但可以加到個股 K 線圖（見下面），有 `alertcondition()` 的還能拿來選股和設警示。
 - **不能跑的**：`import` 函式庫、分鐘線、其他股票或指數、財報資料、v4 以前的語法。圖形只畫 `plot` 和 `hline`。
 - **成交規則照 Pine**：市價單隔天開盤成交，停損停利在盤中碰到就成交，不管漲跌停和成交量（畫面會列出有幾筆可能成交不了）。手續費、證交稅、滑價用網站的設定；也可以改成「照程式碼裡的」，方便跟 TradingView 比對。
 - **多檔**：每一檔各用同樣的本金自己跑，再平均。分割、減資之前的價格會換算成現在的基準，除權息不還原。
 - **安全**：PineTS 會把 Pine 轉成 JavaScript 執行，所以一律在隔離區跑（`js/strategy/pine/sandbox.js`）：沒有來源的 `sandbox` iframe、內容安全政策 `default-src 'none'`、裡面再開 Worker 並拿掉連線功能，有時間和資料量上限。碰不到網頁、登入狀態、瀏覽器儲存空間和網路。送回來的只有文字，由 `result.js` 逐一檢查後重新計算損益。
 - **長度**：最多 20,000 字。帳號裡目前一份最多存 6,000 字，要放寬就到 Supabase 執行 [`supabase/migrations/003_pine_length.sql`](supabase/migrations/003_pine_length.sql)（可以不跑）。
+
+### 自己寫指標，加到 K 線圖
+
+個股線圖上方按「寫指標」：旁邊開編輯器，邊寫邊畫，有 8 個範例和語法速查，也可以整份貼上 TradingView 的指標。存好後在「指標」選單的「我的指標」開關，`input.*()` 可以在設定視窗調。沒登入存在這台裝置，登入後存進帳號（跟策略共用 30 個的上限）。
+
+- **會畫**：線、階梯線、面積、柱、標記、底色、塗色、水平線、K 棒顏色。**還不會畫**：文字標籤 (`label`)、直線和方框 (`line`、`box`)、表格 (`table`)，會說明有幾種沒畫。
+- **分割、減資**：計算用還原後的價格，線不會斷；畫在股價上的再換回原始價格。
+- **不會拖慢線圖**：每個指標自己一個隔離區，算超過 10 秒就停掉並說明，其他指標和線圖照常。隔離區送回來的數字、顏色和文字都再檢查一次才畫。
 
 Pine Script® 和 TradingView® 是 TradingView, Inc. 的註冊商標，本專案與 TradingView 沒有關係。
 
@@ -184,7 +198,7 @@ python -m fetcher.bundle
 
 - 期間：上市日 K 從 2026-01-26 起，上櫃日 K、融資融券和上櫃三大法人從 2026-07-27 起。
 - 存檔來源：[88jiayu/tw-chip-open-data](https://github.com/88jiayu/tw-chip-open-data)（主要）、[johnsophia-hub/tw-market-opendata-daily](https://github.com/johnsophia-hub/tw-market-opendata-daily) 、[isdnhinet/twse-data](https://github.com/isdnhinet/twse-data) 和 [mayfish/Dashboard](https://github.com/mayfish/Dashboard)（補漏、官方漲跌、上市較早的日子）。每個檔案讀進來前都會驗 checksum；沒有 checksum 的，日期、欄位和數字寫法要跟官方 OpenAPI 完全一樣才收。
-- 缺的日子：上櫃 2026-08-06。沒有開放授權的存檔就留空，不推算；線圖會在那裡標出來，有載入「完整歷史」時由 FinMind 補上。
+- 缺的日子：上櫃 2026-08-06。沒有開放授權的存檔就留空，不推算；線圖會在那裡標出來，接了 FinMind token 時由它補上。
 - 上市 2025-11-25 到 2026-01-23 也有存檔，但缺十幾天，所以沒有收。
 - 更早的歷史：證交所網站查得到，但網站使用條款要求書面同意才能重製、散布，也禁止未經同意的自動下載，所以沒有用。要更長的歷史需要取得授權或付費來源。
 
@@ -198,18 +212,29 @@ git clone --depth 1 https://github.com/mayfish/Dashboard /tmp/d
 python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --twse-long /tmp/d
 ```
 
-### 完整歷史（預設打開）
+### 多年歷史（使用者接自己的 FinMind token）
 
-打開個股、財報或季節性頁時，會讓**使用者的瀏覽器直接向 [FinMind](https://finmind.github.io/) 查詢**正在看的那一檔：多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券。財報頁另外查季報、月營收、股利和每日本益比；季節性頁另外查除權息、減資、分割的參考價。程式在 `site/js/longHistory.js`，策略頁的單一股票回測也會用到。
+使用者在網站上貼一次自己的 [FinMind](https://finmind.github.io/) token，之後打開個股、財報、季節性或美股頁時，**他的瀏覽器會直接向 FinMind 查**正在看的那一檔：台股多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券；財報頁另外查季報、月營收、股利和每日本益比；線圖和季節性頁另外查除權息、減資、分割的參考價；美股頁查 `USStockPrice` 日 K（蘋果從 1980 年起）。策略和模擬交易的單一股票回測也會用到。
 
-- 預設打開，線圖下方寫明資料由 FinMind 提供，按「說明」或線圖上方的「完整歷史」可以關掉，會記住。手機開了省流量模式的人預設關閉。先畫本站的資料，查不到就停在本站的資料。資料只暫存在使用者的瀏覽器 (IndexedDB)，**不經過、不存進本站或這個 repo**，因為 FinMind 的[條款](https://finmind.github.io/Disclaimer/)不允許再散布原始資料。
-- 不帶 token：每個 IP 每小時約 300 次，線圖看一檔用 3 次，財報頁再用 4 次，季節性頁再用 3 次，6 小時內看過的不再查。被 FinMind 回絕 (402 / 403 / 429) 就停半小時，因為一直查會被封鎖 IP。**不要**在程式裡放任何人的 token。
-- 免費資料只限個人、非商業使用。網站開始收費前，要先改用 FinMind 的商業方案 (Sponsor Pro)，並跟他們確認這種用法。
-- 同一天以本站的官方資料為準；收盤價對不起來就不接。
+- **教學**：資料頁第一格教從註冊 FinMind 到貼回來的六個步驟，各頁打開的視窗裡也看得到同一份（`longDialog.js` 的 `tokenGuide`）。FinMind 改版時，註冊頁、登入頁和「api token 金鑰」這幾個名稱要跟著改。貼成 API 網址會直接說明，不會送出去。
+- **沒接 token 就一次都不連 FinMind**，看到的是本站自己的資料：上市日 K 從 2026-01-26、上櫃從 2026-07-27，財報只有最新一季，季節性頁不能用，上市股票沒有三大法人，美股只有 IEX 最近的資料。以前不用 token 時留在瀏覽器裡的暫存，也會清掉。
+- 依據是 FinMind 2026-12-27 的回信：可以讓用戶在自己的瀏覽器用自己的 token 查，資料只顯示給他本人；不能由本站的伺服器代抓、存放、快取或轉給別人；頁面要標「Data provided by FinMind」；不能提供原始資料下載、不能做鏡像 API、不能顯示即時或延遲報價。所以線圖的「下載資料」只有本站自己的日子（打開還原股價時，也只用本站自己存的參考價）。
+- token 的存法在 `site/js/finmindToken.js`，查詢在 `site/js/longHistory.js`，對話框在 `site/js/ui/longDialog.js`。token 只在使用者的瀏覽器（勾「記在這個瀏覽器」放 localStorage，沒勾就到關掉分頁為止），不跟帳號同步、不進匯出檔。**不要**在程式、測試或 repo 裡放任何人的真 token。
+- 瀏覽器只能用網址參數 `token=` 帶。2026-12-28 用真的瀏覽器試過：`Authorization` 標頭會被跨網域規則擋下；token 不對時 FinMind 回 400，但沒有給跨網域標頭，瀏覽器只看得到「連線失敗」，所以錯誤訊息只能把可能的原因都列出來。
+- 次數：FinMind 寫免費會員（驗證信箱後）每小時 600 次。線圖看一檔用 6 次（股價、法人、融資融券，和除權息、減資、分割的參考價），財報頁再用 4 次，美股一檔 1 次，6 小時內看過的不再查。次數用完停半小時，被拒絕停一分鐘，因為一直查會被封鎖 IP。
+- 台股同一天以本站的官方資料為準；收盤價對不起來就不接。美股另外開一個「FinMind」來源，不跟 IEX 的價格混在一起；價格已還原拆股，沒有還原股利。
+- 網站開始收費前，要再跟 FinMind 確認這種用法。
 
-### 價格沒有還原
+### 原始股價和還原股價
 
-K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD 也會受影響。股票分割、減資、大額除權（參考價跟前一天收盤差超過 20～25%）時，前後價格不能直接比，指標會從那一天重新算。
+線圖上方有「還原股價」開關（`site/js/adjust.js`）：以現在的價格為準，每次除權息以前的價格都乘上「參考價 ÷ 前一天收盤」，減資、分割也一起換算（成交量也換）。選股、警示、回測、模擬交易仍然用原始股價。
+
+- **參考價從哪裡來**：接了 FinMind token 時由 FinMind 查（大約 2003 年起）。本站自己的在 `site/data/refs.json`，`fetcher/refs.py` 每晚加：上櫃直接用[除權除息計算結果表](https://data.gov.tw/dataset/11633)，上市只有預告表是開放資料，用裡面的股利和現金增資條件照公式算。從 2026-11-16 起有，以前的補不到；減資、分割沒有開放資料。
+- **查不到就停**：往回遇到查不到參考價的除權息，還原股價就從那天開始畫，並寫在線圖上。不用猜的補。
+- **已知的小洞**：上市股票除權息當天官方漲跌寫 0，如果收盤剛好跟前一天一樣，2026-11-16 以前、又沒有 FinMind 的那幾次看不出來。
+- 補 2026-11-16 以後缺的：`python -m fetcher.refs --archive /tmp/b`（`tw-market-opendata-daily` 的每日存檔）。
+
+沒打開時，K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD 也會受影響。股票分割、減資、大額除權（參考價跟前一天收盤差超過 20～25%）時，前後價格不能直接比，指標會從那一天重新算。
 
 ## 盤後重點 (recap)
 
@@ -260,6 +285,8 @@ K 線是原始股價，除息、除權當天會有缺口，均線、KD、MACD �
 
 ## 專案結構
 
+英文版 (`/en/`) 是發佈時由 `python3 -m english.build` 從中文版產生的，英文放在 `english/words/`，寫法見改 UI 指南的「英文版」。
+
 畫面和功能分開放：`site/js/ui/`、`site/css/`、`site/index.html` 是畫面，`site/js/` 其他檔案是功能。要改外觀先看 [改 UI 指南](docs/改UI指南.md)。
 
 ```
@@ -270,12 +297,15 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   store.py          每檔一個 JSON、產生 snapshot.json
   fetch_daily.py    每日抓資料主程式
   backfill.py       用官方開放資料的每日存檔補歷史
+  refs.py           除權息參考價（還原股價用）
   extras.py         第二批開放資料（估值、集保、營收、除權息、處置、券商）
   recap.py          盤後重點：挑出每天不尋常的數字
   ta.py             進階指標與 K 線型態（跟 site/js/ta.js 同一套）
   enrich.py         快照的進階欄位、market.json（市場寬度、產業）
   demo.py           產生示範資料
   bundle.py         把全部歷史打包成 history.json 給回測用
+  english_names.py  公司和 ETF 的官方英文名稱（英文版用）
+english/            英文版：build.py（產生 site/en/）、words/（中文對英文）、files/（英文版專用的檔案）
 mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）
 site/               網站（直接發佈這個資料夾）
   index.html
@@ -283,19 +313,20 @@ site/               網站（直接發佈這個資料夾）
   js/               功能：計算、存檔、連線，不碰網頁
                     route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
-                    alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、watchlist.js、search.js、
-                    longHistory.js（完整歷史，瀏覽器直接查 FinMind）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
+                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、watchlist.js、search.js、
+                    longHistory.js（多年歷史，瀏覽器用使用者的 token 直接查 FinMind）、finmindToken.js（token 放哪裡）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、
                     worker.js / runner.js（背景執行與時間限制）、editing.js（編輯中的策略）、report.js（執行和結果整理）、
-                    reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
+                    alertScan.js（策略警示）、fromScreen.js（選股條件換成策略）、handoff.js（從別頁帶東西過來）、reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
+  js/indicator/     自己寫的指標：examples.js（範例）、editing.js（編輯）、live.js（在隔離區算）、clean.js（檢查結果）、build.js（換成線圖要畫的）、list.js（存好的清單）、key.js
   js/strategy/pine/ Pine Script：lint.js（檢查與錯誤說明）、sandbox.js（隔離區）、guest.js（隔離區裡執行 PineTS）、
                     market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、examples.js
   js/ui/            畫面：每一頁一個 *View.js，加上 kchart.js（自製 K 線引擎）、widgets.js（選單、對話框）、theme.js（canvas 讀顏色）
   vendor/           supabase-js（MIT）、pinets/（PineTS，AGPL-3.0，見裡面的 NOTICE.md）
   img/              品牌標誌「尋牛鏡」：logo.svg（大圖）、icon.svg（網站上方和瀏覽器分頁的小圖示）
   data/             真實資料（由 GitHub Actions 每天更新）
-supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表），貼到 Supabase SQL Editor 執行
+supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表）、nightly_timer.sql（每晚的定時器），貼到 Supabase SQL Editor 執行
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則、畫面和功能有沒有分開）
 tests/browser/      用真的瀏覽器操作每一頁（Playwright，資料和會員伺服器都是假的）
 docs/改UI指南.md     改外觀時哪些檔案可以動、要留著什麼

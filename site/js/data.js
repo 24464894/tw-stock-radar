@@ -1,14 +1,15 @@
 // 讀每日資料檔（snapshot.json、market.json…），和「上次看的股票」。畫面不直接讀檔案，都從這裡拿。
 import { loadStock } from './chart.js';
+import { ROOT, localize } from './i18n.js';
 
 // 網址加 ?demo=1 就讀示範資料 (python -m fetcher.demo 產生)
-export const BASE = new URLSearchParams(location.search).has('demo') ? 'demo-data/' : 'data/';
+export const BASE = ROOT + (new URLSearchParams(location.search).has('demo') ? 'demo-data/' : 'data/');
 const LAST = 'tw-stock-radar.last-symbol';
 
 async function getJSON(path) {
   const res = await fetch(BASE + path, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${path}: ${res.status}`);
-  return res.json();
+  return localize(await res.json());
 }
 
 // 只有用到才下載的檔案，下載一次就記著。還沒產生（剛改版、還沒跑過每日更新）時由各頁自己說明。
@@ -16,10 +17,17 @@ const lazy = {};
 const once = path => (lazy[path] ||= getJSON(path).catch(err => { delete lazy[path]; throw err; }));
 export const market = () => once('market.json');
 export const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [], agm: [] }));
+/** 每次除權息的參考價 (fetcher/refs.py) */
+export const refs = () => once('refs.json').catch(() => null);
 export const news = () => once('news.json').catch(() => []);
 export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
 export const us = () => once('us/daily.json');        // 美股（試用）
 export const usHalfHours = () => once('us/m30.json');
+/** 每檔美股的名稱和最新價格，給搜尋、自選、警示用，比 daily.json 小很多。{ date, by: 代號 → { code, name, close, chg_pct } } */
+export const usQuotes = () => (lazy.usQuotes ||= once('us/index.json').then(d => ({ date: d.date, list: d.stocks, by: new Map(d.stocks.map(s => [s.code, s])) }))
+  .catch(() => { delete lazy.usQuotes; return { date: '', list: [], by: new Map() }; }));
+/** 這一版網站什麼時候發佈、檢查結果在哪裡看。發佈時才產生 (pages.yml)，自己電腦上沒有 */
+export const release = () => once('release.json').catch(() => null);
 /** 有盤後重點的日子，新的在前 */
 export const recapDays = () => once('recap/index.json').catch(() => []);
 export const recap = date => once(`recap/${date}.json`);
@@ -30,13 +38,6 @@ export async function loadCore() {
   const [meta, snapshot, stocks] = await Promise.all([getJSON('meta.json'), getJSON('snapshot.json'), getJSON('stocks.json')]);
   return { meta, snapshot, stocks, byCode: new Map(snapshot.stocks.map(s => [s.code, s])) };
 }
-/** 代號 → 除權息日期 */
-export function exdivDates(ev) {
-  const of = new Map();
-  for (const e of ev.exdiv) of.set(e.code, [...(of.get(e.code) || []), e.date]);
-  return of;
-}
-
 export const rememberSymbol = code => localStorage.setItem(LAST, code);
 /** 沒指定股票時要開哪一檔：上次看的，沒有就台積電 */
 export function defaultSymbol(byCode, stocks) {

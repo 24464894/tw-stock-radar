@@ -1,0 +1,16 @@
+{
+ "兩邊的收盤價對不上，先不顯示": "The closing prices from the two sources don't match, so the longer history isn't shown",
+ "FinMind 暫時不讓這個網路查詢，半小時後會再試": "FinMind is refusing queries from this network for now. We'll try again in half an hour",
+ "FinMind 沒有回應（{0}）": "FinMind didn't respond ({0})",
+ "FinMind 回傳的格式不對": "FinMind sent back data in the wrong format",
+ "FinMind 太久沒回應": "FinMind took too long to respond",
+ "FinMind 沒有這檔的歷史": "FinMind has no history for this stock",
+ "FinMind 沒有回應": "FinMind didn't respond",
+ "這看起來不像 FinMind 的 token，請重新複製再貼一次": "This doesn't look like a FinMind token. Please copy it again and paste it",
+ "FinMind 沒有接受這個 token。請到 FinMind 重新複製再貼一次；也可能是網路不通，或被擋廣告的外掛擋住": "FinMind didn't accept this token. Copy it again from FinMind and paste it. It could also be a network problem or an ad blocker",
+ "你的 FinMind 查詢次數用完了，半小時後會再試": "Your FinMind query limit is used up. We'll try again in half an hour",
+ "還沒接上 FinMind token": "No FinMind token is connected",
+ "FinMind 說這個 token 不對，可能已經換過了": "FinMind says this token is wrong. It may have been replaced",
+ "FinMind 沒有回答。可能是 token 換過了、這小時的次數用完了，或網路不通": "FinMind didn't answer. The token may have been replaced, this hour's queries may be used up, or the network may be down",
+ "你貼的是網址，不是 token。請到 FinMind 的使用者資訊頁，複製「api token 金鑰」那一欄": "That's a web address, not a token. Go to FinMind's user page and copy the \"api token\" field"
+}

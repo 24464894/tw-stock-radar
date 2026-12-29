@@ -1,6 +1,7 @@
 // 市場各頁的計算：熱力圖、市場寬度、公告、行事曆。畫面在 ui/marketView.js。
 import { freshRows } from './screener.js';
 import { has } from './format.js';
+import { byTerm } from './i18n.js';
 
 /** 普通股：4 碼、不是 ETF */
 export const common = r => /^\d{4}$/.test(r.code) && !r.code.startsWith('00');
@@ -43,7 +44,7 @@ export function heatColor(v, max, tone) {
 export const SIZE = [['mcap', '市值'], ['value', '成交值']];
 export const COLOR = [['chg_pct', '今日漲跌', 5], ['chg5', '5 日漲跌', 12], ['chg20', '20 日漲跌', 25], ['chg60', '60 日漲跌', 40], ['margin_pct_5d', '融資 5 日增減', 15], ['insti_pct', '法人買賣超佔量（上櫃）', 20], ['rev_yoy', '營收年增', 60], ['from_high60', '離 60 日高點', 40]];
 export const heatRows = snapshot => freshRows(snapshot.stocks).filter(r => common(r) && r.industry);
-export const industriesOf = rows => [...new Set(rows.map(r => r.industry).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+export const industriesOf = rows => [...new Set(rows.map(r => r.industry).filter(Boolean))].sort(byTerm);
 /** 依產業分組，大的在前。opt: { size, market, ind } */
 export function heatGroups(rows, opt) {
   const size = r => r[opt.size] || 0, by = new Map();
@@ -68,7 +69,7 @@ export function breadthSeries(m) {
 /** f: { q 關鍵字, watch 只看自選 } */
 export function filterNews(all, f, byCode, watchCodes) {
   const q = f.q.trim().toLowerCase(), w = new Set(watchCodes);
-  return all.filter(n => (!f.watch || w.has(n.code)) && (!q || `${n.code} ${byCode.get(n.code).name} ${n.title}`.toLowerCase().includes(q)));
+  return all.filter(n => (!f.watch || w.has(n.code)) && (!q || `${n.code} ${byCode.get(n.code).name} ${byCode.get(n.code).zh || ''} ${n.title}`.toLowerCase().includes(q)));
 }
 
 // ---------- 行事曆 ----------

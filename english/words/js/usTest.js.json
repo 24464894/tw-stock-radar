@@ -1,0 +1,5 @@
+{
+ "Pine 策略目前只能測台股": "Pine strategies can only be tested on Taiwan stocks for now",
+ "策略有錯，請先到策略頁修好": "This strategy has errors. Fix it on the Strategies page first",
+ "用到籌碼或季報，美股沒有這些資料": "Uses flows or quarterly data, which isn't available for US stocks"
+}

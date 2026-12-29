@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths: ["site/**", "english/**"]
   workflow_run:
     workflows: [daily-data, us-data]
     types: [completed]
@@ -49,6 +49,14 @@ jobs:
       # 美股頁的檔案也是，從 us-data/ 重新產生。做不出來只影響美股頁，不擋其他頁
       - run: python3 -m fetcher.iex.build site/data/us
         continue-on-error: true
+      # 英文版：從中文版和 english/ 的英文產生 site/en/
+      - run: python3 -m english.build
+      # 管理頁的連動表會顯示這一版的檢查結果。走到這裡代表 test 全部通過
+      - run: |
+          jq -n --arg sha "$SHA" --arg at "$(date -u +%FT%TZ)" --arg run "$RUN" '{sha: $sha, at: $at, run: $run}' > site/data/release.json
+        env:
+          SHA: ${{ needs.pick.outputs.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -7,6 +7,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 const { cleanAlerts, evaluate } = await import('../site/js/alerts.js');
 const { freshRows, condText } = await import('../site/js/screener.js');
 const { DEFAULT_WATCHLIST } = await import('../site/js/store.js');
+const { isUs } = await import('../site/js/stockPages.js');
 
 export const WIDE = 1000, SHOW = 10;   // 一個警示符合超過 WIDE 檔就是條件太寬，不寄；信裡最多列 SHOW 檔
 
@@ -50,6 +51,7 @@ export async function run({ date, members }, { snapshot, bars }) {
     const old = m.state && typeof m.state === 'object' ? m.state : {}, state = {}, alerts = [];
     const watch = Array.isArray(m.codes) ? m.codes : DEFAULT_WATCHLIST;
     for (const a of cleanAlerts(m.items)) {
+      if (a.kind === 'strategy' || isUs(a.code)) continue;       // 策略和美股的警示目前只在打開網站時檢查，網站上有寫
       const st = old[a.id];
       const b = a.kind === 'price' && a.on ? await barsOf(a.code) : [];
       if (!b) { if (st) state[a.id] = st; continue; }   // 今天讀不到這檔，下次再看

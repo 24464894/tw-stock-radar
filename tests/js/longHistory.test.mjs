@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toBars, toInsti, toMargin, mergeDoc, getLong, isOn, retry, LimitError } from '../../site/js/longHistory.js';
+import { toBars, toInsti, toMargin, toUs, mergeDoc, getLong, getUs, isOn, setOn, retry, connect, disconnect, needsToken, LimitError, TokenError } from '../../site/js/longHistory.js';
+import { cleanToken, getToken, isAddress, lendToken, tokenState } from '../../site/js/finmindToken.js';
+import { finmindOwn } from '../../site/js/usOwn.js';
+
+const TOKEN = 'fake-token-for-tests-0123456789';
 
 const px = (date, close, spread, extra = {}) => ({ date, open: close, max: close + 1, min: close - 1, close, spread, Trading_Volume: 12_600, ...extra });
 
@@ -27,19 +31,62 @@ test('合併：同一天以本站為準、缺的日子補上、對不起來就�
   assert.deepEqual(m.margin, [['2026-11-05', 5, 4, 1, 0], ['2026-11-09', 6, 5, 1, 1]]);
   assert.equal(m.insti.length, 1);
   assert.equal(m.long, true);
+  assert.equal(m.own, doc);           // 匯出檔案只能用本站這一份
   assert.equal(doc.bars.length, 2);   // 不改到原本的資料
   assert.throws(() => mergeDoc({ ...doc, bars: doc.bars.map(b => [b[0], 1, 1, 1, 1, 1]) }, long), /對不上/);
 });
 
-test('沒選過就是打開；開了省流量的人預設關閉', async () => {
-  assert.equal(await isOn(), true);
-  const { isOn: other } = await import('../../site/js/longHistory.js?save');
-  Object.defineProperty(globalThis.navigator, 'connection', { value: { saveData: true }, configurable: true });
-  assert.equal(await other(), false);
-  delete globalThis.navigator.connection;
+test('沒有 token：關著，而且一次都不連出去', async t => {
+  let asked = 0; t.mock.method(globalThis, 'fetch', async () => { asked++; throw new Error('不該連出去'); });
+  assert.equal(await isOn(), false);
+  for (const go of [getLong('2330'), getUs('AAPL')]) await assert.rejects(go, err => err instanceof TokenError && needsToken(err));
+  assert.equal(await finmindOwn('AAPL'), null);
+  assert.equal(asked, 0);
+});
+
+test('接上 token：整理貼上的文字，先查一次確認，錯的不存', async t => {
+  assert.equal(cleanToken(`  Bearer ${TOKEN}\n`), TOKEN); assert.equal(cleanToken(`"${TOKEN}"`), TOKEN);
+  // 從 FinMind 的 API 說明頁複製到網址是最常見的錯，要說清楚，不能拿去問 FinMind
+  for (const url of ['https://api.finmindtrade.com/api/v4/data?', 'api.finmindtrade.com/api/v4/data']) { assert.ok(isAddress(url)); await assert.rejects(connect(url, true), err => err instanceof TokenError && err.message.includes('網址')); }
+  assert.ok(!isAddress(TOKEN));
+  for (const bad of ['', 'abc', '有中文的 token 不會是真的', `${TOKEN} ${TOKEN}`]) assert.equal(cleanToken(bad), null);
+  const urls = []; let reply = () => { throw new TypeError('Failed to fetch'); };        // token 不對時，瀏覽器看到的就是這樣
+  t.mock.method(globalThis, 'fetch', async (url, opt) => { urls.push([new URL(url), opt]); return reply(); });
+  await assert.rejects(connect(TOKEN, true), err => err instanceof TokenError && !err.message.includes(TOKEN));
+  assert.equal(getToken(), null);
+  reply = () => ({ ok: false, status: 400, json: async () => ({ status: 400, msg: 'Token is illegal.' }) });
+  await assert.rejects(connect(TOKEN, true), TokenError); assert.equal(getToken(), null);
+  reply = () => ({ ok: true, status: 200, json: async () => ({ status: 200, data: [] }) });
+  await connect(TOKEN, true);
+  assert.equal(getToken(), TOKEN); assert.equal(tokenState(), 'tab'); assert.equal(await isOn(), true);      // 這裡沒有 localStorage，只留在記憶體
+  const [url, opt] = urls.at(-1);
+  assert.equal(url.host, 'api.finmindtrade.com'); assert.equal(url.searchParams.get('token'), TOKEN);
+  assert.equal(opt.referrerPolicy, 'no-referrer'); assert.equal(opt.cache, 'no-store'); assert.equal(opt.headers, undefined);      // 加標頭會被跨網域規則擋下
+  await setOn(false); assert.equal(await isOn(), false);
+  await disconnect(); assert.equal(getToken(), null);
+});
+
+test('用到一半 token 被換掉：說要換 token，先停，不一直用錯的查', async t => {
+  lendToken(TOKEN); t.after(() => { lendToken(null); retry(); });
+  let asked = 0; t.mock.method(globalThis, 'fetch', async () => { asked++; throw new TypeError('Failed to fetch'); });
+  await assert.rejects(getLong('2330'), err => needsToken(err) && !err.message.includes(TOKEN));
+  const first = asked; assert.ok(first <= 3);
+  await assert.rejects(getLong('2317'), needsToken); await assert.rejects(getUs('AAPL'), needsToken);
+  assert.equal(asked, first);
+});
+
+test('美股：格式、代號換成 FinMind 的寫法、查不了的代號', async t => {
+  assert.deepEqual(toUs([{ date: '2020-08-31', Adj_Close: 124.96, Close: 129.04, High: 131, Low: 126, Open: 127.58, Volume: 225702700 }, { date: '2020-09-01', Close: 0 }]), [['2020-08-31', 127.58, 131, 126, 129.04, 225702700]]);
+  lendToken(TOKEN); t.after(() => lendToken(null));
+  const asked = []; t.mock.method(globalThis, 'fetch', async url => { asked.push(new URL(url).searchParams.get('data_id')); return { ok: true, status: 200, json: async () => ({ status: 200, data: [{ date: '2026-12-21', Open: 10, High: 12, Low: 9, Close: 11, Volume: 5 }, { date: '2026-12-22', Open: 11, High: 13, Low: 10, Close: 12, Volume: 6 }] }) }; });
+  await setOn(true);
+  const own = await finmindOwn('BRK.B');
+  assert.deepEqual(asked, ['BRK-B']); assert.deepEqual(own.bars.map(b => b[6]), [null, 1]); assert.equal(own.kind, 'finmind');
+  await assert.rejects(finmindOwn('ABC+'), /ABC\+/); assert.equal(asked.length, 1);
 });
 
 test('次數用完就先停，不一直查；按再試一次才查', async t => {
+  lendToken(TOKEN); t.after(() => lendToken(null));
   let asked = 0, status = 402;
   t.mock.method(globalThis, 'fetch', async () => { asked++; return { ok: status === 200, status, json: async () => ({ status, data: [px('2020-01-02', 10, 0)] }) }; });
   await assert.rejects(getLong('2330'), LimitError);

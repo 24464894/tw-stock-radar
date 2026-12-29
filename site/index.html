@@ -3,16 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // 開哪個語言：上次選過的優先。沒選過時，只有瀏覽器不是中文、也不在台灣的新訪客先看英文版。
+    // 英文版 (en/) 的這一段會多一個 data-lang="en"。鍵的名字跟 js/i18n.js 一樣，要改一起改。
+    (function () {
+      try {
+        var en = document.currentScript.dataset.lang === 'en', key = 'tw-stock-radar.lang', want = localStorage.getItem(key);
+        if (!want && !/bot|crawl|spider|slurp|preview|google|externalhit/i.test(navigator.userAgent)) {   // 搜尋引擎和它的檢查工具不換語言
+          var zh = (navigator.languages || [navigator.language]).some(function (l) { return /^zh/i.test(l); });
+          var here = /Taipei/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+          var known = Object.keys(localStorage).some(function (k) { return k.indexOf('tw-stock-radar.') === 0; });
+          if (!zh && !here && !known) localStorage.setItem(key, want = 'en');
+        }
+        if (want === (en ? 'zh' : 'en')) location.replace((en ? '../' : 'en/') + location.search + location.hash);
+      } catch (e) { /* 不能存資料的瀏覽器：留在這一版 */ }
+      if (!/^(#\/?)?$/.test(location.hash)) document.documentElement.className = 'deep';   // 直接打開其他頁：讀資料時不要先閃一下首頁的介紹
+    })();
+  </script>
   <title>尋牛 TradeNiu｜台股盤後看盤與選股</title>
-  <meta name="description" content="尋牛 TradeNiu：用證交所、櫃買中心免費開放資料做的台股盤後看盤與條件選股工具。">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="尋牛 TradeNiu 是台股盤後看盤網站：K 線圖和技術指標、條件選股、籌碼、策略回測、每天的盤後重點。用證交所、櫃買中心的開放資料，每個交易日晚上更新。">
+  <!-- 給搜尋引擎和分享預覽看的。網址要跟 sitemap.xml 一樣；英文版由 english/build.py 換成 en/。說明見 docs/改UI指南.md -->
+  <link rel="canonical" href="https://24464894.github.io/tw-stock-radar/">
+  <meta name="theme-color" content="#0b0c0e">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="zh-Hant" href="https://24464894.github.io/tw-stock-radar/">
+  <link rel="alternate" hreflang="en" href="https://24464894.github.io/tw-stock-radar/en/">
+  <link rel="alternate" hreflang="x-default" href="https://24464894.github.io/tw-stock-radar/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="尋牛 TradeNiu">
+  <meta property="og:title" content="尋牛 TradeNiu｜台股盤後看盤與選股">
+  <meta property="og:description" content="台股 K 線圖、條件選股、籌碼、策略回測和每天的盤後重點，每個交易日晚上更新。">
+  <meta property="og:url" content="https://24464894.github.io/tw-stock-radar/">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:image" content="https://24464894.github.io/tw-stock-radar/img/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="尋牛 TradeNiu 的標誌">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- google-site-verification：Search Console 給的那一行貼在這裡，貼上後要一直留著 -->
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/workbench.css">
   <link rel="stylesheet" href="css/strategy.css">
   <link rel="stylesheet" href="css/research.css">
   <link rel="stylesheet" href="css/recap.css">
+  <link rel="stylesheet" href="css/terminal.css">
 </head>
 <body>
   <div class="app">
@@ -28,6 +63,7 @@
         <a href="#/chips" data-nav="chips">籌碼</a>
         <a href="#/alerts" data-nav="alerts">警示<i id="alert-n" data-hook="alert-count" class="nav-n" hidden></i></a>
         <a href="#/strategy" data-nav="strategy">策略</a>
+        <a href="#/holdings" data-nav="holdings">持股</a>
         <a href="#/paper" data-nav="paper">模擬</a>
         <a href="#/us" data-nav="us">美股</a>
         <a href="#/about" data-nav="about">資料</a>
@@ -41,25 +77,63 @@
       </div>
       <span class="spacer"></span>
       <span id="data-date" data-hook="data-date" class="data-date"></span>
+      <a href="en/" id="lang-link" data-hook="lang-link" class="lang-link" lang="en" title="English version">EN</a>
       <a href="#/account" id="account-link" data-hook="account-link" class="account-link" data-nav="account">帳號</a>
     </header>
 
+    <nav id="tape" class="tape" data-hook="tape" aria-label="行情帶"></nav>
+
     <div id="demo-banner" class="demo-banner" hidden>示範資料：數字是亂數產生的，不是真實行情。</div>
 
+    <nav class="rail" aria-label="快速切換">
+      <a href="#/recap" data-rail="recap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14H5zM8 7h4M8 10h4M8 13h2"/></svg>盤後重點</a>
+      <a href="#/heatmap" data-rail="heatmap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h8v14H3zM11 3h6v6h-6zM11 9h6v8h-6z"/></svg>熱力圖</a>
+      <a href="#/breadth" data-rail="breadth"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V9M8 17V4M13 17v-6M18 17V7"/></svg>市場寬度</a>
+      <a href="#/calendar" data-rail="calendar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v12H3zM3 9h14M7 3v4M13 3v4"/></svg>行事曆</a>
+      <a href="#/news" data-rail="news"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8v4h3l6 4V4L7 8zM16 8v4"/></svg>公告</a>
+      <a href="#/fund" data-rail="fund"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14M5 14l3-4 3 2 5-7"/></svg>財報</a>
+      <a href="#/season" data-rail="season"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3v7l5 4"/></svg>季節性</a>
+      <span class="spacer"></span>
+      <a href="#/about" data-rail="about"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6v.5"/></svg>資料說明</a>
+    </nav>
+
     <main class="workspace">
-      <section id="view-overview" data-hook="page-overview" class="view page"></section>
+      <section id="view-overview" data-hook="page-overview" class="view page">
+        <!-- 網站介紹：寫在這裡，資料還沒載入（或搜尋引擎載不完資料）時也看得到。載入後 ui/app.js 把它移到總覽最下面 -->
+        <div class="ov"><section id="site-intro" data-hook="site-intro" class="card site-intro">
+          <h2>尋牛 TradeNiu 是什麼</h2>
+          <p>尋牛 TradeNiu 是台股盤後看盤網站。每個交易日晚上用證交所、櫃買中心的開放資料更新，不用安裝，不登入也能看。</p>
+          <ul>
+            <li><a href="#/chart">個股線圖</a><span>日、週、月 K 線和技術指標，也能自己寫指標</span></li>
+            <li><a href="#/screener">條件選股</a><span>用價格、技術指標、籌碼和季報找股票</span></li>
+            <li><a href="#/chips">籌碼雷達</a><span>融資融券、集保大戶、上櫃三大法人</span></li>
+            <li><a href="#/recap">盤後重點</a><span>每個交易日一頁，整理跟平常最不一樣的事</span></li>
+            <li><a href="#/strategy">策略回測</a><span>自己寫買賣規則，用歷史股價檢查</span></li>
+            <li><a href="#/holdings">我的持股</a><span>記下買賣，算成本、股利和報酬率</span></li>
+          </ul>
+        </section></div>
+      </section>
       <section id="view-chart" data-hook="page-chart" class="view chart-view" hidden>
-        <div class="chart-col">
-          <div class="chart-toolbar" id="wb-toolbar"></div>
-          <div class="wb-main"><div class="draw-rail" id="wb-rail" role="toolbar" aria-label="畫線工具"></div><div class="chart-area" id="chart-area"></div></div>
-          <div class="chart-foot" id="wb-foot"></div>
+        <div class="panel watchlist">
+          <div class="line-tabs" id="list-tabs" role="group" aria-label="股票清單"></div>
+          <div class="list-head"><span id="list-note"></span><small id="wl-sync" class="sync" title="存在你的帳號裡，換裝置也看得到" hidden>☁ 已同步</small></div>
+          <ul class="rows" id="watchlist" data-hook="watchlist"></ul>
+          <ul class="rows" id="ranklist" data-hook="ranklist" hidden></ul>
         </div>
-        <aside class="sidebar">
-          <div class="side-section watchlist">
-            <div class="side-head"><span>自選清單 <small id="wl-sync" class="sync" title="存在你的帳號裡，換裝置也看得到" hidden>☁ 已同步</small></span><button id="wl-add" data-hook="watch-add" class="icon-btn" title="把目前這檔加入自選">＋ 加入</button></div>
-            <ul id="watchlist" data-hook="watchlist"></ul>
+        <div class="mid">
+          <div class="panel quote-strip" id="strip"></div>
+          <div class="panel chart-col">
+            <div class="line-tabs" id="stock-tabs"></div>
+            <div class="chart-toolbar" id="wb-toolbar"></div>
+            <div class="wb-main"><div class="draw-rail" id="wb-rail" role="toolbar" aria-label="畫線工具"></div><div class="chart-area" id="chart-area"></div></div>
+            <div class="chart-foot" id="wb-foot"></div>
           </div>
-          <div class="side-section details" id="details" data-hook="details"></div>
+          <div class="panel desk" id="desk" data-hook="desk"></div>
+        </div>
+        <div class="dock" id="wb-dock" data-hook="indicator-dock" hidden></div>
+        <aside class="sidebar">
+          <div class="panel trade" id="trade" data-hook="quick-trade"></div>
+          <div class="panel details" id="details" data-hook="details"></div>
         </aside>
       </section>
       <section id="view-screener" data-hook="page-screener" class="view page" hidden></section>
@@ -73,6 +147,7 @@
       <section id="view-news" data-hook="page-news" class="view page" hidden></section>
       <section id="view-fund" data-hook="page-fund" class="view page" hidden></section>
       <section id="view-season" data-hook="page-season" class="view page" hidden></section>
+      <section id="view-holdings" data-hook="page-holdings" class="view page" hidden></section>
       <section id="view-paper" data-hook="page-paper" class="view page" hidden></section>
       <section id="view-us" data-hook="page-us" class="view page" hidden></section>
       <section id="view-strategy" data-hook="page-strategy" class="view page" hidden></section>

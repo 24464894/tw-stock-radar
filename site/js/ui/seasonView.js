@@ -1,11 +1,12 @@
 // 季節性頁的畫面：每個月過去漲跌的分布圖、單月摘要、統計表、逐年表。計算在 seasonality.js。
-// 要多年日 K，所以跟線圖、財報一樣，由瀏覽器直接向 FinMind 查（使用者可以關掉「完整歷史」）。
+// 要多年日 K，所以跟線圖、財報一樣，由瀏覽器直接向 FinMind 查（要接上使用者自己的 token）。
 import { monthly, recent, byMonth, byYear, summary, MIN_YEARS, FEW_YEARS } from '../seasonality.js';
 import * as longHistory from '../longHistory.js';
 import { has } from '../format.js';
 import { esc, cls } from './html.js';
 import { ticks } from './miniChart.js';
-import { askLong, aboutLong } from './longDialog.js';
+import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
+import { stockLinks, starButton, alertButton } from './stockNav.js';
 
 // years: 20 年可以避開除權息紀錄不全的早年，每個月的年數也一樣多；0 = 全部
 const st = { key: 'adj', years: 20, month: null };
@@ -19,8 +20,8 @@ export function renderSeason(root, { code, byCode, loadStock, others }) {
   document.title = `${s.name} ${code} 季節性 · 尋牛 TradeNiu`;
   root.innerHTML = `<div class="wrap">
     <div class="page-head"><div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>過去每一年，各個月份漲還是跌、漲跌多少</p></div>
-      <div class="head-act"><a class="btn" href="#/chart/${esc(code)}">看線圖</a><a class="btn" href="#/fund/${esc(code)}">財報與估值</a></div></div>
-    <div class="chips">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/season/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
+      <div class="head-act">${starButton(byCode, code)}${alertButton(code)}${stockLinks(code, 'season')}</div></div>
+    <div class="chips" data-hook="season-others">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/season/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
     <div id="sn-body" data-hook="season-body" data-code="${esc(code)}"></div></div>`;
   load(root, token, { code, s, loadStock });
 }
@@ -29,7 +30,7 @@ async function load(root, token, x) {
   const box = root.querySelector('#sn-body'), alive = () => root.token === token;
   if (!await longHistory.isOn(true)) {
     if (!alive()) return;
-    box.innerHTML = `<div class="card center"><h3>要有多年股價才看得出季節性</h3><p class="muted">本站自己的股價只有最近幾個月。打開「完整歷史」後，由你的瀏覽器直接向 FinMind 查這一檔多年的股價，馬上算給你看。</p><button class="btn primary" data-hook="season-open-long">打開完整歷史</button></div>`;
+    box.innerHTML = `<div class="card center"><h3>要有多年股價才看得出季節性</h3><p class="muted">本站自己的股價只有最近幾個月。接上你自己的 FinMind token，你的瀏覽器就能直接查這一檔多年的股價，馬上算給你看。</p><button class="btn primary" data-hook="season-open-long">${openLabel()}</button></div>`;
     box.querySelector('button').onclick = async () => { if (await askLong() && alive()) load(root, token, x); };
     return;
   }
@@ -41,8 +42,9 @@ async function load(root, token, x) {
     months = monthly(doc.bars, acts);
   } catch (err) {
     if (!alive()) return;
-    box.innerHTML = `<div class="card center" data-hook="season-error"><h3>多年股價沒載入</h3><p class="muted">${esc(err.message)}。</p><button class="btn">再試一次</button></div>`;
+    box.innerHTML = `<div class="card center" data-hook="season-error"><h3>多年股價沒載入</h3><p class="muted">${esc(err.message)}。</p><button class="btn" data-hook="season-retry">再試一次</button>${longHistory.needsToken(err) ? ' <button class="btn" data-change data-hook="season-change">換一個 token</button>' : ''}</div>`;
     box.querySelector('button').onclick = () => { longHistory.retry(); load(root, token, x); };
+    const change = box.querySelector('[data-change]'); if (change) change.onclick = async () => { if (await askLong({ change: true }) && alive()) load(root, token, x); };
     return;
   }
   if (!alive()) return;
@@ -71,7 +73,7 @@ function draw(box, months) {
     <div class="card"><h3>每個月的統計</h3><div class="table-wrap sn-table"><table class="grid" data-hook="season-stats"><thead><tr><th>月份</th><th>年數</th><th>上漲</th><th>上漲比例</th><th>平均</th><th>中位數</th><th>最好</th><th>最差</th></tr></thead><tbody>${stats.map(m => `<tr data-hook="season-stat" data-m="${m.month}" data-years="${m.n}" data-up="${m.up}" data-avg="${has(m.avg) ? m.avg.toFixed(4) : ''}" data-median="${has(m.median) ? m.median.toFixed(4) : ''}"><td>${m.month} 月</td><td>${m.n}</td><td>${m.up}</td><td>${share(m.share)}</td><td>${colored(m.avg)}</td><td>${colored(m.median)}</td><td>${m.best ? `${colored(m.best.v)} <small>${m.best.year}</small>` : '—'}</td><td>${m.worst ? `${colored(m.worst.v)} <small>${m.worst.year}</small>` : '—'}</td></tr>`).join('')}</tbody></table></div></div>
     <div class="card"><h3>每一年 <small class="muted">單位是 %，左右可以捲動</small></h3><div class="table-wrap sn-table sn-years"><table class="grid" data-hook="season-years"><thead><tr><th>年</th>${stats.map(m => `<th>${m.month}月</th>`).join('')}<th>全年</th></tr></thead><tbody>${byYear(list, st.key).map(r => `<tr data-hook="season-year" data-year="${r.year}"><th scope="row">${r.year}</th>${r.cells.map(heat).join('')}<td class="sn-total">${has(r.total) ? num(r.total) : ''}</td></tr>`).join('')}</tbody></table></div>
       <p class="muted small">空白是還沒過完、還沒上市，或不在選的期間裡。「—」是那個月股價換過基準，停牌過，或那時還在興櫃，查不到參考價，所以不算進去。</p></div>
-    <p class="muted small">這一頁的資料由 FinMind 提供，原始來源是證交所、櫃買中心，由你的瀏覽器直接查，限個人非商業使用。本站的數字從 1994 年 11 月起算。<button class="link-btn" data-about data-hook="long-about">說明</button></p>`;
+    <p class="muted small">${finmindCredit()}。原始來源是證交所、櫃買中心，由你的瀏覽器用你的 token 直接查，只給你自己看。本站的數字從 1994 年 11 月起算。<button class="link-btn" data-about data-hook="long-about">說明</button></p>`;
   box.querySelector('[data-about]').onclick = async () => { if (await aboutLong()) box.reload(); };
   drawPlot(box.querySelector('.sn-plot'), stats);
   pickMonth(box, stats, st.month);

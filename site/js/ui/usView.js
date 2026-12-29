@@ -1,18 +1,27 @@
-// 美股頁（試用）的畫面：左邊排行和篩選，右邊線圖。計算在 us.js。使用者自己的歷史資料在 usOwnView.js。
+// 美股頁（試用）的畫面：左邊排行和篩選，右邊線圖。st.want 是使用者想看的來源：接了 FinMind 就先看多年歷史，按過 IEX 就留在 IEX。計算在 us.js。使用者自己的歷史資料在 usOwnView.js。
 import { rows, pick, dayBars, halfHours, firstCode, SORTS, LIMIT, CREDIT, CREDIT_LINK, TERMS, yahoo, events } from '../us.js';
 import { fmt, pct, has } from '../format.js';
+import { term } from '../i18n.js';
 import { esc, cls, legendHtml } from './html.js';
 import { KChart } from './kchart.js';
+import { onChange as onStore } from '../store.js';
 import { popover } from './widgets.js';
+import { starButton, alertButton } from './stockNav.js';
 import { renderOwn } from './usOwnView.js';
-import { ownData, toDoc, PROVIDERS } from '../usOwn.js';
+import { ownData, finmindOwn, toDoc, PROVIDERS } from '../usOwn.js';
+import { isOn, needsToken, CREDIT as FM_CREDIT } from '../longHistory.js';
 import { makeContext, buildStudies, SPANS, spanBars, TF } from '../workbench.js';
 import { STUDIES } from '../studies.js';
+import { mine as myIndicators, onMine } from '../indicator/list.js';
+import { Live } from '../indicator/live.js';
 import { paint, token } from './theme.js';
 
-const st = { sort: 'amt', tf: 'm30', src: 'iex', ownTf: 'D', studies: ['ma', 'vol', 'kd'], f: { q: '', chg: '', price: '', amt: '' } };
-let chart = null, list = null;
-export const destroyUs = () => { chart?.destroy(); chart = null; };
+const st = { sort: 'amt', tf: 'm30', src: 'iex', want: 'finmind', ownTf: 'D', studies: ['ma', 'vol', 'kd'], f: { q: '', chg: '', price: '', amt: '' }, watch: false };
+let chart = null, live = null, repaint = null, list = null, mine = () => [], redraw = null;
+onStore(() => { if (st.watch) redraw?.(); });      // 加入或移除自選時，「只看自選」的清單馬上跟著變
+const dropChart = () => { chart?.destroy(); chart = null; live?.close(); live = null; repaint = null; };
+onMine(() => repaint?.());         // 帳號裡的指標讀進來了
+export const destroyUs = () => { dropChart(); redraw = null; };
 
 // 30 分 K 的時間軸：每天標一次日期，其他標時間
 class UsChart extends KChart {
@@ -44,8 +53,9 @@ class UsChart extends KChart {
 
 const money = v => (v >= 1e8 ? `${(v / 1e8).toFixed(1)} 億` : `${Math.round(v / 1e4).toLocaleString()} 萬`);
 
-export async function renderUs(root, { code, daily, m30 }) {
-  destroyUs();
+/** watch()：自選裡的美股 */
+export async function renderUs(root, { code, daily, m30, byCode, watch }) {
+  destroyUs(); mine = watch;
   const tk = root.token = {}, alive = () => root.token === tk;
   document.title = '美股（試用）· 尋牛 TradeNiu';
   let doc;
@@ -63,7 +73,8 @@ export async function renderUs(root, { code, daily, m30 }) {
     <div class="us-main">
       <div class="card us-side">
         <form class="us-form" data-hook="us-form"><input name="q" data-hook="us-q" type="search" placeholder="代號或中文名稱" value="${esc(st.f.q)}" autocomplete="off" aria-label="搜尋美股">
-          <div class="us-min">${input('chg', '今天漲跌至少', '%')}${input('price', '股價至少', '美元')}${input('amt', 'IEX 成交值至少', '百萬美元')}</div></form>
+          <div class="us-min">${input('chg', '今天漲跌至少', '%')}${input('price', '股價至少', '美元')}${input('amt', 'IEX 成交值至少', '百萬美元')}</div>
+          <label class="check"><input type="checkbox" name="watch" data-hook="us-watch" ${st.watch ? 'checked' : ''}> 只看自選</label></form>
         <div class="seg us-sort">${SORTS.map(([k, t]) => `<button type="button" data-sort="${k}" data-hook="us-sort-${k}">${t}</button>`).join('')}</div>
         <p class="muted small" data-hook="us-count"></p>
         <div class="table-wrap us-list"><table class="grid"><thead><tr><th>股票</th><th>價格</th><th>漲跌</th><th>${+doc.days[0].slice(5, 7)}/${+doc.days[0].slice(8)} 起</th></tr></thead><tbody data-hook="us-rows"></tbody></table></div>
@@ -72,7 +83,7 @@ export async function renderUs(root, { code, daily, m30 }) {
         ${lost ? `<p class="warn-text" data-hook="us-lost">${esc(lost)} 在 IEX 成交太少，或不是美股代號，先給你看 ${esc(now.code)}。</p>` : ''}
         <header class="row"><div><h3>${esc(now.code)} <small class="muted">${esc(now.name)}</small></h3>
           <div class="q-price ${cls(now.diff)}" data-hook="us-price" data-code="${esc(now.code)}">${fmt(now.close)}<small>${has(now.diff) ? `${now.diff > 0 ? '+' : ''}${fmt(now.diff)}　${pct(now.chg)}` : ''}</small></div></div>
-          <div class="us-tools"><div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
+          <div class="us-tools">${starButton(byCode, now.code)}${alertButton(now.code)}<div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
         <div class="us-canvas" data-hook="us-canvas"></div>
         <div class="us-spans seg" data-hook="us-spans" hidden>${SPANS.map(([k, t, n]) => `<button type="button" data-span="${n}" data-hook="us-span-${k}">${t}</button>`).join('')}</div>
         <p class="muted small" data-hook="us-tip"></p>
@@ -83,19 +94,29 @@ export async function renderUs(root, { code, daily, m30 }) {
     </div>
     <div data-hook="us-own-box"></div>
     <p class="muted small" data-hook="us-credit">${CREDIT}<a href="${TERMS}" target="_blank" rel="noopener">${CREDIT_LINK}</a>.</p></div>`;
-  drawList(root, now.code);
+  drawList(root, now.code); redraw = () => drawList(root, now.code);
   const form = root.querySelector('form');
   form.onsubmit = e => e.preventDefault();
-  form.oninput = e => { st.f[e.target.name] = e.target.value; drawList(root, now.code); };
+  form.oninput = e => { if (e.target.name === 'watch') st.watch = e.target.checked; else st.f[e.target.name] = e.target.value; drawList(root, now.code); };
   const own = root.querySelector('[data-hook="us-own-box"]'), at = { doc, m30, code: now.code, name: now.name, alive };
   /** 自己的資料有變動：kind 是要切過去看的來源，null 就不換 */
+  let fm = { state: 'off' }, turn = 0;
   const changed = async kind => {
-    if (kind) st.src = kind;
-    at.own = await ownData(now.code); if (!alive()) return;
-    if (!at.own[st.src]) st.src = 'iex';
-    renderOwn(own, { code: now.code, name: now.name, own: at.own, src: st.src, changed });
+    if (kind) st.want = kind;
+    at.own = { ...await ownData(now.code), finmind: fm.got }; if (!alive()) return;
+    st.src = at.own[st.want] ? st.want : 'iex';
+    renderOwn(own, { code: now.code, name: now.name, own: at.own, fm, src: st.src, changed, reload: load });
     await drawChart(root, at);
     if (kind && kind !== 'iex' && alive()) root.querySelector('[data-hook="us-canvas"]').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  /** 用使用者的 FinMind token 查這一檔。先畫 IEX，查到了再換上去 */
+  const load = async show => {
+    if (show) st.want = 'finmind';
+    const my = ++turn, still = () => alive() && my === turn;
+    fm = { state: await isOn(true) ? 'loading' : 'off' }; if (!still()) return;
+    await changed(null); if (fm.state === 'off' || !still()) return;
+    try { const got = await finmindOwn(now.code); if (!still()) return; fm = got ? { state: 'on', got } : { state: 'off' }; } catch (err) { if (!still()) return; fm = { state: 'failed', error: err.message, needsToken: needsToken(err) }; }
+    await changed(null);
   };
   root.onclick = e => {
     const s = e.target.closest('[data-sort]'), t = e.target.closest('[data-tf]'), r = e.target.closest('[data-us]'), q = e.target.closest('[data-src]'), p = e.target.closest('[data-span]'), a = e.target.closest('[data-a="studies"]');
@@ -107,11 +128,11 @@ export async function renderUs(root, { code, daily, m30 }) {
     if (a) studyMenu(a, () => drawChart(root, at));
   };
   root.onkeydown = e => { if (e.key === 'Enter' && e.target.dataset?.us) location.hash = `#/us/${encodeURIComponent(e.target.dataset.us)}`; };
-  await changed(null);
+  await load();
 }
 
 function drawList(root, code) {
-  const got = pick(list, st.f, st.sort);
+  const got = pick(list, { ...st.f, only: st.watch ? new Set(mine()) : null }, st.sort);
   root.querySelectorAll('[data-sort]').forEach(b => { b.classList.toggle('active', b.dataset.sort === st.sort); b.setAttribute('aria-pressed', b.dataset.sort === st.sort); });
   const n = root.querySelector('[data-hook="us-count"]'); n.dataset.n = got.length;
   n.textContent = got.length > LIMIT ? `符合 ${got.length.toLocaleString()} 檔，列出前 ${LIMIT} 檔` : `符合 ${got.length} 檔`;
@@ -121,8 +142,9 @@ function drawList(root, code) {
 /** 籌碼、除權息是台股才有的資料，不列出來 */
 const OK = STUDIES.filter(s => s.group !== '籌碼' && s.key !== 'events');
 function studyMenu(anchor, redraw) {
+  const box = (k, name) => `<label class="check"><input type="checkbox" value="${esc(k)}" data-hook="us-study-${esc(k)}" ${st.studies.includes(k) ? 'checked' : ''}> ${esc(name)}</label>`;
   popover(anchor, el => {
-    el.innerHTML = [...new Set(OK.map(s => s.group))].map(g => `<fieldset class="us-study"><legend>${g}</legend>${OK.filter(s => s.group === g).map(s => `<label class="check"><input type="checkbox" value="${s.key}" data-hook="us-study-${s.key}" ${st.studies.includes(s.key) ? 'checked' : ''}> ${s.label}</label>`).join('')}</fieldset>`).join('');
+    el.innerHTML = `<fieldset class="us-study"><legend>我的指標</legend>${myIndicators().map(m => box(m.key, m.name)).join('') || '<span class="muted small">還沒有。先到台股的線圖上按「寫指標」。</span>'}</fieldset>` + [...new Set(OK.map(s => s.group))].map(g => `<fieldset class="us-study"><legend>${g}</legend>${OK.filter(s => s.group === g).map(s => box(s.key, s.label)).join('')}</fieldset>`).join('');
     el.onchange = e => { const k = e.target.value; st.studies = e.target.checked ? [...st.studies, k] : st.studies.filter(x => x !== k); redraw(); };
   });
 }
@@ -131,12 +153,12 @@ const seg = (root, hook, attr, items, on) => { const el = root.querySelector(`[d
 async function drawChart(root, at) {
   const { doc, m30, code, name, alive } = at, mine = at.own?.[st.src];
   const $ = h => root.querySelector(`[data-hook="${h}"]`), box = $('us-canvas'), tip = $('us-tip'), notes = $('us-events');
-  seg(root, 'us-src', 'src', [['iex', 'IEX'], ...(at.own?.key ? [['key', PROVIDERS[at.own.key.id].name]] : []), ...(at.own?.file ? [['file', '我的檔案']] : [])], st.src);
+  seg(root, 'us-src', 'src', [['iex', 'IEX'], ...(at.own?.finmind ? [['finmind', 'FinMind']] : []), ...(at.own?.key ? [['key', PROVIDERS[at.own.key.id].name]] : []), ...(at.own?.file ? [['file', '我的檔案']] : [])], st.src);
   $('us-studies').hidden = $('us-spans').hidden = !mine;
   if (mine) {
     seg(root, 'us-tfs', 'tf', TF, st.ownTf);
     notes.hidden = true;
-    tip.textContent = `這張圖用的是你自己的資料：${mine.label}。${mine.note}。`;
+    tip.textContent = `這張圖用的是你自己的資料：${mine.label}。${term(mine.note)}。${mine.kind === 'finmind' ? FM_CREDIT : ''}`;
     drawOwn(box, mine, name);
     return;
   }
@@ -154,7 +176,7 @@ async function drawChart(root, at) {
   notes.hidden = !marks.length;
   notes.innerHTML = marks.map(m => (m.kind === 'split' ? `<li data-kind="split"><b>${m.day} 拆股：</b>${m.text}，之前的價格已還原。${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">看公司公告 ↗</a>` : ''}</li>`
     : `<li data-kind="jump"><b>${m.day} 原因不明的大跳動：</b>${m.text}。沒有查到拆股公告，價格照原樣顯示。</li>`)).join('');
-  destroyUs();
+  dropChart();
   box.dataset.tf = used; box.dataset.n = bars.length; box.dataset.src = 'iex'; box.dataset.marks = marks.length;
   chart = new UsChart(box);
   chart.marks = new Map(marks.map(m => [bars.findIndex(b => b[0].startsWith(m.day)), m]));
@@ -167,14 +189,20 @@ async function drawChart(root, at) {
 
 /** 使用者自己的資料：日、週、月 K 加指標，跟台股線圖用同一套指標 */
 function drawOwn(box, own, name) {
-  const x = makeContext(toDoc(own, name), st.ownTf), { overlays, panes } = buildStudies(x, st.studies.map(key => ({ key, p: {} })), false);
-  destroyUs();
+  const x = makeContext(toDoc(own, name), st.ownTf);
+  dropChart();
   box.dataset.tf = st.ownTf; box.dataset.n = x.bars.length; box.dataset.src = own.kind; box.dataset.marks = 0;
   chart = new UsChart(box); chart.own = true;
-  const height = Math.max(64, Math.min(110, Math.round(box.clientHeight * 0.5 / Math.max(1, panes.length))));
-  const row = q => i => `<div class="lg-row"><span class="lg-name">${q.label}</span>${legendHtml(q.legend(i))}</div>`, rows = overlays.filter(q => q.legend).map(row);
-  const legend = i => { const b = x.bars[i], g = x.chg[i]; return b ? `<div class="lg-ohlc"><span class="date">${b[0]}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(g)}"><em>收</em>${fmt(b[4])}${g === null ? '' : ` (${pct(x.pct(i))})`}</span><span><em>量</em>${Math.round(b[5]).toLocaleString()} 股</span></div>${rows.map(r => r(i)).join('')}` : ''; };
-  chart.setData(x.bars, [{ key: 'main', legend, series: [{ type: 'candle', style: 'candle', bars: null }, ...overlays.flatMap(q => q.series)] },
-    ...panes.map(q => ({ key: q.key, height: q.height || height, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => `<span class="lg-name">${q.label}</span>${legendHtml(q.legend(i))}` }))]);
+  live = new Live(() => repaint?.()); repaint = () => { if (live) paintOwn(box, x, true); };
+  paintOwn(box, x);
   chart.showLast(spanBars(x.times, 12));
+}
+function paintOwn(box, x, keepView = false) {
+  const { overlays, panes, paint: bars } = buildStudies(x, st.studies.map(key => ({ key, p: {}, name: myIndicators().find(m => m.key === key)?.name })), false, 'candle', live);
+  box.dataset.mine = panes.concat(overlays).filter(q => q.mine).map(q => q.mine).join(' ');
+  const height = Math.max(64, Math.min(110, Math.round(box.clientHeight * 0.5 / Math.max(1, panes.length))));
+  const row = q => i => `<div class="lg-row"><span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}</div>`, rows = overlays.filter(q => q.legend).map(row);
+  const legend = i => { const b = x.bars[i], g = x.chg[i]; return b ? `<div class="lg-ohlc"><span class="date">${b[0]}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(g)}"><em>收</em>${fmt(b[4])}${g === null ? '' : ` (${pct(x.pct(i))})`}</span><span><em>量</em>${Math.round(b[5]).toLocaleString()} 股</span></div>${rows.map(r => r(i)).join('')}` : ''; };
+  chart.setData(x.bars, [{ key: 'main', legend, series: [{ type: 'candle', style: 'candle', bars: null, colors: bars }, ...overlays.flatMap(q => q.series)] },
+    ...panes.map(q => ({ key: q.key, height: q.height || height, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => `<span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}` }))], { keepView });
 }

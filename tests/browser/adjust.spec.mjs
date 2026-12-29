@@ -1,0 +1,120 @@
+// 還原股價開關和除權息的記號。算得對不對在 tests/test_adjust_js.py，這裡看按下去有沒有跟著換。
+import { test, expect, go, openChart, hook, cell, painted, stored, daily, downloaded, csvRows, finmind } from './helpers.mjs';
+
+const CODE = '2317', K = 100, canvas = page => hook(page, 'chart-canvas').first();
+/** 讓 2317 在第 100 根除息一成，參考價可以選擇要不要給 */
+async function exDividend(page, known = true) {
+  const d = daily(CODE), day = d.bars[K][0], prev = d.bars[K - 1][4], cut = v => Math.round(v * 0.9 * 100) / 100, ref = cut(prev);
+  await page.route(`**/data/daily/${CODE}.json`, async r => {
+    const x = await r.fetch(), j = await x.json();
+    j.bars = j.bars.map((b, i) => (i < K ? b : [b[0], ...b.slice(1, 5).map(cut), b[5], i === K ? null : Math.round((cut(b[4]) - cut(j.bars[i - 1][4])) * 100) / 100]));
+    await r.fulfill({ response: x, json: j });
+  });
+  if (known) await page.route('**/data/refs.json', async r => { const x = await r.fetch(), j = await x.json(); j.rows[CODE] = [[day, prev, ref, '息']]; await r.fulfill({ response: x, json: j }); });
+  return { d, day, prev, ref };
+}
+const csv = async page => { await hook(page, 'open-export').click(); return csvRows(await downloaded(page, () => hook(page, 'export-csv').click())); };
+
+test('還原股價：缺口接起來，記號和數字都對 @phone', async ({ page }) => {
+  const { d, prev, ref } = await exDividend(page);
+  await openChart(page, CODE);
+  await expect(cell(page)).toHaveAttribute('data-events', '1');          // 沒打開也看得到哪天除權息
+  await expect(cell(page)).toHaveAttribute('data-adj', '');
+  const last = await hook(page, 'legend-close').textContent();
+  expect((await csv(page))[K].split(',')[4]).toBe(String(prev));
+  await hook(page, 'toggle-adj').click();
+  await expect(hook(page, 'toggle-adj')).toHaveAttribute('aria-pressed', 'true');
+  await expect(cell(page)).toHaveAttribute('data-adj', d.bars[0][0]);
+  await expect(cell(page)).toHaveAttribute('data-bars', '130');
+  await expect(hook(page, 'adj-pill')).toBeVisible();
+  await expect(hook(page, 'legend-close')).toHaveText(last);             // 現在的價格不變
+  expect(Number((await csv(page))[K].split(',')[4])).toBeCloseTo(ref, 2);
+  await painted(canvas(page), 8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  await page.reload();
+  await expect(cell(page)).toHaveAttribute('data-adj', d.bars[0][0]);
+  await hook(page, 'toggle-adj').click();
+  await expect(cell(page)).toHaveAttribute('data-adj', '');
+  await expect(hook(page, 'adj-pill')).toHaveCount(0);
+});
+
+test('查不到參考價：還原股價停在那一天，並說出來', async ({ page }) => {
+  const { day } = await exDividend(page, false);
+  await openChart(page, CODE);
+  await expect(cell(page)).toHaveAttribute('data-events', '0');
+  await expect(hook(page, 'adj-stop')).toHaveCount(0);
+  await hook(page, 'toggle-adj').click();
+  await expect(cell(page)).toHaveAttribute('data-adj', day);
+  await expect(cell(page)).toHaveAttribute('data-bars', String(130 - K));
+  await expect(hook(page, 'adj-stop')).toContainText(day);
+  await hook(page, 'span-all').click();
+  await expect(hook(page, 'adj-note')).toContainText(day);
+  await hook(page, 'toggle-adj').click();
+  await expect(cell(page)).toHaveAttribute('data-bars', '130');
+  await expect(hook(page, 'adj-stop')).toHaveCount(0);
+});
+
+test('還原股價跟著週線、線圖類型、比較、回放、畫線和版面', async ({ page }) => {
+  await exDividend(page);
+  await openChart(page, CODE);
+  await hook(page, 'tool-trend').click();
+  const b = await canvas(page).boundingBox();
+  await page.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.3); await page.mouse.click(b.x + b.width * 0.8, b.y + b.height * 0.25);
+  await expect(cell(page)).toHaveAttribute('data-shapes', '1');
+  const doc = `tw-stock-radar.doc.drawings/${CODE}`, saved = await stored(page, doc);
+  await hook(page, 'toggle-adj').click();
+  for (const t of ['heikin', 'renko', 'pf', 'line', 'candle']) { await hook(page, 'chart-type').selectOption(t); await expect(cell(page)).toHaveAttribute('data-type', t); await painted(canvas(page)); }
+  for (const tf of ['W', 'M', 'D']) { await hook(page, `tf-${tf}`).click(); await expect(cell(page)).toHaveAttribute('data-tf', tf); await expect(cell(page)).toHaveAttribute('data-events', '1'); await painted(canvas(page)); }
+  expect(await stored(page, doc), '切換時不能改到存好的畫線').toEqual(saved);
+  await hook(page, 'open-compare').click();
+  await hook(page, 'compare-find').fill('2330'); await hook(page, 'compare-hit').first().click();
+  await hook(page, 'compare-@TAIEX').click();
+  await expect(cell(page)).toHaveAttribute('data-compare', '2330 @TAIEX');
+  await expect(hook(page, 'adj-taiex')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await hook(page, 'toggle-replay').click();
+  await expect(cell(page)).toHaveAttribute('data-events', '0');          // 停在除息以前，不能先看到以後的除息
+  await hook(page, 'replay-stop').click();
+  await hook(page, 'open-layouts').click(); await hook(page, 'layout-name').fill('還原的'); await hook(page, 'layout-save').click();
+  await page.keyboard.press('Escape');
+  await hook(page, 'toggle-adj').click();
+  await hook(page, 'open-layouts').click(); await hook(page, 'layout-load').click();
+  await expect(hook(page, 'toggle-adj')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('多年歷史：還原股價一起往前推，查不到除權息就說', async ({ page }) => {
+  await finmind(page, '2330');
+  let broken = true;
+  await page.route(/dataset=TaiwanStockDividendResult/, async r => {
+    if (broken) { await r.fulfill({ status: 500, body: '', headers: { 'access-control-allow-origin': '*' } }); return; }
+    await r.fallback();
+  });
+  await openChart(page, '2330');
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
+  await hook(page, 'toggle-adj').click();
+  await expect(hook(page, 'adj-stop')).toBeVisible();
+  const from = await cell(page).getAttribute('data-adj');
+  expect(from > '2021-01-04').toBe(true);
+  broken = false;
+  await page.reload();
+  await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
+  await expect.poll(() => cell(page).getAttribute('data-adj').then(x => x <= from)).toBe(true);
+  const rows = await csv(page), days = rows.filter(r => /^\d{4}-/.test(r));      // FinMind 的資料不能下載：匯出只有本站自己的日子
+  expect(days.length).toBeLessThanOrEqual(130);
+  expect(rows.join('\n')).not.toContain('FinMind');
+  await go(page, '#/about');
+  await expect(hook(page, 'about-adjust')).toBeVisible();
+});
+
+test('還原股價：自己寫的指標跟著重算', async ({ page }) => {
+  const { d } = await exDividend(page), back = d.bars.at(-41)[4];         // 除息以前的收盤價
+  const source = '//@version=6\nindicator("t", overlay=true)\nplot(close[40], "back40")\n';
+  await openChart(page, CODE, { store: { 'tw-stock-radar.strategies': [{ id: 'local-a1', name: '以前', source, settings: {}, version: 1, updated_at: '2026-12-20T00:00:00Z', history: [] }], 'tw-stock-radar.workbench': { v: 2, studies: [{ key: 'my:local-a1', name: '以前', p: {} }] } } });
+  const shows = async v => expect.poll(async () => Number((await cell(page).innerText()).match(/back40\s*([\d.,]+)/)?.[1]?.replace(/,/g, '')), { timeout: 20000 }).toBeCloseTo(v, 0);
+  await shows(back);
+  await hook(page, 'toggle-adj').click();
+  await shows(back * 0.9);
+  await expect(cell(page)).toHaveAttribute('data-mine', 'ok');
+  await hook(page, 'toggle-adj').click();
+  await shows(back);
+});

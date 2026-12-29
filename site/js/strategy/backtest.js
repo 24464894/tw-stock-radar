@@ -7,7 +7,9 @@
 //   * 開盤就鎖漲停買不到、鎖跌停賣不掉（賣單留到隔天再試）。
 //   * 一次最多買當天成交量的 10%。
 //   * 股票分割、減資等價格基準改變時，用改變前最後一個收盤價結算。
+//   * 可以只算一段時間：開始日之前的資料只拿來算指標，結束日之後的看不到（period.js）。
 import { signals } from './engine.js';
+import { cleanPeriod, periodDays, cutAfter, firstOn } from './period.js';
 
 export const COST = { fee: 0.001425, minFee: 20, taxStock: 0.003, taxFund: 0.001 };
 export const VOLUME_CAP = 0.1;
@@ -27,6 +29,7 @@ export function cleanSettings(s) {
     discount: clamp(s.discount, 0, 100, DEFAULTS.discount),
     slippage: clamp(s.slippage, 0, 5, DEFAULTS.slippage),
     ...(s.cost === 'script' && { cost: 'script' }),   // 只有 Pine 用：本金和成本照程式碼裡寫的
+    ...cleanPeriod(s),                                // 時段。沒選就是全部
   };
 }
 
@@ -38,6 +41,22 @@ export function pickUniverse(data, set) {
   if (set.universe === 'single') return data.stocks.filter(s => s.code === set.code);
   if (set.universe === 'watchlist') { const w = new Set(set.codes || []); return data.stocks.filter(s => w.has(s.code)); }
   return data.stocks;
+}
+
+/**
+ * 照設定的股票範圍和時段準備資料，中文寫法和 Pine 都用這一份。
+ * 回傳 { data 結束日之後已經拿掉, stocks, first 這些股票從第幾天開始有資料, from 時段從第幾天開始, period }
+ */
+export function inPeriod(whole, set) {
+  const all = pickUniverse(whole, set).filter(s => s.n > 0);
+  if (!all.length) throw new Error(set.universe === 'single' ? `找不到 ${set.code} 的歷史資料` : set.universe === 'watchlist' ? '自選清單是空的，或清單裡的股票沒有歷史資料' : '沒有歷史資料');
+  const edge = (list, i) => list.reduce((m, s) => (i ? Math.max(m, s.day[s.n - 1]) : Math.min(m, s.day[0])), i ? 0 : Infinity);
+  const since = whole.dates[edge(all, 0)], until = whole.dates[edge(all, 1)], { start, end } = periodDays(set, whole.dates.at(-1));
+  if (start && end && start > end) throw new Error('結束日期要在開始日期之後');
+  const data = cutAfter(whole, end), stocks = pickUniverse(data, set).filter(s => s.n > 0);
+  const first = stocks.length ? edge(stocks, 0) : 0, from = Math.max(first, start ? firstOn(data.dates, start) : 0);
+  if ((start || end) && (!stocks.length || edge(stocks, 1) <= from)) throw new Error(`這段時間沒有足夠的資料，請換一段。可以選的是 ${since} 到 ${until}`);
+  return { data, stocks, first, from, period: { start, end, since } };
 }
 
 // 這天的參考價（算漲跌停用）。除權息日用官方漲跌反推，沒有就用前一天收盤。
@@ -58,15 +77,15 @@ export function lateMarket(data, stocks, from = 0) {
   return null;
 }
 
-export function backtest(prog, data, settings) {
+export function backtest(prog, whole, settings) {
   const set = { ...cleanSettings(settings), codes: settings?.codes };
+  const { data, stocks, first, from: begin, period: span } = inPeriod(whole, set);
   const { dates, trading } = data, D = dates.length;
-  const stocks = pickUniverse(data, set);
-  if (!stocks.length) {
-    throw new Error(set.universe === 'single' ? `找不到 ${set.code} 的歷史資料` : set.universe === 'watchlist' ? '自選清單是空的，或清單裡的股票沒有歷史資料' : '沒有歷史資料');
+  let from = Math.max(begin, first + prog.need - 1);   // 指標要先累積這麼多天才算得出來，開始日之前的資料也算
+  if (from >= D - 1) {
+    throw new Error(span.end ? `到 ${dates.at(-1)} 為止只有 ${D - first} 個交易日的歷史，這個策略要先有 ${prog.need} 天才算得出訊號。請選晚一點的時段，或把天數改短一點。`
+      : `歷史資料目前有 ${D - first} 個交易日，這個策略要先有 ${prog.need} 天才算得出訊號。請把天數改短一點。`);
   }
-  let from = Math.max(0, prog.need - 1);   // 指標要先累積這麼多天才算得出來
-  if (from >= D - 1) throw new Error(`歷史資料目前有 ${D} 個交易日，這個策略要先有 ${prog.need} 天才算得出訊號。請把天數改短一點。`);
   const maxPos = set.universe === 'single' ? 1 : set.positions;
   const fee = COST.fee * set.discount / 100, slip = set.slippage / 100;
   const charge = amount => (fee === 0 ? 0 : Math.max(COST.minFee, Math.floor(amount * fee)));
@@ -87,10 +106,10 @@ export function backtest(prog, data, settings) {
 
   let reports = null;
   if (prog.uses.includes('fin')) {   // 季報和營收最早從哪一天有數字，提醒時要用
-    const first = Math.min(...stocks.map((s, k) => (sig[k].since >= 0 ? s.day[sig[k].since] : Infinity)));
-    reports = { since: first === Infinity ? null : dates[first] };
+    const seen = Math.min(...stocks.map((s, k) => (sig[k].since >= 0 ? s.day[sig[k].since] : Infinity)));
+    reports = { since: seen === Infinity ? null : dates[seen] };
     // 股價比季報早很多年時，從有季報那天開始算，前面不會空一大段
-    if (set.universe === 'single' && first > from && D - first >= 60) { from = first; for (let t = 0; t < from; t++) candidates[t].length = 0; }
+    if (set.universe === 'single' && seen > from && D - seen >= 60) { from = seen; for (let t = 0; t < from; t++) candidates[t].length = 0; }
   }
 
   let cash = set.capital, costs = 0;
@@ -156,7 +175,7 @@ export function backtest(prog, data, settings) {
       else if (sig[k].sell[i]) pos.exit = 'sell';
       else if (prog.hold && pos.bars >= prog.hold) pos.exit = 'hold';
     }
-    if (t < D - 1) {
+    if (t < D - 1) {   // 最後一天的訊號要等結束之後才成交，不算
       for (const c of candidates[t]) if (!held.has(c.k)) { signalsTotal++; orders.push(c); }
     }
     let value = cash;
@@ -175,18 +194,18 @@ export function backtest(prog, data, settings) {
     };
   });
 
-  const period = dates.slice(from);
+  const days = dates.slice(from);
   const benchStock = data.stocks.find(s => s.code === (set.universe === 'single' ? set.code : '0050'));
   const bench = benchStock ? buyAndHold(benchStock, from, D, set.capital) : null;
   const out = {
-    settings: set, dates: period, equity, trades, open, skipped, sellBlocked, signals: signalsTotal, stocks: stocks.length, need: prog.need, late: lateMarket(data, stocks, from),
+    settings: set, period: span, dates: days, equity, trades, open, skipped, sellBlocked, signals: signalsTotal, stocks: stocks.length, need: prog.need, late: lateMarket(data, stocks, from),
     bench: bench && { name: set.universe === 'single' ? `一直抱著${benchStock.name}` : '一直抱著 0050', equity: bench },
     stats: stats(trades, equity, set.capital, costs, exposure / equity.length, bench),
   };
   if (reports) out.reports = reports;
   if (set.universe === 'single') {
     const s = stocks[0];
-    out.price = period.map((_, j) => { const i = at[0][from + j]; return i < 0 ? null : s.close[i]; });
+    out.price = days.map((_, j) => { const i = at[0][from + j]; return i < 0 ? null : s.close[i]; });
   }
   return out;
 }

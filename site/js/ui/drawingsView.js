@@ -6,7 +6,7 @@ export function renderDrawings(d, chart) {
   const m = chart.mainPane(); if (!m?.sc) return;
   const { ctx } = chart;
   ctx.save(); ctx.beginPath(); ctx.rect(0, m.top, chart.plotRight, m.bottom - m.top); ctx.clip();
-  if (!d.hidden) for (const s of d.shapes) if (!(chart.byPrice && s.t === 'avwap')) drawShape(d, chart, s, s.id === d.sel);
+  if (!d.hidden) for (const s of d.shapes) if (!(chart.byPrice && s.t === 'avwap') && !d.cutOff(s)) drawShape(d, chart, s, s.id === d.sel);
   if (d.draft) {
     const f = d.draft, need = NEED[f.t], pts = f.pts.length < need && f.cur ? [...f.pts, f.cur] : f.pts;
     if (need < 0 || pts.length >= 2 || need === 1) drawShape(d, chart, { ...f, pts, t: pts.length < need && (f.t === 'channel' || f.t === 'rr') ? 'trend' : f.t }, true);
@@ -14,7 +14,8 @@ export function renderDrawings(d, chart) {
   ctx.restore();
 }
 
-function drawShape(self, chart, s, active) {
+function drawShape(self, chart, shape, active) {
+  const s = self.shown(shape);      // 存的是原始股價，還原股價的線圖要先換算
   const { ctx } = chart, R = chart.plotRight, P = s.pts.map(p => self._xy(chart, p)), [a, b, c] = P;
   const stroke = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
   const label = (text, x, y, align = 'left', bg = null) => {

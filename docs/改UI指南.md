@@ -8,7 +8,7 @@
 | --- | --- |
 | 顏色、字型、字級、間距、圓角、陰影 | `site/css/theme.css`，只有這一個檔案寫色碼 |
 | 排版、每一塊怎麼擺 | `site/css/` 其他檔案 |
-| 上方選單、頁尾、每一頁的外框 | `site/index.html` |
+| 上方選單、行情帶、左邊功能列、頁尾、每一頁的外框 | `site/index.html`、`site/css/terminal.css` |
 | 每一頁的內容、文字、按鈕、圖怎麼畫 | `site/js/ui/`，檔名是「哪一頁 + View」 |
 
 | 頁面 | 畫面 | 對應的計算 |
@@ -17,27 +17,101 @@
 | 總覽 | `ui/overviewView.js` | `overview.js` |
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
-| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等） |
-| 個股右側資訊、自選、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
+| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`adjust.js`（還原股價） |
+| 自己寫的指標（線圖旁的編輯器、指標選單的「我的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）。存在策略清單裡，內容是 `indicator()` |
+| ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
+| 個股頁的下單面板和線圖下面的表（跟「自己下單」同一本帳） | `ui/tradeView.js` | `paperBook.js` |
+| 個股報價列和右側資訊、左邊清單、行情帶、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
 | 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js` |
 | 籌碼 | `ui/chipsView.js` | `chips.js` |
 | 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js` |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js` |
-| 模擬交易 | `ui/paperView.js` | `paperBook.js`、`paper.js` |
+| 我的持股 | `ui/holdingsView.js` | `holdings.js`（計算）、`holdingsBook.js`（存檔） |
+| 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算） |
+| ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |
+| 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js` |
 | 策略 | `ui/strategy/` | `strategy/` |
-| 帳號、管理後台 | `ui/accountView.js` | `account.js`、`admin.js` |
+| 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
+| 接 FinMind token（多年歷史），好幾頁共用 | `ui/longDialog.js` | `finmindToken.js`（放哪裡）、`longHistory.js`（查詢） |
+| 帳號、管理後台 | `ui/accountView.js`、`ui/featureMapView.js`（功能連動表） | `account.js`、`admin.js`、`featureMap.js` |
+| 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
 | 資料說明 | `ui/aboutView.js` | 無 |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
+
+## 新功能要先填連動表
+
+`site/js/featureMap.js` 列出每個功能，和它該跟哪些舊功能連動。管理後台的「功能連動表」照這份檔案畫，測試也照這份檔案檢查。
+
+加新功能時：
+
+1. **先填表**：在 `FEATURES` 加一列，每一欄（搜尋、線圖、自己寫指標、財報、季節性、自選、警示、選股、策略、模擬交易、我的持股、盤後重點、美股、FinMind 多年歷史、帳號、英文版、資料頁、管理頁）都要回答一種：
+   - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。
+   - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
+   - 寫在 `no` 裡：故意不連，和原因。
+2. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
+3. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。
+4. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
+5. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
+
+漏了會怎樣：
+
+| 漏了什麼 | 哪個測試會失敗 |
+| --- | --- |
+| 新頁面、新畫面檔案、新存的資料沒寫進表 | `tests/test_feature_map.py` |
+| 有一欄沒回答、寫了不存在的按鈕或測試 | `tests/test_feature_map.py` |
+| 表裡說連上了，按下去卻沒有到 | `tests/browser/links.spec.mjs` |
+
+失敗就不會發佈，網站停在原來的版本。這張表也只抓得到「有寫下來」的事：該不該連、連得順不順，還是要人判斷。
+
+這個檔案是公開的，不要寫不能公開的事。
+
+## 英文版
+
+英文版 (`網址/en/`) 不是另外一份網站：發佈前 `python3 -m english.build` 會讀中文版的程式，把中文字換成 `english/words/` 裡的英文，產生 `site/en/`（不存進 git）。所以**中文版照常改就好**，排版、顏色、功能會自動跟著變。
+
+新增或改了看得到的中文字，就要補英文，不然 `tests/test_english.py` 會失敗、網站不會更新：
+
+1. 跑 `python3 -m english.build --missing`，會列出缺英文的字和該放進哪個檔案，例如 `english/words/js/ui/newsView.js.json`。新頁面就新增一個同名的檔案。
+2. 把英文填進去。`${…}` 會寫成 `{0}`、`{1}`，英文裡都要用到，順序可以換。要分單複數寫 `{0|stock|stocks}`，月份寫 `{0:month}`，「億」寫 `{0:yi}`，「萬」寫 `{0:wan}`。
+3. 給程式比對用、不能翻的字（例如資料欄位名）填 `null`。
+4. 同樣的字在兩個地方要翻得不一樣：鍵寫成 `字 @@ 同一行的一段程式`。
+   Pine 範例裡的 `text = "買"` 等號兩邊要留空格，不然會被當成網頁標籤的屬性。
+5. 跑 `python3 -m english.build --unused`，把已經用不到的舊英文刪掉。
+
+| 其他 | 在哪裡 |
+| --- | --- |
+| 到處都會出現的字（買進、收盤價…） | `english/words/common.json` |
+| 資料檔、資料庫訊息裡的固定用詞（產業、券商、除權息…） | `english/words/terms.json`，程式顯示時包 `term()` |
+| 公司和 ETF 的官方英文名稱 | `site/data/names_en.json`，每晚自動更新，沒有英文的顯示中文 |
+| 英文比較長、要調的排版 | `english/files/en.css` |
+| 選語言的規則、換語言按鈕 | `site/index.html` 開頭那一小段、`site/js/i18n.js` |
+
+在自己電腦上看英文版：先跑 `python3 -m english.build`，再打開 `http://localhost:8000/en/`。
+
+## 讓搜尋引擎找得到
+
+| 是什麼 | 在哪裡 |
+| --- | --- |
+| 搜尋結果的標題和說明 | `site/index.html` 的 `<title>`、`description` |
+| 貼連結時的預覽（標題、圖） | 同一個檔案的 `og:` 那幾行，圖是 `site/img/share.png`（1200×630） |
+| 正式網址 (`canonical`)、中英文互指 (`hreflang`) | 同一個檔案。英文版的由 `english/build.py` 換 |
+| 網站地圖 | `site/sitemap.xml` |
+| 網站介紹 | `site/index.html` 的 `site-intro`。直接寫在網頁裡，不要改成程式產生：Google 每個檔案最多讀 2MB，`snapshot.json` 比較大，可能讀不完 |
+| Google Search Console 的驗證碼 | `site/index.html` 有註解的那一行，貼上後要一直留著 |
+
+`#/` 後面的頁面（例如 `#/chart/2330`）Google 不會當成另外一頁。要讓某一頁自己被搜到，要做成有自己網址的網頁，並加進 `sitemap.xml`。
+網址要是換了（例如買了網域），`site/index.html`、`site/sitemap.xml`、`english/build.py` 的 `HOME` 要一起改，`tests/test_search_engines.py` 會檢查有沒有漏。
 
 ## 改的時候要留著的
 
 1. **`data-hook="…"`**：自動測試靠它找按鈕和數字。可以換位置、換 class、換文字、換標籤，但 `data-hook` 和旁邊的 `data-code`、`data-n` 要跟著同一個東西走。
 2. **表單欄位的 `name`**，例如 `name="qty"`：送出時靠它讀值。
 3. **`data-` 開頭的其他屬性和 `id`**：按鈕靠它們知道自己是誰。要改名的話，同一個檔案裡用到的地方一起改。
-4. **`esc()`**：別人寫的文字（策略名稱、會員名稱、公告標題）放進網頁前一定要包 `esc()`，不然別人可以在你的網站上執行程式。
-5. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
-6. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
+4. **`esc()`**：別人寫的文字（策略名稱、指標算出來的標記和線的名稱、會員名稱、公告標題）放進網頁前一定要包 `esc()`，不然別人可以在你的網站上執行程式。
+5. **`Data provided by FinMind`**（`finmindCredit()`）：FinMind 規定的來源文字，用到它的資料的每一頁都要有，字不能改。也不要加「下載 FinMind 資料」的按鈕。
+6. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
+7. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
 
 ## 不要放進 `ui/` 的
 
@@ -48,7 +122,7 @@
 在自己的分支上改，推上 GitHub 開 pull request，會自動跑兩種測試：
 
 - **unit**：計算、資料庫權限、寄信，還有「兩層有沒有分開」（`tests/test_layers.py`）。
-- **browser**：用真的瀏覽器打開每一頁，照使用者的方式按（`tests/browser/`），電腦和手機寬度都有。
+- **browser**：用真的瀏覽器打開每一頁，照使用者的方式按（`tests/browser/`），電腦和手機寬度都有，中文版和英文版各跑一次。
 
 合併到 main 之後，發佈前會再跑一次。**有任何一項沒過，網站就停在原來的版本，不會更新。**
 
@@ -63,6 +137,7 @@ python -m unittest tests.test_layers            # 幾秒鐘，檢查有沒有寫
 
 ```bash
 python -m tests.browser.make_data tests/browser/.data
+python3 -m english.build
 cd tests/browser && npm ci && npx playwright install chromium && npx playwright test
 ```
 

@@ -4,9 +4,11 @@
 // 所以改版面、改字、換配色都不會讓測試失敗；把 data-hook 拿掉或功能壞了才會。
 import { test as base, expect } from 'playwright/test';
 import { readFileSync } from 'node:fs';
-import { Cloud, installFinMind } from './cloud.mjs';
+import { Cloud, installFinMind, FM_TOKEN } from './cloud.mjs';
 
-export { expect };
+export { expect, FM_TOKEN };
+/** 現在測的是英文版嗎？只有要打字給程式比對、或檢查文字的測試才需要分 */
+export const isEnglish = () => test.info().project.name.startsWith('english');
 const data = name => JSON.parse(readFileSync(new URL(`./.data/${name}`, import.meta.url), 'utf8'));
 export const snapshot = data('snapshot.json');
 export const stock = code => snapshot.stocks.find(s => s.code === code);
@@ -31,7 +33,7 @@ export const test = base.extend({
 export const hook = (at, name, more = '') => at.locator(`[data-hook="${name}"]${more}`);
 /** 打開一頁。給 store 的話，先寫進瀏覽器的儲存空間（模擬以前存過的資料） */
 export async function open(page, hash = '#/', { store = null } = {}) {
-  if (store) await page.addInitScript(s => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, store);
+  if (store) await page.addInitScript(s => { if (origin === 'null') return; if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, store);
   await page.goto(hash);
   await expect(hook(page, 'data-date')).toContainText('2026-12-23');
 }
@@ -50,13 +52,30 @@ export async function painted(canvas, atLeast = 5) {
     return seen.size;
   })).toBeGreaterThanOrEqual(atLeast);
 }
+/** 左上角的說明不能蓋到圖：說明那一塊範圍裡不能有漲跌的顏色 */
+export const clearOfText = (canvas, t) => expect.poll(() => canvas.evaluate(c => {
+  const box = c.parentElement.querySelector('.kchart-legend.main').getBoundingClientRect(), at = c.getBoundingClientRect(), k = c.width / at.width;
+  const d = c.getContext('2d').getImageData((box.left - at.left) * k, (box.top - at.top) * k, box.width * k, box.height * k).data;
+  let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) n++;   // 看彩度，底色深淺都適用
+  return n;
+}), t).toBe(0);
 /** 按下去、把下載的檔案讀成文字 */
 export async function downloaded(page, press) {
   const [d] = await Promise.all([page.waitForEvent('download'), press()]);
   return readFileSync(await d.path());
 }
 export const csvRows = buf => buf.toString('utf8').replace(/^\ufeff/, '').trim().split('\r\n');
-export const finmind = (page, code) => installFinMind(page, { snapshotClose: stock(code).close });
+/** 假的 FinMind。token：像使用者已經接上、記在這個瀏覽器；false 就是還沒接 */
+export async function finmind(page, code, { token = true } = {}) {
+  if (token) await page.addInitScript(t => { if (origin === 'null' || localStorage.getItem('fm-seeded')) return; localStorage.setItem('fm-seeded', '1'); localStorage.setItem('private.finmind-token', t); }, FM_TOKEN);
+  return installFinMind(page, { snapshotClose: stock(code)?.close ?? 180 });
+}
+/** 在打開的對話框貼上 token 並送出 */
+export async function pasteToken(page, token = FM_TOKEN, { keep = true } = {}) {
+  await hook(page, 'fm-token').fill(token);
+  await hook(page, 'fm-keep').setChecked(keep);
+  await hook(page, 'dialog-ok').click();
+}
 
 export const USER = { email: 'member@example.com', password: 'correct-horse-9' }, ADMIN = { email: 'admin@example.com', password: 'correct-horse-8' };
 export async function signIn(page, who = USER, { role = 'user', add = true } = {}) {

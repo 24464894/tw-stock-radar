@@ -1,5 +1,5 @@
 // 個股線圖：週期、指標、比較、畫線、多圖、回放、版面、匯出、完整歷史。
-import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind } from './helpers.mjs';
+import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind, clearOfText } from './helpers.mjs';
 
 const canvas = (page, n = 0) => hook(page, 'chart-canvas').nth(n);
 const has = (page, name, word) => expect(cell(page)).toHaveAttribute(`data-${name}`, new RegExp(`(^| )${word}( |$)`));
@@ -41,21 +41,13 @@ test('每一種線圖類型和座標都畫得出來', async ({ page }) => {
   for (const s of ['log', 'pct', 'linear']) { await hook(page, 'chart-scale').selectOption(s); await expect(cell(page)).toHaveAttribute('data-scale', s); }
 });
 
-// 左上角的說明不能蓋到圖：說明那一塊範圍裡不能有漲跌的顏色
-const clearOfText = (page, t) => expect.poll(() => canvas(page).evaluate(c => {
-  const box = c.parentElement.querySelector('.kchart-legend.main').getBoundingClientRect(), at = c.getBoundingClientRect(), k = c.width / at.width;
-  const d = c.getContext('2d').getImageData((box.left - at.left) * k, (box.top - at.top) * k, box.width * k, box.height * k).data;
-  let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) n++;   // 看彩度，底色深淺都適用
-  return n;
-}), t).toBe(0);
-
 test('說明文字不蓋到 K 線和其他每天一根的線圖 @phone', async ({ page }) => {
   await openChart(page, '2330');
   for (const t of ['candle', 'volcandle', 'highlow', 'markers', 'hlc', 'columns']) {
     await hook(page, 'chart-type').selectOption(t);
     await expect(cell(page)).toHaveAttribute('data-type', t);
     await painted(canvas(page));
-    await clearOfText(page, t);
+    await clearOfText(canvas(page), t);
   }
 });
 
@@ -70,7 +62,7 @@ test('磚形圖、新價線、卡吉圖、圈叉圖：畫得出來，設定會�
     seen[t] = Number(await cell(page).getAttribute('data-bars'));
     expect(seen[t], t).toBeGreaterThan(2); expect(seen[t], t).toBeLessThan(130);
     await painted(canvas(page));
-    await clearOfText(page, t);
+    await clearOfText(canvas(page), t);
   }
   await hook(page, 'open-price-set').click();
   await hook(page, 'dialog').locator('[name=m]').selectOption('pct');
@@ -239,10 +231,10 @@ test('讀得到以前存的畫線和線圖設定', async ({ page }) => {
   await expect(cell(page)).toHaveAttribute('data-tf', 'W');
   await expect(cell(page)).toHaveAttribute('data-type', 'hollow');
   await expect(cell(page)).toHaveAttribute('data-scale', 'log');
-  await expect(cell(page)).toHaveAttribute('data-studies', 'boll rsi');
+  await expect(cell(page)).toHaveAttribute('data-studies', 'boll rsi events');       // 除權息的記號是後來加的，舊設定會補上一次
   await page.reload();
   const s = await stored(page, 'tw-stock-radar.workbench');
-  expect(s.studies).toEqual([{ key: 'boll', p: { n: 10, m: 1.5 } }, { key: 'rsi', p: { a: 5, b: 10 }, h: 120 }]);
+  expect(s.studies).toEqual([{ key: 'boll', p: { n: 10, m: 1.5 } }, { key: 'rsi', p: { a: 5, b: 10 }, h: 120 }, { key: 'events', p: {} }]);
 });
 
 test('四張圖、版面存檔再叫回來', async ({ page }) => {
@@ -303,7 +295,7 @@ test('從線圖加價位警示', async ({ page }) => {
 
 const bars = page => cell(page).getAttribute('data-bars').then(Number);
 
-test('完整歷史：打開個股就自動載入，關掉會記得，也能再打開 @phone', async ({ page }) => {
+test('完整歷史：接了 token，打開個股就自動載入，關掉會記得，也能再打開 @phone', async ({ page }) => {
   const asked = await finmind(page, '2330');
   await openChart(page, '2330');
   await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
@@ -312,9 +304,10 @@ test('完整歷史：打開個股就自動載入，關掉會記得，也能再�
   await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'true');
   await painted(canvas(page));
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  await expect.poll(() => asked.length, '股價、法人、融資券，再加除權息、減資、分割').toBe(6);
   await page.reload();                              // 暫存過的不再查
   await expect(hook(page, 'history-note')).toHaveAttribute('data-state', 'on');
-  expect(asked).toHaveLength(3);
+  expect(asked).toHaveLength(6);
   await hook(page, 'long-about').click();
   await hook(page, 'long-off').click();
   await expect(cell(page)).toHaveAttribute('data-bars', '130');
@@ -322,9 +315,8 @@ test('完整歷史：打開個股就自動載入，關掉會記得，也能再�
   await page.reload();
   await expect(cell(page)).toHaveAttribute('data-bars', '130');
   await expect(hook(page, 'toggle-long')).toHaveAttribute('aria-pressed', 'false');
-  expect(asked).toHaveLength(3);                     // 關掉之後不能連出去
-  await hook(page, 'long-open').click();
-  await hook(page, 'dialog-ok').click();
+  expect(asked).toHaveLength(6);                     // 關掉之後不能連出去
+  await hook(page, 'long-open').click();             // token 還在，不用再貼
   await expect.poll(() => bars(page)).toBeGreaterThan(1000);
 });
 

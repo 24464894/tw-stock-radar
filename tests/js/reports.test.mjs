@@ -99,7 +99,7 @@ test('策略：公開後隔天開盤才買，之前不成立；回測會說清�
   assert.ok(c.ok); assert.match(c.warnings.join(), /2026-12-24 才開始保存/);
   const r = backtest(c.prog, data, FREE);
   assert.deepEqual([r.trades[0].signal, r.trades[0].entry], ['2027-03-10', '2027-03-11']);
-  assert.equal(r.reports.since, '2027-03-10'); assert.match(cautions(r).join(), /從 2027-03-10 才有資料.*完整歷史/);
+  assert.equal(r.reports.since, '2027-03-10'); assert.match(cautions(r).join(), /從 2027-03-10 才有資料.*FinMind token/);
   assert.equal(screenLatest(c.prog, data, FREE).rows.length, 1);
   for (const x of ['單季EPS > 0', '不是 單季EPS > 0']) assert.equal(screenLatest(compile(`買進: ${x}`).prog, data, FREE).rows.length, 0, x);
   assert.match(compile('買進: EPS年增 > 0').warnings.join(), /要跟前一季或去年比/);

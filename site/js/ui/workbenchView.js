@@ -1,7 +1,10 @@
 // 個股頁線圖工作台的畫面：工具列、畫線工具、選單、每一格線圖。狀態和計算在 workbench.js。
-import { TF, TYPES, SCALES, GRIDS, INDEXES, toTick, makeContext, chartContext, priceSeries, buildStudies, canStudy, canDraw, canCompare, changeFrom, csvRows, SPANS, spanBars, missingDays, Replay, Desk } from '../workbench.js';
+import { TF, TYPES, SCALES, GRIDS, INDEXES, toTick, makeContext, chartContext, priceSeries, buildStudies, canStudy, canDraw, canCompare, changeFrom, csvRows, SPANS, spanBars, missingDays, prices, Replay, Desk } from '../workbench.js';
 import { isPriceType, priceNote, cleanPriceOpts, PRICE_DEFAULTS, UNIT } from '../priceCharts.js';
 import { STUDIES, STUDY, cleanParams } from '../studies.js';
+import { isMine, NEW } from '../indicator/key.js';
+import { mine, saved, onMine, onDraft, drafting } from '../indicator/list.js';
+import { Live } from '../indicator/live.js';
 import { Drawings, TOOLS, HINT, COLORS } from '../drawings.js';
 import * as userdata from '../userdata.js';
 import * as longHistory from '../longHistory.js';
@@ -11,7 +14,8 @@ import { esc, cls, legendHtml } from './html.js';
 import { KChart } from './kchart.js';
 import { renderDrawings } from './drawingsView.js';
 import { popover, closePopover, dialog, askText, toast, download, downloadCSV } from './widgets.js';
-import { askLong, aboutLong } from './longDialog.js';
+import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
+import { mineMenu, inputsDialog, IndicatorDock } from './indicatorView.js';
 
 const ICON = {
   cursor: 'M4 2l10 8-5 .6L12 16l-2 1-3-5.4L4 15z', trend: 'M3 15L15 3M3 15h.01M15 3h.01', ray: 'M3 15L16 4M3 15h.01M9 10h.01', extend: 'M1 17L17 1M6 12h.01M12 6h.01', arrow: 'M3 15L15 3M8 3h7v7',
@@ -23,7 +27,7 @@ const icon = k => `<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="
 
 export class Workbench {
   /**
-   * els: { toolbar, rail, area, foot }；ctx: { load(code), byCode, gaps(market), exdiv(code), market(), alertLines(code), onActive(code, doc), onLong(code, doc), onAlert(code, price), pickSymbol }
+   * els: { toolbar, rail, area, foot, dock }；ctx: { load(code), byCode, gaps(market), refs(), market(), alertLines(code), onActive(code, doc), onLong(code, doc), onAlert(code, price), onSignal(指標), pickSymbol }
    */
   constructor(els, ctx) {
     Object.assign(this, els, { ctx });
@@ -37,6 +41,14 @@ export class Workbench {
       const d = this.cells[this.active]?.draw;
       if (d?.key(e)) { e.preventDefault(); this.syncRail(); this.cells[this.active].chart.draw(); }
     });
+    this.writer = new IndicatorDock(this.dock, {
+      added: (key, name) => { const msg = this.desk.addMine(key, name); this.refresh(); return msg; },
+      gone: key => { this.desk.removeStudy(key); this.refresh(); },
+      state: key => this.cell()?.live.state(key), fields: key => this.cell()?.live.fields(key) || [], settings: key => this.studySettings(key),
+      alert: item => this.ctx.onSignal(item),
+    });
+    onDraft(() => this.redraw());
+    onMine(() => { if (this.s.studies.some(s => isMine(s.key))) { this.desk.follow(saved); this.redraw(); } });
     userdata.onChange(kind => { if (kind === 'drawings') for (const c of this.cells) c.reloadDrawings(); });
   }
 
@@ -77,6 +89,21 @@ export class Workbench {
   }
   render(opts) { for (const c of this.cells) c.render(opts); this.syncToolbar(); }
   refresh() { this.render({ keepView: true }); }
+  /** 等這一輪的事情都做完再重畫一次 */
+  redraw() { this.later ??= setTimeout(() => { this.later = null; this.refresh(); }); }
+  /** 線圖上要畫的指標：開著的，加上正在寫、還沒存的 */
+  get studies() { return [...this.s.studies, ...drafting().filter(d => !this.desk.study(d.key))]; }
+  /** 打開編輯器寫指標。key 是要改的那一個，沒給就是新的 */
+  write(key = null) {
+    if (this.desk.study(key)?.off) this.desk.hideStudy(key);
+    this.writer.open(key ? mine().find(m => m.key === key) || null : null);
+  }
+  /** 從網址打開 (route.js)：'new' 寫新的，不然是編號，加到線圖上 */
+  arrive(id) {
+    if (id === 'new') { this.write(); return; }
+    const put = () => { const m = mine().find(x => x.id === id); if (!m) return false; const msg = this.desk.addMine(m.key, m.name); if (msg) toast(msg, true); else toast(`已把「${m.name}」加到線圖`); this.redraw(); return true; };
+    if (!put()) { const off = onMine(() => { if (put()) off(); }); }      // 帳號裡的還沒讀完
+  }
 
   // ---------- 上方工具列 ----------
   buildToolbar() {
@@ -85,11 +112,13 @@ export class Workbench {
       <select data-hook="chart-type" data-k="type" aria-label="線圖類型">${[...new Set(TYPES.map(t => t[2]))].map(g => `<optgroup label="${g}">${TYPES.filter(t => t[2] === g).map(([k, t, , d]) => `<option value="${k}" title="${d}">${t}</option>`).join('')}</optgroup>`).join('')}</select>
       <button class="tb" data-act="price" data-hook="open-price-set">設定</button>
       <button class="tb" data-act="studies" data-hook="open-studies"><b>＋</b> 指標 <i id="study-n"></i></button>
+      <button class="tb write" data-act="write" data-hook="write-indicator" title="用 Pine Script 自己寫指標，直接畫在這張圖上">寫指標</button>
       <button class="tb" data-act="compare" data-hook="open-compare" title="跟其他股票或大盤比漲跌幅">比較 <i id="cmp-n"></i></button>
       <select data-hook="chart-scale" data-k="scale" aria-label="價格座標">${SCALES.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+      <button class="tb" data-act="adj" data-hook="toggle-adj" title="把除權息、減資和分割留下的缺口接起來。以現在的價格為準，換算以前的價格">還原股價</button>
       <button class="tb" data-act="alert" data-hook="open-alert" title="股價碰到某個價位時提醒">＋ 警示</button>
       <button class="tb" data-act="replay" data-hook="toggle-replay" title="從過去某一天開始，一根一根往後看">回放</button>
-      <button class="tb" data-act="long" data-hook="toggle-long" title="補上多年的 K 線、三大法人和融資融券">完整歷史</button>
+      <button class="tb" data-act="long" data-hook="toggle-long" title="用你的 FinMind token 補上多年的 K 線、三大法人和融資融券">完整歷史</button>
       <span class="spacer"></span>
       <select data-hook="chart-grid" data-k="grid" aria-label="圖表數量">${GRIDS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
       <button class="tb" data-act="layouts" data-hook="open-layouts">版面</button>
@@ -113,6 +142,7 @@ export class Workbench {
     sc.disabled = comparing; sc.title = sc.disabled ? '比較時固定用漲跌幅座標' : '';
     this.toolbar.querySelector('#study-n').textContent = this.s.studies.length || '';
     this.toolbar.querySelector('#cmp-n').textContent = (cmpOk && this.s.compare.length) || '';
+    const adj = this.toolbar.querySelector('[data-act=adj]'); adj.classList.toggle('on', this.s.adj); adj.setAttribute('aria-pressed', this.s.adj);
     this.toolbar.querySelector('[data-act=replay]').classList.toggle('on', Boolean(this.desk.replay));
     longHistory.isOn().then(v => { const b = this.toolbar.querySelector('[data-act=long]'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
   }
@@ -122,7 +152,8 @@ export class Workbench {
     this.foot.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.span) { for (const c of this.cells) c.showSpan(Number(b.dataset.span)); return; }
-      if (b.dataset.a === 'about') aboutLong().then(off => { if (off) this.reloadAll('已關掉完整歷史'); });
+      if (b.dataset.a === 'about') aboutLong().then(changed => { if (changed) this.reloadAll(); });
+      if (b.dataset.a === 'change') askLong({ change: true }).then(yes => { if (yes) this.reloadAll(); });
       if (b.dataset.a === 'open') this.toggleLong();
       if (b.dataset.a === 'retry') { longHistory.retry(); this.cell().loadLong(this.cell().code); }
     });
@@ -131,18 +162,24 @@ export class Workbench {
   syncFoot() {
     const c = this.cell(), el = this.foot.querySelector('p'); if (!el) return;
     if (!c?.doc?.bars.length) { el.innerHTML = ''; return; }
-    const { bars, long } = c.doc, from = `${esc(bars[0][0])} 起，${bars.length.toLocaleString()} 天`, btn = (a, t) => `<button class="link-btn" data-a="${a}" data-hook="long-${a}">${t}</button>`;
+    const { long } = c.doc, { bars } = c.shown || c.doc, from = `${esc(bars[0][0])} 起，${bars.length.toLocaleString()} 天`, btn = (a, t) => `<button class="link-btn" data-a="${a}" data-hook="long-${a}">${t}</button>`;
     el.dataset.state = long ? 'on' : c.long;
     el.dataset.days = bars.length;
-    el.innerHTML = long ? `${from}。多年歷史由你的瀏覽器向 FinMind 查 ${btn('about', '說明')}`
+    el.innerHTML = long ? `${from}。${finmindCredit()} ${btn('about', '說明')}`
       : c.long === 'loading' ? `正在向 FinMind 查多年歷史，先看本站的 ${from}`
-        : c.long === 'failed' ? `<span class="warn-text">${esc(c.longError)}</span>，先看本站的 ${from} ${btn('retry', '再試一次')}`
-          : `${from} ${btn('open', '載入多年歷史')}`;
+        : c.long === 'failed' ? `<span class="warn-text">${esc(c.longError)}</span>，先看本站的 ${from} ${btn('retry', '再試一次')} ${c.needsToken ? btn('change', '換一個 token') : btn('about', '說明')}`
+          : `${from} ${btn('open', openLabel())}`;
+    if (c.adj?.stop && c.long !== 'loading') el.innerHTML += `<span data-hook="adj-stop">${c.adjStop()}</span>`;
   }
 
   // ---------- 完整歷史 ----------
   async toggleLong() {
     if (await longHistory.isOn()) { await longHistory.setOn(false); this.reloadAll('已關掉完整歷史'); } else if (await askLong()) this.reloadAll();
+  }
+  /** 還原股價：有在比較的話，別檔的除權息也要先查 */
+  async toggleAdj() {
+    this.desk.setOption('adj', !this.s.adj); this.refresh(); this.syncFoot();
+    if (this.s.adj && this.s.compare.length) { await this.loadCompare(); this.refresh(); }
   }
   async reloadAll(say) {
     if (say) toast(say);
@@ -163,12 +200,14 @@ export class Workbench {
     if (b.dataset.tf) { this.desk.setTf(b.dataset.tf); this.cell().render(); this.syncToolbar(); return; }
     const act = b.dataset.act;
     if (act === 'studies') this.studyMenu(b);
+    if (act === 'write') this.write();
     if (act === 'compare') this.compareMenu(b);
     if (act === 'price') this.priceSettings();
     if (act === 'layouts') this.layoutMenu(b);
     if (act === 'more') this.moreMenu(b);
     if (act === 'replay') { if (this.desk.replay) this.stopReplay(); else this.startReplay(); }
     if (act === 'long') this.toggleLong();
+    if (act === 'adj') this.toggleAdj();
     if (act === 'alert') this.ctx.onAlert(this.cell().code, null);
   }
 
@@ -197,7 +236,7 @@ export class Workbench {
       const typeName = TYPES.find(t => t[0] === this.s.type)[1], on = new Set(this.s.studies.map(s => s.key)), groups = [...new Set(STUDIES.map(s => s.group))];
       const q = el.q || '';
       el.innerHTML = `<div class="pop-head"><input type="search" placeholder="找指標" value="${esc(q)}" aria-label="找指標"><button class="link-btn" data-reset>恢復預設</button></div>
-        <div class="pop-scroll">${groups.map(g => {
+        <div class="pop-scroll">${mineMenu(q, on, canStudy(this.s.type, NEW), typeName)}${groups.map(g => {
           const list = STUDIES.filter(s => s.group === g && (!q || `${s.label}${s.key}${s.desc || ''}`.toLowerCase().includes(q.toLowerCase())));
           return list.length ? `<div class="pop-title">${g}</div>${list.map(s => `<div class="study ${on.has(s.key) ? 'on' : ''}">
             <button data-hook="study-${s.key}" data-s="${s.key}" aria-pressed="${on.has(s.key)}"><span class="ck">${on.has(s.key) ? '✓' : ''}</span><span><b>${s.label}</b>${canStudy(this.s.type, s.key) ? (s.desc ? `<small>${s.desc}</small>` : '') : `<small>${typeName}用不到，換回 K 線就會出現</small>`}</span></button>
@@ -210,14 +249,26 @@ export class Workbench {
     el?.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.g) { closePopover(); this.studySettings(b.dataset.g); return; }
+      if (b.dataset.edit || 'new' in b.dataset) { closePopover(); this.write(b.dataset.edit); return; }
       if ('reset' in b.dataset) this.desk.resetStudies();
+      else if (b.dataset.mine) this.toggleMine(b.dataset.mine, b.dataset.name);
       else this.toggleStudy(b.dataset.s);
       const top = el.querySelector('.pop-scroll').scrollTop;
       this.refresh(); draw(el); el.querySelector('.pop-scroll').scrollTop = top;
     });
   }
+  toggleMine(key, name) {
+    if (this.desk.study(key)) { this.desk.removeStudy(key); return; }
+    const msg = this.desk.addMine(key, name); if (msg) toast(msg, true);
+  }
   toggleStudy(key) { const msg = this.desk.toggleStudy(key); if (msg) toast(msg, true); }
   async studySettings(key) {
+    if (isMine(key)) {
+      const st = this.desk.study(key), fields = this.cell().live.fields(key); if (!st || !fields.length) return;
+      const p = await inputsDialog(st.name, fields, st.p);
+      if (p) { this.desk.setStudy(key, p); this.refresh(); }
+      return;
+    }
     const st = this.desk.study(key), def = STUDY[key]; if (!st || !def.params.length) return;
     const p = cleanParams(key, st.p);
     const res = await dialog({ title: `${def.label} 設定`, extra: '<button type="button" class="btn" data-def>預設值</button>',
@@ -283,9 +334,13 @@ export class Workbench {
       closePopover();
       const c = this.cell(); if (!c.x) return;
       if (m === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else this.area.closest('.chart-view').requestFullscreen?.(); return; }
-      const last = c.raw.times.at(-1), name = `${c.code}_${last}`, type = TYPES.find(t => t[0] === this.s.type);
-      if (m === 'png') c.chart.toImage(`${c.doc.name} ${c.code}  ${TF.find(t => t[0] === c.tf)[1]}線${c.x.byPrice ? ` ${type[1]} ${priceNote(type[0], this.s.price[type[0]], c.x.box)}` : ''}  ${last}`).toBlob(b => download(`${name}.png`, b));
-      if (m === 'csv') downloadCSV(`${name}.csv`, csvRows(c.doc, c.raw, c.tf));
+      const last = c.raw.times.at(-1), type = TYPES.find(t => t[0] === this.s.type), name = adj => `${c.code}_${last}${adj ? '_還原' : ''}`;
+      if (m === 'png') c.chart.toImage(`${c.doc.name} ${c.code}  ${TF.find(t => t[0] === c.tf)[1]}線${c.adj ? ' 還原股價' : ''}${c.x.byPrice ? ` ${type[1]} ${priceNote(type[0], this.s.price[type[0]], c.x.box)}` : ''}  ${last}${c.doc.long ? `  ${longHistory.CREDIT}` : ''}`).toBlob(b => download(`${name(c.adj)}.png`, b));
+      if (m === 'csv') {      // FinMind 不准網站提供它的原始資料下載，只匯出本站自己的日子，還原也只用本站自己存的參考價
+        const own = c.doc.own || c.doc, p = prices(own, { on: Boolean(c.adj), fin: null, refs: this.ctx.refs(), upto: this.desk.upto });
+        downloadCSV(`${name(p.adj)}.csv`, csvRows(p.doc, makeContext(p.doc, c.tf, this.desk.upto, p.marks), c.tf, p.adj));
+        if (c.doc.own) toast('只匯出本站自己的資料，FinMind 的歷史不能下載');
+      }
     });
   }
 
@@ -370,7 +425,8 @@ function priceLegend(type, x, i) {
 // ---------- 一格線圖 ----------
 class Cell {
   constructor(wb, i) {
-    this.wb = wb; this.i = i; this.code = null; this.doc = null; this.x = null;
+    this.wb = wb; this.i = i; this.code = null; this.doc = null; this.x = null; this.fin = null; this.adj = null;
+    this.live = new Live(() => { this.again ??= setTimeout(() => { this.again = null; this.render({ keepView: true }); }); });
     this.el = document.createElement('div'); this.el.className = 'wb-cell'; this.el.dataset.hook = 'chart-cell';
     this.box = document.createElement('div'); this.box.className = 'wb-chart';
     this.el.appendChild(this.box); wb.area.appendChild(this.el);
@@ -385,7 +441,10 @@ class Cell {
     this.chart.legendLayer.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.set) wb.studySettings(b.dataset.set);
-      if (b.dataset.off) { wb.toggleStudy(b.dataset.off); wb.refresh(); }
+      if (b.dataset.off) { if (isMine(b.dataset.off)) wb.desk.removeStudy(b.dataset.off); else wb.toggleStudy(b.dataset.off); wb.refresh(); }
+      if (b.dataset.hide) { wb.desk.hideStudy(b.dataset.hide); wb.refresh(); }
+      if (b.dataset.edit) wb.write(b.dataset.edit);
+      if (b.dataset.again) this.live.retry(b.dataset.again);
       if (b.dataset.cmp) { wb.desk.removeCompare(b.dataset.cmp); wb.refresh(); }
     });
     this.chart.canvas.addEventListener('contextmenu', e => {
@@ -396,7 +455,7 @@ class Cell {
   }
   get tf() { return this.wb.desk.tf(this.i); }
   showSpan(months) { if (this.x?.bars.length) this.chart.showLast(Math.max(5, spanBars(this.x.times, months))); }
-  destroy() { this.chart.destroy(); this.el.remove(); }
+  destroy() { clearTimeout(this.again); this.live.close(); this.chart.destroy(); this.el.remove(); }
 
   async load(code) {
     this.want = code;
@@ -407,7 +466,7 @@ class Cell {
     }
     if (this.want !== code) return;       // 使用者已經切到別檔
     const fresh = this.code !== code;
-    this.code = code; this.doc = doc; this.long = 'off';
+    this.code = code; this.doc = doc; this.long = 'off'; this.fin = null; this.finState = 'off';
     this.reloadDrawings();
     this.render({ keepView: !fresh });
     if (this === this.wb.cell()) { this.wb.syncToolbar(); this.wb.syncRail(); }
@@ -415,7 +474,7 @@ class Cell {
   }
   /** 先畫本站的資料，完整歷史查到了再換上去。查不到不擋畫面，說明寫在線圖下方 */
   async loadLong(code) {
-    const doc = this.doc, still = () => this.want === code && this.doc === doc, state = (s, why = '') => { this.long = s; this.longError = why; if (this === this.wb.cell()) this.wb.syncFoot(); };
+    const doc = this.doc, still = () => this.want === code && this.doc === doc, state = (s, err = null) => { this.long = s; this.longError = err?.message || ''; this.needsToken = longHistory.needsToken(err); if (this === this.wb.cell()) this.wb.syncFoot(); };
     state('off');
     if (!await longHistory.isOn() || !still()) return;
     state('loading');
@@ -425,11 +484,30 @@ class Cell {
     try {
       const long = await longHistory.extend(doc);
       if (!still()) return;
+      // 開著還原股價就等除權息一起換上去，圖才不會先短後長
+      if (this.wb.s.adj) await this.loadActs(code, still);
+      if (!still()) return;
       this.doc = long;
       this.render({ keepView: true });
       state('on');
+      if (this.finState === 'off') this.loadActs(code, () => this.want === code && this.doc === long).then(ok => { if (ok) { this.render({ keepView: true }); if (this === this.wb.cell()) this.wb.syncFoot(); } });
       if (this === this.wb.cell() && !this.wb.desk.replay) this.wb.ctx.onLong(code, long);
-    } catch (err) { if (still()) state('failed', err.message); }
+    } catch (err) { if (still()) state('failed', err); }
+  }
+  /** 這一檔每次除權息、減資、分割的參考價。查不到就用本站自己存的，線圖會寫只還原到哪一天。回傳有沒有查到 */
+  async loadActs(code, still) {
+    this.finState = 'loading';
+    const got = await longHistory.getActs(code).catch(() => null);
+    if (!still()) return false;
+    this.fin = got; this.finState = got ? 'on' : 'failed';
+    return true;
+  }
+  /** 還原股價為什麼只畫到這一天 */
+  adjStop() {
+    const { stop, start } = this.adj, day = esc(start);
+    if (stop.early) return `。${day} 以前看不出哪天除權息，還原股價不畫`;
+    const more = this.fin ? '' : this.finState === 'failed' ? '（這次沒查到 FinMind 的除權息）' : longHistory.hasToken() ? '（打開完整歷史可以看更早）' : '（接上 FinMind token 可以看更早）';
+    return `。還原股價從 ${day} 開始，更早的查不到除權息參考價，先不畫${more}`;
   }
   reloadDrawings() {
     if (!this.code || this.saving) return;
@@ -450,19 +528,23 @@ class Cell {
 
   render({ keepView = false } = {}) {
     if (!this.doc) return;
-    const { wb, doc } = this, { s, replay, upto } = wb.desk, multi = wb.cells.length > 1;
-    const raw = this.raw = makeContext(doc, this.tf, upto, wb.ctx.exdiv(this.code)), m = raw.bars.length;
+    const { wb } = this, { s, replay, upto } = wb.desk, from = { on: s.adj, fin: this.fin, refs: wb.ctx.refs() }, { doc, adj, marks } = prices(this.doc, { ...from, upto }), multi = wb.cells.length > 1;
+    this.shown = doc; this.adj = adj; this.draw.basis = adj && { factorAt: adj.factorAt, from: adj.stop ? adj.start : '' };
+    const raw = this.raw = makeContext(doc, this.tf, upto, marks), m = raw.bars.length;
     if (!m) { this.x = raw; this.chart.setData([], []); this.note('<b>這段期間沒有資料</b>'); return; }
-    const type = TYPES.find(t => t[0] === s.type), x = this.x = chartContext(raw, s.type, s.price, upto ? makeContext(doc, this.tf).bars : raw.bars);
+    const type = TYPES.find(t => t[0] === s.type), x = this.x = chartContext(raw, s.type, s.price, upto ? makeContext(prices(this.doc, from).doc, this.tf).bars : raw.bars);
     const n = x.bars.length;
     this.chart.byPrice = Boolean(x.byPrice); this.chart.unit = UNIT[s.type];
     if (!n) { this.chart.setData([], []); this.mark(); this.note(`<b>還畫不出${type[1]}</b>這段期間的漲跌太小，連一${UNIT[s.type]}都不到。按上方的「設定」調小一點，或打開「完整歷史」。`); return; }
-    const tools = q => `<span class="lg-tools">${q.hasParams ? `<button data-set="${q.key}" title="設定">⚙</button>` : ''}<button data-off="${q.key}" title="移除">✕</button></span>`;
-    const cmp = wb.desk.compareLines(this.code, x).map(c => ({ ...c, color: PAL[c.k] })), { overlays, panes: subs, folded, unfit } = buildStudies(x, s.studies, cmp.length > 0, s.type);
-    const main = [priceSeries(x, s.type)], rows = [], area = this.el.clientHeight || 600;
+    const own = q => (q.key === NEW ? '' : `<button data-edit="${q.key}" data-hook="legend-edit" title="改程式">✎</button><button data-hide="${q.key}" data-hook="legend-hide" title="${q.off ? '顯示' : '先隱藏'}">${q.off ? '顯示' : '隱藏'}</button>`);
+    const tools = q => (q.mine && (!q.tools || q.key === NEW) ? '' : `<span class="lg-tools">${q.mine ? own(q) : ''}${q.hasParams ? `<button data-set="${q.key}" title="設定">⚙</button>` : ''}<button data-off="${q.key}" title="移除">✕</button></span>`), again = q => (q.legend(0).some(t => t.again) ? `<button data-again="${q.key}" data-hook="legend-again">再試一次</button>` : ''), text = (q, i) => `<span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}${q.mine === 'error' ? again(q) : ''}${tools(q)}`
+    const cmp = wb.desk.compareLines(this.code, x).map(c => ({ ...c, color: PAL[c.k] })), { overlays, panes: allSubs, folded, unfit, paint } = buildStudies(x, wb.studies, cmp.length > 0, s.type, this.live);
+    const area = this.el.clientHeight || 600, subs = wb.writer.ed.isOpen && area < 330 ? allSubs.filter(q => q.mine) : allSubs;     // 手機上邊寫邊看，圖很矮：先收起內建的副圖，關掉編輯器就回來
+    this.live.keep(wb.studies.map(q => q.key));
+    const main = [priceSeries(x, s.type, paint)], rows = [];
     const auto = Math.max(64, Math.min(140, Math.round(area * (subs.length > 3 ? 0.12 : subs.length > 1 ? 0.16 : 0.2))));
-    for (const q of overlays) { main.push(...q.series); if (q.legend) rows.push(i => `<div class="lg-row"><span class="lg-name">${q.label}</span>${legendHtml(q.legend(i))}${tools(q)}</div>`); }
-    const panes = subs.map(q => ({ key: q.key, height: q.height || auto, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => `<span class="lg-name">${q.label}</span>${legendHtml(q.legend(i))}${tools(q)}` }));
+    for (const q of overlays) { main.push(...q.series); if (q.legend) rows.push(i => `<div class="lg-row" data-hook="legend-${q.key}">${text(q, i)}</div>`); }
+    const panes = subs.map(q => ({ key: q.key, height: q.height || auto, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => text(q, i) }));
     // 副圖太多時，主圖至少留 45%
     const sum = panes.reduce((t, p) => t + p.height, 0), room = (area - 24) * 0.55;
     if (sum > room) panes.forEach(p => { p.height = Math.max(48, p.height * room / sum); });
@@ -485,28 +567,31 @@ class Cell {
 const note = `${priceNote(s.type, s.price[s.type], x.box)}，只看收盤價${overlays.length + subs.length ? `，指標每${UNIT[s.type]}算一次` : ''}`;
       rows.push(() => `<div class="lg-row lg-wrap"><span class="lg-muted" data-hook="price-note">${note}${x.fresh ? `。分割或減資後，還沒走出新的一${UNIT[s.type]}` : ''}</span>${off.length ? `<span class="lg-muted" data-hook="price-off">先收起：${off.join('、')}</span>` : ''}</div>`);
     }
-    const tfName = TF.find(t => t[0] === this.tf)[1], market = doc.market === 'TWSE' ? '上市' : doc.market === 'TPEx' ? '上櫃' : '';
+    // 只還原到某一天：那一天進到畫面裡才說，平常寫在線圖下方
+    if (adj?.stop) rows.push(() => (this.chart.visibleRange()[0] <= 1 ? `<div class="lg-row lg-wrap"><span class="lg-muted" data-hook="adj-note">${this.adjStop().slice(1)}</span></div>` : ''));
+    if (adj && cmp.some(c => c.code === '@TAIEX')) rows.push(() => '<div class="lg-row"><span class="lg-muted" data-hook="adj-taiex">加權指數沒有把股利算進去</span></div>');
+    const px = v => (adj ? fmt(v) : v), tfName = TF.find(t => t[0] === this.tf)[1], market = doc.market === 'TWSE' ? '上市' : doc.market === 'TPEx' ? '上櫃' : '';
     const sign = v => (v > 0 ? '+' : '');
     panes.unshift({ key: 'main', series: main, fmt: v => fmt(v, 2), lastTag: () => ({ value: raw.c[m - 1], color: (raw.chg[m - 1] ?? 0) < 0 ? DOWN : UP }),
       legend: i => {
         const b = x.bars[i], g = x.chg[i];
-        return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${x.byPrice ? `<span class="pill">${type[1]}</span>` : ''}${multi ? '' : `<span class="pill">${market}</span>`}${replay ? '<span class="pill replay">回放中</span>' : ''}${doc.long ? '<span class="pill" title="本站沒有的日子由 FinMind 提供">資料來源 FinMind</span>' : ''}</div>
-          ${x.byPrice ? priceLegend(s.type, x, i) : `<div class="lg-ohlc ${cls(g ?? 0)}"><span><em>開</em>${b[1]}</span><span><em>高</em>${b[2]}</span><span><em>低</em>${b[3]}</span><span data-hook="legend-close"><em>收</em>${b[4]}</span>
+        return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${adj ? '<span class="pill adj" data-hook="adj-pill" title="以前的價格已經換算成現在的基準，不是當天真正的成交價">還原</span>' : ''}${x.byPrice ? `<span class="pill">${type[1]}</span>` : ''}${multi ? '' : `<span class="pill">${market}</span>`}${replay ? '<span class="pill replay">回放中</span>' : ''}${doc.long ? `<span class="pill" title="本站沒有的日子由 FinMind 提供">${longHistory.CREDIT}</span>` : ''}</div>
+          ${x.byPrice ? priceLegend(s.type, x, i) : `<div class="lg-ohlc ${cls(g ?? 0)}"><span><em>開</em>${px(b[1])}</span><span><em>高</em>${px(b[2])}</span><span><em>低</em>${px(b[3])}</span><span data-hook="legend-close"><em>收</em>${px(b[4])}</span>
           <span>${g === null ? '' : `${sign(g)}${fmt(g)} (${sign(g)}${fmt(x.pct(i))}%)`}</span><span><em>量</em>${b[5].toLocaleString()} 張</span><span class="date">${esc(b[0])}</span></div>`}
           ${lostAt.has(i) ? `<div class="lg-row"><span class="lg-muted" data-hook="legend-gap">前面少一天：${esc(lostAt.get(i).join('、'))} 本站沒有資料</span></div>` : ''}
           ${rows.map(r => r(i)).join('')}`;
       } });
     this.chart.scaleMode = cmp.length ? 'pct' : s.scale;
     this.chart.setData(x.bars, panes, { keepView });
-    this.mark();
-    this.note(this.tf === 'D' && m < 20 && !replay ? `<b>資料累積中</b>從 ${esc(raw.times[0])} 開始，目前 ${m} 根 K 線。官方開放資料每天只提供當天，K 線和指標會一天天長出來。` : null);
+    this.mark(); if (this === wb.cell()) wb.writer.sync();
+    this.note(adj?.stop ? null : this.tf === 'D' && m < 20 && !replay ? `<b>資料累積中</b>從 ${esc(raw.times[0])} 開始，目前 ${m} 根 K 線。官方開放資料每天只提供當天，K 線和指標會一天天長出來。` : null);
   }
 
   /** 自動測試讀的狀態 */
   mark() {
     const s = this.wb.s;
-    Object.assign(this.el.dataset, { code: this.code || '', tf: this.tf, bars: this.x?.bars.length ?? 0, last: this.raw?.times.at(-1) ?? '', gaps: this.gapDays || '', type: s.type, scale: this.chart.scaleMode,
-      studies: s.studies.map(q => q.key).join(' '), compare: s.compare.join(' '), shapes: this.draw.shapes.length });
+    Object.assign(this.el.dataset, { code: this.code || '', tf: this.tf, bars: this.x?.bars.length ?? 0, last: this.raw?.times.at(-1) ?? '', gaps: this.gapDays || '', type: s.type, scale: this.chart.scaleMode, adj: this.adj ? this.adj.start : '', events: this.raw?.events.filter(e => e.ref !== null).length ?? 0,
+      studies: s.studies.map(q => q.key).join(' '), compare: s.compare.join(' '), mine: this.wb.studies.filter(q => isMine(q.key)).map(q => (q.off ? 'off' : this.live.state(q.key)?.status ?? 'none')).join(' '), shapes: this.draw.shapes.length });
   }
 
   // 選到圖形時的小工具列

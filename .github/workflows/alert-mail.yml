@@ -20,8 +20,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   mail:
-    # 手動更新資料不會寄信，只有每晚的排程會；而且只在 main 上跑
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule'))
+    # 手動更新資料不會寄信，只有每晚自動的會（GitHub 排程，或 Supabase 定時器叫的）；而且只在 main 上跑。
+    # 一晚跑好幾次也不會重複寄：每個會員每個交易日只登記一次 (mail_claim)。
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.display_title == '每晚自動更新')))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

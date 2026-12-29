@@ -28,10 +28,10 @@ export function events(doc, code) {
 }
 
 const starts = (r, q) => r.code.startsWith(q), like = (r, q) => starts(r, q) || r.name.toUpperCase().includes(q);
-/** f: { q 搜尋, chg 今天至少漲幾 %, price 股價至少, amt IEX 成交值至少幾百萬美元 }，空白就不限 */
+/** f: { only 只留這些代號 (Set)，沒給就不限, q 搜尋, chg 今天至少漲幾 %, price 股價至少, amt IEX 成交值至少幾百萬美元 }，空白就不限 */
 export function pick(list, f, sort) {
   const q = (f.q || '').trim().toUpperCase(), min = (v, x, k = 1) => x === '' || !has(x) || !Number.isFinite(Number(x)) || (has(v) && v >= Number(x) * k);
-  const got = list.filter(r => (!q || like(r, q)) && min(r.chg, f.chg) && min(r.close, f.price) && min(r.amt, f.amt, 1e6));
+  const got = list.filter(r => (!f.only || f.only.has(r.code)) && (!q || like(r, q)) && min(r.chg, f.chg) && min(r.close, f.price) && min(r.amt, f.amt, 1e6));
   const by = { up: (a, b) => (b.chg ?? -1e9) - (a.chg ?? -1e9), down: (a, b) => (a.chg ?? 1e9) - (b.chg ?? 1e9), week: (a, b) => (b.total ?? -1e9) - (a.total ?? -1e9), amt: (a, b) => b.amt - a.amt }[sort];
   got.sort(by);
   return q ? [...got.filter(r => r.code === q), ...got.filter(r => r.code !== q && starts(r, q)), ...got.filter(r => !starts(r, q))] : got;
@@ -47,8 +47,10 @@ export function halfHours(doc, code) {
 /** 沒指定股票時看哪一檔 */
 export const firstCode = list => (list.some(r => r.code === 'NVDA') ? 'NVDA' : pick(list, {}, 'amt')[0]?.code);
 
-/** 雅虎財經上這一檔的網址，只當連結用。寫法跟 IEX 不同的代號要換；換不了的（權證、單位）就不給連結 */
-export function yahoo(code) {
+/** 雅虎財經和 FinMind 用的代號。寫法跟 IEX 不同的要換 (BRK.B → BRK-B)；換不了的（權證、單位）是 null */
+export function dashSymbol(code) {
   const m = /^([A-Z]+)(?:([.-])([A-Z]))?$/.exec(code);
-  return m ? `https://finance.yahoo.com/quote/${m[1]}${m[2] ? `-${m[2] === '-' ? 'P' : ''}${m[3]}` : ''}/` : null;
+  return m ? `${m[1]}${m[2] ? `-${m[2] === '-' ? 'P' : ''}${m[3]}` : ''}` : null;
 }
+/** 雅虎財經上這一檔的網址，只當連結用 */
+export const yahoo = code => { const s = dashSymbol(code); return s && `https://finance.yahoo.com/quote/${s}/`; };

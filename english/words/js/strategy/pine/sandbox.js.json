@@ -1,0 +1,7 @@
+{
+ "Pine 引擎下載失敗，請檢查網路再試一次": "Couldn't download the Pine engine. Check your connection and try again",
+ "Pine 引擎載入太久，請重新整理網頁再試": "The Pine engine took too long to load. Please refresh the page and try again",
+ "Pine 引擎在這個瀏覽器跑不起來，請更新瀏覽器再試": "The Pine engine can't run in this browser. Please update it and try again",
+ "算太久了，已經停下來。請減少迴圈或縮小股票範圍": "That took too long, so it was stopped. Use fewer loops or fewer stocks",
+ "這個策略送出的資料不正常，已經停下來": "This strategy sent back abnormal data, so it was stopped"
+}

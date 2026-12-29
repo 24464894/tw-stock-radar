@@ -1,8 +1,8 @@
 {
  "demo": false,
- "latest_trading_date": "2026-12-24",
- "generated_at": "2026-12-25T22:44:08+08:00",
- "stock_count": 2373,
+ "latest_trading_date": "2026-12-29",
+ "generated_at": "2026-12-29T22:45:14+08:00",
+ "stock_count": 2377,
  "license": {
   "name": "政府資料開放授權條款-第1版",
   "url": "https://data.gov.tw/license"
@@ -52,6 +52,11 @@
    "key": "profile_tpex",
    "name": "金管會證期局｜上櫃公司基本資料",
    "dataset": "https://data.gov.tw/dataset/25036"
+  },
+  {
+   "key": "etf_twse",
+   "name": "金管會證期局｜基金基本資料彙總表",
+   "dataset": "https://data.gov.tw/dataset/157399"
   },
   {
    "key": "rev_twse",
@@ -119,6 +124,11 @@
    "dataset": "https://data.gov.tw/dataset/11634"
   },
   {
+   "key": "exright_tpex",
+   "name": "證券櫃檯買賣中心｜上櫃股票除權除息計算結果表",
+   "dataset": "https://data.gov.tw/dataset/11633"
+  },
+  {
    "key": "punish_twse",
    "name": "臺灣證券交易所｜集中市場公布處置股票",
    "dataset": "https://data.gov.tw/dataset/29082"
@@ -151,36 +161,36 @@
  "last_run": {
   "twse_quotes": {
    "ok": true,
-   "rows": 1339,
-   "date": "2026-12-24",
+   "rows": 1343,
+   "date": "2026-12-29",
    "change_up_down": [
-    862,
-    356
+    1036,
+    214
    ]
   },
   "twse_margin": {
    "ok": true,
    "rows": 1317,
-   "date": "2026-12-24"
+   "date": "2026-12-29"
   },
   "tpex_quotes": {
    "ok": true,
-   "rows": 986,
-   "date": "2026-12-24",
+   "rows": 994,
+   "date": "2026-12-29",
    "change_up_down": [
-    550,
-    331
+    644,
+    276
    ]
   },
   "tpex_margin": {
    "ok": true,
    "rows": 931,
-   "date": "2026-12-24"
+   "date": "2026-12-29"
   },
   "tpex_insti": {
    "ok": true,
-   "rows": 871,
-   "date": "2026-12-24"
+   "rows": 862,
+   "date": "2026-12-29"
   },
   "twse_val": {
    "ok": true,
@@ -188,7 +198,7 @@
   },
   "tpex_val": {
    "ok": true,
-   "rows": 899
+   "rows": 903
   },
   "profile_twse": {
    "ok": true,
@@ -196,7 +206,11 @@
   },
   "profile_tpex": {
    "ok": true,
-   "rows": 903
+   "rows": 906
+  },
+  "etf_twse": {
+   "ok": true,
+   "rows": 289
   },
   "rev_twse": {
    "ok": true,
@@ -216,16 +230,16 @@
   },
   "ratio_tpex": {
    "ok": true,
-   "rows": 896
+   "rows": 898
   },
   "eps_tpex": {
    "ok": true,
-   "rows": 903
+   "rows": 905
   },
   "holders": {
    "ok": true,
-   "rows": 3375,
-   "date": "2026-12-18"
+   "rows": 3377,
+   "date": "2026-12-24"
   },
   "sbl_tpex": {
    "ok": true,
@@ -237,19 +251,23 @@
   },
   "exdiv_twse": {
    "ok": true,
-   "rows": 24
+   "rows": 18
   },
   "exdiv_tpex": {
    "ok": true,
-   "rows": 68
+   "rows": 28
+  },
+  "exright_tpex": {
+   "ok": true,
+   "rows": 2
   },
   "punish_twse": {
    "ok": true,
-   "rows": 1
+   "rows": 5
   },
   "punish_tpex": {
    "ok": true,
-   "rows": 10
+   "rows": 11
   },
   "agm_twse": {
    "ok": true,
@@ -257,19 +275,19 @@
   },
   "agm_tpex": {
    "ok": true,
-   "rows": 973
+   "rows": 976
   },
   "news_twse": {
    "ok": true,
-   "rows": 146
+   "rows": 169
   },
   "news_tpex": {
    "ok": true,
-   "rows": 75
+   "rows": 53
   },
   "index": {
    "ok": true,
-   "rows": 18
+   "rows": 20
   }
  },
  "backfill": {

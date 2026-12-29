@@ -3,8 +3,10 @@
 // build 回傳 { series, fixed, levels, legend(i) => 一段一段的文字資料 }。ctx 由 workbench.js 準備。
 import { sma, ema, kd, macd, rsi, bySegment } from './indicators.js';
 import * as ta from './ta.js';
-import { PAL, UP, DOWN, alpha } from './colors.js';
+import { PAL, UP, DOWN, MUTED, alpha } from './colors.js';
 import { fmt, lots, signed } from './format.js';
+import { term } from './i18n.js';
+import { isMine, cleanMine, MAX_MINE } from './indicator/key.js';
 
 const UP_A = alpha(UP, .55), DOWN_A = alpha(DOWN, .55);
 // legend 的一段：item 有顏色的數值、word 依正負變色、muted 灰字。怎麼畫由 ui/html.js 的 legendHtml 決定
@@ -12,6 +14,7 @@ const item = (label, value, color) => ({ label, value, color });
 const word = (label, v, value = signed(v)) => ({ label, value, sign: v });
 const muted = text => ({ muted: text });
 const N = (k, label, def, min = 1, max = 250, step = 1) => ({ k, label, def, min, max, step });
+const SHORT = { 息: '息', 權: '權', 權息: '權息', 減資: '減', 分割: '分' };      // K 棒下面的記號
 const line = (values, color, width = 1.4, extra = {}) => ({ type: 'line', values, color, width, ...extra });
 const each = (x, fn, ...src) => bySegment(x.seg, fn, ...src);
 
@@ -79,11 +82,17 @@ export const STUDIES = [
       const items = by.flatMap((ks, i) => ks.map(k => ({ i, text: ta.PATTERN[k][0], color: ta.PATTERN[k][1] > 0 ? UP : DOWN, below: ta.PATTERN[k][1] > 0 })));
       return { series: [{ type: 'marks', items }], legend: i => (by[i].length ? by[i].map(k => word('', ta.PATTERN[k][1], ta.PATTERN[k][0])) : [muted('這根沒有')]) };
     } },
-  { key: 'events', label: '除權息標記', group: '訊號', desc: '除權息或恢復交易那天標「除」；股價有缺口是正常的', params: [],
+  { key: 'events', label: '除權息', group: '訊號', desc: '在除息、除權、減資和分割那天做記號，移過去看差多少。問號是查不到參考價', params: [],
     build(x) {
-      const known = new Set(x.exdiv);
-      const items = x.bars.flatMap((b, i) => ((b[6] === null && i > 0 && x.tf === 'D') || known.has(b[0]) ? [{ i, text: '除', color: PAL[3], below: true }] : []));
-      return { series: [{ type: 'marks', items }], legend: () => [muted(items.length ? `期間內 ${items.length} 次` : '期間內沒有')] };
+      const list = (x.events || []).filter(e => e.ref !== null || e.sure), at = new Map(list.map(e => [e.i, e]));
+      const items = list.map(e => ({ i: e.i, text: SHORT[e.kind] || '？', color: e.ref === null ? MUTED : PAL[3], below: true }));
+      return { series: [{ type: 'marks', items }], legend: i => {
+        const e = at.get(i);
+        if (!e) return [muted(list.length ? `共 ${list.length} 次` : '期間內沒有')];
+        if (e.ref === null) return [muted(`${e.date}　除權息或恢復交易，查不到參考價`)];
+        const what = e.share ? term(e.kind) : `除${term(e.kind)}`;
+        return [item(`${e.date} ${what}`, `${fmt(e.prev)} → ${fmt(e.ref)}`, PAL[3]), muted(e.cash ? `股利 ${fmt(e.prev - e.ref)} 元` : '前一天收盤 → 參考價')];
+      } };
     } },
   // ---------------- 自己一個分窗 ----------------
   { key: 'kd', label: 'KD', group: '動能', pane: true, params: [N('n', '天數', 9, 2)],
@@ -125,17 +134,17 @@ export const STUDIES = [
   { key: 'obv', label: '能量潮 OBV', group: '量價', pane: true, params: [],
     build(x) { const v = each(x, (c, q) => ta.obv(c, q), x.c, x.v); return { series: [line(v, PAL[2], 1.5)], legend: i => [item('OBV', lots(v[i]), PAL[2])] }; } },
   // ---------------- 籌碼 ----------------
-  { key: 'insti', label: '三大法人', group: '籌碼', desc: '上市股票要先打開「完整歷史」', pane: true, params: [],
+  { key: 'insti', label: '三大法人', group: '籌碼', desc: '上市股票要先接上 FinMind token', pane: true, params: [],
     build(x) {
       const r = x.doc.insti || [];
-      if (!r.length) return { series: [{ type: 'hist', values: x.c.map(() => null) }], legend: () => [muted(x.doc.market === 'TWSE' ? '上市股票要按上方「完整歷史」才有' : '還沒有資料')] };
+      if (!r.length) return { series: [{ type: 'hist', values: x.c.map(() => null) }], legend: () => [muted(x.doc.market === 'TWSE' ? '上市股票要按上方「完整歷史」接上 FinMind token 才有' : '還沒有資料')] };
       const [f, t, d, a] = [1, 2, 3, 4].map(k => sums(x, r, k));
       return { levels: [0], series: [{ type: 'hist', values: a, colors: a.map(v => (v >= 0 ? UP_A : DOWN_A)) }], legend: i => [word('外資', f[i]), word('投信', t[i]), word('自營', d[i]), word('合計', a[i])] };
     } },
-  { key: 'insticum', label: '法人累計買賣超', group: '籌碼', desc: '從資料第一天開始累加，上市股票要先打開「完整歷史」', pane: true, params: [],
+  { key: 'insticum', label: '法人累計買賣超', group: '籌碼', desc: '從資料第一天開始累加，上市股票要先接上 FinMind token', pane: true, params: [],
     build(x) {
       const r = x.doc.insti || [];
-      if (!r.length) return { series: [{ type: 'hist', values: x.c.map(() => null) }], legend: () => [muted('上市股票要按上方「完整歷史」才有')] };
+      if (!r.length) return { series: [{ type: 'hist', values: x.c.map(() => null) }], legend: () => [muted('上市股票要按上方「完整歷史」接上 FinMind token 才有')] };
       const cum = k => { let s = 0; return sums(x, r, k).map(v => (s += v ?? 0)); };
       const f = cum(1), t = cum(2), d = cum(3);
       return { levels: [0], series: [line(f, PAL[0], 1.6), line(t, PAL[1], 1.6), line(d, PAL[2], 1.6)], legend: i => [item('外資', signed(f[i]), PAL[0]), item('投信', signed(t[i]), PAL[1]), item('自營', signed(d[i]), PAL[2])] };
@@ -163,7 +172,7 @@ export const STUDIES = [
     } },
 ];
 export const STUDY = Object.fromEntries(STUDIES.map(s => [s.key, s]));
-export const DEFAULT_STUDIES = ['ma', 'vol', 'kd', 'macd'].map(key => ({ key, p: {} }));
+export const DEFAULT_STUDIES = ['ma', 'events', 'vol', 'kd', 'macd'].map(key => ({ key, p: {} }));
 
 /** 補上預設值，把超出範圍或看不懂的參數改回來 */
 export function cleanParams(key, p = {}) {
@@ -177,7 +186,7 @@ export function cleanParams(key, p = {}) {
 }
 export function cleanStudies(list) {
   if (!Array.isArray(list)) return structuredClone(DEFAULT_STUDIES);
-  const seen = new Set();
-  return list.filter(s => s && STUDY[s.key] && !seen.has(s.key) && seen.add(s.key)).slice(0, 16)
-    .map(s => ({ key: s.key, p: cleanParams(s.key, s.p), ...(s.h > 0 ? { h: Math.min(600, Number(s.h)) } : {}) }));
+  const seen = new Set(); let mine = 0;
+  return list.filter(s => s && (STUDY[s.key] || (isMine(s.key) && cleanMine(s) && ++mine <= MAX_MINE)) && !seen.has(s.key) && seen.add(s.key)).slice(0, 16)
+    .map(s => cleanMine(s) || ({ key: s.key, p: cleanParams(s.key, s.p), ...(s.h > 0 ? { h: Math.min(600, Number(s.h)) } : {}) }));
 }

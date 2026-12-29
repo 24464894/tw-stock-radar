@@ -2,9 +2,12 @@
 // 執行、提醒、買賣點在 strategy/report.js，回測本身在 strategy/backtest.js。
 import { UNIVERSES, DEFAULTS, cleanSettings, drawdown } from '../../strategy/backtest.js';
 import { changeSetting, runStrategy, cancelRun, allTrades, why, cautions, rules, perStock, plotLines, short as plain, tradeMarks, tradesCSV } from '../../strategy/report.js';
+import { PERIODS } from '../../strategy/period.js';
+import { findRange, shownDays, outOfReach, pickDays } from '../../strategy/range.js';
 import { num, numPct as pct } from '../../format.js';
 import { esc, cls as tone } from '../html.js';
 import { download } from '../widgets.js';
+import { askLong, openLabel, finmindCredit } from '../longDialog.js';
 import { lineChart } from './lineChart.js';
 
 const COLOR = { mine: 'var(--bt-mine)', bench: 'var(--bt-bench)', dd: 'var(--bt-dd)' };
@@ -13,10 +16,10 @@ const colored = lines => lines.map((l, i) => ({ ...l, color: plotColor(i) }));
 
 /**
  * controls 放設定和按鈕，out 放結果。
- * getSource() 回傳要跑的策略文字，null 代表現在不能跑。
+ * getSource() 回傳要跑的策略文字，null 代表現在不能跑。canScreen：要不要有「選出今天符合的股票」。
  */
-export function createRunPanel(controls, out, { getEnv, getSource, onSettings = () => {} }) {
-  let settings = { ...DEFAULTS }, trades = [], running = null, pine = false;
+export function createRunPanel(controls, out, { getEnv, getSource, onSettings = () => {}, canScreen = true }) {
+  let settings = { ...DEFAULTS }, trades = [], running = null, pine = false, range = {}, asked = null, asking = 0;
   controls.innerHTML = `
         <div class="st-set">
           <label>股票範圍<select id="s-universe" data-hook="set-universe">${Object.entries(UNIVERSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
@@ -27,9 +30,14 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
           <label id="s-discount-box" title="60 代表 6 折。手續費 0.1425%，每筆最低 20 元">手續費折扣 %<input id="s-discount" data-hook="set-discount" type="number" min="0" max="100"></label>
           <label id="s-slippage-box" title="實際成交價比開盤價差多少">滑價 %<input id="s-slippage" data-hook="set-slippage" type="number" min="0" max="5" step="0.05"></label>
         </div>
+        <div class="st-when" role="group" aria-label="時段">
+          <div class="st-when-pick"><span>時段</span>${Object.entries(PERIODS).filter(([k]) => k !== 'custom').map(([k, v]) => `<button type="button" class="chip-btn" data-hook="set-period" data-period="${k}">${v}</button>`).join('')}</div>
+          <div class="st-when-days"><label>從<input type="date" id="s-start" data-hook="set-start"></label><label>到<input type="date" id="s-end" data-hook="set-end"></label></div>
+          <small id="s-range" data-hook="set-range" role="status"></small> <button type="button" class="link-btn" id="s-long" data-hook="set-long" hidden></button>
+        </div>
         <div class="toolbar">
           <button class="btn primary" id="st-run" data-hook="run-backtest">開始回測</button>
-          <button class="btn" id="st-screen" data-hook="run-screen">選出今天符合的股票</button>
+          <button class="btn" id="st-screen" data-hook="run-screen" ${canScreen ? '' : 'hidden'}>選出今天符合的股票</button>
           <button class="btn" id="st-stop" data-hook="run-stop" hidden>停止</button>
           <span id="st-busy" data-hook="run-busy" class="muted" role="status"></span>
         </div>`;
@@ -44,10 +52,41 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     $('#s-cost').value = settings.cost === 'script' ? 'script' : 'tw';
     for (const k of ['capital', 'discount', 'slippage']) $(`#s-${k}-box`).hidden = script;
     $('#s-code-name').textContent = getEnv().byCode.get(settings.code)?.name || '找不到這個代號';
+    askRange(); drawPeriod();
   }
+  /** 換股票範圍或代號時，重新問可以選哪一段 */
+  function askRange() {
+    const env = getEnv(), key = `${settings.universe} ${settings.universe === 'single' ? settings.code : ''}`;
+    if (key === asked) return;
+    asked = key; range = { from: null, to: env.last, more: true };
+    clearTimeout(asking);      // 剛打開時會連續設定好幾次，只問最後那一次
+    asking = setTimeout(() => findRange(settings, env, r => { if (asked === key) { range = r; drawPeriod(); } }));
+  }
+  function drawPeriod() {
+    const now = settings.period || 'all', days = shownDays(settings, range);
+    controls.querySelectorAll('[data-period]').forEach(b => {
+      const on = b.dataset.period === now, far = !on && outOfReach(b.dataset.period, range);
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); b.disabled = far; b.title = far ? '資料沒有這麼長' : '';
+    });
+    for (const k of ['start', 'end']) { const el = $(`#s-${k}`); if (document.activeElement !== el) el.value = days[k]; el.min = range.from || ''; el.max = range.to || ''; }
+    $('#s-range').textContent = rangeText();
+    $('#s-long').hidden = range.long !== false; $('#s-long').textContent = openLabel();
+  }
+  function rangeText() {
+    if (!range.from) return range.more ? '正在查有多長的歷史…' : '';
+    const MARKET = { TWSE: '上市', TPEx: '上櫃' };
+    if (range.markets?.length > 1) return `可以選的資料：${range.markets.map(m => `${MARKET[m.market]}從 ${m.from} 開始`).join('，')}，都到 ${range.to}。`;
+    const span = `可以選 ${range.from} 到 ${range.to}。`;
+    if (range.more) return `${span}正在查更早的歷史…`;
+    if (range.long === null) return `${span}更早的歷史查不到：${range.why}。`;
+    return range.long === false ? `${span}想選更早的，要用你自己的 FinMind token。` : span;
+  }
+  controls.querySelector('.st-when').addEventListener('click', e => { const b = e.target.closest('[data-period]'); if (b) change(changeSetting(settings, 'period', b.dataset.period)); });
+  $('#s-long').onclick = async () => { if (await askLong()) { asked = null; draw(); } };
+  controls.querySelector('.st-when').addEventListener('change', () => change(cleanSettings(pickDays(settings, { start: $('#s-start').value, end: $('#s-end').value }))));
+  function change(s) { settings = s; draw(); onSettings(settings); }
   controls.querySelector('.st-set').addEventListener('change', e => {
-    settings = changeSetting(settings, e.target.id.slice(2), e.target.value);
-    draw(); onSettings(settings);
+    change(changeSetting(settings, e.target.id.slice(2), e.target.value));
   });
 
   async function run(type) {
@@ -76,9 +115,9 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
 
   function drawScreen(r) {
     out.innerHTML = `<div class="card st-res" data-hook="scan-result" data-n="${r.pine ? r.now : r.rows.length}">
-      <h3>${esc(r.date)} 收盤後${r.pine ? '，程式要買進' : '符合「買進」'}的股票：${r.pine ? r.now : r.rows.length} 檔${r.pine && r.rows.length > r.now ? `<span class="muted small">，另外 ${r.rows.length - r.now} 檔有掛單，到價才買</span>` : ''}</h3>
+      <h3>${esc(r.date)} 收盤後${r.kind === 'indicator' ? '，指標出現提醒訊號' : r.pine ? '，程式要買進' : '符合「買進」'}的股票：${r.pine ? r.now : r.rows.length} 檔${r.pine && r.rows.length > r.now ? `<span class="muted small">，另外 ${r.rows.length - r.now} 檔有掛單，到價才買</span>` : ''}</h3>
       <p class="muted">檢查了 ${r.checked.toLocaleString()} 檔當天有成交的股票${r.rows.length > 300 ? '，只列出前 300 檔' : ''}。這是條件篩選結果，不是買進建議。${r.failed?.length ? `另外有 ${r.failed.length} 檔執行失敗，例如 ${esc(r.failed[0].code)}：${esc(r.failed[0].message)}` : ''}</p>
-      ${r.rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th><th>收盤</th><th>漲跌幅</th><th>成交量（張）</th>${r.pine ? '<th>成交金額（萬）</th><th>怎麼買</th>' : '<th>排序數字</th>'}</tr></thead><tbody>
+      ${r.rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th><th>收盤</th><th>漲跌幅</th><th>成交量（張）</th>${r.pine ? `<th>成交金額（萬）</th><th>${r.kind === 'indicator' ? '哪個訊號' : '怎麼買'}</th>` : '<th>排序數字</th>'}</tr></thead><tbody>
       ${r.rows.slice(0, 300).map(s => `<tr data-hook="scan-row" data-code="${esc(s.code)}"><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}${s.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td><td>${num(s.close)}</td><td class="${tone(s.chg_pct)}">${pct(s.chg_pct)}</td><td>${num(s.volume, 0)}</td><td>${num(s.rank, r.pine ? 0 : 2)}</td>${r.pine ? `<td>${esc(s.order)}</td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : ''}
     </div>`;
@@ -90,7 +129,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     const many = r.pine && !single;
     const all = trades = allTrades(r), plots = plotLines(r);
     const tile = (label, value, sub = '', cls = '') => `<div class="stat"><span>${label}</span><b class="${cls}">${value}</b><small>${sub}</small></div>`;
-    out.innerHTML = `<div class="card st-res" data-hook="bt-result" data-trades="${all.length}" data-return="${s.totalReturn}" data-final="${s.final ?? ''}">
+    out.innerHTML = `<div class="card st-res" data-hook="bt-result" data-trades="${all.length}" data-from="${r.dates[0]}" data-to="${r.dates.at(-1)}" data-return="${s.totalReturn}" data-final="${s.final ?? ''}">
       <h3>回測結果 <span class="muted small">${esc(UNIVERSES[r.settings.universe])}${single ? ` ${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')}` : `，${r.stocks.toLocaleString()} 檔`}，${r.dates[0]} 到 ${r.dates.at(-1)}</span></h3>
       <div class="note st-caution"><b>先看這裡</b><ul>${cautions(r).map(c => `<li>${esc(c)}</li>`).join('')}<li>過去的結果不保證未來，也不是投資建議。</li></ul></div>
       <div class="st-tiles">
@@ -113,6 +152,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
       </tbody></table></div>${all.length > 500 ? '<p class="muted small">只列出最近 500 筆，完整的請下載 CSV。</p>' : ''}` : '<p class="muted">這段時間沒有任何一筆交易。可能是條件太嚴，或指標天數太長。' + (r.pine ? '也可能是本金不夠買程式裡設定的股數。' : '') + '</p>'}
       <details class="st-how"><summary>這個回測怎麼算、有什麼限制</summary><ul>${rules(r).map(([a, b]) => `<li><b>${a}：</b>${b}</li>`).join('')}
       </ul></details>
+      ${r.finmind ? `<p class="muted small">${finmindCredit()}</p>` : ''}
     </div>`;
     const money = v => num(v, 0), short = v => (Math.abs(v) >= 1e4 ? `${num(v / 1e4, Number.isInteger(v / 1e4) ? 0 : 1)}萬` : num(v, 0));
     lineChart($('#c-eq'), {
@@ -131,7 +171,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     trades = [];
     const plots = plotLines(r);
     out.innerHTML = `<div class="card st-res" data-hook="indicator-result"><h3>${esc(r.settings.code)} ${esc(getEnv().byCode.get(r.settings.code)?.name || '')} <span class="muted small">指標，沒有買賣</span></h3>
-      <div id="c-px"></div><div id="c-pine"></div></div>`;
+      <div id="c-px"></div><div id="c-pine"></div>${r.finmind ? `<p class="muted small">${finmindCredit()}</p>` : ''}</div>`;
     lineChart($('#c-px'), { dates: r.dates, axis: v => num(v, v < 100 ? 1 : 0), tip: v => num(v), height: 260, series: [{ name: '收盤價', color: COLOR.bench, values: r.price }, ...colored(plots.overlay)] });
     drawPane($('#c-pine'), r, plots);
   }
@@ -142,6 +182,8 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     run,
     /** 換成別的設定（不會觸發 onSettings） */
     set(s) { settings = cleanSettings(s); draw(); },
+    /** 重新打開這一頁：可以選的時段可能變了（例如剛接上 FinMind token） */
+    recheck() { asked = null; draw(); },
     setKind(v) { pine = v; draw(); },
     clear() { running = null; cancelRun(); out.innerHTML = ''; $('#st-busy').textContent = ''; $('#st-stop').hidden = true; },
   };

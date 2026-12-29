@@ -1,5 +1,9 @@
 // 「資料」頁：資料來源、指標說明、免責聲明、聯絡方式。
+import { term } from '../i18n.js';
 import { esc } from './html.js';
+import { iexCredit } from './stockNav.js';
+import { hasToken } from '../longHistory.js';
+import { askLong, aboutLong, finmindCredit, tokenGuide, tokenHelp } from './longDialog.js';
 
 function backfill(meta) {
   const b = meta?.backfill;
@@ -10,7 +14,6 @@ function backfill(meta) {
     <h3>歷史資料</h3>
     <p class="muted">官方開放資料每天只提供當天。${Object.entries(b.since || {}).map(([m, d]) => `${market[m] || esc(m)}從 ${esc(d)}`).join('、') || `從 ${esc(b.first_date)}`}到本站開始抓資料之前的部分，來自其他人每天保存、同樣以政府資料開放授權條款釋出的官方檔案：</p>
     <ul>${(b.archives || []).map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
-    <p class="muted">更早的歷史和上市股票的三大法人，看線圖、財報和季節性時，由你的瀏覽器直接向 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> 查詢。資料不會經過或存在本站，FinMind 會看到你的 IP 和查的股票，限個人非商業使用。不想用的話，按線圖上方的「完整歷史」關掉。</p>
     ${gaps.length ? `<div class="note">這幾天沒有存檔，本站的資料少一根 K 線：${gaps.join('；')}。線圖有載入多年歷史時會補上，沒有時會在那裡標出來。</div>` : ''}
   </div>`;
 }
@@ -23,24 +26,54 @@ export function renderAbout(root, meta) {
       <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div></div>
       <div class="about-grid">
         <div>
-          <div class="card">
+          <div class="card" data-hook="about-finmind">
+            <h3>多年歷史（用你自己的 FinMind token）</h3>
+            <p class="muted">更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的免費 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> token。你的瀏覽器會直接向 FinMind 查，資料和 token 都不會經過或存在本站，FinMind 會看到你的 IP 和查的股票。沒接的話，網站不會連到 FinMind，看到的是本站自己的資料。</p>
+            <details class="tk-how" data-hook="about-guide"><summary>怎麼註冊 FinMind、拿到 token</summary>${tokenGuide()}</details>
+            <p><button type="button" class="btn" data-long data-hook="about-connect"></button></p>
+            <details class="small tk-more"><summary>貼上後沒有成功？</summary>${tokenHelp()}</details>
+            <p class="muted small">${finmindCredit()}</p>
+          </div>
+          <div class="card" data-hook="about-open">
             <h3>開放資料</h3>
-            <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(meta?.license?.name || '政府資料開放授權條款-第1版')}</a>」使用：</p>
-            <ul>${(meta?.sources || []).map(s => `<li>${esc(s.name)}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
-            <div class="note">${esc(meta?.coverage?.note || '')}</div>
+            <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(term(meta?.license?.name || '政府資料開放授權條款-第1版'))}</a>」使用：</p>
+            <ul>${(meta?.sources || []).map(s => `<li>${esc(term(s.name))}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
+            <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
           </div>
           ${backfill(meta)}
-          <div class="card">
+          <div class="card" data-hook="about-us">
+            <h3>美股（試用）</h3>
+            <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單和價位警示。</p>
+            ${iexCredit()}
+          </div>
+          <div class="card" data-hook="about-ta">
             <h3>技術指標怎麼算</h3>
             <p class="muted">全部指標都由本站用每日資料自行計算，線圖也是本站自己繪製，公式可能與其他看盤軟體略有差異。分價量、成交量加權均價和成交值是用日資料估算的。</p>
-            <p class="muted">K 線是<b>未還原</b>的原始股價，除息、除權當天會有缺口，均線和 KD、MACD 也會受影響。遇到分割、減資或大額除權，指標會從那一天重新算。</p>
+            <p class="muted">K 線平常是原始股價，除息、除權當天會有缺口，均線和 KD、MACD 也會受影響。遇到分割、減資或大額除權，指標會從那一天重新算。打開「還原股價」就沒有這個問題。</p>
+          </div>
+          <div class="card" data-hook="about-adjust">
+            <h3>還原股價怎麼算</h3>
+            <p class="muted">以現在的價格為準，每次除權息以前的價格都乘上「參考價 ÷ 前一天收盤價」。例如收盤 47.1 元、除息 2.4 元，參考價是 44.7 元，以前的價格就都乘上 0.949。這樣每天的漲跌幅是對的，但以前的價格不是當天真正的成交價。減資和分割也一起換算，成交量換成現在的股數。</p>
+            <p class="muted">參考價是交易所公布的。多年的要接上 FinMind token，由你的瀏覽器去查，大約從 2003 年開始有；本站自己從 2026-11-16 起每天存，上市股票的是用交易所預告的股利照公式算。查不到參考價的地方，還原股價就停在那一天，不用猜的補。</p>
+            <p class="muted">選股、警示、策略回測和模擬交易仍然用原始股價。</p>
+          </div>
+          <div class="card" data-hook="about-pine">
+            <h3>自己寫的指標和策略</h3>
+            <p class="muted">用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的 <a href="https://github.com/LuxAlgo/PineTS" target="_blank" rel="noopener">PineTS</a> 在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。</p>
+            <p class="muted">遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。</p>
+            <p><a href="#/chart?ind=new">開始寫指標</a></p>
           </div>
         </div>
         <div>
-          <div class="card">
+          <div class="card" data-hook="about-fin">
             <h3>季報怎麼看</h3>
             <p class="muted">EPS、毛利率、營業利益率和稅後純益率取自公司申報的季報，都是<b>從年初累計到最新一季</b>，每年第 1 季會重新算起。公布期間每家公司快慢不同，選股結果會列出每檔累計到哪一季。銀行、金控、保險、證券的報表沒有毛利率，欄位會空著。</p>
             <p class="muted">官方開放資料只給最新一季，本站從 2026-12-24 開始把每一季留下來，也記下第一次看到的日期。單季數字和年增率要等累積到前一季、去年同季才算得出來；單季 EPS 是累計相減，公司配股或增資時會有一點誤差。季底之後 8 個月還沒有新季報的公司，舊數字不再列入選股。</p>
+          </div>
+          <div class="card" data-hook="about-holdings">
+            <h3>你記的持股存在哪裡</h3>
+            <p class="muted">沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在<a href="#/holdings">持股頁</a>匯出或全部刪除，刪除帳號時會一起刪掉。</p>
+            <p class="muted">在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。</p>
           </div>
           <div class="card">
             <h3>免責聲明</h3>
@@ -54,4 +87,7 @@ export function renderAbout(root, meta) {
         </div>
       </div>
     </div>`;
+  const b = root.querySelector('[data-long]'), say = () => { root.querySelector('[data-hook=about-guide]').open = !hasToken(); b.classList.toggle('primary', !hasToken()); b.textContent = hasToken() ? '已經接上，管理 token' : '接上 FinMind token'; };
+  b.onclick = async () => { await (hasToken() ? aboutLong() : askLong()); say(); };
+  say();
 }

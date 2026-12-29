@@ -66,6 +66,7 @@ test('寫錯會指出哪一行', () => {
     [`${head()}import TradingView/ta/7 as t`, 3, /import/], ['//@version=6\nlibrary("a")', 2, /library/], ['//@version=6\nx = 1', 1, /找不到 strategy/],
     [`${head()}x = "abc`, 3, /引號/], [`${head()}f(a) =>\nx = 1`, 4, /往右縮/], [`${head()}for i = 0 to 3\nx = 1`, 4, /往右縮/],
   ];
+  cases.push([`${head()}x = (close + \nplot(x)`, 3, /少了 \)/], [`${head()}x = close[1\nplot(x)`, 3, /少了 \]/]);     // 指出是哪一個左括號
   for (const [src, line, re] of cases) { const l = lintPine(src); assert.equal(l.ok, false, src); assert.equal(l.errors[0].line, line, src); assert.match(l.errors[0].message, re); }
   assert.match(lintPine('//@version=6\n' + ' '.repeat(20001)).errors[0].message, /太長/);
 });
@@ -87,9 +88,9 @@ test('PineTS 的錯誤翻得出來，而且指到程式裡的位置', async () =
   };
   for (const [body, line, re] of [
     ['x = foo(close)', 3, /不認識「foo」/], ['\nplot(abc)', 4, /不認識「abc」/], ['x = ta.nosuch(close, 3)', 3, /ta\.nosuch/], ['x = 1\nx = 2', 3, /宣告了兩次/],
-    ['x = (close + \nplot(x)', null, /少了 \)/], ['while true\n    x = 1', undefined, /太多圈/], ['x = request.security("TWSE:TAIEX", "D", close)', undefined, /TAIEX/],
+    ['while true\n    x = 1', undefined, /太多圈/], ['x = request.security("TWSE:TAIEX", "D", close)', undefined, /TAIEX/],
     ['x = request.security(syminfo.tickerid, "60", close)', undefined, /日線/], ['a = array.new_float(1)\nplot(array.get(a, 5))', undefined, /只有 1 個/], ['x = close.constructor', 3, /不能使用/],
-  ]) { const e = await why(body); assert.match(e.message, re, `${body} → ${e.message}`); if (line !== null) assert.equal(e.line, line, body); }
+  ]) { const e = await why(body); assert.match(e.message, re, `${body} → ${e.message}`); assert.equal(e.line, line, body); }
 });
 
 test('手算：市價單隔天開盤成交，手續費和證交稅', async () => {
@@ -175,7 +176,7 @@ test('均線交叉：每一檔的進出場日期和價格都跟原本的回測�
   const tie = s => { const c = Array.from(s.close, v => Math.round(v * 100)), sum = (i, n) => c.slice(i - n + 1, i + 1).reduce((a, b) => a + b, 0); for (let i = 19; i < s.n; i++) if (4 * sum(i, 5) === sum(i, 20)) return true; return false; };
   let same = 0, trades = 0; const diff = [];
   for (const s of real.stocks) {
-    if (adjusted(s).breaks || tie(s)) continue;
+    if (adjusted(s).breaks || tie(s) || s.n <= own.prog.need) continue;   // 剛上市、天數不夠算指標的跳過
     const r = backtest(own.prog, real, { universe: 'single', code: s.code, capital: 10000, discount: 0, slippage: 0 });
     if (r.skipped.noTrade || r.skipped.limitUp || r.skipped.cash || r.sellBlocked || r.settings.capital !== 10000) continue;   // 我們會擋、Pine 不擋的情況
     const a = [...r.trades, ...r.open].map(t => `${t.entry} ${t.entryPrice} ${t.exit}`).sort().join('|'), b = (mine.get(s.code) || []).sort().join('|');

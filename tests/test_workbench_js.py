@@ -43,9 +43,9 @@ class WorkbenchJsTest(unittest.TestCase):
         const r = W.makeContext(doc, 'D', bars[9][0]); out.replay = [r.bars.length, r.doc.margin.length];""")
         self.assertEqual([c["code"] for c in out["bad"]["cells"]], [None] * 4)
         self.assertEqual(out["bad"]["compare"], ["2330", "@EW"])
-        self.assertEqual((out["bad"]["type"], len(out["bad"]["studies"])), ("candle", 1))
+        self.assertEqual((out["bad"]["type"], [s["key"] for s in out["bad"]["studies"]]), ("candle", ["ma", "events"]))      # 舊設定補上一次除權息的記號
         self.assertEqual((out["bad"]["studies"][0]["p"]["a"], out["bad"]["studies"][0]["p"]["b"], out["bad"]["studies"][0]["p"]["type"]), (250, 20, "EMA"))
-        self.assertEqual(out["def"], ["ma", "vol", "kd", "macd"])
+        self.assertEqual(out["def"], ["ma", "events", "vol", "kd", "macd"])
         self.assertEqual(out["tick"], [9.88, 23.45, 55.5, 123.5, 778, 2065])
         self.assertEqual(out["errors"], [])
         self.assertEqual((out["weekSum"], out["weekLast"], out["replay"]), (160, 179, [10, 10]))

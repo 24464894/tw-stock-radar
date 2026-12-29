@@ -1,25 +1,36 @@
 // 上方搜尋框：下拉選單和鍵盤操作。
-import { findStocks } from '../search.js';
+import { findAll } from '../search.js';
+import { stockHref } from '../stockPages.js';
 import { esc } from './html.js';
 
-export function bindSearch(input, list, stocks) {
-  let items = [], active = 0;
-  const close = () => { list.hidden = true; };
-  const go = code => { if (!code) return; input.value = ''; close(); input.blur(); location.hash = `#/chart/${code}`; };
+const MARKET = { TWSE: '上市', TPEx: '上櫃' };
 
-  const find = q => findStocks(stocks, q);
+/** loadUs() 給美股的名單，第一次用搜尋才下載；讀不到就只找台股 */
+export function bindSearch(input, list, stocks, loadUs) {
+  let items = [], active = 0, us = [];
+  const ready = () => loadUs().then(l => { if (us === l) return; us = l; if (input.value.trim() && document.activeElement === input) { items = find(input.value); draw(); } });
+  const close = () => { list.hidden = true; };
+  const go = code => { if (!code) return; input.value = ''; close(); input.blur(); location.hash = stockHref(code); };
+
+  const find = q => findAll(stocks, us, q);
   const draw = () => {
     list.innerHTML = items.map((s, i) => `<li data-hook="search-hit" data-code="${esc(s.code)}" class="${i === active ? 'active' : ''}">
-      <span class="code">${esc(s.code)}</span><span>${esc(s.name)}</span><span class="mkt">${s.market === 'TWSE' ? '上市' : '上櫃'}</span></li>`).join('')
+      <span class="code">${esc(s.code)}</span><span>${esc(s.name)}</span><span class="mkt">${MARKET[s.market] || '美股'}</span></li>`).join('')
       || '<li><span></span><span class="muted">找不到</span><span></span></li>';
     list.hidden = false;
   };
 
+  input.addEventListener('focus', ready);
   input.addEventListener('input', () => { items = find(input.value); active = 0; input.value.trim() ? draw() : close(); });
+  const enter = async () => {
+    const q = input.value.trim().toUpperCase();
+    if (!items.length && q) { await ready(); items = find(q); }        // 打得比名單下載還快
+    go(items[active]?.code || q);
+  };
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { active = Math.min(active + 1, items.length - 1); draw(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); draw(); e.preventDefault(); }
-    else if (e.key === 'Enter') { go(items[active]?.code || input.value.trim().toUpperCase()); }
+    else if (e.key === 'Enter') enter();
     else if (e.key === 'Escape') { input.value = ''; close(); input.blur(); }
   });
   list.addEventListener('mousedown', e => { const li = e.target.closest('li[data-code]'); if (li) { e.preventDefault(); go(li.dataset.code); } });

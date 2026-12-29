@@ -48,6 +48,7 @@ test('線圖上的每一個內建指標，都要說在策略裡怎麼用，或�
       else { const q = W.addCondition(PINE_BLANK, { what: { key }, cond: d.first, side, how }); assert.ok(compileAny(q.source).ok, `${key} ${q.source}`); }
     }
   }
+  for (const { key } of STUDIES) assert.doesNotThrow(() => cleanPick(pick(key).params, null), '線圖上沒有開這個指標時');
   assert.equal(picks(false).flatMap(g => g[1]).length, STUDIES.length);
 });
 

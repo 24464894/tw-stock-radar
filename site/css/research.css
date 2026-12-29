@@ -117,7 +117,7 @@
 
 /* 管理頁的網站地圖 */
 .adm-tabs a { text-decoration: none; white-space: nowrap; } .adm-tools { margin-bottom: var(--gap-6); }
-.sm { margin-bottom: var(--gap-6); }
+.card.sm { margin-bottom: var(--gap-6); }
 .sm-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--gap-7); align-items: start; margin-top: var(--gap-6); }
 .sm ol, .sm ul { list-style: none; margin: 0; padding: 0; }
 .sm-groups { columns: 3 260px; column-gap: var(--gap-5); }
@@ -136,7 +136,7 @@
 .sm.picking .sm-f.on { opacity: 1; border-color: var(--blue); background: var(--blue-12); box-shadow: inset 3px 0 0 var(--blue); }
 .sm-links { display: flex; flex-wrap: wrap; gap: var(--gap-1) var(--gap-4); margin-top: var(--gap-4); padding-top: var(--gap-3); border-top: 1px dashed var(--line-2); color: var(--muted); font-size: var(--fs-2); }
 .sm-links b { color: var(--text-2); } .sm-links em { font-style: normal; color: var(--accent); margin-left: 2px; }
-.sm-one { position: sticky; top: var(--gap-5); max-height: calc(100vh - 120px); overflow: auto; padding: var(--gap-6); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-lg); }
+.sm-one { position: sticky; top: 72px; max-height: calc(100vh - 120px); overflow: auto; padding: var(--gap-6); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-lg); }
 .sm-one p { margin: 0 0 var(--gap-3); } .sm-title { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-3); } .sm-title h4 { margin: 0 0 var(--gap-2); font-size: var(--fs-7); }
 .sm-one h5 { margin: var(--gap-5) 0 var(--gap-1); color: var(--muted); font-size: var(--fs-3); }
 .sm-one li { padding: var(--gap-2) 0; border-top: 1px solid var(--line); } .sm-one li button { border: 0; background: none; padding: 0; color: var(--down); font-weight: 700; text-align: left; } .sm-one li.todo button { color: var(--accent); }

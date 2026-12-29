@@ -81,7 +81,8 @@ export function picks(pine) {
   return [...by];
 }
 /** 填的參數 → 看得懂的數字，超出範圍就拉回來 */
-export function cleanPick(params, p = {}) {
+export function cleanPick(params, p) {
+  p ||= {};
   return Object.fromEntries(params.map(d => {
     const v = p[d.k], n = Number(v);
     if (d.options) return [d.k, d.options.some(o => o[0] === v) ? v : d.def];

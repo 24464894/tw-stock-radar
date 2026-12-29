@@ -48,6 +48,6 @@ function select(id) {
     <p>${esc(PLACE[id].what)}</p><p class="muted small">${esc(whereOf(PLACE[id]))}</p>
     <p><a class="btn sm" href="${f.open}" data-hook="map-open">打開這一頁</a></p>
     <p class="small">跟 ${list.length} 個功能有關${list.some(r => r.state === 'todo') ? `，其中 ${list.filter(r => r.state === 'todo').length} 個還沒接` : ''}</p>
-    ${groups.map(([g, l]) => `<h5>${g.name}</h5><ul>${l.map(r => `<li class="${r.state}" data-hook="map-related" data-id="${r.id}"><button type="button" data-f="${r.id}">${FEATURE[r.id].name}</button><span>${r.state === 'todo' ? '還沒接：' : ''}${r.from === id ? '' : `從${FEATURE[r.id].name}：`}${esc(r.how)}</span></li>`).join('')}</ul>`).join('')}`;
+    ${groups.map(([g, l]) => `<h5>${g.name}</h5><ul>${l.map(r => `<li class="${r.state}" data-hook="map-related" data-id="${r.id}"><button type="button" data-f="${r.id}">${FEATURE[r.id].name}</button><span>${r.state === 'todo' ? '還沒接：' : ''}${r.from === id || r.state === 'todo' ? '' : `從${FEATURE[r.id].name}：`}${esc(r.how)}</span></li>`).join('')}</ul>`).join('')}`;
   el.scrollTop = 0;
 }

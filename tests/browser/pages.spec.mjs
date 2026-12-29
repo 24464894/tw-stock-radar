@@ -73,3 +73,36 @@ test('找不到的代號不會壞掉', async ({ page }) => {
   await expect(hook(page, 'toast')).toBeVisible();
   await expect(hook(page, 'chart-cell')).toHaveAttribute('data-code', '2330');
 });
+
+test('網站介紹：載入後在總覽最下面，連結都能用 @phone', async ({ page }) => {
+  await open(page);
+  const intro = hook(page, 'site-intro');
+  await expect(hook(page, 'rank-row').first()).toBeVisible();
+  await expect(intro).toHaveCount(1);
+  expect(await intro.evaluate(el => el.parentElement.classList.contains('ov') && el === el.parentElement.lastElementChild)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const links = await intro.locator('a').evaluateAll(as => as.map(a => a.getAttribute('href')));
+  for (const href of links) {
+    await go(page, '#/');
+    await intro.locator(`a[href="${href}"]`).click();
+    await expect(hook(page, `page-${href.slice(2)}`)).toBeVisible();
+  }
+});
+
+test('資料檔只下載到一半：介紹還在，也說資料沒有載入 @phone', async ({ page }) => {
+  await page.route('**/data/snapshot.json', r => r.fulfill({ contentType: 'application/json', body: '{"date":"2026-12-23","stocks":[{"code":"23' }));
+  await page.goto('#/');
+  await expect(hook(page, 'load-error')).toBeVisible();
+  await expect(hook(page, 'site-intro')).toBeVisible();
+});
+
+test('直接打開其他頁：讀資料時不會先閃首頁的介紹', async ({ page }) => {
+  let release; const wait = new Promise(r => { release = r; });
+  await page.route('**/data/snapshot.json', async r => { await wait; await r.continue(); });
+  await page.goto('#/screener');
+  await expect(hook(page, 'site-intro')).toBeHidden();
+  release();
+  await expect(hook(page, 'screen-count')).toBeVisible();
+  await go(page, '#/');
+  await expect(hook(page, 'site-intro')).toBeVisible();
+});

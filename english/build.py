@@ -19,6 +19,8 @@ from .jslex import CJK, LexError, Name, Regex, Str, Tpl, scan
 ROOT = Path(__file__).resolve().parents[1]
 SITE, WORDS, FILES = ROOT / "site", ROOT / "english" / "words", ROOT / "english" / "files"
 
+HOME = "https://24464894.github.io/tw-stock-radar/"      # 正式網址，跟 site/index.html、site/sitemap.xml 一樣
+
 HOLE, DONE = 0xE000, 0xF000            # 處理到一半時，${…} 和翻好的段落各用一個特殊字元代替
 _H = "[\ue000-\uefff]"
 TAG = re.compile(r"<!--.*?-->|</?[A-Za-z][^<>]*>", re.S)
@@ -239,6 +241,12 @@ def index_page(words: Words) -> str:
     html = html.replace('<html lang="zh-Hant">', '<html lang="en">')
     html = re.sub(r'(href|src)="(css|img)/', r'\1="../\2/', html)
     html = html.replace("</head>", '  <link rel="stylesheet" href="en.css">\n</head>', 1)
+    # 給搜尋引擎看的：英文版是另外一頁，要說自己的網址
+    for old, new in ((f'rel="canonical" href="{HOME}"', f'rel="canonical" href="{HOME}en/"'), (f'property="og:url" content="{HOME}"', f'property="og:url" content="{HOME}en/"'),
+                     ('property="og:locale" content="zh_TW"', 'property="og:locale" content="en_US"')):
+        if old not in html:
+            raise ValueError(f"index.html 找不到 {old}")
+        html = html.replace(old, new, 1)
     # 中文版的「選過英文就換過去」和換語言的按鈕，在這裡要反過來
     html = html.replace("<script>", '<script data-lang="en">', 1)
     return html.replace('<a href="en/"', '<a href="../"', 1).replace('lang="en" title="English version">EN<', 'lang="zh-Hant" title="中文版">中文<', 1)

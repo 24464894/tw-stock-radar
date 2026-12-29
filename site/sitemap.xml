@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 給搜尋引擎的網頁清單。#/ 後面的頁面 Google 不會當成另外一頁，所以只有中文、英文兩個網址。多了真的網頁再加進來 -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://24464894.github.io/tw-stock-radar/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://24464894.github.io/tw-stock-radar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://24464894.github.io/tw-stock-radar/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://24464894.github.io/tw-stock-radar/"/>
+  </url>
+  <url>
+    <loc>https://24464894.github.io/tw-stock-radar/en/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://24464894.github.io/tw-stock-radar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://24464894.github.io/tw-stock-radar/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://24464894.github.io/tw-stock-radar/"/>
+  </url>
+</urlset>

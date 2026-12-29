@@ -88,6 +88,20 @@
 
 在自己電腦上看英文版：先跑 `python3 -m english.build`，再打開 `http://localhost:8000/en/`。
 
+## 讓搜尋引擎找得到
+
+| 是什麼 | 在哪裡 |
+| --- | --- |
+| 搜尋結果的標題和說明 | `site/index.html` 的 `<title>`、`description` |
+| 貼連結時的預覽（標題、圖） | 同一個檔案的 `og:` 那幾行，圖是 `site/img/share.png`（1200×630） |
+| 正式網址 (`canonical`)、中英文互指 (`hreflang`) | 同一個檔案。英文版的由 `english/build.py` 換 |
+| 網站地圖 | `site/sitemap.xml` |
+| 網站介紹 | `site/index.html` 的 `site-intro`。直接寫在網頁裡，不要改成程式產生：Google 每個檔案最多讀 2MB，`snapshot.json` 比較大，可能讀不完 |
+| Google Search Console 的驗證碼 | `site/index.html` 有註解的那一行，貼上後要一直留著 |
+
+`#/` 後面的頁面（例如 `#/chart/2330`）Google 不會當成另外一頁。要讓某一頁自己被搜到，要做成有自己網址的網頁，並加進 `sitemap.xml`。
+網址要是換了（例如買了網域），`site/index.html`、`site/sitemap.xml`、`english/build.py` 的 `HOME` 要一起改，`tests/test_search_engines.py` 會檢查有沒有漏。
+
 ## 改的時候要留著的
 
 1. **`data-hook="…"`**：自動測試靠它找按鈕和數字。可以換位置、換 class、換文字、換標籤，但 `data-hook` 和旁邊的 `data-code`、`data-n` 要跟著同一個東西走。

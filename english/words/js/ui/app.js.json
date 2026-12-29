@@ -8,8 +8,8 @@
  "找不到 {0}": "{0} wasn't found",
  "模擬交易讀取失敗": "Paper trading didn't load",
  "有 {0} 個警示觸發了，在「警示」頁": "{0|alert|alerts} triggered. See the Alerts page",
- "請先執行 python -m fetcher.fetch_daily，或用 python -m fetcher.demo 產生示範資料後在網址加上 ?demo=1。": "Run python -m fetcher.fetch_daily first, or make demo data with python -m fetcher.demo and add ?demo=1 to the address.",
  "{0} 盤後": "{0} close",
  "我的持股讀取失敗": "Your holdings couldn't be loaded",
- "雲端沒有存成功，先不要關掉網頁，等一下再改一次會重新上傳": "The cloud save failed. Keep this page open and make another change in a moment to upload again"
+ "雲端沒有存成功，先不要關掉網頁，等一下再改一次會重新上傳": "The cloud save failed. Keep this page open and make another change in a moment to upload again",
+ "最新的資料沒有載入，請重新整理再試一次。": "The latest data did not load. Please reload the page and try again."
 }

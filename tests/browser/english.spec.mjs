@@ -99,5 +99,6 @@ test.describe('第一次來的人', () => {
     expect(await land(browser, {}, '/#/about', { 'tw-stock-radar.watchlist': '["2330"]' }), '以前來過的人不變').toBe('/#/about');
     expect(await land(browser, { locale: 'zh-TW' }, '/en/#/about'), '別人分享的英文網址照開').toBe('/en/#/about');
     expect(await land(browser, { userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }, '/#/about')).toBe('/#/about');
+    expect(await land(browser, { userAgent: 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)' }, '/'), 'Search Console 的檢查工具要看到中文版').toBe('/');
   });
 });

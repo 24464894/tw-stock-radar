@@ -132,6 +132,7 @@ async function openStrategy() {
 }
 
 function route() {
+  document.documentElement.classList.remove('deep');
   const { page, code, date, tab, strategy, ind } = parseRoute(location.hash);
   if (alerts.waiting(snapshot.date)) checkAlerts();        // 策略警示：剛剛不方便查的，換頁時再查
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
@@ -141,7 +142,12 @@ function route() {
   show(page);
   const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
   ({
-    overview() { if (!overviewReady) { renderOverview(root, snapshot); overviewReady = true; } },
+    overview() {
+      if (overviewReady) return;
+      const intro = $('site-intro');             // 網站介紹寫在 index.html，載入前先看得到，之後移到最下面
+      renderOverview(root, snapshot); overviewReady = true;
+      if (intro) root.querySelector('.ov').append(intro);
+    },
     screener() { if (!screenerReady) { renderScreener(root, snapshot, meta, { watchCodes }); screenerReady = true; } },
     fund() {
       let c = code || current || defaultCode();
@@ -237,7 +243,9 @@ async function init() {
     ({ meta, snapshot, stocks, byCode } = await data.loadCore());
   } catch (err) {
     show('overview');
-    views.overview.innerHTML = `<div class="wrap"><div class="card"><h3>還沒有資料</h3><p class="muted">請先執行 python -m fetcher.fetch_daily，或用 python -m fetcher.demo 產生示範資料後在網址加上 ?demo=1。</p><p class="muted">${esc(err.message)}</p></div></div>`;
+    // 介紹留著：搜尋引擎可能只下載資料檔的前面一段，這時還看得到網站在做什麼
+    document.documentElement.classList.remove('deep');
+    views.overview.insertAdjacentHTML('afterbegin', `<div class="wrap" data-hook="load-error"><div class="note" title="${esc(err.message)}">最新的資料沒有載入，請重新整理再試一次。</div></div>`);
     return;
   }
   $('demo-banner').hidden = !meta.demo;

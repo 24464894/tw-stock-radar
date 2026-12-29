@@ -9,7 +9,7 @@
     (function () {
       try {
         var en = document.currentScript.dataset.lang === 'en', key = 'tw-stock-radar.lang', want = localStorage.getItem(key);
-        if (!want && !/bot|crawl|spider|slurp|preview/i.test(navigator.userAgent)) {
+        if (!want && !/bot|crawl|spider|slurp|preview|google|externalhit/i.test(navigator.userAgent)) {   // 搜尋引擎和它的檢查工具不換語言
           var zh = (navigator.languages || [navigator.language]).some(function (l) { return /^zh/i.test(l); });
           var here = /Taipei/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
           var known = Object.keys(localStorage).some(function (k) { return k.indexOf('tw-stock-radar.') === 0; });
@@ -17,14 +17,30 @@
         }
         if (want === (en ? 'zh' : 'en')) location.replace((en ? '../' : 'en/') + location.search + location.hash);
       } catch (e) { /* 不能存資料的瀏覽器：留在這一版 */ }
+      if (!/^(#\/?)?$/.test(location.hash)) document.documentElement.className = 'deep';   // 直接打開其他頁：讀資料時不要先閃一下首頁的介紹
     })();
   </script>
   <title>尋牛 TradeNiu｜台股盤後看盤與選股</title>
-  <meta name="description" content="尋牛 TradeNiu：用證交所、櫃買中心免費開放資料做的台股盤後看盤與條件選股工具。">
+  <meta name="description" content="尋牛 TradeNiu 是台股盤後看盤網站：K 線圖和技術指標、條件選股、籌碼、策略回測、每天的盤後重點。用證交所、櫃買中心的開放資料，每個交易日晚上更新。">
+  <!-- 給搜尋引擎和分享預覽看的。網址要跟 sitemap.xml 一樣；英文版由 english/build.py 換成 en/。說明見 docs/改UI指南.md -->
+  <link rel="canonical" href="https://24464894.github.io/tw-stock-radar/">
   <meta name="theme-color" content="#070b14">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="zh-Hant" href="https://24464894.github.io/tw-stock-radar/">
   <link rel="alternate" hreflang="en" href="https://24464894.github.io/tw-stock-radar/en/">
+  <link rel="alternate" hreflang="x-default" href="https://24464894.github.io/tw-stock-radar/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="尋牛 TradeNiu">
+  <meta property="og:title" content="尋牛 TradeNiu｜台股盤後看盤與選股">
+  <meta property="og:description" content="台股 K 線圖、條件選股、籌碼、策略回測和每天的盤後重點，每個交易日晚上更新。">
+  <meta property="og:url" content="https://24464894.github.io/tw-stock-radar/">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:image" content="https://24464894.github.io/tw-stock-radar/img/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="尋牛 TradeNiu 的標誌">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- google-site-verification：Search Console 給的那一行貼在這裡，貼上後要一直留著 -->
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/workbench.css">
@@ -67,7 +83,21 @@
     <div id="demo-banner" class="demo-banner" hidden>示範資料：數字是亂數產生的，不是真實行情。</div>
 
     <main class="workspace">
-      <section id="view-overview" data-hook="page-overview" class="view page"></section>
+      <section id="view-overview" data-hook="page-overview" class="view page">
+        <!-- 網站介紹：寫在這裡，資料還沒載入（或搜尋引擎載不完資料）時也看得到。載入後 ui/app.js 把它移到總覽最下面 -->
+        <div class="ov"><section id="site-intro" data-hook="site-intro" class="card site-intro">
+          <h2>尋牛 TradeNiu 是什麼</h2>
+          <p>尋牛 TradeNiu 是台股盤後看盤網站。每個交易日晚上用證交所、櫃買中心的開放資料更新，不用安裝，不登入也能看。</p>
+          <ul>
+            <li><a href="#/chart">個股線圖</a><span>日、週、月 K 線和技術指標，也能自己寫指標</span></li>
+            <li><a href="#/screener">條件選股</a><span>用價格、技術指標、籌碼和季報找股票</span></li>
+            <li><a href="#/chips">籌碼雷達</a><span>融資融券、集保大戶、上櫃三大法人</span></li>
+            <li><a href="#/recap">盤後重點</a><span>每個交易日一頁，整理跟平常最不一樣的事</span></li>
+            <li><a href="#/strategy">策略回測</a><span>自己寫買賣規則，用歷史股價檢查</span></li>
+            <li><a href="#/holdings">我的持股</a><span>記下買賣，算成本、股利和報酬率</span></li>
+          </ul>
+        </section></div>
+      </section>
       <section id="view-chart" data-hook="page-chart" class="view chart-view" hidden>
         <div class="chart-col">
           <div class="chart-toolbar" id="wb-toolbar"></div>

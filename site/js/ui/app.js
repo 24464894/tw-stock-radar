@@ -116,7 +116,7 @@ async function openChart(code, ind = null) {
   let doc;
   try { doc = await workbench().open(code, watchCodes()); } catch { return; }   // 錯誤訊息畫在線圖上
   if (doc && current === code) drawSide(doc);
-  if (ind) { history.replaceState(null, '', `#/chart/${code}`); wb.arrive(ind); }
+  if (ind && !views.chart.hidden && parseRoute(location.hash).page === 'chart') { history.replaceState(null, '', `#/chart/${code}`); wb.arrive(ind); }
 }
 
 // 右上角的帳號按鈕

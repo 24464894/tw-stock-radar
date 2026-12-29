@@ -138,6 +138,7 @@
   .mid, .sidebar { overflow: visible; } .chart-col { flex: none; height: 70vh; } .rows { max-height: 300px; } .panel { border-radius: 0; }
 }
 @media (max-width: 380px) { .tabs > a, .nav-group > summary { padding-left: 2px; padding-right: 2px; } }
+@media (max-width: 760px) { .tabs:has(> #admin-link:not([hidden])) > a, .tabs:has(> #admin-link:not([hidden])) > .nav-group > summary { padding-left: 1px; padding-right: 1px; } }   /* 管理員多一項 */
 @media (min-width: 761px) and (max-width: 900px) { .tabs > a, .nav-group > summary { padding: 7px var(--gap-2); } .nav-group > summary::after { margin-left: 4px; } }
 @media (min-width: 761px) { .statusbar .short { display: none; } }
 @media (hover: none) { .rows .rm { visibility: visible; background: none; position: static; transform: none; } .rows li { grid-template-columns: 32px minmax(0, 1fr) auto auto; } }

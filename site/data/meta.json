@@ -1,8 +1,8 @@
 {
  "demo": false,
- "latest_trading_date": "2026-12-28",
- "generated_at": "2026-12-29T08:24:18+08:00",
- "stock_count": 2374,
+ "latest_trading_date": "2026-12-29",
+ "generated_at": "2026-12-29T22:45:14+08:00",
+ "stock_count": 2377,
  "license": {
   "name": "政府資料開放授權條款-第1版",
   "url": "https://data.gov.tw/license"
@@ -161,36 +161,36 @@
  "last_run": {
   "twse_quotes": {
    "ok": true,
-   "rows": 1334,
-   "date": "2026-12-28",
+   "rows": 1343,
+   "date": "2026-12-29",
    "change_up_down": [
-    315,
-    918
+    1036,
+    214
    ]
   },
   "twse_margin": {
    "ok": true,
    "rows": 1317,
-   "date": "2026-12-28"
+   "date": "2026-12-29"
   },
   "tpex_quotes": {
    "ok": true,
-   "rows": 990,
-   "date": "2026-12-28",
+   "rows": 994,
+   "date": "2026-12-29",
    "change_up_down": [
-    304,
-    589
+    644,
+    276
    ]
   },
   "tpex_margin": {
    "ok": true,
    "rows": 931,
-   "date": "2026-12-28"
+   "date": "2026-12-29"
   },
   "tpex_insti": {
    "ok": true,
-   "rows": 857,
-   "date": "2026-12-28"
+   "rows": 862,
+   "date": "2026-12-29"
   },
   "twse_val": {
    "ok": true,
@@ -198,7 +198,7 @@
   },
   "tpex_val": {
    "ok": true,
-   "rows": 900
+   "rows": 903
   },
   "profile_twse": {
    "ok": true,
@@ -206,7 +206,7 @@
   },
   "profile_tpex": {
    "ok": true,
-   "rows": 903
+   "rows": 906
   },
   "etf_twse": {
    "ok": true,
@@ -251,7 +251,7 @@
   },
   "exdiv_twse": {
    "ok": true,
-   "rows": 17
+   "rows": 18
   },
   "exdiv_tpex": {
    "ok": true,
@@ -263,11 +263,11 @@
   },
   "punish_twse": {
    "ok": true,
-   "rows": 1
+   "rows": 5
   },
   "punish_tpex": {
    "ok": true,
-   "rows": 8
+   "rows": 11
   },
   "agm_twse": {
    "ok": true,
@@ -287,7 +287,7 @@
   },
   "index": {
    "ok": true,
-   "rows": 19
+   "rows": 20
   }
  },
  "backfill": {

@@ -16,7 +16,7 @@ async function admin(page) {
   await expect(hook(page, 'account-email')).toHaveText(ADMIN.email);
   await go(page, '#/admin/map'); await hook(page, 'site-map').waitFor();
 }
-test('地圖 @phone', async ({ page }) => {
+test.skip('地圖 @phone', async ({ page }) => {
   if (P() === 'desktop') await page.setViewportSize({ width: 1440, height: 1560 });
   await admin(page); await shot(page, '1-map'); await shot(page, '1-map-full', { at: hook(page, 'site-map') });
   await hook(page, 'map-feature', '[data-id="indicator"]').locator('> button').click();
@@ -38,7 +38,7 @@ test.skip('線圖 @phone', async ({ page }) => {
   await seed(page); await page.goto('#/chart/2330'); await hook(page, 'chart-cell').first().waitFor(); await page.waitForTimeout(1500);
   await hook(page, 'open-studies').click(); await shot(page, '7-studies');
 });
-test.skip('選單提案 @phone', async ({ page }) => {
+test('選單提案 @phone', async ({ page }) => {
   await page.goto('#/strategy'); await hook(page, 'st-source').waitFor();
   const clip = { x: 0, y: 0, width: page.viewportSize().width, height: P() === 'phone' ? 420 : 380 };
   await shot(page, '8-menu-now', { clip });
@@ -48,7 +48,7 @@ test.skip('選單提案 @phone', async ({ page }) => {
     nav.innerHTML = g('總覽') + g('個股') + g('找股票', 0, 1) + g('策略', 1, 1) + g('追蹤', 0, 1) + g('美股');
     const a = nav.children[3].getBoundingClientRect(), el = document.createElement('div');
     el.className = 'dropdown'; el.style.cssText = `position:absolute;z-index:99;left:${Math.min(a.left, innerWidth - 250)}px;top:${a.bottom + 8}px;width:236px;padding:6px;display:block;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35)`;
-    el.innerHTML = [['我的策略', '寫規則、回測、選股'], ['我的指標', '用 Pine 寫，也能放進策略'], ['模擬交易', '選一段時間試跑'], ['公開策略', '看別人的，複製成自己的']].map(([t, d], i) => `<div style="padding:9px 12px;border-radius:8px;${i ? '' : 'background:var(--bg)'}"><b>${t}</b><br><small class="muted">${d}</small></div>`).join('');
+    el.innerHTML = [['我的策略', '寫規則、回測、選股'], ['我的指標', '用 Pine 寫，畫在線圖上'], ['模擬交易', '選一段時間試跑'], ['公開策略', '看別人的，複製成自己的']].map(([t, d], i) => `<div style="padding:9px 12px;border-radius:8px;${i ? '' : 'background:var(--bg)'}"><b>${t}</b><br><small class="muted">${d}</small></div>`).join('');
     document.body.append(el);
   });
   await shot(page, '9-menu-idea', { clip });

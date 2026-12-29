@@ -117,7 +117,7 @@ export function lintPine(source, { chart = false } = {}) {
   else {
     info.kind = code[decl].v;
     if (info.kind === 'library') at(code[decl], '這是 library（函式庫），不能單獨執行');
-    if (info.kind === 'strategy' && chart) at(code[decl], '這是策略 strategy()，要到「策略」頁回測。想畫在 K 線圖上，請改成 indicator()，並刪掉 strategy. 開頭的買賣指令');
+    if (info.kind === 'strategy' && chart) at(code[decl], '這是策略 strategy()，要到「我的策略」回測。想畫在 K 線圖上，請改成 indicator()，並刪掉 strategy. 開頭的買賣指令');
     if (info.kind === 'study') at(code[decl], 'study() 是舊版寫法，v5 之後改叫 indicator()');
   }
   const has = name => code.some((t, i) => `${t.v}${code[i + 1]?.v === '.' ? `.${code[i + 2]?.v}` : ''}` === name && code[i - 1]?.v !== '.');

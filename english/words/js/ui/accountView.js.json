@@ -69,8 +69,8 @@
  "登入後這些會跟著帳號走，換電腦、換手機都看得到：": "When you sign in, these follow your account, so you see them on any computer or phone: ",
  "自選 {0} 檔 · 選股條件 {1} 組 · 警示 {2} 個 · 有畫線的股票 {3} 檔": "{0|stock|stocks} on the watchlist · {1|screen|screens} · {2|alert|alerts} · {3|stock|stocks} with drawings",
  "刪除帳號會一起刪掉雲端的{0}，無法復原。確定的話請輸入「刪除」。": "Deleting your account also deletes everything saved with it ({0}), and can't be undone. To go ahead, type DELETE.",
- "還沒登入時，自選清單和條件存在這台裝置；第一次登入會自動帶進帳號。你在「持股」頁記的買賣也一樣，帶進帳號後別的會員看不到，但經營網站的人從資料庫後台看得到。": "Before you sign in, your watchlist and screens are saved on this device; they move into your account the first time you sign in. So do the trades you enter on the Holdings page. Once in your account, other members can't see them, but the person who runs this site can see them in the database.",
  "管理分頁": "Admin tabs",
  "網站地圖": "Site map",
- "網站有哪些功能、怎麼分群、互相怎麼連。": "What the site has, how it is grouped and how the parts connect."
+ "網站有哪些功能、怎麼分群、互相怎麼連。": "What the site has, how it is grouped and how the parts connect.",
+ "還沒登入時，自選清單和條件存在這台裝置；第一次登入會自動帶進帳號。你在「我的持股」記的買賣也一樣，帶進帳號後別的會員看不到，但經營網站的人從資料庫後台看得到。": "Before you sign in, your watchlist and screens are saved on this device; they move into your account the first time you sign in. So do the trades you enter on the Holdings page. Once in your account, other members can't see them, but the person who runs this site can see them in the database."
 }

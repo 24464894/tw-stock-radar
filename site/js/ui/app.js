@@ -1,6 +1,6 @@
 // 網站的骨架：依網址顯示哪一頁，和上方選單、自選清單、帳號按鈕。每一頁的內容在各自的 *View.js。
 import * as data from '../data.js';
-import { parseRoute } from '../route.js';
+import { parseRoute, parseStrategyRoute } from '../route.js';
 import { getList, getUsList } from '../watchlist.js';
 import { findStocks, findAll } from '../search.js';
 import { isUs } from '../stockPages.js';
@@ -20,6 +20,7 @@ import { renderDetails, renderStrip, stockTabs } from './detailsView.js';
 import { drawTrade } from './tradeView.js';
 import { renderWatchlist, renderLists, renderTape, bindWatchlist } from './watchlistView.js';
 import { bindSearch } from './searchView.js';
+import { bindNav, markNav, strategyNav } from './navView.js';
 import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadth } from './marketView.js';
 import { renderFund, destroyRiver } from './fundView.js';
 import { renderSeason } from './seasonView.js';
@@ -49,12 +50,11 @@ const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calen
 let refs = null;
 const watchCodes = () => getList(byCode);
 
-function show(name) {
+/** nav：上方選單亮哪一個，沒給就是這一頁自己的 */
+function show(name, nav = NAV_OF[name] || name) {
   for (const [k, el] of Object.entries(views)) if (el) el.hidden = k !== name;   // 剛改版時瀏覽器可能還留著舊的 index.html，少一頁不要整站壞掉
-  const nav = NAV_OF[name] || name;
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
+  markNav(nav);
   document.querySelectorAll('[data-rail]').forEach(a => a.classList.toggle('active', a.dataset.rail === name));
-  const on = document.querySelector('nav [data-nav].active'); if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.clientWidth / 2;      // 手機上選單太長，把現在這頁捲進來
   if (name !== 'breadth') destroyBreadth();
   if (name !== 'fund') destroyRiver();
   if (name !== 'paper') destroyPaper();
@@ -110,7 +110,7 @@ const drawOrder = () => { if (sideDoc) drawTrade($('trade'), $('desk'), { doc: s
 const defaultCode = () => data.defaultSymbol(byCode, stocks);
 
 async function openChart(code, ind = null) {
-  show('chart');
+  show('chart', ind ? 'indicator' : 'chart');
   if (!byCode.has(code)) { toast(`找不到 ${code}，請用上方搜尋框輸入代號或名稱`, true); if (current) return; code = defaultCode(); }
   setCurrent(code);
   let doc;
@@ -152,7 +152,7 @@ function route() {
   if (page === 'holdings') { drawHoldings(code); return; }
   if (page === 'chart') { openChart(code || defaultCode(), ind); return; }
   if (page === 'paper') { show('paper'); if (tab === 'manual') drawPaper(code); else openSimulate({ code, strategy }); return; }
-  show(page);
+  show(page, page === 'strategy' ? strategyNav(parseStrategyRoute(location.hash)) : undefined);
   const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
   ({
     overview() {
@@ -209,8 +209,8 @@ function drawHoldings(code = null) {
     .catch(err => { views.holdings.innerHTML = `<div class="wrap"><div class="card"><h3>我的持股讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
 function drawAlertCount() {
-  const n = alerts.unread(), el = $('alert-n');
-  el.textContent = n > 99 ? '99+' : n; el.hidden = !n;
+  const n = alerts.unread();
+  document.querySelectorAll('[data-alert-n]').forEach(el => { el.textContent = n > 99 ? '99+' : n; el.hidden = !n; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `${n} 個警示還沒看`); });   // 選單收起來時也看得到
 }
 // 策略警示要跑回測引擎，一次只能跑一個。使用者可能正在回測的時候先不查，免得把他的停掉
 const scanStrategy = a => (['strategy', 'paper'].includes(parseRoute(location.hash).page) ? null : strategyAlerts.scan(a, { base: new URL(data.BASE, document.baseURI).href, date: snapshot.date }));
@@ -250,6 +250,8 @@ account.onAuthChange(() => {
   const mc = document.getElementById('al-mail');
   if (mc) renderMailCard(mc);      // 只換寄信那一塊，填到一半的表單不要被清掉
 });
+
+bindNav($('main-nav'));
 
 async function init() {
   account.init();  // 不等它，帳號服務慢也不影響看盤

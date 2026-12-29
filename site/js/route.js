@@ -11,10 +11,11 @@ export function parseRoute(hash) {
   if (starts('account')) return { page: 'account' };
   if (starts('admin')) return { page: 'admin', ...(h.startsWith('#/admin/map') && { tab: 'map' }) };      // #/admin 會員，#/admin/map 網站地圖和連動表
   const m = h.match(/^#\/(?:chart|stock)\/([^/?]+)/);
-  // #/chart/2330?ind=new 打開寫指標的編輯器；?ind=編號 把自己的那個指標加到線圖。沒寫股票就用上次看的
+  // #/chart/2330?ind=mine 打開指標選單；?ind=new 打開寫指標的編輯器；?ind=編號 把自己的那個指標加到線圖。沒寫股票就用上次看的
   const ind = /^[\w-]{1,64}$/.exec(new URLSearchParams(h.split('?')[1] || '').get('ind') || '')?.[0], more = ind ? { ind } : {};
   if (m) return { page: 'chart', code: upper(m[1]), ...more };
   if (starts('chart')) return { page: 'chart', code: null, ...more };
+  if (starts('indicators')) return { page: 'strategy' };        // 公開指標跟公開策略是同一頁的不同分頁
   const page = PAGES.find(starts);
   if (page === 'fund' || page === 'season') { const f = h.match(/^#\/(?:fund|season)\/([^/?]+)/); return { page, code: f ? upper(f[1]) : null }; }
   if (page === 'us') { const u = h.match(/^#\/us\/([^/?]+)/); return { page, code: u ? upper(u[1]) : null }; }
@@ -33,13 +34,15 @@ export function parseRoute(hash) {
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /**
  * 策略頁底下的分頁：
- *   #/strategy               我寫的        { tab: 'mine' }。#/strategy?edit=<編號> 直接打開那一個，多一個 edit
- *   #/strategy/public        公開策略清單   { tab: 'public', id: null }
- *   #/strategy/public/<編號>  一個公開策略   { tab: 'public', id }
+ *   #/strategy               我的策略      { tab: 'mine' }。#/strategy?edit=<編號> 直接打開那一個，多一個 edit
+ *   #/strategy/public        公開策略清單   { tab: 'public', id: null, kind: 'strategy' }
+ *   #/indicators             公開指標清單   { tab: 'public', id: null, kind: 'indicator' }
+ *   #/strategy/public/<編號>  一個公開的策略或指標 { tab: 'public', id }，讀到內容才知道是哪一種
  *   #/strategy/review        管理員處理檢舉 { tab: 'review' }
  */
 export function parseStrategyRoute(hash) {
   const [path, query] = hash.split('?'), [, , sub, id] = path.split('/'), edit = new URLSearchParams(query || '').get('edit');
+  if (path.startsWith('#/indicators')) return { tab: 'public', id: null, kind: 'indicator' };
   if (sub === 'review') return { tab: 'review' };
-  return sub === 'public' ? { tab: 'public', id: id && UUID.test(id) ? id : null } : { tab: 'mine', ...(edit && { edit }) };
+  return sub === 'public' ? { tab: 'public', id: id && UUID.test(id) ? id : null, kind: 'strategy' } : { tab: 'mine', ...(edit && { edit }) };
 }

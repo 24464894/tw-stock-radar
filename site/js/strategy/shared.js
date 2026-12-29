@@ -2,6 +2,7 @@
 import * as account from '../account.js';
 import { compileAny, MAX_SOURCE } from './compileAny.js';
 import { cleanSettings } from './backtest.js';
+import { isIndicator } from '../indicator/list.js';
 
 /** 站長還沒跑 strategies.sql，函式不存在 */
 export function isMissing(err) { return ['PGRST202', 'PGRST205', '42883', '42P01'].includes(err?.code); }
@@ -25,7 +26,29 @@ async function rpc(name, args) {
 }
 
 export const PAGE = 30;
-export const list = (search, page) => rpc('list_shared_strategies', { search: search || null, page });
+const list = (search, page) => rpc('list_shared_strategies', { search: search || null, page });
+// 資料庫的清單沒有說哪一個是指標，要讀內容才知道。看過的記住，內容更新了才重讀
+const RAW_MAX = 10, AT_ONCE = 6, kinds = new Map();
+async function kindOf(s) {
+  const at = `${s.id} ${s.updated_at}`;
+  if (!kinds.has(at)) { const row = (await rpc('get_shared_strategy', { target: s.id }))?.[0]; kinds.set(at, !row ? null : isIndicator(String(row.source ?? '').slice(0, MAX_SOURCE)) ? 'indicator' : 'strategy'); }
+  return kinds.get(at);
+}
+let walk = null;
+/** 公開的策略或指標，一頁 PAGE 個。kind 是 'strategy' 或 'indicator'。回傳 { rows, more 還有下一頁, capped 太多了，只找了最新的這麼多個 } */
+export async function listKind(kind, search, page) {
+  if (!page || walk?.search !== search) walk = { search, raw: 0, done: false, capped: 0, seen: new Set(), strategy: [], indicator: [] };
+  const w = walk;
+  while (!w.done && w[kind].length <= (page + 1) * PAGE) {
+    const rows = await list(search, w.raw++), full = rows.length === PAGE;
+    for (let i = 0; i < rows.length; i += AT_ONCE) {
+      const part = rows.slice(i, i + AT_ONCE), got = await Promise.all(part.map(kindOf));
+      part.forEach((s, j) => { if (got[j] && !w.seen.has(s.id)) { w.seen.add(s.id); w[got[j]].push(s); } });
+    }
+    if (!full || w.raw >= RAW_MAX) { w.done = true; w.capped = full ? RAW_MAX * PAGE : 0; }
+  }
+  return { rows: w[kind].slice(page * PAGE, (page + 1) * PAGE), more: w[kind].length > (page + 1) * PAGE, capped: w.capped };
+}
 export const mine = () => rpc('my_shared_strategies');
 export const publish = (id, description) => rpc('publish_strategy', { target: id, new_description: description });
 export const unpublish = id => rpc('unpublish_strategy', { target: id });

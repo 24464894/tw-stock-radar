@@ -98,9 +98,10 @@ export class Workbench {
     if (this.desk.study(key)?.off) this.desk.hideStudy(key);
     this.writer.open(key ? mine().find(m => m.key === key) || null : null);
   }
-  /** 從網址打開 (route.js)：'new' 寫新的，不然是編號，加到線圖上 */
+  /** 從網址打開 (route.js)：'mine' 打開指標選單，'new' 寫新的，不然是編號，加到線圖上 */
   arrive(id) {
     if (id === 'new') { this.write(); return; }
+    if (id === 'mine') { closePopover(); this.studyMenu(this.toolbar.querySelector('[data-act=studies]')); return; }
     const put = () => { const m = mine().find(x => x.id === id); if (!m) return false; const msg = this.desk.addMine(m.key, m.name); if (msg) toast(msg, true); else toast(`已把「${m.name}」加到線圖`); this.redraw(); return true; };
     if (!put()) { const off = onMine(() => { if (put()) off(); }); }      // 帳號裡的還沒讀完
   }
@@ -246,6 +247,7 @@ export class Workbench {
       input.oninput = () => { el.q = input.value; draw(el); const i = el.querySelector('input'); i.focus(); i.setSelectionRange(99, 99); };
     };
     const el = popover(anchor, draw, 'wide');
+    if (el) { const off = onMine(() => { if (!el.isConnected) off(); else if (!el.q) draw(el); }); }      // 帳號裡的比較慢讀進來
     el?.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.g) { closePopover(); this.studySettings(b.dataset.g); return; }

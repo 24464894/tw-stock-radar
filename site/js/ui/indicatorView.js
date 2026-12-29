@@ -1,4 +1,4 @@
-// 自己寫指標的畫面：線圖旁邊的編輯器、「指標」選單裡的「我的指標」、調參數的視窗。
+// 自己寫指標的畫面：線圖旁邊的編輯器、「指標」選單裡的「自己寫的指標」、調參數的視窗。
 // 編輯中的內容和存檔在 indicator/editing.js，在線圖上怎麼算在 indicator/live.js。
 import { IndicatorEditing } from '../indicator/editing.js';
 import { INDICATOR_EXAMPLES, INDICATOR_BLANK, indicatorRef } from '../indicator/examples.js';
@@ -14,11 +14,11 @@ import { createEditor } from './strategy/editor.js';
 /** on：線圖上開著的 key。editing：正在編輯的 key */
 export function mineMenu(query, on, fits, typeName) {
   const q = query.toLowerCase(), all = mine(), list = all.filter(m => !q || m.name.toLowerCase().includes(q));
-  return `<div class="pop-title">我的指標</div>
+  return `<div class="pop-title">自己寫的指標</div>
     ${list.map(m => `<div class="study ${on.has(m.key) ? 'on' : ''}"><button data-hook="mine-toggle" data-mine="${esc(m.key)}" data-name="${esc(m.name)}" aria-pressed="${on.has(m.key)}"><span class="ck">${on.has(m.key) ? '✓' : ''}</span><span><b>${esc(m.name)}</b>${fits ? '' : `<small>${typeName}用不到，換回 K 線就會出現</small>`}</span></button>
       <button class="gear" data-edit="${esc(m.key)}" data-hook="mine-edit">改程式</button></div>`).join('')}
     ${!all.length && !q ? `<p class="muted small study-tip">${loading() ? '讀取中…' : '還沒有。可以從範例開始改，或貼上 TradingView 的 Pine 指標。'}</p>` : ''}
-    <div class="study-new"><button class="btn sm primary" data-new data-hook="mine-new">＋ 自己寫指標</button><a class="small" href="#/strategy/public">看別人公開的</a></div>`;
+    <div class="study-new"><button class="btn sm primary" data-new data-hook="mine-new">＋ 自己寫指標</button><a class="small" href="#/indicators">看別人公開的</a></div>`;
 }
 
 // ---------------------------------------------------------------- 調參數

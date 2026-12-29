@@ -172,10 +172,24 @@ test('公開的指標：別人按一下就加到 K 線圖', async ({ page }) => 
   await go(page, '#/chart/2330'); await drawn(page, 'none');                         // 登出後，帳號裡的不能留在畫面上
   await expect(hook(page, 'indicator-dock')).toBeHidden();
   await signIn(page, ADMIN, { role: 'admin' });
-  await go(page, '#/strategy/public'); await hook(page, 'shared-card').click();
+  await go(page, '#/indicators'); await hook(page, 'shared-card').click();
   await hook(page, 'shared-chart').click();
   await studies(page, /my:/); await expect(cell(page)).toHaveAttribute('data-mine', /ok/, { timeout: 20000 });
   expect(page.cloud.table('strategies')).toHaveLength(2);
+});
+
+test('公開指標和公開策略分開列，舊網址照樣能開 @phone', async ({ page }) => {
+  const at = '2026-12-20T00:00:00Z', put = (n, name, source) => page.cloud.table('shared').push({ id: `00000000-0000-4000-8000-00000000000${n}`, strategy_id: `s${n}`, user_id: 'u', name, source, settings: {}, version: 1, description: '', status: 'public', removed_reason: null, updated_at: at });
+  await open(page, '#/indicators');
+  await expect(hook(page, 'shared-empty')).toBeVisible();                             // 還沒有人公開：說怎麼做，也有按鈕去寫
+  await expect(hook(page, 'shared-write')).toHaveAttribute('href', '#/chart?ind=new');
+  put(1, 'RULE', '買進: 收盤 > 均線(20)'); put(2, 'LINE', LINE);
+  const cards = hook(page, 'shared-card'), nav = id => page.locator(`#main-nav [data-nav="${id}"]`);
+  await go(page, '#/strategy/public'); await expect(cards).toHaveCount(1); await expect(cards).toContainText('RULE'); await expect(nav('shared')).toHaveClass(/active/);
+  await go(page, '#/indicators'); await expect(cards).toHaveCount(1); await expect(cards).toContainText('LINE'); await expect(nav('shared-ind')).toHaveClass(/active/);
+  await go(page, '#/strategy/public/00000000-0000-4000-8000-000000000002');           // 以前分享出去的指標網址
+  await expect(hook(page, 'shared-code')).toBeVisible(); await expect(nav('shared-ind')).toHaveClass(/active/);
+  await hook(page, 'shared-back').click(); await expect(cards).toContainText('LINE');
 });
 
 test('沒登入寫的指標，登入後帶進帳號，線圖上還是那一個', async ({ page }) => {

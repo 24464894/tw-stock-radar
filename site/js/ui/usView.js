@@ -144,7 +144,7 @@ const OK = STUDIES.filter(s => s.group !== '籌碼' && s.key !== 'events');
 function studyMenu(anchor, redraw) {
   const box = (k, name) => `<label class="check"><input type="checkbox" value="${esc(k)}" data-hook="us-study-${esc(k)}" ${st.studies.includes(k) ? 'checked' : ''}> ${esc(name)}</label>`;
   popover(anchor, el => {
-    el.innerHTML = `<fieldset class="us-study"><legend>我的指標</legend>${myIndicators().map(m => box(m.key, m.name)).join('') || '<span class="muted small">還沒有。先到台股的線圖上按「寫指標」。</span>'}</fieldset>` + [...new Set(OK.map(s => s.group))].map(g => `<fieldset class="us-study"><legend>${g}</legend>${OK.filter(s => s.group === g).map(s => box(s.key, s.label)).join('')}</fieldset>`).join('');
+    el.innerHTML = `<fieldset class="us-study"><legend>自己寫的指標</legend>${myIndicators().map(m => box(m.key, m.name)).join('') || '<span class="muted small">還沒有。先到台股的線圖上按「寫指標」。</span>'}</fieldset>` + [...new Set(OK.map(s => s.group))].map(g => `<fieldset class="us-study"><legend>${g}</legend>${OK.filter(s => s.group === g).map(s => box(s.key, s.label)).join('')}</fieldset>`).join('');
     el.onchange = e => { const k = e.target.value; st.studies = e.target.checked ? [...st.studies, k] : st.studies.filter(x => x !== k); redraw(); };
   });
 }

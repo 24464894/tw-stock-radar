@@ -9,32 +9,39 @@ import * as api from '../../strategy/shared.js';
 import { isIndicator, adopt } from '../../indicator/list.js';
 
 const day = t => new Date(t).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
-const DISCLAIMER = '公開策略是會員自己寫的規則，沒有經過審核，也不是買賣建議。過去的回測結果不保證未來。';
+const DISCLAIMER = '公開策略是會員自己寫的規則，沒有經過審核，也不是買賣建議。過去的回測結果不保證未來。', IND_DISCLAIMER = '公開指標是會員自己寫的程式，沒有經過審核，也不是買賣建議。';
 
 // 換頁很快時，舊的回應晚到不要蓋掉新的畫面
 let turn = 0;
 
 // ---------------------------------------------------------------- 清單
 
-let search = '', page = 0;
+let search = '', page = 0, last = null;
+// 還沒有人公開時，說怎麼讓自己的出現在這裡
+const EMPTY = {
+  strategy: '還沒有人公開策略。登入後寫好自己的策略並儲存，按「公開」就會出現在這裡。<a href="#/strategy">寫策略</a>',
+  indicator: '還沒有人公開指標。登入後在線圖旁邊寫好指標並儲存，按「更多」、「到策略頁」，再按「公開」，就會出現在這裡。<a href="#/chart?ind=new" data-hook="shared-write">寫指標</a>',
+};
 
-export async function renderBrowse(root) {
-  const my = ++turn;
-  root.innerHTML = `<div class="note st-note">${DISCLAIMER}</div>
-    <form class="toolbar sh-search"><input id="sh-q" data-hook="shared-find" maxlength="40" placeholder="搜尋名稱或說明" aria-label="搜尋公開策略" value="${esc(search)}"><button class="btn">搜尋</button></form>
+/** kind：'strategy' 只列策略，'indicator' 只列指標 */
+export async function renderBrowse(root, kind) {
+  const my = ++turn, ind = kind === 'indicator';
+  if (kind !== last) { last = kind; search = ''; page = 0; }
+  root.innerHTML = `<div class="note st-note">${ind ? IND_DISCLAIMER : DISCLAIMER}</div>
+    <form class="toolbar sh-search"><input id="sh-q" data-hook="shared-find" maxlength="40" placeholder="搜尋名稱或說明" aria-label="${ind ? '搜尋公開指標' : '搜尋公開策略'}" value="${esc(search)}"><button class="btn">搜尋</button></form>
     <div id="sh-list"><p class="muted">讀取中…</p></div>`;
   root.querySelector('form').onsubmit = e => { e.preventDefault(); search = root.querySelector('#sh-q').value.trim(); page = 0; load(); };
   async function load() {
     const box = root.querySelector('#sh-list');
     try {
-      const rows = await api.list(search, page);
+      const { rows, more, capped } = await api.listKind(kind, search, page);
       if (my !== turn) return;
       box.innerHTML = rows.length ? `<div class="sh-grid">${rows.map(s => `<a data-hook="shared-card" class="card sh-card" href="#/strategy/public/${esc(s.id)}">
           <h3>${esc(s.name)}${s.mine ? '<span class="badge">我的</span>' : ''}</h3>
           <p>${esc(s.description) || '<span class="muted">作者沒有寫說明</span>'}</p>
           <small>${esc(s.author)} · ${esc(day(s.updated_at))}</small></a>`).join('')}</div>
-        <div class="toolbar">${page > 0 ? '<button class="btn" data-go="-1">上一頁</button>' : ''}${rows.length === api.PAGE ? '<button class="btn" data-go="1">下一頁</button>' : ''}</div>`
-        : `<div class="card"><p class="muted">${search ? '沒有符合的公開策略。' : page ? '沒有更多了。' : '還沒有人公開策略。寫好自己的策略並儲存後，按「公開」就會出現在這裡。'}</p></div>`;
+        <div class="toolbar">${page > 0 ? '<button class="btn" data-go="-1">上一頁</button>' : ''}${more ? '<button class="btn" data-go="1">下一頁</button>' : ''}</div>${capped && !more ? `<p class="muted small">只找了最新公開的 ${capped} 個，要找更早的請用搜尋。</p>` : ''}`
+        : `<div class="card" data-hook="shared-empty"><p class="muted">${search ? (ind ? '沒有符合的公開指標。' : '沒有符合的公開策略。') : page ? '沒有更多了。' : EMPTY[kind]}</p></div>`;
       box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { page += +b.dataset.go; load(); });
     } catch (err) {
       if (my === turn) box.innerHTML = `<div class="card"><p class="muted">${esc(api.friendly(err))}</p></div>`;
@@ -45,10 +52,11 @@ export async function renderBrowse(root) {
 
 // ---------------------------------------------------------------- 看一個公開策略
 
-export async function renderDetail(root, env, id, onCopy) {
+/** onKind(kind)：讀到內容，知道是策略還是指標了 */
+export async function renderDetail(root, env, id, onCopy, onKind) {
   const my = ++turn;
   root.innerHTML = '<div class="card"><p class="muted">讀取中…</p></div>';
-  const back = '<p><a href="#/strategy/public">← 回公開策略</a></p>';
+  let back = '<p><a href="#/strategy/public">← 回公開策略</a></p>';
   let s;
   try { s = await api.get(id); } catch (err) {
     if (my === turn) root.innerHTML = `${back}<div class="card"><p class="muted">${esc(api.friendly(err))}</p></div>`;
@@ -57,6 +65,8 @@ export async function renderDetail(root, env, id, onCopy) {
   if (my !== turn) return;
   if (!s) { root.innerHTML = `${back}<div class="card"><h3>找不到這個策略</h3><p class="muted">作者可能已經取消公開，或被下架了。</p></div>`; return; }
   const c = s.checked, plots = c.ok && isIndicator(s.source), admin = account.isAdmin();
+  if (plots) back = '<p><a href="#/indicators" data-hook="shared-back">← 回公開指標</a></p>';
+  onKind(plots ? 'indicator' : 'strategy');
   root.innerHTML = `${back}
     <div class="card">
       <div class="st-row"><h3 class="sh-title">${esc(s.name)}${isPine(s.source) ? '<span class="badge">Pine Script</span>' : ''}${plots ? '<span class="badge">指標</span>' : ''}</h3><span class="muted small">${esc(s.author)} · ${esc(day(s.updated_at))}</span></div>
@@ -64,13 +74,13 @@ export async function renderDetail(root, env, id, onCopy) {
       ${s.description ? `<p class="sh-desc">${esc(s.description)}</p>` : ''}
       <pre data-hook="shared-code" class="sh-code" tabindex="0" aria-label="策略內容">${highlight(s.source, c.errors)}</pre>
       ${c.ok ? c.warnings.map(w => `<div class="st-warn">⚠ ${esc(w)}</div>`).join('') : `<div class="msg err">這個策略目前的語法有錯，不能執行。第 ${c.errors[0].line} 行：${esc(c.errors[0].message)}</div>`}
-      <div class="note">${DISCLAIMER}</div>
+      <div class="note">${plots ? IND_DISCLAIMER : DISCLAIMER}</div>
       <div id="sh-panel"></div>
       <div class="toolbar">
         ${plots ? '<button class="btn primary" id="sh-chart" data-hook="shared-chart">加到 K 線圖</button>' : ''}
         <button class="btn" id="sh-copy" data-hook="shared-copy">複製到我的策略</button>
         <button class="btn" id="sh-link">複製網址</button>
-        ${s.mine ? '<span class="muted small">這是你公開的策略，要修改請到「我寫的」。</span>' : s.status === 'public' ? '<button class="link-btn" id="sh-report" data-hook="shared-report">檢舉</button>' : ''}
+        ${s.mine ? '<span class="muted small">這是你公開的策略，要修改請到「我的策略」。</span>' : s.status === 'public' ? '<button class="link-btn" id="sh-report" data-hook="shared-report">檢舉</button>' : ''}
         ${admin && s.status === 'public' ? '<button class="btn danger" id="sh-remove" data-hook="shared-remove">下架</button>' : ''}
         <span id="sh-msg" class="muted" role="status"></span>
       </div>
@@ -102,7 +112,7 @@ export async function renderDetail(root, env, id, onCopy) {
     b.disabled = false;
   };
   const rm = $('#sh-remove');
-  if (rm) rm.onclick = () => takedown(s, () => renderDetail(root, env, id, onCopy), say);
+  if (rm) rm.onclick = () => takedown(s, () => renderDetail(root, env, id, onCopy, onKind), say);
 }
 
 async function takedown(s, done, say) {

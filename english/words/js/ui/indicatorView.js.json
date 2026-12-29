@@ -2,7 +2,6 @@
  "{0}用不到，換回 K 線就會出現": "Not available on {0}; switch back to candles to see it",
  "改程式": "Edit",
  "還沒有。可以從範例開始改，或貼上 TradingView 的 Pine 指標。": "None yet. Start from an example, or paste a Pine indicator from TradingView.",
- "我的指標": "My indicators",
  "＋ 自己寫指標": "+ Write an indicator",
  "看別人公開的": "See shared ones",
  "跟線圖一樣": "Same as chart",
@@ -43,5 +42,6 @@
  "到策略頁：公開、舊版本、用它選股": "Open on the Strategies page: share, older versions, screen stocks",
  "刪除這個指標": "Delete this indicator",
  "刪除「{0}」和它的所有舊版本？無法復原。": "Delete “{0}” and all its older versions? This can't be undone.",
- "已刪除「{0}」": "Deleted “{0}”"
+ "已刪除「{0}」": "Deleted “{0}”",
+ "自己寫的指標": "My indicators"
 }

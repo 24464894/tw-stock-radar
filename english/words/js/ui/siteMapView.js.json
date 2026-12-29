@@ -12,5 +12,6 @@
  "從{0}：": "From {0}: ",
  "關閉": "Close",
  "打開這一頁": "Open this page",
- "跟 {0} 個功能有關{1}": "Related to {0|feature|features}{1}"
+ "跟 {0} 個功能有關{1}": "Related to {0|feature|features}{1}",
+ "左邊最下面的「資料說明」，手機在右上角": "About, bottom left; top right on phones"
 }

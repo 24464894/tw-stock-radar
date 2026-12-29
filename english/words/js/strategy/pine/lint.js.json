@@ -46,8 +46,8 @@
  "不明的錯誤": "unknown error",
  "Pine 引擎回報：{0}": "The Pine engine reported: {0}",
  "找不到 indicator(...)。//@version=6 下面要有一行 indicator(\"名稱\")": "No indicator(...) found. Add a line indicator(\"name\") below //@version=6",
- "這是策略 strategy()，要到「策略」頁回測。想畫在 K 線圖上，請改成 indicator()，並刪掉 strategy. 開頭的買賣指令": "This is a strategy(). Backtest it on the Strategies page. To draw it on the chart, change it to indicator() and remove the trading commands that start with strategy.",
  "這是指標 indicator()，沒有買賣指令。存好就能加到個股的 K 線圖；要回測請改成 strategy() 並加上 strategy.entry。": "This is an indicator() with no trading commands. Once saved, you can add it to a stock's chart. To backtest it, change it to strategy() and add strategy.entry.",
  "這個括號沒有關起來，少了 )": "This bracket is never closed. A ) is missing",
- "這個中括號沒有關起來，少了 ]": "This bracket is never closed. A ] is missing"
+ "這個中括號沒有關起來，少了 ]": "This bracket is never closed. A ] is missing",
+ "這是策略 strategy()，要到「我的策略」回測。想畫在 K 線圖上，請改成 indicator()，並刪掉 strategy. 開頭的買賣指令": "This is a strategy(). Backtest it on the Strategies page. To draw it on the chart, change it to indicator() and remove the trading commands that start with strategy."
 }

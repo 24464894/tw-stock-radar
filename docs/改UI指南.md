@@ -8,7 +8,8 @@
 | --- | --- |
 | 顏色、字型、字級、間距、圓角、陰影 | `site/css/theme.css`，只有這一個檔案寫色碼 |
 | 排版、每一塊怎麼擺 | `site/css/` 其他檔案 |
-| 上方選單、行情帶、左邊功能列、頁尾、每一頁的外框 | `site/index.html`、`site/css/terminal.css` |
+| 上方選單：有哪些項目、怎麼分組、叫什麼名字 | `site/index.html` 的 `main-nav`。搬動 `<a>` 就能換組，`data-nav` 不要改；開關在 `ui/navView.js`。改完看 `featureMap.js` 的 `PLACE` 還對不對 |
+| 行情帶、左邊功能列、頁尾、每一頁的外框 | `site/index.html`、`site/css/terminal.css` |
 | 每一頁的內容、文字、按鈕、圖怎麼畫 | `site/js/ui/`，檔名是「哪一頁 + View」 |
 
 | 頁面 | 畫面 | 對應的計算 |
@@ -18,7 +19,7 @@
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
 | 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`adjust.js`（還原股價） |
-| 自己寫的指標（線圖旁的編輯器、指標選單的「我的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）。存在策略清單裡，內容是 `indicator()` |
+| 自己寫的指標（線圖旁的編輯器、指標選單的「自己寫的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）。存在策略清單裡，內容是 `indicator()` |
 | ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
 | 個股頁的下單面板和線圖下面的表（跟「自己下單」同一本帳） | `ui/tradeView.js` | `paperBook.js` |
 | 個股報價列和右側資訊、左邊清單、行情帶、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |

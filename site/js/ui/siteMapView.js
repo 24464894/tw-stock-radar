@@ -2,13 +2,15 @@
 // 所以網站加了功能，這裡就會跟著有；忘了分群，測試會失敗、不會發佈。
 import { tree, related, groupLinks, FEATURE, PLACE, GROUPS } from '../featureMap.js';
 import { esc } from './html.js';
+import { menuPath } from './navView.js';
 
 const box = document.createElement('div');          // 換分頁再回來，選到的功能還在
 const NAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
 let drawn = false, picked = null;
 
 /** 上方選單顯示的字，直接看現在的選單，改了選單這裡就跟著變 */
-const menuName = id => (id === 'account' ? '右上角的帳號' : id ? `上方選單「${(document.querySelector(`.tabs [data-nav="${id}"]`)?.firstChild?.textContent || '').trim()}」` : '');
+const OUTSIDE = { account: '右上角的帳號', about: '左邊最下面的「資料說明」，手機在右上角' };
+const menuName = id => (id ? OUTSIDE[id] || `上方選單「${menuPath(id).map(esc).join(' › ')}」` : '');
 const whereOf = f => [menuName(f.menu), f.path].filter(Boolean).join(' › ');
 
 const feature = f => `<li data-hook="map-feature" data-id="${f.id}"><button type="button" class="sm-f" data-f="${f.id}" aria-pressed="false"><b>${f.name}</b><small>${esc(whereOf(f))}</small><span>${esc(f.what)}</span></button>${f.kids?.length ? `<ul>${f.kids.map(feature).join('')}</ul>` : ''}</li>`;

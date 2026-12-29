@@ -1,7 +1,7 @@
 // 暫時：截圖用，看完就刪
 import { test, hook, go, finmind, ADMIN, USER } from './helpers.mjs';
 const P = () => test.info().project.name, SIDE = process.env.SIDE || 'new';
-const HD = { 'tw-stock-radar.doc.holdings/main': { v: 1, discount: 60, rows: [{ id: 'a', k: 'b', d: '2026-09-01', code: '2330', qty: 1000, px: 1200, fee: 1026 }, { id: 'b', k: 'b', d: '2026-10-05', code: '2105', qty: 3000, px: 40, fee: 102 }, { id: 'c', k: 'b', d: '2026-11-02', code: '6488', qty: 1000, px: 300, fee: 256 }] } };
+const HD = { 'tw-stock-radar.doc.holdings/main': { v: 1, discount: 60, rows: [['2026-09-01', '2330', 'b', 1000, 2100, 0, 0], ['2026-10-05', '2105', 'b', 3000, 30, 0, 0], ['2026-11-02', '6488', 'b', 1000, 500, 0, 0]] } };
 const WL = { 'tw-stock-radar.watchlist': ['2330', '2317', '2105', '6488', '0050', 'NVDA', 'AAPL'] };
 const store = (page, s) => page.addInitScript(x => { if (origin === 'null' || sessionStorage.getItem('sd')) return; sessionStorage.setItem('sd', '1'); for (const [k, v] of Object.entries(x)) localStorage.setItem(k, JSON.stringify(v)); }, s);
 const shot = async (page, n, wait = 900) => { await page.waitForTimeout(wait); await page.screenshot({ path: `shots/${SIDE}-${P()}-${n}.png` }); };
@@ -24,7 +24,7 @@ const audit = (page, n) => page.evaluate(() => {
 }).then(o => console.log(`AUDIT ${SIDE} ${P()} ${n} ${JSON.stringify(o)}`)).catch(e => console.log('AUDIT-ERR', n, e.message.slice(0, 200)));
 const step = async (n, f) => { try { await f(); } catch (e) { console.log(`STEP-FAIL ${SIDE} ${P()} ${n} ${e.message.split('\n')[0]}`); } };
 const near = { timeout: 6000 };
-test.beforeEach(async ({ page }) => { test.setTimeout(240000); await page.clock.setFixedTime(new Date('2026-12-29T23:59:00+08:00')); page.setDefaultTimeout(8000); });
+test.beforeEach(async ({ page }) => { test.setTimeout(240000); await page.clock.setFixedTime(new Date(process.env.FAKE ? '2026-12-23T20:00:00+08:00' : '2026-12-29T23:59:00+08:00')); page.setDefaultTimeout(8000); });
 
 const PAGES = [['overview', '#/'], ['recap', '#/recap'], ['heatmap', '#/heatmap'], ['breadth', '#/breadth'], ['calendar', '#/calendar'], ['news', '#/news'], ['fund', '#/fund/2330'], ['season', '#/season/2330'], ['screener', '#/screener'], ['chips', '#/chips'], ['alerts', '#/alerts'], ['strategy', '#/strategy'], ['shared', '#/strategy/public'], ['paper', '#/paper'], ['paper-manual', '#/paper/manual'], ['us', '#/us/NVDA'], ['about', '#/about'], ['account', '#/account'], ['holdings', '#/holdings'], ['mail', '#/mail-on']];
 test('頁面 @phone', async ({ page }) => {

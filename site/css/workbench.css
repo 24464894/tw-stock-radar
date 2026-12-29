@@ -25,7 +25,7 @@
 .chart-foot .seg { flex: none; } .chart-foot .seg button { font-size: var(--fs-3); padding: 2px var(--gap-3); } .chart-foot .seg button:hover { color: var(--text); }
 .chart-foot p { margin: 0 0 0 auto; color: var(--muted); font-size: var(--fs-2); text-align: right; } .chart-foot .link-btn { font-size: inherit; white-space: nowrap; }
 
-/* 寫指標的編輯器：電腦放在線圖右邊，先取代自選清單；手機放在線圖下面 */
+/* 寫指標的編輯器：電腦放在線圖右邊，先收起清單和下單面板；手機放在線圖下面 */
 .tb.write { color: var(--accent); border-color: var(--accent); font-weight: 700; }
 .dock { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
 .dock[hidden] { display: none; }

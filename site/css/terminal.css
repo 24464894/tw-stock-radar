@@ -64,7 +64,7 @@
 .rows li.muted { display: block; padding: var(--gap-5) var(--gap-3); }
 
 /* 中間：報價、線圖、下面的表 */
-.mid { display: flex; flex-direction: column; gap: var(--gap-2); overflow-y: auto; scrollbar-width: none; }
+.mid { display: flex; flex-direction: column; gap: var(--gap-2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }   /* 看得到捲軸，才知道下面還有表 */
 .quote-strip { display: flex; align-items: center; gap: var(--gap-8); flex: none; padding: var(--gap-3) var(--gap-5); overflow-x: auto; scrollbar-width: none; }
 .quote-strip > * { flex: none; }
 .quote-strip .q-name { font-size: var(--fs-7); font-weight: 700; line-height: 1.35; } .quote-strip .q-name span { display: block; margin: 0; }
@@ -74,7 +74,10 @@
 .chart-toolbar, .draw-rail, .chart-foot { background: var(--surface); }
 .tb, .chart-toolbar select { background: transparent; border-color: transparent; } .tb:hover, .chart-toolbar select:hover { background: var(--surface-3); border-color: transparent; }
 .tb.on { background: var(--accent-soft); border-color: transparent; }
-.chart-toolbar { padding: 3px var(--gap-3); gap: 2px; } .chart-toolbar .tb { padding: var(--gap-1) var(--gap-3); } .chart-toolbar select { max-width: 104px; padding: var(--gap-1) 2px; }
+.chart-toolbar { padding: 3px var(--gap-3); gap: 2px; } .chart-toolbar .tb { padding: var(--gap-1) var(--gap-2); } .chart-toolbar select { max-width: 104px; padding: var(--gap-1) 2px; field-sizing: content; }
+/* 線圖矮的時候，畫線工具排成兩欄，復原和刪除才不會被蓋住 */
+@media (min-width: 761px) { .wb-main { container: wb / size; } }
+@container wb (max-height: 660px) { .draw-rail { display: grid; grid-template-columns: 1fr 1fr; align-content: start; width: 68px; } .draw-rail hr { grid-column: 1 / -1; } }
 /* 只有一張圖時，名稱在上面的報價列；標記（日線、還原、資料來源）跟開高低收排成一行 */
 @media (min-width: 761px) { .chart-area.grid-1 .lg-title { display: inline-flex; font-size: 0; margin-right: var(--gap-4); vertical-align: middle; } .chart-area.grid-1 .lg-title > span:not(.pill) { display: none; } .chart-area.grid-1 .lg-title + .lg-ohlc { display: inline; } }
 .desk { flex: none; height: 186px; display: flex; flex-direction: column; overflow: hidden; }
@@ -84,7 +87,7 @@
 .side-tag { display: inline-block; min-width: 34px; text-align: center; padding: 0 var(--gap-2); border-radius: var(--r-tag); font-weight: 600; } .side-tag.up { background: var(--up-soft); } .side-tag.down { background: var(--down-soft); }
 
 /* 右邊：下單、價位分布、籌碼 */
-.sidebar { display: flex; flex-direction: column; gap: var(--gap-2); overflow-y: auto; scrollbar-width: none; }
+.sidebar { display: flex; flex-direction: column; gap: var(--gap-2); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 .sidebar > * { flex: none; }
 .trade { padding: var(--gap-4) var(--gap-5) var(--gap-5); }
 .trade h3 { margin: 0 0 var(--gap-3); font-size: var(--fs-5); font-weight: 700; } .trade h3 small { color: var(--dim); font-weight: 500; margin-left: var(--gap-2); }
@@ -113,8 +116,8 @@
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "tape" "demo" "work" "foot"; } .rail { display: none; }
   .topbar { flex-wrap: wrap; height: auto; gap: var(--gap-3) var(--gap-4); padding: var(--gap-3) var(--gap-5) 0; }
-  .tabs { order: 9; width: 100%; } .tabs a { padding: var(--gap-2) var(--gap-3) var(--gap-4); }
-  .symbol-search { flex: 1; min-width: 0; } .symbol-search input { width: 100%; }
+  .tabs { order: 9; width: 100%; justify-content: space-between; } .tabs a { padding: var(--gap-2) var(--gap-1) var(--gap-4); font-size: var(--fs-4); }   /* 十個都看得到，不用左右滑 */
+  .symbol-search { flex: 1; min-width: 0; } .symbol-search input { width: 100%; } .dropdown { position: fixed; top: 48px; left: var(--gap-5); right: var(--gap-5); width: auto; }
   .workspace { padding: var(--gap-2) 0 0; overflow: auto; }
   .statusbar { margin-top: 0; border-top: 1px solid var(--line); } .statusbar .long { display: none; }
   .chart-view { height: auto; grid-template: "mid" auto "list" auto "side" auto / minmax(0, 1fr); }

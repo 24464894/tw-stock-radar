@@ -30,7 +30,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .dropdown li { display: grid; grid-template-columns: 70px 1fr auto; gap: var(--gap-4); align-items: center; padding: var(--gap-3) var(--gap-4); border-radius: var(--r-md); cursor: pointer; }
 .dropdown li.active, .dropdown li:hover { background: var(--surface-3); }
 .dropdown .code { font-weight: 700; }
-.dropdown .mkt { color: var(--dim); font-size: var(--fs-2); border: 1px solid var(--line-2); border-radius: var(--r-tag); padding: 0 5px; }
+.dropdown .mkt { color: var(--muted); font-size: var(--fs-2); border: 1px solid var(--line-2); border-radius: var(--r-tag); padding: 0 5px; }
 .data-date { color: var(--muted); font-size: var(--fs-3); display: flex; align-items: center; gap: var(--gap-2); }
 .demo-banner { background: var(--demo-1); color: var(--demo-text); padding: var(--gap-2) var(--gap-8); font-size: var(--fs-3); }
 

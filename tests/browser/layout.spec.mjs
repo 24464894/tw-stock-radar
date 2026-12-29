@@ -19,3 +19,17 @@ async function check(page) {
 }
 test('總覽的六個子頁：分頁列停在同一個位置 @phone', async ({ page }) => { await open(page); await check(page); });
 test('總覽的六個子頁：寬螢幕也一樣', async ({ page }) => { await page.setViewportSize({ width: 1920, height: 950 }); await open(page); await check(page); });
+
+test('搜尋的下拉選單整個在畫面裡 @phone', async ({ page }) => {
+  await open(page);
+  await hook(page, 'search-input').fill('2');
+  await expect(hook(page, 'search-hit').first()).toBeVisible();
+  const [left, right] = await hook(page, 'search-results').evaluate(e => { const b = e.getBoundingClientRect(); return [b.left, innerWidth - b.right]; });
+  expect(Math.min(left, right), '代號和市場都要看得到').toBeGreaterThanOrEqual(0);
+});
+test('個股頁：小筆電上每個畫線工具都看得到，不會被蓋住', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await open(page, '#/chart/2330');
+  await expect(hook(page, 'chart-cell')).toHaveAttribute('data-code', '2330');
+  await expect.poll(() => page.locator('#wb-rail').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+});

@@ -387,5 +387,6 @@
  "加到線圖後，跟著線圖的「還原股價」": "Once on the chart, it follows the chart's Adjusted setting",
  "線圖的指標選單和編輯器": "Indicator menu and editor on the chart",
  "看別人公開的策略，複製成自己的": "See strategies others shared, and copy them",
- "看別人公開的指標，加到自己的線圖": "See indicators others shared, and add them to your chart"
+ "看別人公開的指標，加到自己的線圖": "See indicators others shared, and add them to your chart",
+ "indicator.spec.mjs › 公開指標和公開策略分開列，舊網址照樣能開 @phone": null
 }

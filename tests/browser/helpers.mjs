@@ -56,7 +56,7 @@ export async function painted(canvas, atLeast = 5) {
 export const clearOfText = (canvas, t) => expect.poll(() => canvas.evaluate(c => {
   const box = c.parentElement.querySelector('.kchart-legend.main').getBoundingClientRect(), at = c.getBoundingClientRect(), k = c.width / at.width;
   const d = c.getContext('2d').getImageData((box.left - at.left) * k, (box.top - at.top) * k, box.width * k, box.height * k).data;
-  let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 150) n++;
+  let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) n++;   // 看彩度，底色深淺都適用
   return n;
 }), t).toBe(0);
 /** 按下去、把下載的檔案讀成文字 */

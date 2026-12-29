@@ -45,10 +45,13 @@ export function estimate(s, book, form, x) {
   const px = form.type === 'limit' && Number(form.limit) > 0 ? Number(form.limit) : x?.close, qty = Math.floor(Number(form.qty));
   const max = px ? Math.floor(book.cash / (px * (1 + P.FEE * s.discount / 100))) : 0;
   const quick = (buy ? [[1000, '1 張'], [5000, '5 張'], [Math.floor(max * 0.25), '現金 1/4'], [max, '全部現金']] : [[Math.floor(have / 2), '一半'], [have, '全部']]).filter(([v]) => v > 0);
-  if (!x || !(qty > 0)) return { have, quick: x ? quick : [], est: null };
+  if (!x || !(qty > 0)) return { have, max: buy ? max : have, quick: x ? quick : [], est: null };
   const c = P.costs(form.side, form.code, qty, px, s.discount), amt = qty * px, vol = x.volume * 1000;
-  return { have, quick, est: { buy, px, fee: c.fee, tax: c.tax, total: buy ? amt + c.fee : amt - c.fee - c.tax, tooBig: Boolean(vol) && qty > vol * 0.1, short: buy && amt + c.fee > book.cash } };
+  return { have, max: buy ? max : have, quick, est: { buy, px, fee: c.fee, tax: c.tax, total: buy ? amt + c.fee : amt - c.fee - c.tax, tooBig: Boolean(vol) && qty > vol * 0.1, short: buy && amt + c.fee > book.cash } };
 }
+
+/** 拉桿：最多能買賣的幾成是幾股。超過一張就湊整張，拉到底是全部 */
+export const portion = (max, pct) => { const q = pct >= 100 ? max : Math.floor((max * pct) / 100); return pct < 100 && q >= P.LOT ? q - (q % P.LOT) : q; };
 
 export const csvRows = (s, byCode) => [['日期', '代號', '名稱', '內容', '股數', '成交價', '手續費', '證交稅', '損益', '備註'],
   ...s.orders.map(o => [o.d || '', o.code, byCode.get(o.code)?.name || '', `${o.side === 'buy' ? '買進' : '賣出'}${{ wait: '（等待中）', cancel: '（取消）', miss: '（沒成交）' }[o.st] || ''}`, o.qty, o.px ?? null, o.fee ?? null, o.tax ?? null, o.pl ?? null, term(o.note || '')]),

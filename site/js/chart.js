@@ -1,5 +1,6 @@
 // 個股資料的讀取，和線圖右側個股資訊要用的數字。畫面在 ui/detailsView.js，線圖本身在 workbench.js 和 ui/workbenchView.js。
 import { sma, segmentStarts } from './indicators.js';
+import { volumeProfile } from './ta.js';
 import { localize } from './i18n.js';
 
 export async function loadStock(base, code) {
@@ -21,4 +22,12 @@ export function details(doc, snap) {
   return { s, date: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5], change: ch, pct: s.chg_pct ?? null, pos: range > 0 ? ((b[4] - b[3]) / range) * 100 : 50,
     from: doc.bars[0][0], days: doc.bars.length, insti: (doc.insti || []).slice(-5).reverse(),
     margin: (doc.margin || []).slice(-5).reverse().map(r => ({ date: r[0], margin: r[1], marginChg: diff(r[1], r[2]), short: r[3], shortChg: diff(r[3], r[4]) })) };
+}
+
+/** 最近 days 天，每個價位大約成交多少張，價格高的在前。now 是最新收盤價落在的那一格 */
+export function priceLevels(doc, days = 60, rows = 12) {
+  const bars = doc.bars.slice(Math.max(segmentStarts(doc.bars).at(-1) || 0, doc.bars.length - days)), v = bars.length > 1 ? volumeProfile(bars, 0, bars.length - 1, rows) : null;
+  if (!v) return [];
+  const max = Math.max(...v.total), close = bars.at(-1)[4], now = Math.min(rows - 1, Math.floor((close - v.lo) / v.step));
+  return v.total.map((n, i) => ({ price: v.lo + (i + 0.5) * v.step, volume: Math.round(n), share: max ? (n / max) * 100 : 0, now: i === now })).reverse();
 }

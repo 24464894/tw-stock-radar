@@ -27,7 +27,6 @@
 
 /* 寫指標的編輯器：電腦放在線圖右邊，先取代自選清單；手機放在線圖下面 */
 .tb.write { color: var(--accent); border-color: var(--accent); font-weight: 700; }
-.chart-view.writing { grid-template-columns: minmax(0, 1fr) clamp(400px, 37vw, 620px); } .chart-view.writing .sidebar { display: none; }
 .dock { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
 .dock[hidden] { display: none; }
 .dock-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2); padding: var(--gap-2) var(--gap-4); }
@@ -53,7 +52,7 @@
 .chart-area.grid-2h { grid-template: 1fr / 1fr 1fr; }
 .chart-area.grid-2v { grid-template: 1fr 1fr / 1fr; }
 .chart-area.grid-4 { grid-template: 1fr 1fr / 1fr 1fr; }
-.wb-cell { position: relative; min-width: 0; min-height: 0; background: var(--bg); }
+.wb-cell { position: relative; min-width: 0; min-height: 0; background: var(--surface); }
 .wb-cell.active::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--accent); pointer-events: none; z-index: 3; }
 .wb-chart { position: absolute; inset: 0; overflow: hidden; }
 .wb-chart .kchart-canvas { inset: 0; }
@@ -170,21 +169,18 @@
 .switch input:checked + i { background: var(--accent); } .switch input:checked + i::after { left: 17px; background: var(--on-accent); } .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 .form select { padding: var(--gap-3) var(--gap-4); } .form .check { flex-direction: row; } .form .two { display: grid; grid-template-columns: 90px 1fr; gap: var(--gap-3); }
 
-@media (max-width: 1180px) { .tabs a { padding: 5px 9px; } .topbar { gap: var(--gap-4); } .symbol-search input { width: 170px; } }
 .mail-row { display: flex; align-items: center; gap: var(--gap-4); cursor: pointer; } .mail-row .switch { flex: none; } .mail-admin { border-top: 1px solid var(--line); padding-top: var(--gap-3); }
-@media (max-width: 900px) { .chart-view.writing { grid-template-columns: minmax(0, 1fr); grid-template-rows: 340px auto auto; } .chart-view.writing .chart-foot { display: none; } .chart-view.writing .lg-ohlc, .chart-view.writing .lg-title + div ~ .lg-row:not([data-hook^="legend-my"]) { display: none; } .chart-view.writing .sidebar { display: grid; } .dock { height: 320px; border-block: 1px solid var(--line-2); } }
+@media (max-width: 900px) { .chart-view.writing .chart-foot { display: none; } .chart-view.writing .lg-ohlc, .chart-view.writing .lg-title + div ~ .lg-row:not([data-hook^="legend-my"]) { display: none; } }
 @media (max-width: 1000px) { .quad-grid, .two-col, .alert-grid, .cal-grid { grid-template-columns: 1fr; } .data-date { display: none; } }
 .tag { white-space: nowrap; }
 @media (max-width: 760px) {
-  .topbar > .spacer { display: none; } .topbar .account-link { margin-left: 0; } .brand-name { font-size: var(--fs-5); }
-  .symbol-search { min-width: 0; }
-  .tabs { overflow-x: auto; } .tabs a { flex: 1 0 auto; padding: var(--gap-2) var(--gap-1); }
+  .topbar > .spacer { display: none; }
   .draw-rail { width: 38px; } .chart-toolbar { flex-wrap: nowrap; overflow-x: auto; } .chart-toolbar > * { flex: none; } .chart-toolbar .spacer { display: none; } .chart-toolbar > select:first-of-type { width: 78px; }
   .subnav { flex-wrap: wrap; gap: 0; } .subnav a { padding: 7px; }   /* 六個都看得到，不用左右滑，換頁時也就不會滑回開頭 */
   .wrap.wide, .page-fill { padding: var(--gap-6) var(--gap-5) var(--gap-4); height: auto; } .heat { height: 65vh; flex: none; } .breadth-chart { height: 70vh; flex: none; min-height: 560px; }
   .scatter { height: 380px; } .hit-list li { grid-template-columns: 1fr auto; } .hit-list li > span { grid-row: 2; grid-column: 1 / 3; }
   .chart-foot { flex-direction: column; align-items: stretch; } .chart-foot .seg button { flex: 1; } .chart-foot p { margin: 0; text-align: left; }
-  .seg { overflow-x: auto; max-width: 100%; } .seg button { white-space: nowrap; } .lg-title { font-size: var(--fs-6); } .kchart-legend { right: 66px; }
+  .seg { overflow-x: auto; max-width: 100%; } .seg button { white-space: nowrap; } .lg-title { font-size: var(--fs-6); } .kchart-legend { right: 66px; font-size: var(--fs-2); }
   .chart-area.grid-2h, .chart-area.grid-4 { grid-template: 1fr 1fr / 1fr; } .chart-area.grid-4 { grid-template: repeat(4, 1fr) / 1fr; }
 }
 /* 接上 FinMind token */

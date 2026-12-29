@@ -324,7 +324,7 @@ site/               網站（直接發佈這個資料夾）
                     market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、examples.js
   js/ui/            畫面：每一頁一個 *View.js，加上 kchart.js（自製 K 線引擎）、widgets.js（選單、對話框）、theme.js（canvas 讀顏色）
   vendor/           supabase-js（MIT）、pinets/（PineTS，AGPL-3.0，見裡面的 NOTICE.md）
-  img/              品牌標誌「尋牛鏡」：logo.svg（大圖）、icon.svg（網站上方和瀏覽器分頁的小圖示）
+  img/              品牌標誌（三塊半透明色塊疊成的牛頭）：logo.svg（含字的大圖）、icon.svg（網站上方和瀏覽器分頁的小圖示）、share.png（貼連結時的預覽圖）
   data/             真實資料（由 GitHub Actions 每天更新）
 supabase/           schema.sql（會員）、strategies.sql（策略）、migrations/（之後加的資料表）、nightly_timer.sql（每晚的定時器），貼到 Supabase SQL Editor 執行
 tests/              單元測試（含 Python 與 JS 指標結果一致的比對、資料庫權限規則、畫面和功能有沒有分開）

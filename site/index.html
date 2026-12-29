@@ -24,7 +24,7 @@
   <meta name="description" content="尋牛 TradeNiu 是台股盤後看盤網站：K 線圖和技術指標、條件選股、籌碼、策略回測、每天的盤後重點。用證交所、櫃買中心的開放資料，每個交易日晚上更新。">
   <!-- 給搜尋引擎和分享預覽看的。網址要跟 sitemap.xml 一樣；英文版由 english/build.py 換成 en/。說明見 docs/改UI指南.md -->
   <link rel="canonical" href="https://24464894.github.io/tw-stock-radar/">
-  <meta name="theme-color" content="#070b14">
+  <meta name="theme-color" content="#0b0c0e">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="zh-Hant" href="https://24464894.github.io/tw-stock-radar/">
   <link rel="alternate" hreflang="en" href="https://24464894.github.io/tw-stock-radar/en/">
@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="css/strategy.css">
   <link rel="stylesheet" href="css/research.css">
   <link rel="stylesheet" href="css/recap.css">
+  <link rel="stylesheet" href="css/terminal.css">
 </head>
 <body>
   <div class="app">
@@ -80,7 +81,21 @@
       <a href="#/account" id="account-link" data-hook="account-link" class="account-link" data-nav="account">帳號</a>
     </header>
 
+    <nav id="tape" class="tape" data-hook="tape" aria-label="行情帶"></nav>
+
     <div id="demo-banner" class="demo-banner" hidden>示範資料：數字是亂數產生的，不是真實行情。</div>
+
+    <nav class="rail" aria-label="快速切換">
+      <a href="#/recap" data-rail="recap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14H5zM8 7h4M8 10h4M8 13h2"/></svg>盤後重點</a>
+      <a href="#/heatmap" data-rail="heatmap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h8v14H3zM11 3h6v6h-6zM11 9h6v8h-6z"/></svg>熱力圖</a>
+      <a href="#/breadth" data-rail="breadth"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V9M8 17V4M13 17v-6M18 17V7"/></svg>市場寬度</a>
+      <a href="#/calendar" data-rail="calendar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v12H3zM3 9h14M7 3v4M13 3v4"/></svg>行事曆</a>
+      <a href="#/news" data-rail="news"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8v4h3l6 4V4L7 8zM16 8v4"/></svg>公告</a>
+      <a href="#/fund" data-rail="fund"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14M5 14l3-4 3 2 5-7"/></svg>財報</a>
+      <a href="#/season" data-rail="season"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3v7l5 4"/></svg>季節性</a>
+      <span class="spacer"></span>
+      <a href="#/about" data-rail="about"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6v.5"/></svg>資料說明</a>
+    </nav>
 
     <main class="workspace">
       <section id="view-overview" data-hook="page-overview" class="view page">
@@ -99,18 +114,26 @@
         </section></div>
       </section>
       <section id="view-chart" data-hook="page-chart" class="view chart-view" hidden>
-        <div class="chart-col">
-          <div class="chart-toolbar" id="wb-toolbar"></div>
-          <div class="wb-main"><div class="draw-rail" id="wb-rail" role="toolbar" aria-label="畫線工具"></div><div class="chart-area" id="chart-area"></div></div>
-          <div class="chart-foot" id="wb-foot"></div>
+        <div class="panel watchlist">
+          <div class="line-tabs" id="list-tabs" role="group" aria-label="股票清單"></div>
+          <div class="list-head"><span id="list-note"></span><small id="wl-sync" class="sync" title="存在你的帳號裡，換裝置也看得到" hidden>☁ 已同步</small></div>
+          <ul class="rows" id="watchlist" data-hook="watchlist"></ul>
+          <ul class="rows" id="ranklist" data-hook="ranklist" hidden></ul>
+        </div>
+        <div class="mid">
+          <div class="panel quote-strip" id="strip"></div>
+          <div class="panel chart-col">
+            <div class="line-tabs" id="stock-tabs"></div>
+            <div class="chart-toolbar" id="wb-toolbar"></div>
+            <div class="wb-main"><div class="draw-rail" id="wb-rail" role="toolbar" aria-label="畫線工具"></div><div class="chart-area" id="chart-area"></div></div>
+            <div class="chart-foot" id="wb-foot"></div>
+          </div>
+          <div class="panel desk" id="desk" data-hook="desk"></div>
         </div>
         <div class="dock" id="wb-dock" data-hook="indicator-dock" hidden></div>
         <aside class="sidebar">
-          <div class="side-section watchlist">
-            <div class="side-head"><span>自選清單 <small id="wl-sync" class="sync" title="存在你的帳號裡，換裝置也看得到" hidden>☁ 已同步</small></span><button id="wl-add" data-hook="watch-add" class="icon-btn" title="把目前這檔加入自選">＋ 加入</button></div>
-            <ul id="watchlist" data-hook="watchlist"></ul>
-          </div>
-          <div class="side-section details" id="details" data-hook="details"></div>
+          <div class="panel trade" id="trade" data-hook="quick-trade"></div>
+          <div class="panel details" id="details" data-hook="details"></div>
         </aside>
       </section>
       <section id="view-screener" data-hook="page-screener" class="view page" hidden></section>
@@ -134,12 +157,13 @@
     </main>
 
     <footer class="statusbar">
-      <span class="warn">⚠ 不構成投資建議</span>
+      <span class="warn">不構成投資建議</span>
       <span>盤後資料，非即時行情</span>
       <span class="spacer"></span>
-      <span>資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所、金管會證期局，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>使用</span>
-      <span>聯絡我們：<a href="mailto:dagudong4@gmail.com">dagudong4@gmail.com</a></span>
-      <span><a href="https://github.com/24464894/tw-stock-radar" target="_blank" rel="noopener">原始碼</a>（AGPL-3.0）</span>
+      <span class="long">資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所、金管會證期局，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款</a>使用</span>
+      <a class="short" href="#/about">資料來源</a>
+      <span class="long">聯絡我們：<a href="mailto:dagudong4@gmail.com">dagudong4@gmail.com</a></span>
+      <span><a href="https://github.com/24464894/tw-stock-radar" target="_blank" rel="noopener">原始碼</a><span class="long">（AGPL-3.0）</span></span>
     </footer>
   </div>
   <script type="module" src="js/ui/app.js"></script>

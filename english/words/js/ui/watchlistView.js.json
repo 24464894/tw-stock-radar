@@ -1,5 +1,13 @@
 {
  "自選清單沒存成功：{0}": "The watchlist wasn't saved: {0}",
  "按 ＋ 把目前這檔加進來": "Press + to add the current stock",
- "美股": "US"
+ "美股": "US",
+ "自選": "Watchlist",
+ "漲幅": "Gainers",
+ "跌幅": "Losers",
+ "全市場前 50": "Top 50, whole market",
+ "成交值 5 千萬以上": "Turnover NT$50M or more",
+ "把目前這檔加入自選": "Add the current stock to the watchlist",
+ "＋": "+",
+ "· {0} 億": "· NT${0:yi}"
 }

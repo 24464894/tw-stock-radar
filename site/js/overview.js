@@ -24,6 +24,13 @@ export function breadth(rows) {
   return { up, down, flat, limitUp, limitDown, total: up + down + flat };
 }
 
+/** 漲跌幅分布：21 格，中間是平盤，往外每格 1%，超過 10% 的算在最外面那格 */
+export function distribution(rows) {
+  const n = Array(21).fill(0);
+  for (const { chg_pct: p } of rows) if (p !== null && p !== undefined) n[10 + Math.sign(p) * Math.min(10, Math.ceil(Math.abs(p)))]++;
+  return n;
+}
+
 const sum = (rows, k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
 const by = (k, dir) => (a, c) => ((a[k] ?? -Infinity) > (c[k] ?? -Infinity) ? dir : (a[k] ?? -Infinity) < (c[k] ?? -Infinity) ? -dir : 0);
 const top = (rows, k, dir, n = 8) => [...rows].filter(r => r[k] !== null && r[k] !== undefined).sort(by(k, dir)).slice(0, n);
@@ -33,6 +40,7 @@ export function overview(snapshot) {
   const liquid = stocks.filter(r => r.volume >= 500 && r.chg_pct !== null);
   return {
     count: all.length, all: breadth(stocks), twse: breadth(stocks.filter(r => r.market === 'TWSE')), tpex: breadth(stocks.filter(r => r.market === 'TPEx')),
+    dist: distribution(stocks),
     volume: sum(all, 'volume'), margin: all.some(r => r.margin_chg !== null && r.margin_chg !== undefined) ? sum(all, 'margin_chg') : null, marginNote: marginNote(all, snapshot.date),
     tpexInsti: sum(tpex, 'insti_total'), busiest: top(stocks, 'volume', -1, 1)[0],
     ranks: { gainers: top(liquid, 'chg_pct', -1), losers: top(liquid, 'chg_pct', 1), volume: top(all, 'volume', -1), insti: top(tpex, 'insti_total', -1), marginUp: top(all, 'margin_chg', -1), marginDown: top(all, 'margin_chg', 1) },

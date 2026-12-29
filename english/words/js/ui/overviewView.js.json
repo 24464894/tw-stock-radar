@@ -1,6 +1,4 @@
 {
- "漲多跌少": "More up than down",
- "跌多漲少": "More down than up",
  "全市場合計": "whole market",
  "合計買超": "Net buying",
  "合計賣超": "Net selling",
@@ -13,9 +11,6 @@
  "三大法人合計，張": "All institutions, lots",
  "融資增加": "Margin loans up",
  "融資減少": "Margin loans down",
- "{0} 盤後 · {1} 檔": "{0} close · {1} stocks",
- "{0} 家上漲、{1} 家下跌": "{0} up, {1} down",
- "用證交所、櫃買中心的免費開放資料，每個交易日晚上自動更新。點任何一檔就能看 K 線、指標和籌碼。": "Built on free open data from the TWSE and TPEx, updated every trading evening. Click any stock for its chart, indicators and flows. In Taiwan, red means up and green means down.",
  "一分鐘看完盤後重點": "Read the daily recap",
  "上漲 {0}": "Up {0}",
  "平盤 {0}": "Flat {0}",
@@ -27,5 +22,19 @@
  "上櫃三大法人": "TPEx institutions",
  "{0}（上市無開放資料）": "{0} (no open data for TWSE)",
  "最活躍": "Most active",
- "{0} 張": "{0} lots"
+ "{0} 張": "{0} lots",
+ "平盤": "Flat",
+ "漲": "up",
+ "跌": "down",
+ "9% 以上": "9% or more",
+ "{0}～{1}%": "{0}–{1}%",
+ "{0} {1} 家": "{0} {1}",
+ "{0}：{1} 家": "{0}: {1|stock|stocks}",
+ "漲跌幅分布：{0}": "Distribution of daily changes: {0}",
+ "{0} 盤後": "{0} after close",
+ "{0} 家上漲，": "{0} up,",
+ "{0} 家下跌": "{0} down",
+ "漲停 {0} 家、跌停 {1} 家。上市 {2} 漲 {3} 跌，上櫃 {4} 漲 {5} 跌。": "{0} limit up, {1} limit down. TWSE: {2} up, {3} down. TPEx: {4} up, {5} down.",
+ "漲跌幅分布": "Distribution of daily changes",
+ "家數，每格 1%": "Stocks per 1% step"
 }

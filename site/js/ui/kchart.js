@@ -20,7 +20,7 @@ import { paint, token } from './theme.js';
 
 // 顏色和字型都在 css/theme.css
 const THEME = Object.fromEntries(Object.entries({
-  bg: '--bg', grid: '--chart-grid', axisText: '--chart-text', sep: '--chart-sep', cross: '--chart-cross', tagBg: '--chart-tag', tagText: '--chart-tag-text',
+  bg: '--surface', grid: '--chart-grid', axisText: '--chart-text', sep: '--chart-sep', cross: '--chart-cross', tagBg: '--chart-tag', tagText: '--chart-tag-text',
   up: '--up', down: '--down', level: '--chart-level', accent: '--accent', volMa: '--chart-vol-ma',
 }).map(([k, name]) => [k, token(name)]));
 const AXIS_W = 66, TIME_H = 24, PAD_TOP = 8;
@@ -673,7 +673,7 @@ export class KChart {
     out.width = this.canvas.width; out.height = this.canvas.height + head * dpr;
     const c = out.getContext('2d');
     c.scale(dpr, dpr); c.fillStyle = THEME.bg; c.fillRect(0, 0, this.w, this.h + head);
-    c.font = `600 14px ${FONT.slice(5)}`; c.fillStyle = THEME.tagText; c.textBaseline = 'middle';
+    c.font = `600 14px ${FONT.slice(5)}`; c.fillStyle = token('--text'); c.textBaseline = 'middle';
     c.fillText(caption, 12, head / 2);
     c.font = FONT; c.fillStyle = THEME.axisText; c.textAlign = 'right';
     c.fillText('尋牛 TradeNiu · 盤後資料 · 不構成投資建議', this.w - 12, head / 2);

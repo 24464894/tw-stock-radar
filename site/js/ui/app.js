@@ -16,8 +16,9 @@ import { LANG, ROOT, rememberLang } from '../i18n.js';
 import { Workbench } from './workbenchView.js';
 import { renderOverview } from './overviewView.js';
 import { renderScreener } from './screenerView.js';
-import { renderDetails } from './detailsView.js';
-import { renderWatchlist, bindWatchlist } from './watchlistView.js';
+import { renderDetails, renderStrip, stockTabs } from './detailsView.js';
+import { drawTrade } from './tradeView.js';
+import { renderWatchlist, renderLists, renderTape, bindWatchlist } from './watchlistView.js';
 import { bindSearch } from './searchView.js';
 import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadth } from './marketView.js';
 import { renderFund, destroyRiver } from './fundView.js';
@@ -52,6 +53,7 @@ function show(name) {
   for (const [k, el] of Object.entries(views)) if (el) el.hidden = k !== name;   // 剛改版時瀏覽器可能還留著舊的 index.html，少一頁不要整站壞掉
   const nav = NAV_OF[name] || name;
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
+  document.querySelectorAll('[data-rail]').forEach(a => a.classList.toggle('active', a.dataset.rail === name));
   const on = document.querySelector('nav [data-nav].active'); if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.clientWidth / 2;      // 手機上選單太長，把現在這頁捲進來
   if (name !== 'breadth') destroyBreadth();
   if (name !== 'fund') destroyRiver();
@@ -79,7 +81,10 @@ async function openAlert(code, price = null) {
 }
 // 自選裡有美股時才下載美股的價格
 let usBy = null;
+const lists = () => ({ tabs: $('list-tabs'), note: $('list-note'), watch: $('watchlist'), rank: $('ranklist') });
 function drawWatchlist() {
+  renderLists(lists(), snapshot.stocks, current);
+  renderTape($('tape'), byCode, snapshot.stocks);
   renderWatchlist($('watchlist'), byCode, current, usBy);
   if (!usBy && getUsList().length) data.usQuotes().then(q => { if (q.by.size) { usBy = q.by; drawWatchlist(); } });
 }
@@ -87,12 +92,20 @@ function setCurrent(code) {
   current = code;
   data.rememberSymbol(code);
   document.querySelector('[data-nav="chart"]').href = `#/chart/${code}`;
+  $('stock-tabs').innerHTML = stockTabs(code);
+  for (const p of ['fund', 'season']) document.querySelector(`[data-rail="${p}"]`).href = `#/${p}/${code}`;
   drawWatchlist();
 }
 function drawSide(doc) {
   document.title = `${doc.name} ${doc.code} · 尋牛 TradeNiu`;
+  renderStrip($('strip'), doc, byCode.get(doc.code));
   renderDetails($('details'), doc, byCode.get(doc.code));
+  sideDoc = doc;
+  drawOrder();
 }
+// 個股頁的下單面板和下面的表，跟模擬交易頁是同一本帳
+let sideDoc = null;
+const drawOrder = () => { if (sideDoc) drawTrade($('trade'), $('desk'), { doc: sideDoc, byCode, day: snapshot.date, loadStock: data.stock, exdiv: async () => (await data.events()).exdiv }); };
 
 const defaultCode = () => data.defaultSymbol(byCode, stocks);
 
@@ -225,6 +238,7 @@ userdata.onChange(kind => {
 // 從別的分頁或裝置回來：別的地方可能改過
 document.addEventListener('visibilitychange', () => { if (!document.hidden && snapshot && !views.holdings.hidden && !document.querySelector('dialog[open]')) drawHoldings(); });
 userdata.onChange(kind => { if (kind === 'paper' && snapshot && !views.paper.hidden && parseRoute(location.hash).tab === 'manual') drawPaper(); });
+userdata.onChange(kind => { if (kind === 'paper' && snapshot && !views.chart.hidden) drawOrder(); });
 userdata.onChange(kind => { if (kind === 'status') { drawAlertCount(); checkAlerts(); if (snapshot && !views.alerts.hidden) drawAlerts(); wb?.refresh(); } });
 window.addEventListener('pagehide', () => { userdata.flush(); });
 
@@ -251,7 +265,8 @@ async function init() {
   $('demo-banner').hidden = !meta.demo;
   $('data-date').textContent = `${meta.latest_trading_date || '—'} 盤後`;
   bindSearch($('search-input'), $('search-results'), stocks, () => data.usQuotes().then(q => q.list));
-  bindWatchlist($('watchlist'), $('wl-add'), byCode, () => current);
+  bindWatchlist(lists(), byCode, () => current, drawWatchlist);
+  drawWatchlist();
   bindStockButtons(byCode, openAlert);
   onStoreChange(() => { drawWatchlist(); drawAccountLink(); });
   window.addEventListener('hashchange', route);

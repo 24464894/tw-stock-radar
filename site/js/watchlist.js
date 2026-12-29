@@ -42,3 +42,9 @@ export async function toggleWatch(byCode, code) {
   await (on ? removeFrom(byCode, code) : addTo(byCode, code));
   return !on;
 }
+
+/** 個股頁左邊清單的排行。漲跌幅只看成交值 5 千萬以上的，免得都是幾乎沒人買賣的股票 */
+export const RANKS = { value: s => s.value, up: s => (s.value >= 0.5 ? s.chg_pct : null), down: s => (s.value >= 0.5 && s.chg_pct !== null ? -s.chg_pct : null) };
+export const ranking = (stocks, by, n = 50) => stocks.filter(s => s.close && RANKS[by](s) > 0).sort((a, b) => RANKS[by](b) - RANKS[by](a)).slice(0, n);
+/** 上面那條行情帶：自選在前，再補成交值最大的 */
+export const tapeCodes = (watch, stocks, n = 16) => [...new Set([...watch, ...ranking(stocks, 'value', n).map(s => s.code)])].slice(0, n);

@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-28",
- "generated_at": "2026-12-29T08:04:57+08:00",
+ "generated_at": "2026-12-29T08:24:18+08:00",
  "stock_count": 2374,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -174,8 +174,13 @@
    "date": "2026-12-28"
   },
   "tpex_quotes": {
-   "ok": false,
-   "error": "下載失敗 https://www.tpex.org.tw/web/stock/aftertrading/DAILY_CLOSE_quotes/stk_quote_result.php?l=zh-tw&o=data: The read operation timed out"
+   "ok": true,
+   "rows": 990,
+   "date": "2026-12-28",
+   "change_up_down": [
+    304,
+    589
+   ]
   },
   "tpex_margin": {
    "ok": true,

@@ -102,6 +102,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write_outputs(data_dir, {"twse_quotes": {"ok": True, "rows": 80, "date": days[-1]}, "holders": {"ok": True, "rows": 124, "date": "2026-12-18"}})
     write("names_en.json", {c: f"TEST {c}" for c, _, _ in codes()})        # 英文版的公司名稱
     write("history.json", bundle.build(data_dir))
+    write("logos.json", {"own": ["2330", "2317", "NVDA"], "same": {"TSM": "2330"}, "etf": {"測試": "2330"}, "before": ["主動"]})        # 圖在 site/img/logos/
     us(data_dir / "us", rng)
     recap.run(data_dir, past=5)
     meta = json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))

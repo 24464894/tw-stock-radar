@@ -19,6 +19,12 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: var(--r-lg); border: 3px solid transparent; background-clip: content-box; }
 
+/* 股票的圓圈 (ui/logo.js)：底下是字，公司 logo 蓋在上面 */
+.ico { position: relative; display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: var(--fs-4); line-height: 1; }
+.ico img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ico.sm { width: 20px; height: 20px; margin-right: var(--gap-3); vertical-align: middle; font-size: var(--fs-1); }
+.ico.lg { width: 40px; height: 40px; font-size: var(--fs-7); }
+.nw { white-space: nowrap; }
 .symbol-search { position: relative; display: flex; align-items: center; }
 .symbol-search .icon { position: absolute; left: 11px; color: var(--muted); pointer-events: none; }
 .symbol-search input { width: 260px; height: 34px; padding-left: 32px; background: var(--bg); border-color: var(--line); border-radius: var(--r-lg); }
@@ -27,7 +33,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
   position: absolute; top: 40px; left: 0; width: 340px; max-height: 380px; overflow: auto; margin: 0; padding: var(--gap-2);
   list-style: none; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: 0 18px 50px var(--shade-60); z-index: 30;
 }
-.dropdown li { display: grid; grid-template-columns: 70px 1fr auto; gap: var(--gap-4); align-items: center; padding: var(--gap-3) var(--gap-4); border-radius: var(--r-md); cursor: pointer; }
+.dropdown li { display: grid; grid-template-columns: 22px 62px 1fr auto; gap: var(--gap-4); align-items: center; padding: var(--gap-3) var(--gap-4); border-radius: var(--r-md); cursor: pointer; }
 .dropdown li.active, .dropdown li:hover { background: var(--surface-3); }
 .dropdown .code { font-weight: 700; }
 .dropdown .mkt { color: var(--muted); font-size: var(--fs-2); border: 1px solid var(--line-2); border-radius: var(--r-tag); padding: 0 5px; }
@@ -89,7 +95,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .ov-card .rank { color: var(--dim); font-size: var(--fs-3); }
 .ov-card .sym { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ov-card .sym b { font-weight: 600; margin-right: var(--gap-3); }
-.ov-card .sym span { color: var(--muted); font-size: var(--fs-3); }
+.ov-card .sym span:not(.ico) { color: var(--muted); font-size: var(--fs-3); }
 .ov-card .px { text-align: right; color: var(--text-2); }
 .ov-card .val { text-align: right; font-weight: 700; }
 
@@ -168,6 +174,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .wrap { max-width: 1320px; margin: 0 auto; padding: var(--gap-9) var(--gap-9) 40px; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--gap-7); margin-bottom: var(--gap-6); }
 .page-head h2 { margin: 0; font-size: var(--fs-12); font-weight: 800; }
+.with-logo { display: flex; align-items: center; gap: var(--gap-4); min-width: 0; }
 .page-head p { margin: var(--gap-1) 0 0; color: var(--muted); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--gap-8); margin-bottom: var(--gap-6); box-shadow: var(--shadow); }
 .card h3 { margin: 0 0 var(--gap-3); font-size: var(--fs-6); }

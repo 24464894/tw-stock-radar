@@ -5,6 +5,7 @@ import * as longHistory from '../longHistory.js';
 import { PAL } from '../colors.js';
 import { fmt, has } from '../format.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { KChart } from './kchart.js';
 import { miniChart } from './miniChart.js';
 import { dialog, toast, downloadCSV } from './widgets.js';
@@ -83,7 +84,7 @@ function draw(root, x) {
       ${tile('hd-divs', '領到的股利', n0(sum.divs), `已實現損益 ${money(sum.realized)}`, '', Math.round(sum.divs))}
       ${tile('hd-total', '總損益', sg(sum.total), `報酬率 ${pc(sum.ret)}　最多投入 ${n0(sum.base)}`, cls(sum.total), Math.round(sum.total))}</section>
     ${gaps.length ? `<div class="note hd-gaps" data-hook="holdings-gaps">${gaps.map(g => `<p data-k="${g.k}"><b>${names(g.codes, byCode)}</b>：${GAP[g.k](g)}。${g.k === 'long' && !on ? '<button class="btn sm" data-a="long">幫我查</button>' : ''}</p>`).join('')}</div>` : ''}
-    <div class="card flush"><header class="row"><h3>庫存 <small class="muted">${held.length} 檔</small></h3>${held.length ? '<button class="btn sm" data-a="watch" data-hook="holdings-watch">全部加進自選</button>' : ''}</header>${held.length ? `<div class="table-wrap tall" data-hook="hd-list"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>當天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code"><b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${early.has(s.code) ? '<span class="tag warn">還沒算分割和股利</span>' : ''}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
+    <div class="card flush"><header class="row"><h3>庫存 <small class="muted">${held.length} 檔</small></h3>${held.length ? '<button class="btn sm" data-a="watch" data-hook="holdings-watch">全部加進自選</button>' : ''}</header>${held.length ? `<div class="table-wrap tall" data-hook="hd-list"><table class="grid hd-pos"><thead><tr><th>股票</th><th></th><th>數量</th><th>均價</th><th>現價</th><th>當天</th><th>市值</th><th>未實現</th><th>股利</th><th>總損益</th><th></th></tr></thead><tbody>${held.map(s => `<tr data-hook="hd-pos" data-code="${esc(s.code)}" data-qty="${s.qty}" data-total="${has(s.total) ? Math.round(s.total) : ''}"><td class="hd-code nw">${logo(s.code, s.name, 'sm')}<b>${esc(s.code)}</b></td><td class="hd-name">${esc(s.name || '沒有資料')}${early.has(s.code) ? '<span class="tag warn">還沒算分割和股利</span>' : ''}${s.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td>
         ${td('數量', shares(s.qty))}${td('均價', fmt(s.cost / s.qty))}${td('現價', fmt(s.price))}${td('當天', money(s.today))}${td('市值', `${n0(s.mv)}${has(s.weight) ? ` <small>${s.weight.toFixed(0)}%</small>` : ''}`)}${td('未實現', `${money(s.float)} <small>${pc(s.floatPct)}</small>`)}${td('股利', n0(s.divs))}${td('總損益', money(s.total))}<td class="hd-act">${byCode.has(s.code) ? `<button class="btn sm" data-bell="${esc(s.code)}" data-hook="hd-alert">警示</button>` : ''}<button class="btn sm" data-hook="hd-sell" data-sell="${esc(s.code)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">現在沒有庫存。</p>'}</div>
     ${versusCard(sum, byCode)}
     ${divCard(sum, name)}

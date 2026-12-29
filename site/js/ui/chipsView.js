@@ -4,6 +4,7 @@ import { PAL, UP, DOWN, alpha } from '../colors.js';
 import { pct, lots as n0, signed as sg } from '../format.js';
 import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { paint, token } from './theme.js';
 
 const TABS = [['quad', '價資四象限'], ['holders', '大戶持股'], ['short', '券資比與借券'], ['insti', '法人（上櫃）'], ['money', '產業資金'], ['brokers', '券商進出']];
@@ -15,7 +16,7 @@ export const chipCheckHtml = s => {
 };
 
 function table(rows, cols, empty = '沒有符合的股票') {
-  return rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th>${cols.map(c => `<th title="${esc(c.tip || '')}">${c.name}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr data-hook="chips-row" data-code="${esc(r.code)}"><td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td>${cols.map(c => { const v = r[c.k]; return `<td class="${c.sign ? cls(v) : ''}">${c.f ? c.f(v, r) : n0(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted pad-x">${empty}</p>`;
+  return rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th>${cols.map(c => `<th title="${esc(c.tip || '')}">${c.name}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr data-hook="chips-row" data-code="${esc(r.code)}"><td class="nw">${logo(r.code, r.name, 'sm')}<b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td>${cols.map(c => { const v = r[c.k]; return `<td class="${c.sign ? cls(v) : ''}">${c.f ? c.f(v, r) : n0(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted pad-x">${empty}</p>`;
 }
 const CLOSE = { k: 'close', name: '收盤', f: v => v }, CHG = { k: 'chg_pct', name: '漲跌', f: v => pct(v), sign: 1 };
 const P = (k, name, sign = 0, tip = '') => ({ k, name, sign, tip, f: v => (sign ? pct(v) : v === undefined || v === null ? '—' : `${v.toFixed(2)}%`) });

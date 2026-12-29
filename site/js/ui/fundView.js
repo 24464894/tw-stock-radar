@@ -7,6 +7,7 @@ import { PAL, TEXT } from '../colors.js';
 import { fmt } from '../format.js';
 import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { KChart } from './kchart.js';
 import { miniChart } from './miniChart.js';
 import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
@@ -43,7 +44,7 @@ export async function renderFund(root, { code, byCode, snapshot, loadStock, news
   document.title = `${s.name} ${code} 財報 · 尋牛 TradeNiu`;
   const rows = peerRows(snapshot, s.industry);
   root.innerHTML = `<div class="wrap">
-    <div class="page-head"><div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>${s.industry ? `${esc(term(s.industry))}　` : ''}收盤 <b>${s.close}</b> <span class="${cls(s.chg_pct)}">${has(s.chg_pct) ? `${s.chg_pct > 0 ? '+' : ''}${fmt(s.chg_pct)}%` : ''}</span>　${has(s.mcap) ? `市值 ${Math.round(s.mcap).toLocaleString()} 億` : ''}</p></div>
+    <div class="page-head"><div class="with-logo">${logo(code, s.name, 'lg')}<div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>${s.industry ? `${esc(term(s.industry))}　` : ''}收盤 <b>${s.close}</b> <span class="${cls(s.chg_pct)}">${has(s.chg_pct) ? `${s.chg_pct > 0 ? '+' : ''}${fmt(s.chg_pct)}%` : ''}</span>　${has(s.mcap) ? `市值 ${Math.round(s.mcap).toLocaleString()} 億` : ''}</p></div></div>
       <div class="head-act">${starButton(byCode, code)}${alertButton(code)}${stockLinks(code, 'fund')}</div></div>
     <div class="chips" data-hook="fund-others">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/fund/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
     <div class="fund-top"><div class="card"><h3>跟${common(s) && s.industry ? `${esc(term(s.industry))}其他公司` : '同產業'}比</h3>${common(s) ? peers(s, rows) : '<p class="muted">ETF 沒有同產業比較。</p>'}</div>

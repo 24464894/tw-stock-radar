@@ -55,5 +55,8 @@
  "在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。": "Only after you connect your FinMind token on the Holdings page, or press “Look up dividends and past prices” there, does your browser query FinMind directly with your token for the stocks you've entered. FinMind sees the stock codes, your token and your IP address, but not your shares, costs or amounts.",
  "更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的免費": "Older Taiwan history, institutional investors for TWSE stocks, multi-year quarterly reports and multi-year US daily bars need your own free",
  "怎麼註冊 FinMind、拿到 token": "How to sign up at FinMind and get a token",
- "貼上後沒有成功？": "Pasted it and it didn't work?"
+ "貼上後沒有成功？": "Pasted it and it didn't work?",
+ "公司 logo": "Company logos",
+ "取自各公司的官方網站，只用來讓你認出是哪一家。商標屬於各公司，不代表他們跟本站有合作，或推薦本站。沒抓到的，用名稱的第一個字代替。ETF 用發行公司的 logo。": "Taken from each company's own website, only to help you recognize it. Trademarks belong to their owners and do not mean that the companies work with this site or endorse it. Where there is no logo, you see the first letter of the name. ETFs use their issuer's logo.",
+ "你是公司的人，想換掉或拿掉 logo，請寄到": "If you are from the company and want a logo changed or removed, write to"
 }

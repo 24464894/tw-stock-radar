@@ -36,6 +36,7 @@
 | 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
 | 接 FinMind token（多年歷史），好幾頁共用 | `ui/longDialog.js` | `finmindToken.js`（放哪裡）、`longHistory.js`（查詢） |
 | 帳號、管理後台 | `ui/accountView.js`、`ui/siteMapView.js`（網站地圖）、`ui/featureMapView.js`（功能連動表）。後兩個在 `#/admin/map` | `account.js`、`admin.js`、`featureMap.js` |
+| 股票的圓圈（公司 logo，沒有就放文字），每一頁共用 | `ui/logo.js`，大小在 `css/style.css` 的 `.ico` | `logos.js`（哪一檔用哪一張） |
 | 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
 | 資料說明 | `ui/aboutView.js` | 無 |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
@@ -68,6 +69,26 @@
 失敗就不會發佈，網站停在原來的版本。這張表也只抓得到「有寫下來」的事：該不該連、連得順不順，還是要人判斷。
 
 這個檔案是公開的，不要寫不能公開的事。
+
+## 公司 logo
+
+圖在 `site/img/logos/`，都是從公司自己的官網抓的，縮成 96×96。`fetcher/logos/sources.json` 記著每一張是從哪一頁來的。
+
+| 想做什麼 | 怎麼做 |
+| --- | --- |
+| 公司要求拿掉、發現抓錯 | 在 `fetcher/logos/review.json` 的 `skip` 加代號和原因，刪掉 `site/img/logos/代號.webp`，並從 `site/data/logos.json` 和 `sources.json` 拿掉。漏了哪一個，`tests/test_logos.py` 會說 |
+| 有新上市的公司 | 沒有 logo 會先顯示文字，不會壞。要補的話重抓一次（下面） |
+| 有新的 ETF | 發行公司抓過就自動有。新的發行公司寫進 `fetcher/logos/others.json` |
+
+重抓一次（要 Node、Chrome、Pillow，大約要看兩千個官網，每家只看一次）：
+
+```bash
+python -m fetcher.logos.targets 名單.json
+node fetcher/logos/collect.mjs 名單.json 候選資料夾
+python -m fetcher.logos.make 候選資料夾
+```
+
+做完一定要自己看過一遍：架站公司的預設圖示、選單按鈕，程式不一定認得出來。
 
 ## 英文版
 

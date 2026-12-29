@@ -3,13 +3,14 @@ import { getList, getUsList, addTo, removeFrom, ranking, tapeCodes } from '../wa
 import { fmt } from '../format.js';
 import { stockHref } from '../stockPages.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { iexCredit } from './stockNav.js';
 
 const failed = err => alert(`自選清單沒存成功：${err.message}`);
 
 const chg = s => (s.chg_pct === null || s.chg_pct === undefined ? '—' : `${s.chg_pct > 0 ? '+' : ''}${s.chg_pct.toFixed(2)}%`);
-/** 一列：代號、名稱、成交值、價格、漲跌 */
-const cell = (code, s, sub) => `<span class="ico" aria-hidden="true">${esc([...(s.name || code)][0])}</span><span class="sym"><b>${esc(code)}</b><span>${esc(s.name)}${sub}</span></span><span class="px"><b>${s.close ?? '—'}</b><span class="${cls(s.chg_pct)}">${chg(s)}</span></span>`;
+/** 一列：logo、代號、名稱、成交值、價格、漲跌 */
+const cell = (code, s, sub) => `${logo(code, s.name)}<span class="sym"><b>${esc(code)}</b><span>${esc(s.name)}${sub}</span></span><span class="px"><b>${s.close ?? '—'}</b><span class="${cls(s.chg_pct)}">${chg(s)}</span></span>`;
 
 /** usBy：美股的 代號 → 價格，還沒下載完就先只列代號 */
 export function renderWatchlist(ul, byCode, current, usBy = null) {

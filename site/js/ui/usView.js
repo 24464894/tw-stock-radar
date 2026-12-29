@@ -3,6 +3,7 @@ import { rows, pick, dayBars, halfHours, firstCode, SORTS, LIMIT, CREDIT, CREDIT
 import { fmt, pct, has } from '../format.js';
 import { term } from '../i18n.js';
 import { esc, cls, legendHtml } from './html.js';
+import { logo } from './logo.js';
 import { KChart } from './kchart.js';
 import { onChange as onStore } from '../store.js';
 import { popover } from './widgets.js';
@@ -81,8 +82,8 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
       </div>
       <div class="card us-chart">
         ${lost ? `<p class="warn-text" data-hook="us-lost">${esc(lost)} 在 IEX 成交太少，或不是美股代號，先給你看 ${esc(now.code)}。</p>` : ''}
-        <header class="row"><div><h3>${esc(now.code)} <small class="muted">${esc(now.name)}</small></h3>
-          <div class="q-price ${cls(now.diff)}" data-hook="us-price" data-code="${esc(now.code)}">${fmt(now.close)}<small>${has(now.diff) ? `${now.diff > 0 ? '+' : ''}${fmt(now.diff)}　${pct(now.chg)}` : ''}</small></div></div>
+        <header class="row"><div class="with-logo">${logo(now.code, now.name, 'lg')}<div><h3>${esc(now.code)} <small class="muted">${esc(now.name)}</small></h3>
+          <div class="q-price ${cls(now.diff)}" data-hook="us-price" data-code="${esc(now.code)}">${fmt(now.close)}<small>${has(now.diff) ? `${now.diff > 0 ? '+' : ''}${fmt(now.diff)}　${pct(now.chg)}` : ''}</small></div></div></div>
           <div class="us-tools">${starButton(byCode, now.code)}${alertButton(now.code)}<div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
         <div class="us-canvas" data-hook="us-canvas"></div>
         <div class="us-spans seg" data-hook="us-spans" hidden>${SPANS.map(([k, t, n]) => `<button type="button" data-span="${n}" data-hook="us-span-${k}">${t}</button>`).join('')}</div>
@@ -136,7 +137,7 @@ function drawList(root, code) {
   root.querySelectorAll('[data-sort]').forEach(b => { b.classList.toggle('active', b.dataset.sort === st.sort); b.setAttribute('aria-pressed', b.dataset.sort === st.sort); });
   const n = root.querySelector('[data-hook="us-count"]'); n.dataset.n = got.length;
   n.textContent = got.length > LIMIT ? `符合 ${got.length.toLocaleString()} 檔，列出前 ${LIMIT} 檔` : `符合 ${got.length} 檔`;
-  root.querySelector('[data-hook="us-rows"]').innerHTML = got.slice(0, LIMIT).map(r => `<tr data-us="${esc(r.code)}" data-hook="us-row" data-code="${esc(r.code)}" tabindex="0" class="${r.code === code ? 'on' : ''}"><td><b>${esc(r.code)}</b> <small class="muted">${esc(r.name)}</small></td><td>${fmt(r.close)}</td><td class="${cls(r.chg)}">${pct(r.chg)}</td><td class="${cls(r.total)}">${pct(r.total)}</td></tr>`).join('');
+  root.querySelector('[data-hook="us-rows"]').innerHTML = got.slice(0, LIMIT).map(r => `<tr data-us="${esc(r.code)}" data-hook="us-row" data-code="${esc(r.code)}" tabindex="0" class="${r.code === code ? 'on' : ''}"><td>${logo(r.code, r.name, 'sm')}<b>${esc(r.code)}</b> <small class="muted">${esc(r.name)}</small></td><td>${fmt(r.close)}</td><td class="${cls(r.chg)}">${pct(r.chg)}</td><td class="${cls(r.total)}">${pct(r.total)}</td></tr>`).join('');
 }
 
 /** 籌碼、除權息是台股才有的資料，不列出來 */

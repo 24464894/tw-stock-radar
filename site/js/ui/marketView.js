@@ -3,6 +3,7 @@ import { treemap, heatColor, SIZE, COLOR, heatRows, heatGroups, industriesOf, br
 import { PAL, UP, DOWN, alpha } from '../colors.js';
 import { pct } from '../format.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { paint, token, rgb } from './theme.js';
 import { term } from '../i18n.js';
 import { KChart } from './kchart.js';
@@ -103,7 +104,7 @@ export async function renderNews(root, { news, byCode, watchCodes }) {
   const draw = () => {
     const l = filterNews(all, nf, byCode, watchCodes());
     root.querySelector('#nw-n').textContent = `${l.length.toLocaleString()} 則`;
-    box.innerHTML = l.length ? `<ul class="news wide">${l.slice(0, nf.n).map((n, i) => `${i && l[i - 1].date === n.date ? '' : `<li class="day">${esc(n.date)}</li>`}<li data-hook="news-row" data-code="${esc(n.code)}"><time>${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.code)}</b> ${esc(byCode.get(n.code).name)}</a><span lang="zh-Hant">${esc(n.title)}</span></li>`).join('')}</ul>${l.length > nf.n ? '<button class="btn" id="nw-more">看更多</button>' : ''}` : `<p class="muted">${all.length ? '沒有符合的公告。' : '還沒有公告資料，等下一次每日更新後就會出現。'}</p>`;
+    box.innerHTML = l.length ? `<ul class="news wide">${l.slice(0, nf.n).map((n, i) => `${i && l[i - 1].date === n.date ? '' : `<li class="day">${esc(n.date)}</li>`}<li data-hook="news-row" data-code="${esc(n.code)}"><time>${esc(n.time)}</time><a href="#/fund/${esc(n.code)}">${logo(n.code, byCode.get(n.code).name, 'sm')}<b>${esc(n.code)}</b> ${esc(byCode.get(n.code).name)}</a><span lang="zh-Hant">${esc(n.title)}</span></li>`).join('')}</ul>${l.length > nf.n ? '<button class="btn" id="nw-more">看更多</button>' : ''}` : `<p class="muted">${all.length ? '沒有符合的公告。' : '還沒有公告資料，等下一次每日更新後就會出現。'}</p>`;
     const m = box.querySelector('#nw-more'); if (m) m.onclick = () => { nf.n += 200; draw(); };
   };
   root.querySelector('#nw-q').oninput = e => { nf.q = e.target.value; nf.n = 120; draw(); };
@@ -117,7 +118,7 @@ export async function renderCalendar(root, { snapshot, events, byCode, watchCode
   const { ym, best, worst } = revenueRank(snapshot);
   const draw = () => {
     const only = root.querySelector('#cal-watch')?.checked, { exdiv, agm, disposal } = calendar(ev, today, only ? watchCodes() : null);
-    const link = e => `<a href="#/chart/${esc(e.code)}"><b>${esc(e.code)}</b> ${esc(byCode.get(e.code)?.name || e.name)}</a>`;
+    const link = e => `<a href="#/chart/${esc(e.code)}">${logo(e.code, e.name, 'sm')}<b>${esc(e.code)}</b> ${esc(byCode.get(e.code)?.name || e.name)}</a>`;
     const week = d => '日 一 二 三 四 五 六'.split(' ')[new Date(`${d}T00:00:00Z`).getUTCDay()];
     root.innerHTML = `<div class="wrap">${subnav('calendar')}
       <div class="page-head"><div><h2>行事曆</h2><p>從 ${esc(today)} 起。除權息日是證交所、櫃買中心公布的預告，可能再調整。</p></div><label class="check"><input type="checkbox" id="cal-watch" data-hook="cal-watch" ${only ? 'checked' : ''}> 只看自選</label></div>

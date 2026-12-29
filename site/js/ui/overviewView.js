@@ -2,6 +2,7 @@
 import { overview } from '../overview.js';
 import { pct, signed as lots } from '../format.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { subnav } from './marketView.js';
 
 function list(title, sub, rows, valueOf, valueFmt) {
@@ -9,7 +10,7 @@ function list(title, sub, rows, valueOf, valueFmt) {
     <header><h3>${title}</h3><span>${sub}</span></header>
     <ol>${rows.map((r, i) => `<li data-hook="rank-row" data-code="${esc(r.code)}">
         <span class="rank">${i + 1}</span>
-        <span class="sym"><b>${esc(r.code)}</b><span>${esc(r.name)}</span></span>
+        <span class="sym">${logo(r.code, r.name, 'sm')}<b>${esc(r.code)}</b><span>${esc(r.name)}</span></span>
         <span class="px">${r.close}</span>
         <span class="val ${cls(valueOf(r))}">${valueFmt(valueOf(r))}</span>
       </li>`).join('') || '<li class="empty">還沒有資料</li>'}</ol>

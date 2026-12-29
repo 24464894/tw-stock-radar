@@ -46,6 +46,11 @@ export function renderAbout(root, meta) {
             <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單和價位警示。</p>
             ${iexCredit()}
           </div>
+          <div class="card" data-hook="about-logo">
+            <h3>公司 logo</h3>
+            <p class="muted">取自各公司的官方網站，只用來讓你認出是哪一家。商標屬於各公司，不代表他們跟本站有合作，或推薦本站。沒抓到的，用名稱的第一個字代替。ETF 用發行公司的 logo。</p>
+            <p class="muted">你是公司的人，想換掉或拿掉 logo，請寄到 <a href="mailto:dagudong4@gmail.com">dagudong4@gmail.com</a>。</p>
+          </div>
           <div class="card" data-hook="about-ta">
             <h3>技術指標怎麼算</h3>
             <p class="muted">全部指標都由本站用每日資料自行計算，線圖也是本站自己繪製，公式可能與其他看盤軟體略有差異。分價量、成交量加權均價和成交值是用日資料估算的。</p>

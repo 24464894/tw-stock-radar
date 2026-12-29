@@ -67,7 +67,6 @@
 .rows { list-style: none; margin: 0; padding: 0 var(--gap-1) var(--gap-2); overflow: auto; flex: 1; min-height: 0; }
 .rows li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 var(--gap-3); align-items: center; min-height: 46px; padding: 4px var(--gap-3); border-radius: var(--r-sm); cursor: pointer; }
 .rows li:hover { background: var(--surface-2); } .rows li.active { background: var(--surface-3); }
-.rows .ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: var(--fs-4); }
 .rows .sym { min-width: 0; } .rows .sym b, .rows .sym span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.4; }
 .rows .sym b { font-weight: 600; } .rows .sym span { color: var(--dim); font-size: var(--fs-2); }
 .rows .px { text-align: right; line-height: 1.4; } .rows .px b { display: block; font-weight: 600; } .rows .px span { font-size: var(--fs-3); font-weight: 600; }

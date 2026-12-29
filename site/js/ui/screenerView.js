@@ -7,6 +7,7 @@ import * as alerts from '../alerts.js';
 import { fromScreen } from '../strategy/fromScreen.js';
 import { send } from '../strategy/handoff.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { downloadCSV, toast } from './widgets.js';
 
 function fmt(v, key) {
@@ -202,7 +203,7 @@ export function renderScreener(root, snapshot, meta, opts) {
     root.querySelector('#results').innerHTML = `
       <thead><tr>${cols.map(k => `<th data-hook="sort-${k}" data-sort="${k}" title="${fieldLabel(k)}">${columnLabel(k)}${k === s.sortKey ? (s.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
       <tbody>${sorted.slice(0, 500).map(r => `<tr data-hook="screen-row" data-code="${esc(r.code)}">
-        <td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}${r.disposal ? '<span class="tag warn">處置</span>' : ''}</td>
+        <td class="nw">${logo(r.code, r.name, 'sm')}<b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}${r.disposal ? '<span class="tag warn">處置</span>' : ''}</td>
         ${shown.map(k => `<td>${fmt(r[k], k)}</td>`).join('')}</tr>`).join('')}</tbody>`;
   }
   root.querySelector('#results').addEventListener('click', e => {

@@ -3,6 +3,7 @@ import { details, priceLevels } from '../chart.js';
 import { has, fmt, lots } from '../format.js';
 import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { chipCheckHtml } from './chipsView.js';
 import { STOCK_PAGES } from '../stockPages.js';
 import { stockLinks } from './stockNav.js';
@@ -45,7 +46,7 @@ export const stockTabs = code => { const me = STOCK_PAGES.find(p => p.id === 'ch
 /** 線圖上面那一列報價 */
 export function renderStrip(el, doc, snap) {
   const d = details(doc, snap), { s, change: ch, pct } = d, it = (k, v, c = '') => `<dl><dt>${k}</dt><dd class="${c}">${v}</dd></dl>`;
-  el.innerHTML = `<div class="q-name">${esc(doc.name)}${s.disposal ? '<b class="tag warn">處置股票</b>' : ''}<span>${esc(doc.code)} · ${doc.market === 'TWSE' ? '上市' : '上櫃'}</span></div>
+  el.innerHTML = `${logo(doc.code, doc.name, 'lg')}<div class="q-name">${esc(doc.name)}${s.disposal ? '<b class="tag warn">處置股票</b>' : ''}<span>${esc(doc.code)} · ${doc.market === 'TWSE' ? '上市' : '上櫃'}</span></div>
     <div data-hook="quote-price" class="q-price ${cls(ch)}">${d.close}<small>${ch === null ? '' : `${sign(ch)}${fmt(ch)}　${pct === null ? '' : `${sign(ch)}${fmt(pct)}%`}`}</small></div>
     ${it('開盤', d.open)}${it('日高', d.high, 'up')}${it('日低', d.low, 'down')}${it('成交量', `${d.volume.toLocaleString()} 張`)}${has(s.value) ? it('成交值', `${fmt(s.value)} 億`) : ''}${it('本益比', has(s.pe) ? fmt(s.pe) : '—')}${has(s.yield) ? it('殖利率', `${fmt(s.yield)}%`) : ''}${it('收盤日', esc(d.date.slice(5).replace('-', '/')))}`;
 }

@@ -6,6 +6,7 @@ import * as store from '../store.js';
 import * as userdata from '../userdata.js';
 import { stockHref, isUs } from '../stockPages.js';
 import { esc } from './html.js';
+import { logo } from './logo.js';
 import { iexCredit } from './stockNav.js';
 import { dialog, toast } from './widgets.js';
 
@@ -42,7 +43,7 @@ export function renderAlerts(root, { byCode, snapshot, find, mailCard, strategie
     <div class="page-head"><div><h2>警示</h2><p>每次打開網站，會用 ${esc(snapshot.date)} 的盤後資料檢查一次。${userdata.syncStatus() === 'cloud' ? '警示存在你的帳號。' : '警示存在這台裝置，登入後會帶進帳號。'}</p></div></div>
     <div class="alert-grid">
       <div>
-        <div class="card"><h3>觸發紀錄</h3>${hits.length ? `<ul class="hit-list">${hits.map(h => `<li data-hook="alert-hit" data-code="${esc(h.code)}" class="${h.at > read ? 'new' : ''}"><a href="${esc(stockHref(h.code))}"><b>${esc(h.code)}</b> ${esc(byCode.get(h.code)?.name || '')}</a><span>${esc(alerts.describe(h.a, byCode))}${h.v !== null && h.v !== undefined ? `<small>當天 ${esc(h.v)}</small>` : ''}${h.a.note ? `<small>${esc(h.a.note)}</small>` : ''}</span><time>${esc(h.d)}</time></li>`).join('')}</ul>` : '<p class="muted">還沒有觸發過。</p>'}${hits.some(h => isUs(h.code)) ? iexCredit() : ''}</div>
+        <div class="card"><h3>觸發紀錄</h3>${hits.length ? `<ul class="hit-list">${hits.map(h => `<li data-hook="alert-hit" data-code="${esc(h.code)}" class="${h.at > read ? 'new' : ''}"><a href="${esc(stockHref(h.code))}">${logo(h.code, byCode.get(h.code)?.name, 'sm')}<b>${esc(h.code)}</b> ${esc(byCode.get(h.code)?.name || '')}</a><span>${esc(alerts.describe(h.a, byCode))}${h.v !== null && h.v !== undefined ? `<small>當天 ${esc(h.v)}</small>` : ''}${h.a.note ? `<small>${esc(h.a.note)}</small>` : ''}</span><time>${esc(h.d)}</time></li>`).join('')}</ul>` : '<p class="muted">還沒有觸發過。</p>'}${hits.some(h => isUs(h.code)) ? iexCredit() : ''}</div>
         <div class="card"><h3>我的警示 <small class="muted">${all.length} 個</small></h3>${all.length ? `<ul class="alert-list">${all.map(a => `<li data-hook="alert-item" data-kind="${esc(a.kind)}"><label class="switch"><input type="checkbox" data-hook="alert-switch" data-on="${esc(a.id)}" ${a.on ? 'checked' : ''} aria-label="開關"><i></i></label><span>${esc(alerts.describe(a, byCode))}${a.note ? `<small>${esc(a.note)}</small>` : ''}${!a.on && a.hits.length ? '<small>已觸發，自動關閉</small>' : ''}</span><button class="x" data-hook="alert-delete" data-del="${esc(a.id)}" title="刪除">✕</button></li>`).join('')}</ul>` : '<p class="muted">在個股頁按「＋ 警示」（電腦也可以在線圖上按右鍵），或用表單新增。</p>'}</div>
       </div>
       <div><div class="card"><h3>新增警示</h3>

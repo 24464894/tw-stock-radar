@@ -1,0 +1,51 @@
+{
+  "etf": {
+    "元大": "https://www.yuantafunds.com/", "國泰": "https://www.cathaysite.com.tw/", "富邦": "https://www.fubon.com/asset-management/",
+    "群益": "https://www.capitalfund.com.tw/", "復華": "https://www.fhtrust.com.tw/", "中信": "https://www.ctbcinvestments.com/",
+    "凱基": "https://www.kgifund.com.tw/", "永豐": "https://sitc.sinopac.com/", "台新": "https://www.tsit.com.tw/",
+    "統一": "https://www.ezmoney.com.tw/", "第一金": "https://www.fsitc.com.tw/", "兆豐": "https://www.megafunds.com.tw/",
+    "野村": "https://www.nomurafunds.com.tw/", "街口": "https://www.jkoam.com/", "大華": "https://www.uobam.com.tw/",
+    "FT": "https://www.ftft.com.tw/", "玉山": "https://www.esunam.com/", "聯邦": "https://www.usitc.com.tw/",
+    "華南永昌": "https://www.hnitc.com.tw/", "貝萊德": "https://www.blackrock.com/tw", "摩根": "https://am.jpmorgan.com/tw/zh/asset-management/twetf/",
+    "安聯": "https://tw.allianzgi.com/", "聯博": "https://www.abfunds.com.tw/", "施羅德": "https://www.schroders.com/zh-tw/tw/individual/",
+    "匯理": "https://www.amundi.com.tw/"
+  },
+  "parent": {"國泰": "2882", "兆豐": "2886", "永豐": "2890", "華南永昌": "2880"},
+  "us": {
+    "AAPL": "https://www.apple.com/", "MSFT": "https://www.microsoft.com/", "NVDA": "https://www.nvidia.com/", "AMZN": "https://www.aboutamazon.com/",
+    "GOOGL": "https://abc.xyz/", "META": "https://www.meta.com/", "TSLA": "https://www.tesla.com/", "AVGO": "https://www.broadcom.com/",
+    "AMD": "https://www.amd.com/", "INTC": "https://www.intel.com/", "QCOM": "https://www.qualcomm.com/", "MU": "https://www.micron.com/",
+    "ARM": "https://www.arm.com/", "ASML": "https://www.asml.com/", "AMAT": "https://www.appliedmaterials.com/", "LRCX": "https://www.lamresearch.com/",
+    "KLAC": "https://www.kla.com/", "TXN": "https://www.ti.com/", "MRVL": "https://www.marvell.com/", "SMCI": "https://www.supermicro.com/",
+    "DELL": "https://www.dell.com/", "HPQ": "https://www.hp.com/", "IBM": "https://www.ibm.com/", "ORCL": "https://www.oracle.com/",
+    "CRM": "https://www.salesforce.com/", "ADBE": "https://www.adobe.com/", "NOW": "https://www.servicenow.com/", "PLTR": "https://www.palantir.com/",
+    "SNOW": "https://www.snowflake.com/", "CRWD": "https://www.crowdstrike.com/", "PANW": "https://www.paloaltonetworks.com/", "NFLX": "https://www.netflix.com/",
+    "DIS": "https://thewaltdisneycompany.com/", "UBER": "https://www.uber.com/", "ABNB": "https://www.airbnb.com/", "COIN": "https://www.coinbase.com/",
+    "MSTR": "https://www.strategy.com/", "JPM": "https://www.jpmorganchase.com/", "BAC": "https://www.bankofamerica.com/", "WFC": "https://www.wellsfargo.com/",
+    "C": "https://www.citigroup.com/", "GS": "https://www.goldmansachs.com/", "MS": "https://www.morganstanley.com/", "V": "https://usa.visa.com/",
+    "MA": "https://www.mastercard.com/", "AXP": "https://www.americanexpress.com/", "BRK.B": "https://www.berkshirehathaway.com/", "LLY": "https://www.lilly.com/",
+    "JNJ": "https://www.jnj.com/", "PFE": "https://www.pfizer.com/", "MRK": "https://www.merck.com/", "ABBV": "https://www.abbvie.com/",
+    "UNH": "https://www.unitedhealthgroup.com/", "NVO": "https://www.novonordisk.com/", "XOM": "https://corporate.exxonmobil.com/", "CVX": "https://www.chevron.com/",
+    "WMT": "https://corporate.walmart.com/", "COST": "https://www.costco.com/", "HD": "https://corporate.homedepot.com/", "MCD": "https://corporate.mcdonalds.com/",
+    "SBUX": "https://about.starbucks.com/", "KO": "https://www.coca-colacompany.com/", "PEP": "https://www.pepsico.com/", "PG": "https://us.pg.com/",
+    "NKE": "https://about.nike.com/", "BA": "https://www.boeing.com/", "CAT": "https://www.caterpillar.com/", "GE": "https://www.geaerospace.com/",
+    "F": "https://www.ford.com/", "GM": "https://www.gm.com/", "T": "https://www.att.com/", "VZ": "https://www.verizon.com/",
+    "BABA": "https://www.alibabagroup.com/", "PDD": "https://www.pddholdings.com/", "JD": "https://corporate.jd.com/", "ANT": "https://www.anthropic.com/",
+    "SPCX": "https://www.spacex.com/", "SNDK": "https://www.sandisk.com/", "CSCO": "https://www.cisco.com/", "SHOP": "https://www.shopify.com/",
+    "ANET": "https://www.arista.com/", "STX": "https://www.seagate.com/", "COHR": "https://www.coherent.com/", "NET": "https://www.cloudflare.com/",
+    "WDC": "https://www.westerndigital.com/", "GEV": "https://www.gevernova.com/", "APP": "https://www.applovin.com/", "MRNA": "https://www.modernatx.com/",
+    "KMB": "https://www.kimberly-clark.com/", "COP": "https://www.conocophillips.com/", "BE": "https://www.bloomenergy.com/", "RBLX": "https://corp.roblox.com/",
+    "CRWV": "https://www.coreweave.com/", "ACN": "https://www.accenture.com/", "HOOD": "https://robinhood.com/", "BKNG": "https://www.bookingholdings.com/",
+    "CMCSA": "https://corporate.comcast.com/", "ADI": "https://www.analog.com/", "CCL": "https://www.carnivalcorp.com/", "CBRS": "https://www.cerebras.ai/",
+    "BLK": "https://www.blackrock.com/corporate", "ON": "https://www.onsemi.com/", "ABT": "https://www.abbott.com/", "MCHP": "https://www.microchip.com/",
+    "NEE": "https://www.nexteraenergy.com/",
+    "SPY": "https://www.ssga.com/us/en/intermediary", "VOO": "https://investor.vanguard.com/", "IVV": "https://www.ishares.com/us", "QQQ": "https://www.invesco.com/us/en/",
+    "SMH": "https://www.vaneck.com/us/en/", "SOXL": "https://www.direxion.com/", "TQQQ": "https://www.proshares.com/"
+  },
+  "same": {
+    "TSM": "2330", "UMC": "2303", "ASX": "3711", "CHT": "2412", "GOOG": "GOOGL",
+    "DIA": "SPY", "GLD": "SPY", "XLV": "SPY", "XLE": "SPY", "XLI": "SPY", "XLK": "SPY", "XLF": "SPY", "KRE": "SPY", "XBI": "SPY",
+    "VTI": "VOO", "IWM": "IVV", "SOXX": "IVV", "TLT": "IVV", "LQD": "IVV", "HYG": "IVV", "EFA": "IVV", "EEM": "IVV", "IBIT": "IVV",
+    "GDX": "SMH", "SQQQ": "TQQQ"
+  }
+}

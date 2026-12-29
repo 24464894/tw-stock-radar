@@ -1,6 +1,7 @@
 // 讀每日資料檔（snapshot.json、market.json…），和「上次看的股票」。畫面不直接讀檔案，都從這裡拿。
 import { loadStock } from './chart.js';
 import { ROOT, localize } from './i18n.js';
+import { setLogos } from './logos.js';
 
 // 網址加 ?demo=1 就讀示範資料 (python -m fetcher.demo 產生)
 export const BASE = ROOT + (new URLSearchParams(location.search).has('demo') ? 'demo-data/' : 'data/');
@@ -35,7 +36,8 @@ export const stock = code => loadStock(BASE, code);
 
 /** 開網站一定要有的三個檔案 */
 export async function loadCore() {
-  const [meta, snapshot, stocks] = await Promise.all([getJSON('meta.json'), getJSON('snapshot.json'), getJSON('stocks.json')]);
+  const [meta, snapshot, stocks, logos] = await Promise.all([getJSON('meta.json'), getJSON('snapshot.json'), getJSON('stocks.json'), getJSON('logos.json').catch(() => null)]);      // 沒有 logo 也要能開
+  setLogos(logos, stocks);
   return { meta, snapshot, stocks, byCode: new Map(snapshot.stocks.map(s => [s.code, s])) };
 }
 export const rememberSymbol = code => localStorage.setItem(LAST, code);

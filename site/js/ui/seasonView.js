@@ -4,6 +4,7 @@ import { monthly, recent, byMonth, byYear, summary, MIN_YEARS, FEW_YEARS } from 
 import * as longHistory from '../longHistory.js';
 import { has } from '../format.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { ticks } from './miniChart.js';
 import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
 import { stockLinks, starButton, alertButton } from './stockNav.js';
@@ -19,7 +20,7 @@ export function renderSeason(root, { code, byCode, loadStock, others }) {
   const s = byCode.get(code), token = root.token = {};
   document.title = `${s.name} ${code} 季節性 · 尋牛 TradeNiu`;
   root.innerHTML = `<div class="wrap">
-    <div class="page-head"><div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>過去每一年，各個月份漲還是跌、漲跌多少</p></div>
+    <div class="page-head"><div class="with-logo">${logo(code, s.name, 'lg')}<div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>過去每一年，各個月份漲還是跌、漲跌多少</p></div></div>
       <div class="head-act">${starButton(byCode, code)}${alertButton(code)}${stockLinks(code, 'season')}</div></div>
     <div class="chips" data-hook="season-others">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/season/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
     <div id="sn-body" data-hook="season-body" data-code="${esc(code)}"></div></div>`;

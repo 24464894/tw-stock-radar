@@ -3,10 +3,11 @@ import * as recap from '../recap.js';
 import { pct, lots, has } from '../format.js';
 import { term } from '../i18n.js';
 import { esc, cls } from './html.js';
+import { logo } from './logo.js';
 import { subnav } from './marketView.js';
 import { toast } from './widgets.js';
 
-const stockLink = r => `<a href="#/chart/${esc(r.code)}"><b>${esc(r.name)}</b> <small>${esc(r.code)}</small></a>`;
+const stockLink = r => `<a href="#/chart/${esc(r.code)}">${logo(r.code, r.name, 'sm')}<b>${esc(r.name)}</b> <small>${esc(r.code)}</small></a>`;
 const change = r => `<span class="rc-pct ${cls(r.pct)}">${pct(r.pct)}</span>`;
 const card = (title, sub, body, hook = '') => (body ? `<section class="card"${hook ? ` data-hook="${hook}"` : ''}><h3>${title}</h3>${sub ? `<p class="muted small">${sub}</p>` : ''}${body}</section>` : '');
 

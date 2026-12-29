@@ -138,8 +138,8 @@
 .cal-day { display: grid; grid-template-columns: 54px 1fr; gap: var(--gap-5); border-top: 1px solid var(--line); padding: var(--gap-3) 0; }
 .cal-day time { font-weight: 800; font-size: var(--fs-6); } .cal-day time small { display: block; color: var(--dim); font-size: var(--fs-2); font-weight: 500; }
 .cal-day ul, .plain { list-style: none; margin: 0; padding: 0; }
-.cal-day li, .plain li { display: flex; align-items: center; gap: var(--gap-3); padding: var(--gap-1) 0; } .cal-day li > span:last-child, .plain li > span { margin-left: auto; text-align: right; }
-.cal-day small, .plain small { color: var(--dim); margin: 0 var(--gap-3) 0 var(--gap-2); } .cal-day small:last-child { margin-right: 0; } .plain a, .cal-day a { color: var(--text); }
+.cal-day li, .plain li { display: flex; align-items: center; gap: var(--gap-3); padding: var(--gap-1) 0; } .cal-day li > span:last-child, .plain li > span { margin-left: auto; text-align: right; } .cal-day li > a { flex: none; max-width: 54%; }
+.cal-day small, .plain small { color: var(--dim); margin: 0 var(--gap-3) 0 var(--gap-2); } .cal-day small:last-child { margin-right: 0; } .plain a, .cal-day a { color: var(--text); } .cal-day li small { white-space: nowrap; }
 
 /* 籌碼 */
 .card.flush { padding: 0; } .card.flush header { padding: var(--gap-6) var(--gap-7) var(--gap-3); } .card.flush header h3 { margin: 0; } .card.flush header p { margin: 2px 0 0; }

@@ -2,6 +2,7 @@
 import { findAll } from '../search.js';
 import { stockHref } from '../stockPages.js';
 import { esc } from './html.js';
+import { logo } from './logo.js';
 
 const MARKET = { TWSE: '上市', TPEx: '上櫃' };
 
@@ -15,8 +16,8 @@ export function bindSearch(input, list, stocks, loadUs) {
   const find = q => findAll(stocks, us, q);
   const draw = () => {
     list.innerHTML = items.map((s, i) => `<li data-hook="search-hit" data-code="${esc(s.code)}" class="${i === active ? 'active' : ''}">
-      <span class="code">${esc(s.code)}</span><span>${esc(s.name)}</span><span class="mkt">${MARKET[s.market] || '美股'}</span></li>`).join('')
-      || '<li><span></span><span class="muted">找不到</span><span></span></li>';
+      ${logo(s.code, s.name, 'sm')}<span class="code">${esc(s.code)}</span><span>${esc(s.name)}</span><span class="mkt">${MARKET[s.market] || '美股'}</span></li>`).join('')
+      || '<li><span></span><span></span><span class="muted">找不到</span><span></span></li>';
     list.hidden = false;
   };
 

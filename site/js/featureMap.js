@@ -60,7 +60,7 @@ const NAV = '上方選單就能去';
 const OWN_DATA = '用的是本站自己的資料，不用多年歷史';
 const VIA_WATCH = '持股頁按一下就能全部加進自選，這一頁再「只看自選」';
 const HOLD = ok('有「記持股」按鈕，股票先填好', { hook: 'open-holdings', to: '#/holdings' });
-const NOT_STOCK = '這一頁不是看股票的';
+const NOT_STOCK = '這一頁不是看股票的', LOGO = 'logo.spec.mjs › 公司 logo：每一個列出股票的地方都有圓圈';
 
 // 看一檔股票的頁面都用同一排按鈕 (stockPages.js)，加一個就全部有
 const go = (id, label) => ok(`有「${label}」按鈕`, { hook: `open-${id}`, to: `#/${id}` });
@@ -112,6 +112,11 @@ export const FEATURES = [
     links: { chart: ok('找到台股就打開線圖', { do: [['fill', 'search-input', '2330']], hook: 'search-hit', to: '#/chart/2330' }), us: ok('找到美股就打開美股頁', { do: [['fill', 'search-input', 'NVDA']], hook: 'search-hit', to: '#/us/NVDA' }),
       alerts: ok('警示的股票欄位用同一份搜尋', { at: '#/alerts', hook: 'alert-form' }), english: ok('中英文名稱都找得到', { hook: 'search-input' }) },
     no: [['找到股票先到個股頁，那裡有按鈕', 'holdings'], ['搜尋只找股票', 'finmind'], ['找到股票先到個股頁，那裡有按鈕', 'fund season watch strategy paper indicator'], ['搜尋只找股票', 'screener recap'], [SAVES_NOTHING, 'account'], ['沒有新的資料', 'about'], [NO_ADMIN, 'admin']] },
+  { id: 'logo', name: '公司 logo', open: '#/chart/2330', files: ['logo.js'],
+    links: { search: ok('搜尋結果前面有', { test: LOGO }), chart: ok('報價列有，左邊的排行也有', { test: LOGO }), watch: ok('自選清單每一檔都有，美股也有', { test: LOGO }), fund: ok('標題旁邊有', { test: LOGO }), season: ok('標題旁邊有', { test: LOGO }),
+      holdings: ok('庫存每一檔都有', { test: LOGO }), screener: ok('選股結果每一檔都有', { test: LOGO }), strategy: ok('策略選出來的股票都有', { test: LOGO }), paper: ok('自己下單的庫存有', { test: LOGO }), alerts: ok('觸發紀錄有', { test: LOGO }), recap: ok('提到的股票都有', { test: LOGO }),
+      us: ok('清單和標題都有，沒抓到的放文字', { test: LOGO }), overview: ok('排行每一檔都有', { test: LOGO }), chips: ok('表格每一檔都有', { test: LOGO }), calendar: ok('每一檔都有', { test: LOGO }), news: ok('每一則都有', { test: LOGO }), about: ok('資料頁寫了從哪裡來、商標屬於誰、要拿掉找誰', { at: '#/about', hook: 'about-logo' }), english: ok('跟個股頁一起檢查', { test: LOGO }) },
+    no: [['指標不是公司', 'indicator'], ['歷史資料沒有圖', 'finmind'], [SAVES_NOTHING, 'account'], ['要拿掉哪一家，改 fetcher/logos/review.json', 'admin']] },
   { id: 'fund', name: '財報與估值', page: 'fund', open: '#/fund/2330', files: ['fundView.js', 'miniChart.js'],
     links: { holdings: HOLD, finmind: ok('沒接 token 時有按鈕接上', { hook: 'fund-open-long' }), chart: go('chart', '線圖'), season: SEASON, strategy: TEST, paper: PAPER, watch: ok('有「加入自選」', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), news: ok('列出這家公司最近的公告', { hook: 'fund-news' }), about: ok('資料頁寫了官方資料和 FinMind', { at: '#/about', hook: 'about-finmind' }),
       screener: ok('選股可以用 EPS、毛利率、營收成長', { at: '#/screener', hook: 'quick-eps_ytd' }) },
@@ -202,6 +207,7 @@ export const PRICE_BASIS = {
   chart: ok('線圖上方有「還原股價」', { hook: 'toggle-adj' }), season: ok('有含股利和不含股利兩種', { test: 'season.spec.mjs › 季節性：選月份、換成不含股利，數字一致' }),
   fund: why('本益比和殖利率要用當時真正的股價'), alerts: why(`價位警示${REAL}`), mail: why(`價位警示${REAL}`), paper: why(`下單${REAL}，持有期間的現金股利另外入帳`),
   screener: todo('均線、KD 這些還是用原始股價算，剛除權息的股票會偏低。要等本站存夠除權息參考價'), strategy: todo('回測還是用原始股價，沒有算進股利'), shared: why('跟策略頁用同一個回測'), sharedInd: ok('加到線圖後，跟著線圖的「還原股價」', { test: 'adjust.spec.mjs › 還原股價：自己寫的指標跟著重算' }),
+  logo: why(NO_PRICE),
   indicator: ok('線圖打開「還原股價」，指標就用還原的價格算', { test: 'adjust.spec.mjs › 還原股價：自己寫的指標跟著重算' }),
   finmind: ok('接上後，除權息的參考價也一起查，可以還原到更早', { test: 'adjust.spec.mjs › 多年歷史：還原股價一起往前推，查不到除權息就說' }),
   us: why('拆股已經還原，沒有股利資料'), usOwn: why('照使用者匯入的價格畫'),
@@ -238,6 +244,7 @@ export const PLACE = {
   chart: at('stock', 'chart', '', 'K 線、內建指標、畫線、比較、回放'),
   adjust: at('stock', 'chart', '線圖上方「還原股價」', '把除權息的缺口接起來', 'chart'),
   watch: at('stock', 'chart', '線圖旁邊的「自選」', '常看的股票清單，其他頁都能只看這些', 'chart'),
+  logo: at('stock', 'chart', '清單、搜尋、表格和標題旁邊的圓圈', '一眼認出是哪一家', 'chart'),
   fund: at('stock', 'chart', '線圖上面那排「財報與估值」', '季報、營收、本益比區間、同業比較'),
   season: at('stock', 'chart', '線圖上面那排「季節性」', '過去每年的哪幾個月比較強'),
   indicator: at('rules', 'indicator', '線圖的指標選單和編輯器', '用 Pine 寫自己的指標，畫在線圖上'),

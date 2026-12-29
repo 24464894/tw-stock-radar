@@ -3,7 +3,7 @@ import { compile } from './strategy/lang.js';
 import { isPine } from './strategy/pine/lint.js';
 import { EXAMPLES } from './strategy/examples.js';
 import * as store from './strategy/store.js';
-import { run } from './strategy/runner.js';
+import { run } from './strategy/withMine.js';
 import { testDoc, TAIWAN_ONLY } from './usOwn.js';
 import { isIndicator } from './indicator/list.js';
 

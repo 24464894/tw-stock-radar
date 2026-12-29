@@ -9,6 +9,7 @@ const RULE = names(RULES), DATA = names(SERIES), FN = names(FUNCS);
 const classOf = t => {
   if (t.t === 'comment') return 'c';
   if (t.t === 'num') return 'n';
+  if (t.t === 'str') return 's';
   if (t.t === 'kw') return 'k';
   if (t.t === 'bad') return 'bad';
   if (t.t !== 'id') return '';
@@ -62,6 +63,12 @@ export function createEditor(root, { onInput, onRun, onSave, maxLength, label = 
   return {
     get value() { return ta.value; },
     set(v) { ta.value = v; errors = []; paint(); ta.scrollTop = 0; },
+    /** 整份換掉，但還可以復原 (Ctrl+Z) */
+    replace(text) {
+      ta.focus(); ta.select();
+      if (!document.execCommand?.('insertText', false, text)) ta.value = text;
+      errors = []; paint(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; sync();
+    },
     setErrors(list) { errors = list; paint(); },
     jump(e) { ta.focus(); ta.setSelectionRange(e.pos, e.pos + e.len); },
     /** 在游標的位置插入文字（保留復原 Ctrl+Z） */

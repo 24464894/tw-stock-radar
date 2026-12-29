@@ -43,5 +43,7 @@
  "到策略頁：公開、舊版本、用它選股": "Open on the Strategies page: share, older versions, screen stocks",
  "刪除這個指標": "Delete this indicator",
  "刪除「{0}」和它的所有舊版本？無法復原。": "Delete “{0}” and all its older versions? This can't be undone.",
- "已刪除「{0}」": "Deleted “{0}”"
+ "已刪除「{0}」": "Deleted “{0}”",
+ "把指標當成策略的買賣條件 →": "Use an indicator in a strategy →",
+ "用在策略裡：當買賣條件": "Use in a strategy, as a buy or sell condition"
 }

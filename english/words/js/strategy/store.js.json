@@ -1,6 +1,5 @@
 {
  "這個瀏覽器存不了資料（可能是無痕模式或空間滿了）": "This browser can't store data (you may be in private mode or out of space)",
- "這份策略太長，帳號裡存不下（目前一份最多 {0} 個字）。可以刪掉一些註解，或請站長放寬上限": "This strategy is too long for your account (the limit is {0} characters for now). Remove some comments, or ask the site owner to raise the limit",
  "名稱要 1 到 40 個字": "The name must be 1 to 40 characters",
  "名稱最多 40 個字": "The name can be up to 40 characters",
  "未命名": "Untitled",
@@ -13,5 +12,7 @@
  "內容是空的": "There is nothing to save",
  "太長了，最多 {0} 個字": "Too long. The limit is {0} characters",
  "已經有一個叫「{0}」了，請換個名字": "“{0}” already exists. Please choose another name",
- "策略和指標加起來最多存 {0} 個，請先到策略頁刪掉一些": "You can save up to {0} strategies and indicators in total. Please delete some on the Strategies page first"
+ "策略和指標加起來最多存 {0} 個，請先到策略頁刪掉一些": "You can save up to {0} strategies and indicators in total. Please delete some on the Strategies page first",
+ "這份策略太長，帳號裡存不下（目前一份最多 {0} 個字）。放進去的指標程式也算在內。可以刪掉一些註解，或請站長放寬上限": "This strategy is too long to save to your account (currently up to {0} characters each). Indicator code inside it counts too. Remove some comments, or ask the site admin to raise the limit",
+ "加上放進去的指標，總共 {0} 個字，最多 {1} 個字。請拿掉一個指標": "With its indicators this comes to {0} characters, and the limit is {1}. Please remove an indicator"
 }

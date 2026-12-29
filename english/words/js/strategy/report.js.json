@@ -69,5 +69,6 @@
  "{0}結束日之後的資料完全沒有用到，結束時還沒賣的用當天收盤價估。": "{0}Nothing after the end date is used, and positions still open then are valued at that day's close.",
  "同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。": "Adjusting settings over and over on the same history, or picking only flattering periods, easily gives rules that just happen to fit the past.",
  "接上你的 FinMind token，就能用多年資料回測這一檔。": "Connect your FinMind token to backtest this stock over many years.",
- "回測季報條件要選單一股票，並接上你的 FinMind token。": "To backtest quarterly conditions, pick a single stock and connect your FinMind token."
+ "回測季報條件要選單一股票，並接上你的 FinMind token。": "To backtest quarterly conditions, pick a single stock and connect your FinMind token.",
+ "有 {0} 檔的指標算不出來，用到它的條件當作不成立。例如 {1}：{2}": "The indicator couldn't be worked out for {0|stock|stocks}, so conditions using it count as false. For example, {1}: {2}"
 }

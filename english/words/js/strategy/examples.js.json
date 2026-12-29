@@ -19,5 +19,6 @@
  "# EPS 和毛利率是今年第 1 季累計到最新一季\n買進: 累計EPS >= 3 而且 毛利率 >= 30 而且 累計營收年增 >= 20 而且 收盤 > 均線(60)\n賣出: 收盤 < 均線(60)\n停損: 10%\n排序: 累計營收年增      # 太多檔成立時，成長快的先買": "# EPS and gross margin are added up from Q1 to the latest quarter\nbuy: eps >= 3 and gross_margin >= 30 and rev_cum_yoy >= 20 and close > ma(60)\nsell: close < ma(60)\nstop_loss: 10%\nrank: rev_cum_yoy      # when too many match, buy the fastest growing first\n",
  "布林通道（英文寫法）": "Bollinger rebound",
  "同一套語法也可以全部用英文寫。": "Buys when the price climbs back above the lower band.",
- "# 我的策略\n買進: 收盤 > 均線(20) 而且 成交量 > 500\n賣出: 收盤 < 均線(20)\n停損: 8%": "# My strategy\nbuy: close > ma(20) and volume > 500\nsell: close < ma(20)\nstop_loss: 8%\n"
+ "# 我的策略\n買進: 收盤 > 均線(20) 而且 成交量 > 500\n賣出: 收盤 < 均線(20)\n停損: 8%": "# My strategy\nbuy: close > ma(20) and volume > 500\nsell: close < ma(20)\nstop_loss: 8%\n",
+ "# 用指標寫的策略\n買進:\n\n# 什麼時候賣，先用這兩行，請改成你要的\n停損: 8%\n最長持有: 20": "# Strategy from an indicator\nbuy:\n\n# When to sell. These two lines are a starting point, so change them to suit you\nstop_loss: 8%\nmax_hold: 20"
 }

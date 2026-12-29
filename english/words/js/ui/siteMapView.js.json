@@ -1,0 +1,16 @@
+{
+ "右上角的帳號": "Account, top right",
+ "上方選單「{0}」": "Top menu “{0}”",
+ "還有 {0} 組沒接": "{0} not linked yet",
+ "！{0}": "!{0}",
+ "連到": "Links to",
+ "網站地圖": "Site map",
+ "功能分成 {0} 群，照平常使用的順序排。點一個功能，跟它有關的會亮起來，也看得到怎麼連。": "Features are in {0} groups, in the order people usually use them. Click one to light up everything related and see how they connect.",
+ "點左邊任何一個功能，看它跟誰有關。": "Click any feature to see what it relates to.",
+ "，其中 {0} 個還沒接": ", {0} of them not linked yet",
+ "還沒接：": "Not linked yet: ",
+ "從{0}：": "From {0}: ",
+ "關閉": "Close",
+ "打開這一頁": "Open this page",
+ "跟 {0} 個功能有關{1}": "Related to {0|feature|features}{1}"
+}

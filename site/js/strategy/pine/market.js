@@ -8,11 +8,8 @@ export function tickOf(code, price) {
   return price < 10 ? 0.01 : price < 50 ? 0.05 : price < 100 ? 0.1 : price < 500 ? 0.5 : price < 1000 ? 1 : 5;
 }
 
-/**
- * 分割、減資之前的價格換算成現在的基準（TradingView 的預設圖也是這樣），不然 Pine 會以為一天漲跌好幾成。
- * 除權息不調整。判斷方法跟 engine.js 的 segments 一樣。成交量從張換成股。
- */
-export function adjusted(s) {
+/** 每一根要乘多少才會變成現在的基準。沒有分割、減資就都是 1 */
+export function factors(s) {
   const f = new Float64Array(s.n).fill(1);
   let k = 1, breaks = 0, breakAt = 0;
   for (let i = s.n - 1; i > 0; i--) {
@@ -21,13 +18,22 @@ export function adjusted(s) {
     if (r < 0.8 || r > 1.25) { k *= r; breaks++; breakAt ||= i; }
   }
   if (s.n) f[0] = k;
+  return { f, breaks, breakAt };
+}
+
+/**
+ * 分割、減資之前的價格換算成現在的基準（TradingView 的預設圖也是這樣），不然 Pine 會以為一天漲跌好幾成。
+ * 除權息不調整。判斷方法跟 engine.js 的 segments 一樣。成交量從張換成股。
+ */
+export function adjusted(s) {
+  const { f, breaks, breakAt } = factors(s);
   const px = a => Array.from(a, (v, i) => (f[i] === 1 ? v : Math.round(v * f[i] * 1e4) / 1e4));
   return {
     code: s.code, name: s.name, market: s.market, day: Array.from(s.day), breaks, breakAt,   // 分割、減資幾次，最後一次是第幾根
     open: px(s.open), high: px(s.high), low: px(s.low), close: px(s.close),
     volume: Array.from(s.volume, (v, i) => (Number.isNaN(v) ? 0 : Math.round(v * 1000 / f[i]))),
     // Pine 整段歷史只有一個升降單位，而且會把停損停利價湊上去。用這段期間最低價的單位：如果用現在的（台積電是 5 元），二十年前 14 元買、13.2 元停損會變成 10 元才賣
-    tick: tickOf(s.code, s.close.reduce((m, v, i) => Math.min(m, v * f[i]), Infinity)),
+    tick: s.market === 'US' ? 0.01 : tickOf(s.code, s.close.reduce((m, v, i) => Math.min(m, v * f[i]), Infinity)),
   };
 }
 

@@ -5,6 +5,7 @@ import { cleanSettings, DEFAULTS } from './backtest.js';
 import { EXAMPLES } from './examples.js';
 import { PINE_EXAMPLES } from './pine/examples.js';
 import { tryCompile } from './pine/runner.js';
+import { split, join, mentions } from './attached.js';
 
 const DRAFT = 'tw-stock-radar.strategy-draft';   // 放 sessionStorage：重新整理不會不見，關掉分頁就清掉
 const NEW = { name: '', source: '', settings: '' };
@@ -18,6 +19,9 @@ export class Editing {
     this.user = null; this.mode = 'local';
     try { this.draft = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch { this.draft = null; }
   }
+  /** 整份策略。text 是編輯器裡看得到的，attached 是附在後面的指標 (attached.js)。文字裡已經沒有用到的指標不會存進去 */
+  get source() { return join(this.text, this.attached.filter(a => mentions(this.text, a.name))); }
+  set source(v) { const { text, list } = split(v); this.text = text; this.attached = list; }
   now() { return { name: this.name.trim(), source: this.source, settings: JSON.stringify(this.settings) }; }
   get dirty() { const s = this.now(); return s.name !== this.saved.name || s.source !== this.saved.source || s.settings !== this.saved.settings; }
   /** 換到別的策略會不會丟掉東西 */

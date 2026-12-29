@@ -23,7 +23,7 @@ class FeatureMapTest(unittest.TestCase):
     def setUpClass(cls):
         js = f"""globalThis.localStorage = {{ getItem: () => null, setItem() {{}}, removeItem() {{}}, key: () => null, length: 0 }};
         const m = await import('{(JS / "featureMap.js").as_uri()}'), r = await import('{(JS / "route.js").as_uri()}'), u = await import('{(JS / "userdata.js").as_uri()}'), p = await import('{(JS / "stockPages.js").as_uri()}');
-        console.log(JSON.stringify({{ features: m.FEATURES, columns: m.COLUMNS, columnName: m.COLUMN_NAME, stores: m.STORES, shared: m.SHARED_FILES, kinds: Object.keys(u.LIMITS), stockPages: p.STOCK_PAGES.map(x => x.feature || x.id),
+        console.log(JSON.stringify({{ groups: m.GROUPS, place: m.PLACE, tree: m.tree().map(g => [g.id, g.features.flatMap(f => [f.id, ...f.kids.map(k => k.id)])]), related: Object.fromEntries(m.FEATURES.map(f => [f.id, m.related(f.id).map(r => r.id)])), features: m.FEATURES, columns: m.COLUMNS, columnName: m.COLUMN_NAME, stores: m.STORES, shared: m.SHARED_FILES, kinds: Object.keys(u.LIMITS), stockPages: p.STOCK_PAGES.map(x => x.feature || x.id),
           routes: Object.fromEntries(m.FEATURES.map(f => [f.id, r.parseRoute(f.open).page])), cells: Object.fromEntries(m.FEATURES.map(f => [f.id, m.cells(f)])) }}));"""
         cls.map = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True).stdout)
         cls.ids = {f["id"] for f in cls.map["features"]}
@@ -43,6 +43,28 @@ class FeatureMapTest(unittest.TestCase):
         for f in self.map["features"]:
             if f.get("page"):
                 self.assertEqual(self.map["routes"][f["id"]], f["page"], f"{f['id']} 的 open 打開的不是它自己的頁面")
+
+    def test_every_feature_has_a_place_on_the_site_map(self):
+        """管理頁的網站地圖：每個功能要有分群、在哪裡、做什麼用；選單上的每一項也都要在地圖上"""
+        place, groups = self.map["place"], {g["id"] for g in self.map["groups"]}
+        self.assertEqual(sorted(self.ids - set(place)), [], f"這些功能沒有分到哪一群，{HOW}的 PLACE")
+        self.assertEqual(sorted(set(place) - self.ids), [], "PLACE 裡的這些功能已經不在了")
+        nav = set(re.findall(r'data-nav="([\w-]+)"', (SITE / "index.html").read_text("utf-8")))
+        for fid, p in place.items():
+            self.assertIn(p["group"], groups, f"{fid} 的群組不存在")
+            self.assertTrue(p["what"].strip(), f"{fid} 沒有寫做什麼用")
+            self.assertTrue(p["menu"] or p["path"], f"{fid} 沒有寫在哪裡")
+            self.assertTrue(not p["menu"] or p["menu"] in nav, f"{fid}：上方選單沒有 {p['menu']}")
+            if p["under"]:
+                self.assertEqual(place[p["under"]]["group"], p["group"], f"{fid} 跟它上面的 {p['under']} 不在同一群")
+                self.assertIsNone(place[p["under"]]["under"], f"{fid}：地圖只有兩層")
+        self.assertEqual(sorted(nav - {p["menu"] for p in place.values()}), [], "上方選單的這幾項不在網站地圖裡")
+        drawn = [f for _, fs in self.map["tree"] for f in fs]
+        self.assertEqual(sorted(drawn), sorted(self.ids), "每個功能在地圖上剛好出現一次")
+        self.assertTrue(all(fs for _, fs in self.map["tree"]), "有一群是空的")
+        for a, others in self.map["related"].items():
+            for b in others:
+                self.assertIn(a, self.map["related"][b], f"{a} 和 {b} 的關係兩邊要一樣")
 
     def test_browser_tests_follow_the_map(self):
         """每一頁的中文版和英文版、每一條連結，都是照這張表去跑，不是另外抄一份"""

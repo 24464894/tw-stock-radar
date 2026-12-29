@@ -3,6 +3,8 @@ import { choices, onChoices, last, remember } from '../../strategy/simulate.js';
 import { esc } from '../html.js';
 import { highlight } from './editor.js';
 import { createRunPanel } from './runPanel.js';
+import { split } from '../../strategy/attached.js';
+import { attachedCode } from './indicatorPicker.js';
 
 const GROUPS = [['mine', '我的策略'], ['zh', '範例（中文寫法）'], ['pine', '範例（Pine Script）']];
 let ui = null;
@@ -21,7 +23,7 @@ function build(root, env, code) {
     <div class="card">
       <div class="sim-pick"><label>策略<select id="sim-s" data-hook="sim-strategy"></select></label><a class="btn" id="sim-edit" data-hook="sim-edit" href="#/strategy">修改</a><a class="btn" href="#/strategy">寫新的策略</a></div>
       <p class="muted small" id="sim-note" data-hook="sim-note"></p>
-      <details class="sim-code"><summary>看策略內容</summary><pre class="sh-code" tabindex="0" aria-label="策略內容"></pre></details>
+      <details class="sim-code"><summary>看策略內容</summary><pre class="sh-code" tabindex="0" aria-label="策略內容"></pre><div class="sim-inds"></div></details>
       <div id="sim-panel"></div>
     </div>
     <div class="sim-result"></div></div>`;
@@ -44,7 +46,8 @@ function build(root, env, code) {
   }
   function drawChosen() {
     const s = chosen(), note = $('#sim-note');
-    $('.sim-code pre').innerHTML = highlight(s.source, s.error ? [s.error] : []);
+    const { text, list: inds } = split(s.source);
+    $('.sim-code pre').innerHTML = highlight(text, s.error ? [s.error] : []); $('.sim-inds').innerHTML = attachedCode(inds);
     note.textContent = s.error ? `這個策略第 ${s.error.line} 行有錯，請先到策略頁修好：${s.error.message}` : s.kind !== 'mine' ? `${s.note} 這是語法範例，不是推薦。${list.some(x => x.kind === 'mine') ? '' : '在策略頁存好自己的策略，就會出現在這裡。'}` : '';
     note.classList.toggle('warn-text', Boolean(s.error));
     $('#sim-edit').hidden = s.kind !== 'mine'; $('#sim-edit').href = `#/strategy?edit=${encodeURIComponent(s.key.slice(5))}`;

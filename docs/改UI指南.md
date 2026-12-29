@@ -31,16 +31,18 @@
 | ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |
 | 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js` |
 | 策略 | `ui/strategy/` | `strategy/` |
+| 策略裡用指標當條件 | `ui/strategy/indicatorPicker.js` | `strategy/picks.js`（內建指標怎麼寫）、`strategy/wire.js`（加進策略）、`strategy/attached.js`（自己寫的指標附在策略後面）、`strategy/withMine.js`（先在隔離區算指標，再跑策略）、`indicator/parts.js`（指標有哪些線） |
+| ↳ 直接打開的網址 | `#/strategy?ind=kd`（內建）、`#/strategy?ind=編號`（自己寫的）、`#/strategy?ind=pick`（還沒選） | `route.js` |
 | 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
 | 接 FinMind token（多年歷史），好幾頁共用 | `ui/longDialog.js` | `finmindToken.js`（放哪裡）、`longHistory.js`（查詢） |
-| 帳號、管理後台 | `ui/accountView.js`、`ui/featureMapView.js`（功能連動表） | `account.js`、`admin.js`、`featureMap.js` |
+| 帳號、管理後台 | `ui/accountView.js`、`ui/siteMapView.js`（網站地圖）、`ui/featureMapView.js`（功能連動表）。後兩個在 `#/admin/map` | `account.js`、`admin.js`、`featureMap.js` |
 | 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
 | 資料說明 | `ui/aboutView.js` | 無 |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
 
 ## 新功能要先填連動表
 
-`site/js/featureMap.js` 列出每個功能，和它該跟哪些舊功能連動。管理後台的「功能連動表」照這份檔案畫，測試也照這份檔案檢查。
+`site/js/featureMap.js` 列出每個功能，和它該跟哪些舊功能連動。管理後台的「網站地圖」和「功能連動表」照這份檔案畫，測試也照這份檔案檢查。
 
 加新功能時：
 
@@ -48,10 +50,13 @@
    - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。
    - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
    - 寫在 `no` 裡：故意不連，和原因。
-2. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
-3. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。
-4. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
-5. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
+2. **放進網站地圖**：在 `PLACE` 加一列，寫它屬於哪一群（`GROUPS`）、在哪個選單、頁面上的哪裡、做什麼。覺得哪一群都不合適，就是該想想分群的時候。
+3. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
+4. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。
+5. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
+6. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
+
+線圖加了新的內建指標（`studies.js`），也要在 `strategy/picks.js` 加一列：寫出它在策略裡怎麼寫，或用 `no` 說為什麼不能當條件。
 
 漏了會怎樣：
 
@@ -59,6 +64,8 @@
 | --- | --- |
 | 新頁面、新畫面檔案、新存的資料沒寫進表 | `tests/test_feature_map.py` |
 | 有一欄沒回答、寫了不存在的按鈕或測試 | `tests/test_feature_map.py` |
+| 沒放進網站地圖的任何一群 | `tests/test_feature_map.py` |
+| 新的內建指標沒說能不能放進策略 | `tests/js/indicatorInStrategy.test.mjs` |
 | 表裡說連上了，按下去卻沒有到 | `tests/browser/links.spec.mjs` |
 
 失敗就不會發佈，網站停在原來的版本。這張表也只抓得到「有寫下來」的事：該不該連、連得順不順，還是要人判斷。

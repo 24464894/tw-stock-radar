@@ -6,7 +6,7 @@ import { Editing, ALL_EXAMPLES } from '../../strategy/editing.js';
 import { reference } from '../../strategy/reference.js';
 import { isPine, MAX_SOURCE } from '../../strategy/compileAny.js';
 import { DEFAULTS } from '../../strategy/backtest.js';
-import { EXAMPLES, BLANK } from '../../strategy/examples.js';
+import { EXAMPLES, BLANK, FROM_INDICATOR } from '../../strategy/examples.js';
 import { PINE_EXAMPLES, PINE_BLANK, PINE_NOTE } from '../../strategy/pine/examples.js';
 import { esc } from '../html.js';
 import { createEditor } from './editor.js';
@@ -14,6 +14,7 @@ import { createRunPanel } from './runPanel.js';
 import { sharePanel } from './sharedView.js';
 import { strategyDialog } from '../alertsView.js';
 import { kindOf } from '../../indicator/list.js';
+import { pickIndicator, drawUsed } from './indicatorPicker.js';
 
 const time = t => new Date(t).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -28,10 +29,12 @@ export function openCopy(item) { return ui.openCopy(item); }
 export function openFrom(item, note) { return ui.openCopy(item, note); }
 /** 直接打開存好的某一個策略（#/strategy?edit=編號） */
 export function openSaved(id) { return ui.openSaved(id); }
+/** 用一個指標寫新的策略（#/strategy?ind=代號）*/
+export function openIndicator(id) { return ui.openIndicator(id); }
 
 function build(root, env) {
   const self = { env }, ed = new Editing();
-  let timer = 0, deep = 0, waiting = null;       // waiting：等清單讀到就要打開的那一個
+  let timer = 0, deep = 0, waiting = null, using = null;       // waiting：等清單讀到就要打開的那一個；using：等清單讀到就要拿來寫策略的指標
 
   root.innerHTML = `
     <div id="st-sync"></div>
@@ -52,13 +55,16 @@ function build(root, env) {
           <button class="btn primary" id="st-save" data-hook="st-save">儲存</button>
           <button class="btn" id="st-share" data-hook="st-share" hidden>公開</button>
           <a class="btn" id="st-chart" data-hook="st-chart" title="把這個指標加到個股的 K 線圖" hidden>加到 K 線圖</a>
+          <button class="btn" id="st-use" data-hook="st-use" title="用這個指標寫一個新的策略" hidden>用在策略裡</button>
           <button class="btn" id="st-alert" data-hook="st-alert" hidden>＋ 警示</button>
           <a class="btn" id="st-sim" data-hook="st-simulate" title="到模擬交易頁，用這個策略選股票和時段" hidden>模擬</a>
           <button class="btn" id="st-ver" data-hook="st-versions-open" hidden>版本</button>
           <button class="btn danger" id="st-del" data-hook="st-delete" hidden>刪除</button>
         </div>
         <div id="st-msg" data-hook="st-msg" role="status"></div>
+        <div class="st-tools"><button class="btn sm" id="st-ind" data-hook="st-indicator">＋ 用指標當條件</button><span class="muted small">內建的和你自己寫的都可以選</span></div>
         <div id="st-editor"></div>
+        <div id="st-used" data-hook="st-used" class="st-used" hidden></div>
         <div id="st-check" data-hook="st-check" class="st-check" role="status"></div>
         <div id="st-versions" data-hook="st-versions" hidden></div>
         <div id="st-sharebox" hidden></div>
@@ -75,7 +81,7 @@ function build(root, env) {
 
   const editor = createEditor($('#st-editor'), {
     maxLength: MAX_SOURCE,
-    onInput: () => { clearTimeout(timer); timer = setTimeout(check, 250); ed.edit({ source: editor.value }); drawTitle(); },
+    onInput: () => { clearTimeout(timer); timer = setTimeout(check, 250); ed.edit({ text: editor.value }); drawTitle(); },
     onRun: () => panel.run('backtest'), onSave: save,
   });
 
@@ -101,7 +107,7 @@ function build(root, env) {
   /** 打開一個策略。clean = true 代表內容跟存好的一樣 */
   function open(item, { clean = true, row = null, keep = true } = {}) {
     ed.open(item, { clean, row });
-    $('#st-name').value = ed.name; editor.set(ed.source);
+    $('#st-name').value = ed.name; editor.set(ed.text);
     $('#st-versions').hidden = true;
     share.close();
     message('');
@@ -131,6 +137,7 @@ function build(root, env) {
       $('#st-check').innerHTML = `<div class="st-ok">✓ ${checked.pine ? `Pine v${checked.pine.version}${checked.deep ? '，試跑過沒有問題' : '，檢查中…'}` : '語法正確'}${need > 1 ? `，每檔要先有 ${need} 天資料才有訊號${tooLong ? `，目前歷史只有 ${days} 天，還不夠` : ''}` : ''}</div>`
         + checked.warnings.map(w => `<div class="st-warn">⚠ ${esc(w)}</div>`).join('');
     }
+    drawIndicators();
     share.sync();
   }
   $('#st-check').addEventListener('click', e => { const b = e.target.closest('[data-err]'); if (b) editor.jump(ed.checked.errors[+b.dataset.err]); });
@@ -148,7 +155,8 @@ function build(root, env) {
     $('#st-save').disabled = Boolean(row) && !d;
     $('#st-del').hidden = $('#st-ver').hidden = !row;
     const kind = row && kindOf(row.source), signal = kind === 'indicator' && ed.checked?.pine?.signal;      // 指標沒有買賣，不能模擬；有寫 alertcondition 才能設警示
-    $('#st-sim').hidden = !row || kind === 'indicator'; $('#st-alert').hidden = !row || (kind === 'indicator' && !signal); $('#st-chart').hidden = kind !== 'indicator';
+    $('#st-sim').hidden = !row || kind === 'indicator'; $('#st-alert').hidden = !row || (kind === 'indicator' && !signal); $('#st-chart').hidden = $('#st-use').hidden = kind !== 'indicator';
+    $('.st-tools').hidden = kindOf(ed.source) === 'indicator';
     if (kind === 'indicator') $('#st-chart').href = `#/chart/${encodeURIComponent(ed.settings.code)}?ind=${encodeURIComponent(row.id)}`;
     if (row) $('#st-sim').href = `#/paper/test?s=${encodeURIComponent(`mine:${row.id}`)}`;
     $('#st-share').hidden = !row || store.getState().mode !== 'cloud';
@@ -222,12 +230,29 @@ function build(root, env) {
         const v = list[e.target.closest('[data-v]')?.dataset.v];
         if (!v || !okToLeave()) return;
         ed.useVersion(v);
-        editor.set(ed.source); panel.set(ed.settings); check(); ed.keep(); drawTitle();
+        editor.set(ed.text); panel.set(ed.settings); check(); ed.keep(); drawTitle();
         message(v.version === ed.row.version ? '這是目前的版本' : `已把 v${v.version} 的內容放回編輯器。按「儲存修改」才會變成最新版。`, 'info');
       };
     } catch (err) { box.innerHTML = `<div class="msg err">${esc(store.friendly(err))}</div>`; }
   }
   $('#st-ver').onclick = () => { if ($('#st-versions').hidden) drawVersions(); else $('#st-versions').hidden = true; };
+
+  // ---------------------------------------------------------------- 指標當條件
+
+  /** 換掉整份策略，還沒存。可以按 Ctrl+Z 回到上一步 */
+  function rewrite(source) { ed.source = source; editor.replace(ed.text); check(); ed.keep(); drawTitle(); }
+  function drawIndicators() {
+    drawUsed($('#st-used'), ed.source, { onError: t => message(t, 'err'), onSwap: (source, name) => { rewrite(source); message(`「${name}」換成新的內容了，按「儲存修改」才會存。`, 'info'); } });
+  }
+  async function useIndicator(want = null) {
+    const before = ed.source, got = await pickIndicator(before, want);
+    if (!got || ed.source !== before) return Boolean(got);      // 選的時候策略換掉了（登出），就不要寫進去
+    rewrite(got.source);
+    message(`已加到${got.side === 'buy' ? '買進' : '賣出'}：${got.text}${got.note ? `　${got.note}` : ''}`, got.note ? 'info' : 'ok');
+    return true;
+  }
+  $('#st-ind').onclick = () => useIndicator();
+  $('#st-use').onclick = () => { if (ed.row) self.openIndicator(ed.row.id); };
 
   // ---------------------------------------------------------------- 語法速查
 
@@ -246,8 +271,8 @@ function build(root, env) {
     // 登出或換人：把上一個人的策略從畫面上清掉
     if (ed.switchUser(account.getState().user?.id ?? null)) { open({ name: '', source: BLANK, settings: DEFAULTS }); panel.clear(); }
     ed.relink();
-    openWaiting();
-    drawList(); drawTitle(); drawSync();
+    openWaiting(); openUsing();
+    drawList(); drawTitle(); drawSync(); drawIndicators();
   });
   window.addEventListener('beforeunload', e => { if (!root.hidden && ed.row && ed.dirty) e.preventDefault(); });
 
@@ -266,6 +291,16 @@ function build(root, env) {
     if (ed.row?.id !== s.id && okToLeave()) open(s, { row: s });
   }
   self.openSaved = id => { waiting = id; openWaiting(); };
+  /** 開一個新的策略，先選好這個指標。自己的指標可能還沒讀完，清單來了再打開 */
+  async function openUsing() {
+    const st = store.getState(), id = using; if (!id || st.loading) return;
+    using = null;
+    if (!okToLeave()) return;
+    const back = { name: ed.name, source: ed.source, settings: ed.settings }, was = ed.row, clean = !ed.dirty;
+    open({ name: '', source: FROM_INDICATOR, settings: ed.settings }, { keep: false });
+    if (await useIndicator(id)) $('#st-name').focus(); else open(back, { row: was, clean });      // 取消：回到剛剛的策略
+  }
+  self.openIndicator = id => { using = id; openUsing(); };
   /** 從公開策略複製過來：放進編輯器，按儲存才會存 */
   self.openCopy = (item, note = '已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。') => {
     if (!okToLeave()) return false;

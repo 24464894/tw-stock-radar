@@ -42,7 +42,7 @@ test('英文版：管理頁和連動表沒有中文', async ({ page }) => {
   ONCE();
   await page.route('**/data/release.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ sha: 'abcdef1234567', at: '2026-12-23T12:00:00Z', run: 'https://github.com/x/y/actions/runs/1' }) }));
   await signIn(page, ADMIN, { role: 'admin' });
-  await go(page, '#/admin');
+  await go(page, '#/admin/map');
   await expect(hook(page, 'feature-check')).toHaveAttribute('data-state', 'passed');
   await hook(page, 'feature-row', '[data-id="us"]').locator('th button').click();
   expect(await chinese(page)).toEqual([]);

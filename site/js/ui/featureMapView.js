@@ -3,7 +3,7 @@ import { FEATURES, COLUMNS, FEATURE, nameOf, cell, cells, missing, counts } from
 import { esc } from './html.js';
 
 const MARK = { ok: '✓', todo: '！', no: '–', self: '' }, WORD = { ok: '已連動', todo: '還沒接', no: '不用接' };
-const box = document.createElement('div');          // 管理頁搜尋會員時會整頁重畫，這一塊留著，打開的說明才不會關掉
+const box = document.createElement('div');          // 換分頁再回來，打開的說明還在
 let drawn = false;
 
 export function renderMap(at, release) {

@@ -271,11 +271,14 @@ export class Workbench {
     }
     const st = this.desk.study(key), def = STUDY[key]; if (!st || !def.params.length) return;
     const p = cleanParams(key, st.p);
-    const res = await dialog({ title: `${def.label} 設定`, extra: '<button type="button" class="btn" data-def>預設值</button>',
+    const res = await dialog({ title: `${def.label} 設定`, extra: '<button type="button" class="btn" data-def>預設值</button><button type="button" class="btn" data-use data-hook="study-use">用在策略</button>',
       body: `<div class="dlg-grid">${def.params.map(d => `<label>${d.label}${d.options
         ? `<select name="${d.k}">${d.options.map(([v, t]) => `<option value="${v}" ${v === p[d.k] ? 'selected' : ''}>${t}</option>`).join('')}</select>`
         : `<input type="number" name="${d.k}" value="${p[d.k]}" min="${d.min}" max="${d.max}" step="${d.step}">`}</label>`).join('')}</div>${def.desc ? `<p class="muted small">${def.desc}</p>` : ''}`,
-      onReady: d => { d.querySelector('[data-def]').onclick = () => def.params.forEach(x => { d.querySelector(`[name=${x.k}]`).value = x.def; }); },
+      onReady: (d, done) => {
+        d.querySelector('[data-def]').onclick = () => def.params.forEach(x => { d.querySelector(`[name=${x.k}]`).value = x.def; });
+        d.querySelector('[data-use]').onclick = () => { done(null); location.hash = `#/strategy?ind=${key}`; };
+      },
       collect: f => Object.fromEntries(def.params.map(d => [d.k, f.elements[d.k].value])) });
     if (!res) return;
     this.desk.setStudy(key, res); this.refresh();

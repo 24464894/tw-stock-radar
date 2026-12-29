@@ -5,7 +5,7 @@ const shot = async (page, n, wait = 900) => { await page.waitForTimeout(wait); a
 const step = async (n, f) => { try { await f(); } catch (e) { console.log(`STEP-FAIL ${SIDE} ${P()} ${n} ${e.message.split('\n')[0]}`); } };
 const AL = { 'tw-stock-radar.doc.alerts/all': { v: 1, items: [], log: [{ id: 'l1', at: '2026-12-29', code: '2330', text: 'x', read: false }] } };
 test.beforeEach(async ({ page }) => { test.setTimeout(200000); await page.clock.setFixedTime(new Date('2026-12-29T23:59:00+08:00')); page.setDefaultTimeout(8000); });
-test('選單 @phone', async ({ page, isMobile }) => {
+test("截圖：選單 @phone", async ({ page, isMobile }) => {
   await page.goto('#/'); await hook(page, 'rank-row').first().waitFor(); await shot(page, 'home');
   await go(page, '#/strategy'); await hook(page, 'st-source').waitFor(); await shot(page, 'strategy');
   if (SIDE === 'old') return;
@@ -18,7 +18,7 @@ test('選單 @phone', async ({ page, isMobile }) => {
   for (const w of isMobile ? [360, 320] : [1920, 1100, 800]) await step(`w${w}`, async () => { await page.setViewportSize({ width: w, height: isMobile ? 740 : 800 }); await go(page, '#/chart/2330'); await sum.nth(3).click(); await shot(page, `w${w}`); await page.keyboard.press('Escape');
     console.log(`FIT ${P()} ${w} ${await page.locator('#main-nav').evaluate(e => `${e.scrollWidth}/${e.clientWidth} ${[...e.children].map(c => Math.round(c.getBoundingClientRect().width)).join(',')}`)}`); });
 });
-test('管理 @phone', async ({ page }) => {
+test("截圖：管理 @phone", async ({ page }) => {
   if (SIDE === 'old') return;
   await page.goto('#/account'); page.cloud.addUser(ADMIN.email, ADMIN.password, { role: 'admin' });
   const f = hook(page, 'form-login'); await f.locator('[name=email]').fill(ADMIN.email); await f.locator('[name=password]').fill(ADMIN.password); await f.locator('[name=password]').press('Enter');

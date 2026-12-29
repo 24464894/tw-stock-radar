@@ -1,0 +1,26 @@
+name: tmp-tests
+on:
+  push:
+    branches: [claude/project-thread-8lz6m1]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4, 5, 6] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: python -m tests.browser.make_data tests/browser/.data
+      - run: python -m english.build
+      - working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          npx playwright test --shard=${{ matrix.shard }}/6 --retries=1 --reporter=list --grep-invert 截圖

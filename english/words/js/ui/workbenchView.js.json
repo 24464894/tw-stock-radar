@@ -135,5 +135,6 @@
  "改程式": "Edit",
  "{0} {1}  {2}線{3}{4}  {5}{6}": "{0} {1}  {2}{3}{4}  {5}{6}",
  "（打開完整歷史可以看更早）": " (turn on Full history to go further back)",
- "（接上 FinMind token 可以看更早）": " (connect a FinMind token to go further back)"
+ "（接上 FinMind token 可以看更早）": " (connect a FinMind token to go further back)",
+ "用在策略": "Use in strategy"
 }

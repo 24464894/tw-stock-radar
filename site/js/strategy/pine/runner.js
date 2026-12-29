@@ -3,6 +3,7 @@ import * as runner from '../runner.js';
 import { openSandbox } from './sandbox.js';
 import { lintPine, explain } from './lint.js';
 import { costJob } from './market.js';
+import { cleanSettings } from '../../indicator/clean.js';
 
 let box = null, turn = 0;
 export function cancel() { turn++; box?.stop(); box = null; }
@@ -69,4 +70,11 @@ export async function tryCompile(source) {
   const bad = rows[0]?.e;
   // 假資料只有 80 天，跟資料長短有關的錯誤 (runtime.error、array 範圍) 留到真的跑的時候再說
   return bad && /Undeclared|not a function|already been declared|reserved property|transpile|import/i.test(String(bad.message)) ? explain(bad, source) : null;
+}
+
+/** 自己寫的指標有哪些參數可以調（程式裡的 input），格式見 indicator/clean.js 的 cleanSettings */
+export async function inputFields(source) {
+  const [s] = SAMPLE.stocks, box = openSandbox(), rows = [], bars = { t0: SAMPLE.days.map(d => d + 9 * 3600e3), t1: SAMPLE.days.map(d => d + 13.5 * 3600e3), o: s.open, h: s.high, l: s.low, c: s.close, v: s.volume };
+  try { await box.run({ source, names: [], chart: true, stocks: [{ code: s.code, name: s.name, market: s.market, tf: 'D', tick: s.tick, bars }] }, r => rows.push(...r)); } finally { box.stop(); }
+  return cleanSettings(rows[0]?.inputs);
 }

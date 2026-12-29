@@ -180,7 +180,7 @@ export const FEATURES = [
   { id: 'account', name: '我的帳號', page: 'account', open: '#/account', files: ['accountView.js'],
     links: { holdings: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), indicator: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), admin: ok('管理員有按鈕到管理頁', { as: 'admin', hook: 'open-admin', to: '#/admin' }), watch: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), alerts: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), screener: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), strategy: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), paper: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }) },
     no: [['token 只留在使用者的瀏覽器，不跟帳號走', 'finmind'], [NOT_STOCK, 'chart fund season recap us'], ['沒有新的資料', 'about']] },
-  { id: 'admin', name: '管理頁', page: 'admin', open: '#/admin', files: ['accountView.js', 'featureMapView.js'],
+  { id: 'admin', name: '管理頁', page: 'admin', open: '#/admin', files: ['accountView.js', 'featureMapView.js', 'siteMapView.js'],
     links: { account: ok('列出會員，可以停用', { as: 'admin', hook: 'user-row' }), shared: ok('有按鈕去處理檢舉', { as: 'admin', hook: 'admin-reports', to: '#/strategy/review' }) },
     no: [['管理頁看不到會員的持股', 'holdings'], ['管理員看不到誰接了 token', 'finmind'], [NOT_STOCK, 'chart fund season recap us'], ['管理員看不到會員自己的東西，只看得到數量', 'watch alerts screener strategy paper indicator'], ['沒有新的資料', 'about']] },
   { id: 'about', name: '資料說明', page: 'about', open: '#/about', files: ['aboutView.js'],
@@ -203,6 +203,75 @@ export const PRICE_BASIS = {
   us: why('拆股已經還原，沒有股利資料'), usOwn: why('照使用者匯入的價格畫'),
   account: why(NO_PRICE), admin: why(NO_PRICE), about: ok('寫了怎麼換算', { hook: 'about-adjust' }),
 };
+
+/**
+ * 網站地圖 (管理頁)：功能分成哪幾群。順序就是平常使用的順序：先看大盤，找到股票，看那一檔，寫成規則，再追蹤。
+ * 每個功能屬於哪一群寫在下面的 PLACE，沒寫測試會失敗。
+ */
+export const GROUPS = [
+  { id: 'market', name: '看大盤', what: '今天市場發生什麼事' },
+  { id: 'find', name: '找股票', what: '從全市場挑出值得看的' },
+  { id: 'stock', name: '看一檔股票', what: '找到之後，看它的價格、財報和規律' },
+  { id: 'rules', name: '寫規則', what: '把想法寫成指標和策略，用歷史股價檢查' },
+  { id: 'track', name: '追蹤', what: '買了、想買的，有變化就知道' },
+  { id: 'us', name: '美股', what: '跟台股分開看，資料來源不同' },
+  { id: 'base', name: '帳號和資料', what: '登入、資料來源，和站長用的' },
+];
+/**
+ * 每個功能：[哪一群, 上方選單的哪一個 (index.html 的 data-nav，沒有就空白), 進去之後在哪裡, 做什麼用, 屬於哪個功能底下]
+ */
+const at = (group, menu, path, what, under = null) => ({ group, menu, path, what, under });
+export const PLACE = {
+  overview: at('market', 'overview', '', '漲跌家數、漲跌排行、產業強弱'),
+  recap: at('market', 'overview', '分頁「盤後重點」', '每個交易日一頁，整理跟平常最不一樣的事', 'overview'),
+  heatmap: at('market', 'overview', '分頁「熱力圖」', '用方塊大小和顏色看哪些股票在動', 'overview'),
+  breadth: at('market', 'overview', '分頁「市場寬度」', '多少股票站上均線、創新高', 'overview'),
+  calendar: at('market', 'overview', '分頁「行事曆」', '除權息、股東會、財報公布期限', 'overview'),
+  news: at('market', 'overview', '分頁「公告」', '公司發的重大訊息', 'overview'),
+  screener: at('find', 'screener', '', '用價格、指標、籌碼、季報當條件挑股票'),
+  chips: at('find', 'chips', '', '融資融券、集保大戶、上櫃三大法人'),
+  search: at('find', '', '每一頁最上面的搜尋框', '用代號或名稱找一檔'),
+  chart: at('stock', 'chart', '', 'K 線、內建指標、畫線、比較、回放'),
+  adjust: at('stock', 'chart', '線圖上方「還原股價」', '把除權息的缺口接起來', 'chart'),
+  watch: at('stock', 'chart', '線圖右邊', '常看的股票清單，其他頁都能只看這些', 'chart'),
+  fund: at('stock', 'chart', '按鈕「財報與估值」', '季報、營收、本益比區間、同業比較'),
+  season: at('stock', 'chart', '按鈕「季節性」', '過去每年的哪幾個月比較強'),
+  indicator: at('rules', 'chart', '線圖上方「寫指標」', '用 Pine 寫自己的指標，畫在線圖上'),
+  strategy: at('rules', 'strategy', '', '寫買賣規則，回測或選出今天符合的股票'),
+  shared: at('rules', 'strategy', '分頁「公開策略」', '看別人公開的策略和指標，複製成自己的', 'strategy'),
+  paper: at('rules', 'paper', '', '選一個策略和一段時間模擬，或自己下單練習'),
+  alerts: at('track', 'alerts', '', '股價、條件、選股、策略、指標有動靜就提醒'),
+  mail: at('track', 'alerts', '右下角', '每晚把符合的警示寄到信箱', 'alerts'),
+  holdings: at('track', 'holdings', '', '記買賣，算成本、股利和報酬率'),
+  us: at('us', 'us', '', '大型美股每天的價格和線圖'),
+  usOwn: at('us', 'us', '線圖下面', '匯入自己的股價檔，或接自己的來源', 'us'),
+  account: at('base', 'account', '', '登入後，自選、策略、持股換裝置也看得到'),
+  finmind: at('base', 'about', '「多年歷史」', '接上自己的 FinMind token，看幾十年的資料', 'about'),
+  about: at('base', 'about', '', '資料從哪裡來、怎麼算、有什麼限制'),
+  admin: at('base', 'admin', '', '管理會員、檢舉，和這張網站地圖'),
+};
+/** 網站地圖的一群：{ …群, features: [{ …功能, …位置, kids: [底下的功能] }] } */
+export const tree = () => GROUPS.map(g => {
+  const all = FEATURES.filter(f => PLACE[f.id].group === g.id).map(f => ({ ...f, ...PLACE[f.id] }));
+  return { ...g, features: all.filter(f => !f.under).map(f => ({ ...f, kids: all.filter(k => k.under === f.id) })) };
+});
+/** 跟這個功能有關的，兩個方向都算：[{ id, state: 'ok' | 'todo', how, from 寫在誰那一列 }]，還沒接的在前面 */
+export function related(id) {
+  const out = new Map();
+  const add = (other, c, from) => { if (other === id || !FEATURE[other] || !['ok', 'todo'].includes(c?.state)) return; const old = out.get(other); if (!old || (old.state === 'ok' && c.state === 'todo')) out.set(other, { id: other, state: c.state, how: c.how, from }); };
+  for (const [col, c] of cells(FEATURE[id])) add(col, c, id);
+  for (const f of FEATURES) if (f.id !== id) add(f.id, cell(f, id), f.id);
+  return [...out.values()].sort((a, b) => (a.state === b.state ? 0 : a.state === 'todo' ? -1 : 1));
+}
+/** 兩群之間有幾組功能連在一起：[{ id 另一群, ok, todo }]，多的在前面 */
+export function groupLinks(group) {
+  const n = new Map();
+  for (const f of FEATURES.filter(x => PLACE[x.id].group === group)) for (const r of related(f.id)) {
+    const g = PLACE[r.id].group; if (g === group) continue;
+    const x = n.get(g) || { id: g, ok: 0, todo: 0 }; x[r.state]++; n.set(g, x);
+  }
+  return [...n.values()].sort((a, b) => b.ok - a.ok);
+}
 
 /** 不屬於哪一個功能的畫面檔案，好幾頁共用 */
 export const SHARED_FILES = { 'app.js': '網站的骨架', 'html.js': '小工具', 'widgets.js': '對話框和提示', 'theme.js': '讀顏色', 'stockNav.js': '一檔股票的按鈕，每一頁共用' };

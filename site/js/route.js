@@ -9,7 +9,7 @@ const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'pape
 export function parseRoute(hash) {
   const h = hash || '#/', starts = p => h.startsWith(`#/${p}`);
   if (starts('account')) return { page: 'account' };
-  if (starts('admin')) return { page: 'admin' };
+  if (starts('admin')) return { page: 'admin', ...(h.startsWith('#/admin/map') && { tab: 'map' }) };      // #/admin 會員，#/admin/map 網站地圖和連動表
   const m = h.match(/^#\/(?:chart|stock)\/([^/?]+)/);
   // #/chart/2330?ind=new 打開寫指標的編輯器；?ind=編號 把自己的那個指標加到線圖。沒寫股票就用上次看的
   const ind = /^[\w-]{1,64}$/.exec(new URLSearchParams(h.split('?')[1] || '').get('ind') || '')?.[0], more = ind ? { ind } : {};

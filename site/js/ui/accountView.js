@@ -7,6 +7,7 @@ import { release } from '../data.js';
 import * as userdata from '../userdata.js';
 import { SYNCED } from '../featureMap.js';
 import { renderMap } from './featureMapView.js';
+import { renderSiteMap } from './siteMapView.js';
 import { esc } from './html.js';
 
 const fmtTime = t => t ? new Date(t).toLocaleString('zh-TW', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -196,20 +197,32 @@ function bindAccount(root, st) {
 
 // ---------------------------------------------------------------- 管理後台
 
-let users = null, filter = '', loadError = null;
+let users = null, filter = '', loadError = null, adminTab = 'users';
 
-export async function renderAdmin(root, { reload = false } = {}) {
+/** tab：'map' 是網站地圖和連動表，沒給是會員 */
+export async function renderAdmin(root, { reload = false, tab = 'users' } = {}) {
+  adminTab = tab;
   const st = account.getState();
   if (!account.configured() || !st.ready || !account.isAdmin()) {
     root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>管理後台</h2></div></div>
       <div class="card"><p class="muted">${!account.configured() ? '會員功能尚未開放。' : !st.ready ? '讀取帳號狀態中…' : '這一頁只有管理員能看。'}</p></div></div>`;
     return;
   }
+  if (tab === 'map') { drawMapTab(root); return; }
   if (!users || reload) {
     root.innerHTML = '<div class="wrap"><div class="page-head"><div><h2>管理後台</h2><p>讀取會員列表中…</p></div></div></div>';
     try { users = await account.admin.listUsers(); loadError = null; } catch (err) { loadError = account.friendlyError(err); users = []; }
+    if (adminTab !== 'users') return;            // 等會員列表的時候換到地圖了
   }
   drawAdmin(root);
+}
+
+const adminTabs = tab => `<nav class="seg-tabs adm-tabs" aria-label="管理分頁"><a class="seg-btn ${tab === 'users' ? 'active' : ''}" href="#/admin" data-hook="admin-tab-users">會員</a><a class="seg-btn ${tab === 'map' ? 'active' : ''}" href="#/admin/map" data-hook="admin-tab-map">網站地圖</a></nav>`;
+function drawMapTab(root) {
+  root.innerHTML = `<div class="wrap">
+    <div class="page-head"><div><h2>管理後台</h2><p>網站有哪些功能、怎麼分群、互相怎麼連。</p></div>${adminTabs('map')}</div><div id="adm-map"></div></div>`;
+  const at = root.querySelector('#adm-map');
+  renderSiteMap(at); renderMap(at, release);
 }
 
 function drawAdmin(root) {
@@ -219,8 +232,9 @@ function drawAdmin(root) {
   root.innerHTML = `<div class="wrap">
     <div class="page-head">
       <div><h2>管理後台</h2><p>會員帳號管理。停用的帳號登入不了，也讀寫不到自己的資料；管理員看不到會員的自選清單、選股條件和策略內容。</p></div>
-      <div class="toolbar"><a class="btn" href="#/strategy/review" data-hook="admin-reports">公開策略檢舉</a><button class="btn" id="adm-reload" data-hook="admin-reload">重新整理</button></div>
+      ${adminTabs('users')}
     </div>
+    <div class="toolbar adm-tools"><a class="btn" href="#/strategy/review" data-hook="admin-reports">公開策略檢舉</a><button class="btn" id="adm-reload" data-hook="admin-reload">重新整理</button></div>
     ${loadError ? `<div class="msg err">${esc(loadError)}</div>` : ''}
     <div class="stat-row">
       <div class="stat"><span>會員</span><b>${s.total}</b></div>
@@ -247,9 +261,7 @@ function drawAdmin(root) {
         </tr>`).join('') || '<tr><td colspan="9" class="muted">沒有符合的會員</td></tr>'}</tbody>
       </table></div>
     </div>
-    <div id="adm-map"></div>
   </div>`;
-  renderMap(root.querySelector('#adm-map'), release);
 
   root.querySelector('#adm-reload').onclick = () => renderAdmin(root, { reload: true });
   const q = root.querySelector('#adm-q');

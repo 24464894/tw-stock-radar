@@ -114,3 +114,34 @@
 .fm-table td.ok { color: var(--down); } .fm-table td.todo { color: var(--accent); background: var(--accent-soft); } .fm-table td.no { color: var(--dim); }
 .fm-one { margin-top: var(--gap-5); } .fm-one li { display: grid; grid-template-columns: 18px 110px 1fr; gap: var(--gap-3); padding: var(--gap-1) var(--gap-3); border-radius: var(--r-sm); } .fm-one li.on { background: var(--surface-3); } .fm-one i { font-style: normal; font-weight: 700; } .fm-one .ok i { color: var(--down); } .fm-one .todo i { color: var(--accent); } .fm-one .no { color: var(--muted); } .fm-one span { color: var(--text-2); }
 @media (max-width: 760px) { .fm-todo li { grid-template-columns: 1fr; } .fm-one li { grid-template-columns: 16px 84px 1fr; } }
+
+/* 管理頁的網站地圖 */
+.adm-tabs a { text-decoration: none; white-space: nowrap; } .adm-tools { margin-bottom: var(--gap-6); }
+.card.sm { margin-bottom: var(--gap-6); }
+.sm-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--gap-7); align-items: start; margin-top: var(--gap-6); }
+.sm ol, .sm ul { list-style: none; margin: 0; padding: 0; }
+.sm-groups { columns: 3 260px; column-gap: var(--gap-5); }
+.sm-g { break-inside: avoid; margin-bottom: var(--gap-5); padding: var(--gap-5); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-lg); }
+.sm-head { display: flex; gap: var(--gap-4); align-items: flex-start; margin-bottom: var(--gap-4); }
+.sm-head i { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-style: normal; font-weight: 700; font-size: var(--fs-3); }
+.sm-head b { font-size: var(--fs-6); } .sm-head small { display: block; color: var(--muted); }
+.sm-g > ul > li + li { border-top: 1px solid var(--line); margin-top: var(--gap-2); padding-top: var(--gap-2); }
+.sm-g ul ul { margin-left: var(--gap-5); border-left: 2px solid var(--line-2); padding-left: var(--gap-3); }
+.sm-f { width: 100%; text-align: left; border: 1px solid transparent; border-radius: var(--r-md); background: none; color: var(--text); padding: var(--gap-2) var(--gap-3); transition: opacity .15s; }
+.sm-f:hover { background: var(--surface-3); }
+.sm-f small { display: block; color: var(--muted); font-size: var(--fs-2); } .sm-f span { display: block; color: var(--text-2); font-size: var(--fs-3); }
+.sm.picking .sm-f { opacity: .38; } .sm.picking .sm-f:hover { opacity: 1; }
+.sm.picking .sm-f.rel { opacity: 1; border-color: var(--down); background: var(--down-soft); }
+.sm.picking .sm-f.rel.todo { border-color: var(--accent); border-style: dashed; background: var(--accent-soft); }
+.sm.picking .sm-f.on { opacity: 1; border-color: var(--blue); background: var(--blue-12); box-shadow: inset 3px 0 0 var(--blue); }
+.sm-links { display: flex; flex-wrap: wrap; gap: var(--gap-1) var(--gap-4); margin-top: var(--gap-4); padding-top: var(--gap-3); border-top: 1px dashed var(--line-2); color: var(--muted); font-size: var(--fs-2); }
+.sm-links b { color: var(--text-2); } .sm-links em { font-style: normal; color: var(--accent); margin-left: 2px; }
+.sm-one { position: sticky; top: 72px; max-height: calc(100vh - 200px); overflow: auto; padding: var(--gap-6); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-lg); }
+.sm-one p { margin: 0 0 var(--gap-3); } .sm-title { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-3); } .sm-title h4 { margin: 0 0 var(--gap-2); font-size: var(--fs-7); }
+.sm-one h5 { margin: var(--gap-5) 0 var(--gap-1); color: var(--muted); font-size: var(--fs-3); }
+.sm-one li { padding: var(--gap-2) 0; border-top: 1px solid var(--line); } .sm-one li button { border: 0; background: none; padding: 0; color: var(--down); font-weight: 700; text-align: left; } .sm-one li.todo button { color: var(--accent); }
+.sm-one li button:hover { text-decoration: underline; } .sm-one li span { display: block; color: var(--text-2); font-size: var(--fs-3); }
+@media (max-width: 1000px) {
+  .sm-body { grid-template-columns: minmax(0, 1fr); }
+  .sm-one { bottom: 0; top: auto; max-height: 46vh; box-shadow: 0 -12px 32px var(--shade-50); } .sm-one[data-id=""] { display: none; }
+}

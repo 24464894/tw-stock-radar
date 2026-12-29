@@ -161,7 +161,7 @@ function route() {
     },
     us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours, byCode, watch: getUsList }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
-    account() { renderAccount(root); }, admin() { renderAdmin(root); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },
+    account() { renderAccount(root); }, admin() { renderAdmin(root, { tab }); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },
     mail() { renderMailPage(root, location.hash); }, chips() { renderChips(root, ctx); }, news() { renderNews(root, ctx); }, recap() { renderRecap(root, { ...ctx, date, days: data.recapDays, load: data.recap }); },
     heatmap() { renderHeatmap(root, ctx); }, breadth() { renderBreadth(root, ctx); }, calendar() { renderCalendar(root, ctx); },
   })[page]();
@@ -232,7 +232,7 @@ account.onAuthChange(() => {
   drawAccountLink();
   const h = location.hash;
   if (h.startsWith('#/account')) renderAccount(views.account);
-  if (h.startsWith('#/admin')) renderAdmin(views.admin, { reload: true });
+  if (h.startsWith('#/admin')) renderAdmin(views.admin, { reload: true, tab: parseRoute(h).tab });
   const mc = document.getElementById('al-mail');
   if (mc) renderMailCard(mc);      // 只換寄信那一塊，填到一半的表單不要被清掉
 });

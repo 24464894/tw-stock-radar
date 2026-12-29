@@ -2,7 +2,7 @@
 // 新功能只要在表裡寫好檢查，這裡就會自己測到，不用再加程式。看不出來的連動寫在下面，表裡用測試名稱指過來。
 import { test, expect, open, go, hook, stored, snapshot, stock, daily, signIn, ADMIN } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
-import { FEATURES, nameOf, cells, counts, missing, SYNCED } from '../../site/js/featureMap.js';
+import { FEATURES, GROUPS, nameOf, cells, counts, missing, related, SYNCED } from '../../site/js/featureMap.js';
 
 const act = {
   click: (page, h) => hook(page, h).first().click(),
@@ -43,12 +43,14 @@ for (const f of FEATURES) {
 }
 
 test('管理頁的連動表：數字跟表一樣，點一格看原因，一般會員看不到 @phone', async ({ page }) => {
-  await open(page, '#/admin');
-  await expect(hook(page, 'feature-map')).toHaveCount(0);
+  await open(page, '#/admin/map');
+  await expect(hook(page, 'feature-map')).toHaveCount(0); await expect(hook(page, 'site-map')).toHaveCount(0);
   await page.route('**/data/release.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ sha: 'abcdef1234567', at: '2026-12-23T12:00:00Z', run: 'https://github.com/24464894/tw-stock-radar/actions/runs/1' }) }));
   await signIn(page, ADMIN, { role: 'admin' });
   await expect(hook(page, 'account-synced')).toHaveText(new RegExp(`${SYNCED.length > 3 ? '.+' : ''}`));
   await go(page, '#/admin');
+  await expect(hook(page, 'admin-find')).toBeVisible();
+  await hook(page, 'admin-tab-map').click();
   const map = hook(page, 'feature-map'), n = counts();
   await expect(map).toHaveAttribute('data-ok', String(n.ok));
   await expect(hook(map, 'feature-row')).toHaveCount(FEATURES.length);
@@ -58,9 +60,30 @@ test('管理頁的連動表：數字跟表一樣，點一格看原因，一般�
   await expect(hook(map, 'feature-check')).toContainText('abcdef1');
   await map.locator('[data-f="us"][data-c="alerts"]').click();
   await expect(hook(map, 'feature-one').locator('li.on.ok')).toHaveCount(1);
-  await hook(page, 'admin-find').fill('nobody');            // 搜尋會員時，打開的說明還在
+  await hook(page, 'admin-tab-users').click(); await hook(page, 'admin-find').fill('nobody');
+  await hook(page, 'admin-tab-map').click();                // 換分頁再回來，打開的說明還在
   await expect(hook(map, 'feature-one').locator('li.on.ok')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+});
+
+test('網站地圖：每個功能都在，點了看得到跟誰有關，也打得開那一頁 @phone', async ({ page, isMobile }) => {
+  await signIn(page, ADMIN, { role: 'admin' });
+  await go(page, '#/admin/map');
+  const map = hook(page, 'site-map'), one = hook(map, 'map-one'), at = id => map.locator(`.sm-groups [data-f="${id}"]`);
+  await expect(hook(map, 'map-group')).toHaveCount(GROUPS.length);
+  await expect(hook(map, 'map-feature')).toHaveCount(FEATURES.length);
+  await at('indicator').click();
+  await expect(at('indicator')).toHaveAttribute('aria-pressed', 'true');
+  await expect(hook(one, 'map-related')).toHaveCount(related('indicator').length);
+  await expect(hook(one, 'map-related', '[data-id="strategy"]')).toBeVisible();
+  if (!isMobile) await expect(at('strategy')).toHaveClass(/rel/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  await hook(one, 'map-related', '[data-id="strategy"]').locator('button').click();        // 從說明再跳到另一個功能
+  await expect(one).toHaveAttribute('data-id', 'strategy');
+  await go(page, '#/admin'); await expect(hook(page, 'admin-find')).toBeVisible(); await go(page, '#/admin/map');
+  await expect(one).toHaveAttribute('data-id', 'strategy');
+  await hook(one, 'map-open').click();
+  await expect(hook(page, 'page-strategy')).toBeVisible();
 });
 
 const us = JSON.parse(readFileSync(new URL('./.data/us/daily.json', import.meta.url), 'utf8')), of = code => us.stocks.find(s => s.code === code);

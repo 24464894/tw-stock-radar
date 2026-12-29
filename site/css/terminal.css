@@ -48,7 +48,7 @@
 .line-tabs button, .line-tabs a { flex: none; border: 0; background: none; padding: 9px 2px 8px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .line-tabs button:hover, .line-tabs a:hover { color: var(--text); text-decoration: none; }
 .line-tabs .active { color: var(--text); border-bottom-color: var(--accent); }
-.line-tabs .icon-btn { margin-left: auto; padding: 1px var(--gap-3); border: 1px solid var(--line-2); }
+.line-tabs .icon-btn { position: sticky; right: 0; background: var(--surface); margin-left: auto; padding: 1px var(--gap-3); border: 1px solid var(--line-2); }
 .list-head { display: flex; justify-content: space-between; padding: 6px var(--gap-5) 4px; color: var(--dim); font-size: var(--fs-2); flex: none; }
 .icon-btn { border: 1px solid var(--line-2); background: transparent; color: var(--muted); border-radius: var(--r-btn-sm); font-size: var(--fs-3); }
 .icon-btn:hover { color: var(--accent); border-color: var(--accent-50); }

@@ -15,4 +15,4 @@ main select { max-width: 100%; }
 @media (max-width: 1000px) { .alert-grid, .rc-main, .us-main, .cal-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .lg-wrap { font-size: var(--fs-2); line-height: 1.3; } .us-sort { grid-template-columns: repeat(2, 1fr); } .cond select { min-width: 0; } }
 @media (max-width: 760px) { .chart-toolbar > select:first-of-type { width: 96px; } }
-.watchlist .line-tabs { gap: var(--gap-3); padding: 0 var(--gap-3); font-size: var(--fs-3); }
+.watchlist .line-tabs { gap: var(--gap-2); padding: 0 var(--gap-3); } .watchlist .line-tabs button { font-size: var(--fs-2); }

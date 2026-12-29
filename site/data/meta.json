@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-28",
- "generated_at": "2026-12-28T23:33:21+08:00",
+ "generated_at": "2026-12-29T08:04:57+08:00",
  "stock_count": 2374,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -174,13 +174,8 @@
    "date": "2026-12-28"
   },
   "tpex_quotes": {
-   "ok": true,
-   "rows": 990,
-   "date": "2026-12-28",
-   "change_up_down": [
-    304,
-    589
-   ]
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/aftertrading/DAILY_CLOSE_quotes/stk_quote_result.php?l=zh-tw&o=data: The read operation timed out"
   },
   "tpex_margin": {
    "ok": true,
@@ -230,11 +225,11 @@
   },
   "ratio_tpex": {
    "ok": true,
-   "rows": 896
+   "rows": 898
   },
   "eps_tpex": {
    "ok": true,
-   "rows": 903
+   "rows": 905
   },
   "holders": {
    "ok": true,
@@ -259,7 +254,7 @@
   },
   "exright_tpex": {
    "ok": true,
-   "rows": 4
+   "rows": 2
   },
   "punish_twse": {
    "ok": true,
@@ -267,7 +262,7 @@
   },
   "punish_tpex": {
    "ok": true,
-   "rows": 11
+   "rows": 8
   },
   "agm_twse": {
    "ok": true,
@@ -279,11 +274,11 @@
   },
   "news_twse": {
    "ok": true,
-   "rows": 4
+   "rows": 169
   },
   "news_tpex": {
    "ok": true,
-   "rows": 3
+   "rows": 53
   },
   "index": {
    "ok": true,

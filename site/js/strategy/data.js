@@ -2,6 +2,9 @@
 // 沒有打包檔時（例如本機剛 clone 下來）可以改讀單檔的 daily/<代號>.json。
 
 import { isOn, extend, getFund } from '../longHistory.js';
+import { finmindOwn, testDoc } from '../usOwn.js';
+import { dayBars } from '../us.js';
+import { isUs } from '../stockPages.js';
 import { localize } from '../i18n.js';
 import { seenFin, seenRev, docReports, fundReports, joinReports } from './reports.js';
 
@@ -113,7 +116,17 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
       return docs.some(Boolean) ? { ...fromDailyDocs(docs), finmind: true } : null;
     } catch { return null; }   // 查不到就用本站的資料
   }
+  /** 美股一次只跑一檔。接了 token 用 FinMind 的多年日 K，沒接就用本站 IEX 的，只有最近幾天 */
+  async function foreign(code) {
+    const long = typeof indexedDB === 'undefined' ? null : await finmindOwn(code);
+    if (long) return { ...fromDailyDocs([{ ...testDoc(long), code }]), finmind: true };
+    const r = await get(`${base}us/daily.json`), doc = r.ok ? await r.json() : null, bars = doc ? dayBars(doc, code) : [];
+    if (!bars.length) throw new Error(`本站沒有 ${code} 的股價。接上你的 FinMind token 再試一次`);
+    const own = { code, bars: bars.map((b, i) => [...b, i ? b[4] - bars[i - 1][4] : null]) };
+    return { ...fromDailyDocs([{ ...testDoc(own), code }]), iex: true };
+  }
   return async (codes, needReports = false) => {
+    if (codes?.length && isUs(codes[0])) return foreign(codes[0]);
     const long = await longRun(codes, needReports);
     if (long) return long;
     bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await localize(await r.json())) : null));

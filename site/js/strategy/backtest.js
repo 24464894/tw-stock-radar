@@ -7,13 +7,17 @@
 //   * 開盤就鎖漲停買不到、鎖跌停賣不掉（賣單留到隔天再試）。
 //   * 一次最多買當天成交量的 10%。
 //   * 股票分割、減資等價格基準改變時，用改變前最後一個收盤價結算。
+//   * 美股：本金是美元，手續費照使用者填的百分比，沒有最低收費，也沒有證交稅和漲跌停。
 //   * 可以只算一段時間：開始日之前的資料只拿來算指標，結束日之後的看不到（period.js）。
 import { signals } from './engine.js';
 import { cleanPeriod, periodDays, cutAfter, firstOn } from './period.js';
+import { isUs, US_CODE } from '../stockPages.js';
 
 export const COST = { fee: 0.001425, minFee: 20, taxStock: 0.003, taxFund: 0.001 };
 export const VOLUME_CAP = 0.1;
 export const DEFAULTS = { universe: 'all', code: '2330', capital: 1000000, positions: 5, discount: 60, slippage: 0.1 };
+/** 美股的本金（美元）和每次買賣的手續費 %。跟台股的分開記，換來換去不會混在一起 */
+export const US_DEFAULTS = { capitalUs: 10000, feeUs: 0.1 };
 export const UNIVERSES = { single: '單一股票', watchlist: '我的自選清單', all: '上市＋上櫃全部', TWSE: '全部上市', TPEx: '全部上櫃' };
 
 const clamp = (v, lo, hi, def) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? Math.min(hi, Math.max(lo, Number(v))) : def);
@@ -21,16 +25,31 @@ const clamp = (v, lo, hi, def) => (Number.isFinite(Number(v)) && v !== '' && v !
 /** 設定可能來自雲端或舊版，只留看得懂的 */
 export function cleanSettings(s) {
   s = s && typeof s === 'object' ? s : {};
+  const typed = String(s.code ?? '').toUpperCase(), code = /^[0-9A-Z]{1,8}$/.test(typed) || US_CODE.test(typed) ? typed : DEFAULTS.code;
   return {
     universe: Object.hasOwn(UNIVERSES, s.universe) ? s.universe : DEFAULTS.universe,
-    code: /^[0-9A-Z]{1,8}$/.test(String(s.code ?? '').toUpperCase()) ? String(s.code).toUpperCase() : DEFAULTS.code,
+    code,
     capital: Math.round(clamp(s.capital, 10000, 1e9, DEFAULTS.capital)),
     positions: Math.round(clamp(s.positions, 1, 50, DEFAULTS.positions)),
     discount: clamp(s.discount, 0, 100, DEFAULTS.discount),
     slippage: clamp(s.slippage, 0, 5, DEFAULTS.slippage),
     ...(s.cost === 'script' && { cost: 'script' }),   // 只有 Pine 用：本金和成本照程式碼裡寫的
+    ...((isUs(code) || s.capitalUs !== undefined || s.feeUs !== undefined) && { capitalUs: Math.round(clamp(s.capitalUs, 100, 1e9, US_DEFAULTS.capitalUs)), feeUs: clamp(s.feeUs, 0, 5, US_DEFAULTS.feeUs) }),
     ...cleanPeriod(s),                                // 時段。沒選就是全部
   };
+}
+
+/** 這次跑的是不是美股。只有單一股票可以選美股 */
+export const isUsRun = s => s?.universe === 'single' && isUs(s.code);
+/** 真的要拿去跑的設定：美股時 capital 換成美元的本金 */
+export function runSettings(settings) {
+  const set = { ...cleanSettings(settings), codes: settings?.codes };
+  return isUsRun(set) ? { ...set, capital: set.capitalUs } : set;
+}
+/** 每次成交的手續費 { rate 幾成, min 最低多少, of(金額) } */
+export function feeOf(set) {
+  const us = isUsRun(set), rate = us ? set.feeUs / 100 : COST.fee * set.discount / 100, min = us ? 0 : COST.minFee;
+  return { rate, min, of: amount => (rate === 0 ? 0 : us ? amount * rate : Math.max(min, Math.floor(amount * rate))) };
 }
 
 // ETF、ETN、REITs 這類 0 開頭的代號證交稅算 0.1%，一般股票 0.3%。台股代號都是數字開頭，英文開頭的是美股，沒有證交稅
@@ -63,8 +82,8 @@ export function inPeriod(whole, set) {
 function refPrice(s, i) {
   return Number.isNaN(s.chg[i]) ? s.close[i - 1] : s.close[i] - s.chg[i];
 }
-export const lockedUp = (s, i) => i > 0 && s.high[i] === s.low[i] && s.open[i] >= refPrice(s, i) * 1.09;
-export const lockedDown = (s, i) => i > 0 && s.high[i] === s.low[i] && s.open[i] <= refPrice(s, i) * 0.91;
+export const lockedUp = (s, i) => s.market !== 'US' && i > 0 && s.high[i] === s.low[i] && s.open[i] >= refPrice(s, i) * 1.09;
+export const lockedDown = (s, i) => s.market !== 'US' && i > 0 && s.high[i] === s.low[i] && s.open[i] <= refPrice(s, i) * 0.91;
 
 export const REASON = { sell: '賣出條件', stop: '停損', take: '停利', trail: '移動停損', hold: '持有期滿', rebase: '價格基準改變', open: '還沒賣' };
 
@@ -78,7 +97,7 @@ export function lateMarket(data, stocks, from = 0) {
 }
 
 export function backtest(prog, whole, settings) {
-  const set = { ...cleanSettings(settings), codes: settings?.codes };
+  const set = runSettings(settings);
   const { data, stocks, first, from: begin, period: span } = inPeriod(whole, set);
   const { dates, trading } = data, D = dates.length;
   let from = Math.max(begin, first + prog.need - 1);   // 指標要先累積這麼多天才算得出來，開始日之前的資料也算
@@ -87,8 +106,7 @@ export function backtest(prog, whole, settings) {
       : `歷史資料目前有 ${D - first} 個交易日，這個策略要先有 ${prog.need} 天才算得出訊號。請把天數改短一點。`);
   }
   const maxPos = set.universe === 'single' ? 1 : set.positions;
-  const fee = COST.fee * set.discount / 100, slip = set.slippage / 100;
-  const charge = amount => (fee === 0 ? 0 : Math.max(COST.minFee, Math.floor(amount * fee)));
+  const { rate: fee, of: charge } = feeOf(set), slip = set.slippage / 100;
 
   // 每檔的訊號，以及每天有哪些股票可以買
   const sig = [], at = [];

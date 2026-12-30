@@ -7,7 +7,7 @@ import { logo } from './logo.js';
 import { KChart } from './kchart.js';
 import { onChange as onStore } from '../store.js';
 import { popover } from './widgets.js';
-import { starButton, alertButton } from './stockNav.js';
+import { starButton, alertButton, stockLinks } from './stockNav.js';
 import { renderOwn } from './usOwnView.js';
 import { ownData, finmindOwn, toDoc, PROVIDERS } from '../usOwn.js';
 import { isOn, needsToken, CREDIT as FM_CREDIT } from '../longHistory.js';
@@ -84,7 +84,7 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
         ${lost ? `<p class="warn-text" data-hook="us-lost">${esc(lost)} 在 IEX 成交太少，或不是美股代號，先給你看 ${esc(now.code)}。</p>` : ''}
         <header class="row"><div class="with-logo">${logo(now.code, now.name, 'lg')}<div><h3>${esc(now.code)} <small class="muted">${esc(now.name)}</small></h3>
           <div class="q-price ${cls(now.diff)}" data-hook="us-price" data-code="${esc(now.code)}">${fmt(now.close)}<small>${has(now.diff) ? `${now.diff > 0 ? '+' : ''}${fmt(now.diff)}　${pct(now.chg)}` : ''}</small></div></div></div>
-          <div class="us-tools">${starButton(byCode, now.code)}${alertButton(now.code)}<div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
+          <div class="us-tools">${starButton(byCode, now.code)}${alertButton(now.code)}${stockLinks(now.code, 'us')}<div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
         <div class="us-canvas" data-hook="us-canvas"></div>
         <div class="us-spans seg" data-hook="us-spans" hidden>${SPANS.map(([k, t, n]) => `<button type="button" data-span="${n}" data-hook="us-span-${k}">${t}</button>`).join('')}</div>
         <p class="muted small" data-hook="us-tip"></p>

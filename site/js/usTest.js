@@ -24,5 +24,5 @@ export const onStrategies = store.onChange;
 
 export async function test(own, name, source, { capital, slippage }) {
   const doc = testDoc(own, name);
-  return run('backtest', { source, docs: [doc], settings: { universe: 'single', code: doc.code, capital, slippage, discount: 0 } });
+  return run('backtest', { source, docs: [doc], settings: { universe: 'single', code: doc.code, capitalUs: capital, feeUs: 0, slippage } });
 }

@@ -113,8 +113,8 @@ export function mergeDoc(doc, long) {
   };
 }
 
-/** 美股日 K [日期, 開, 高, 低, 收, 股數]。價格已還原拆股，沒有還原股利 */
-export const toUs = rows => rows.filter(r => r.Close > 0).map(r => [r.date, r.Open, r.High, r.Low, r.Close, r.Volume]);
+/** 美股日 K [日期, 開, 高, 低, 收, 股數, 連股利也還原的收盤]。前面的價格已還原拆股，沒有還原股利；股利從最後一格反推 (usDividends.js) */
+export const toUs = rows => rows.filter(r => r.Close > 0).map(r => [r.date, r.Open, r.High, r.Low, r.Close, r.Volume, r.Adj_Close > 0 ? r.Adj_Close : null]);
 
 // ---------- 瀏覽器暫存 ----------
 let dbp = null;
@@ -250,24 +250,27 @@ async function load(code) {
   }
 }
 /** 美股一檔的多年日 K。symbol 是 FinMind 的代號 (BRK-B)。回傳 toUs 的格式 */
-export function getUs(symbol) {
-  const key = `${symbol}#us`;
-  if (!pending.has(key)) pending.set(key, loadUs(symbol, key).finally(() => pending.delete(key)));
+export const getUs = symbol => usOnce(symbol, `${symbol}#us`, US_START);
+/** 「我的持股」用：從 from 起。跟上面分開存，因為暫存的代號看得出持有過什麼，登出時要清掉 (forgetHolds) */
+export const getUsHold = (symbol, from) => usOnce(symbol, `${symbol}#us#hold`, from);
+function usOnce(symbol, key, start) {
+  if (!pending.has(key)) pending.set(key, loadUs(symbol, key, start).finally(() => pending.delete(key)));
   return pending.get(key);
 }
-async function loadUs(symbol, key) {
+async function loadUs(symbol, key, start) {
   let old = null;
   try { old = await tx('stock', 'readonly', s => s.get(key)); } catch { /* 沒有暫存 */ }
+  if (old && ((old.from ?? US_START) > start || old.bars[0]?.length < 7)) old = null;      // 後來要看更早的，或是還沒存還原價的舊格式
   if (old && Date.now() - old.at < STALE) return old.bars;
   try {
-    const last = old?.bars.at(-1);
-    let bars = toUs(await query(US, symbol, last?.[0] ?? US_START));
-    if (last) {      // 接續的那一天價格不一樣，代表中間拆股、以前的價格都重算過了，整份重抓
-      const again = bars.find(b => b[0] === last[0]);
-      bars = again && Math.abs(again[4] / last[4] - 1) < 0.001 ? union(old.bars, bars) : toUs(await query(US, symbol, US_START));
+    const last = old?.bars.at(-1), from = old?.from ?? start;
+    let bars = toUs(await query(US, symbol, last?.[0] ?? from));
+    if (last) {      // 接續的那一天價格或還原價不一樣，代表中間拆股或配息、以前的都重算過了，整份重抓
+      const again = bars.find(b => b[0] === last[0]), same = k => again[k] === last[k] || Math.abs(again[k] / last[k] - 1) < 0.00002;
+      bars = again && same(4) && same(6) ? union(old.bars, bars) : toUs(await query(US, symbol, from));
     }
     if (!bars.length) throw new Error('FinMind 沒有這檔的歷史');
-    remember({ code: key, at: Date.now(), bars });
+    remember({ code: key, at: Date.now(), from, bars });
     return bars;
   } catch (err) {
     if (old) return old.bars;

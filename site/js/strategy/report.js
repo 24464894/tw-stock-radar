@@ -1,6 +1,6 @@
 // 跑回測或選股，和結果要給人看的部分：提醒、規則說明、交易明細、買賣點。畫面在 ui/strategy/runPanel.js。
 import { getWatchlist, DEFAULT_WATCHLIST } from '../store.js';
-import { cleanSettings, REASON } from './backtest.js';
+import { cleanSettings, isUsRun, REASON } from './backtest.js';
 import { num } from '../format.js';
 import * as runner from './runner.js';
 import { isPine } from './compileAny.js';
@@ -15,6 +15,14 @@ export async function runStrategy(type, { source, settings, base, onProgress }) 
   try { return isPine(source) ? await pineRunner.run(type, { ...job, onProgress }) : await runner.run(type, job); } catch (err) {
     throw /Failed to fetch|NetworkError|Load failed/i.test(err.message) ? new Error('歷史資料下載失敗，請檢查網路再試一次') : err;
   }
+}
+/**
+ * 美股的結果換成台幣：一開始把本金換成美元、最後換回來。fx 是 fx.js 的 rates()。
+ * 回傳 { ret 換成台幣的總報酬 %, from, to 頭尾的匯率 }，查不到匯率就是 null
+ */
+export function inTwd(r, fx) {
+  const from = fx?.at(r.dates[0]), to = fx?.at(r.dates.at(-1));
+  return isUsRun(r.settings) && from && to ? { ret: ((1 + r.stats.totalReturn / 100) * to / from - 1) * 100, from, to } : null;
 }
 export const cancelRun = () => { pineRunner.cancel(); runner.cancel(); };
 
@@ -66,14 +74,15 @@ function pineCautions(r) {
 const span = r => (r.period?.start || r.period?.end ? [['選的時段', `${r.pine ? '開始日之前程式照樣執行，讓指標和變數先累積，但不會下單。' : '開始日之前的資料只拿來算指標，不會有買賣。'}結束日之後的資料完全沒有用到，結束時還沒賣的用當天收盤價估。`]] : []);
 /** 這個回測怎麼算、有什麼限制：[標題, 說明] */
 export function rules(r) {
-  const one = r.settings.universe === 'single';
+  const one = r.settings.universe === 'single', us = isUsRun(r.settings);
+  const usCost = `手續費 ${r.settings.feeUs}%，每次買賣都收，沒有算最低收費；再加上滑價。沒有證交稅。賣出時美國證管會和 FINRA 收的零頭、台灣的海外所得稅都沒有算。`;
   if (!r.pine) return [
     ...(r.reports ? [['季報和營收', '公開之後的第一個交易日收盤才看得到，不會拿季底那天就用。累計數字每年第 1 季重新算起。']] : []),
     ['不偷看未來', '收盤後才看訊號，下一個交易日用開盤價成交。停損停利也是看收盤價、隔天開盤賣，所以實際虧損可能比設定的多。'],
-    ['股價沒有還原', '除權息當天的下跌會被當成虧損，也沒有算進股利，所以報酬偏低，停損也可能被除息觸發。分割、減資時用改變前最後的收盤價結算。'],
+    us ? ['股價', '拆股已經還原，股利沒有，所以報酬會比真的低一點，除息當天的下跌也可能觸發停損。'] : ['股價沒有還原', '除權息當天的下跌會被當成虧損，也沒有算進股利，所以報酬偏低，停損也可能被除息觸發。分割、減資時用改變前最後的收盤價結算。'],
     ...span(r),
-    ['成本', '手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、0 開頭的 ETF 等 0.1%；再加上滑價。'],
-    ['成交限制', `資金平分成 ${one ? 1 : r.settings.positions} 份，以 1 股為單位。開盤就鎖漲停買不到（這次 ${r.skipped.limitUp} 次）、鎖跌停賣不掉（${r.sellBlocked} 次），一次最多買當天成交量的 10%。`],
+    ['成本', us ? usCost : '手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、0 開頭的 ETF 等 0.1%；再加上滑價。'],
+    us ? ['成交限制', '以 1 股為單位，一次最多買當天成交量的 10%。美股沒有漲跌停。'] : ['成交限制', `資金平分成 ${one ? 1 : r.settings.positions} 份，以 1 股為單位。開盤就鎖漲停買不到（這次 ${r.skipped.limitUp} 次）、鎖跌停賣不掉（${r.sellBlocked} 次），一次最多買當天成交量的 10%。`],
     ['停牌或下市', '抱到停牌的股票會停在最後一個收盤價，恢復交易才賣得掉；如果下市了，真正的損失可能更大。'],
     ['改到好看為止', '同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。'],
   ];
@@ -84,10 +93,10 @@ export function rules(r) {
     ...span(r),
     ['只有日線', '同一天又碰到停損又碰到停利時，Pine 用開高低收猜哪個先到，不一定跟當天真的走勢一樣。'],
     one ? ['股數', '照程式裡的設定，最小單位是 1 股。'] : ['每檔分開跑', `每一檔都各用 ${short(r.settings.capital)} 元自己跑一次，再把結果平均，不是一筆錢同時買很多檔。「對照」也是把同一批股票都抱著的平均。`],
-    script ? ['成本', '照程式裡 strategy() 寫的本金、手續費和滑價，沒有算證交稅。適合拿來跟 TradingView 比對。']
+    us && !script ? ['成本', `不用程式裡寫的手續費和滑價，改用上面的設定：${usCost}`] : script ? ['成本', '照程式裡 strategy() 寫的本金、手續費和滑價，沒有算證交稅。適合拿來跟 TradingView 比對。']
       : ['成本', '不用程式裡寫的手續費和滑價，改用上面的設定：手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、ETF 0.1%；再加滑價。算下一次買幾股時會先扣掉已經付的成本（用平均費率估）。'],
-    ['鎖漲跌停、成交量', 'Pine 不管這些，一律當作買得到、賣得掉。上面會列出有幾筆可能成交不了。'],
-    ['股價', '分割、減資有換算，除權息沒有，也沒有算進股利，所以報酬偏低。跟 TradingView 的還原設定不同時，結果會不一樣。'],
+    us ? ['成交量', 'Pine 不管成交量，一律當作買得到、賣得掉。'] : ['鎖漲跌停、成交量', 'Pine 不管這些，一律當作買得到、賣得掉。上面會列出有幾筆可能成交不了。'],
+    us ? ['股價', '拆股已經還原，股利沒有，所以報酬會比真的低一點。跟 TradingView 的還原設定不同時，結果會不一樣。'] : ['股價', '分割、減資有換算，除權息沒有，也沒有算進股利，所以報酬偏低。跟 TradingView 的還原設定不同時，結果會不一樣。'],
     ['改到好看為止', '同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。'],
   ];
 }

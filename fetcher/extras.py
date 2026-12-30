@@ -11,7 +11,7 @@
   sbl      [日期, 借券賣出餘額 (張), 前一日餘額 (張)]                              (只有上櫃)
   brokers  [日期, [[券商, 買 (張), 賣 (張)], ...]]                                 (只有上櫃熱門股)
 另外寫 refs.json (除權息參考價，見 refs.py)、profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、股東會、處置)、
-news.json (最近幾天的重大訊息標題)、names_en.json (公司和 ETF 的官方英文名稱)、index.json (加權指數)。
+news.json (最近幾天的重大訊息標題)、fx.json (美元匯率，見 fx.py)、names_en.json (公司和 ETF 的官方英文名稱)、index.json (加權指數)。
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import english_names, refs, reports
+from . import english_names, fx, refs, reports
 from .parse import CODE_RE, clean, num, parse_date, pick, read_table
 
 _T = "https://www.twse.com.tw"
@@ -69,6 +69,7 @@ SOURCES = {
                  "url": f"{_O}/stock/margin_trading/margin_sbl/margin_sbl_result.php?l=zh-tw&o=data"},
     "index": {"name": "臺灣證券交易所｜發行量加權股價指數歷史資料", "dataset": f"{_D}/11755",
               "url": f"{_T}/indicesReport/MI_5MINS_HIST?response=open_data"},
+    **fx.SOURCES,
 }
 
 # 產業別代碼。月營收檔有中文產業名稱，優先用那個；這張表給沒有月營收的公司用。
@@ -296,6 +297,8 @@ def run(store, download, today: date) -> dict:
         for r in fetch(key, parse_val) or []:
             if r["date"] and known(r["code"]):
                 store.put_row(r["code"], "val", [r["date"], r["pe"], r["yield"], r["pb"]])
+
+    fx.save(d, fetch("fx_cbc", fx.parse_cbc), fetch("fx_taifex", fx.parse_taifex))
 
     prof, names = _read(d / "profile.json", {}), {}
     for key in ("profile_twse", "profile_tpex"):

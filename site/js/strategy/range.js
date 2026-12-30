@@ -3,11 +3,14 @@ import { loadStock } from '../chart.js';
 import { getWatchlist, DEFAULT_WATCHLIST } from '../store.js';
 import { isOn, extend } from '../longHistory.js';
 import { periodDays } from './period.js';
+import { finmindOwn } from '../usOwn.js';
+import { dayBars } from '../us.js';
+import { isUs } from '../stockPages.js';
 
 /**
  * onRange 會叫一次或兩次：先說本站自己的歷史，單一股票再向 FinMind 查多年的（跟打開線圖一樣，暫存過的不用再查）。
  * { from, to, more: 還在查更早的, long: true 多年 | false 沒接 token 或關掉了 | null 查不到（原因在 why）, markets: 各市場從哪天開始 }，from 是 null 代表不知道
- * env: { base, byCode, since: { TWSE, TPEx }, last }
+ * env: { base, byCode, since: { TWSE, TPEx }, last, usDays() 本站的美股日 K }
  */
 export async function findRange(set, env, onRange) {
   const to = env.last;
@@ -16,6 +19,14 @@ export async function findRange(set, env, onRange) {
     const used = new Set(codes ? codes.map(c => env.byCode.get(c)?.market).filter(Boolean) : set.universe === 'all' ? ['TWSE', 'TPEx'] : [set.universe]);
     const markets = ['TWSE', 'TPEx'].filter(m => used.has(m) && env.since?.[m]).map(m => ({ market: m, from: env.since[m] }));
     onRange({ from: markets.map(m => m.from).sort()[0] ?? null, to, markets });
+    return;
+  }
+  if (isUs(set.code)) {
+    const span = bars => ({ from: bars[0]?.[0] ?? null, to: bars.at(-1)?.[0] ?? null });
+    const own = span(dayBars(await env.usDays().catch(() => ({ stocks: [] })), set.code)), on = typeof indexedDB !== 'undefined' && await isOn(true);
+    onRange({ ...own, us: true, more: on, long: on ? null : false });
+    if (!on) return;
+    try { onRange({ ...span((await finmindOwn(set.code)).bars), us: true, long: true }); } catch (err) { onRange({ ...own, us: true, long: null, why: err.message }); }
     return;
   }
   if (!env.byCode.has(set.code)) { onRange({ from: null, to }); return; }

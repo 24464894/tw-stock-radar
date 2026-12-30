@@ -24,18 +24,19 @@
 | ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
 | 個股頁的下單面板和線圖下面的表（跟「自己下單」同一本帳） | `ui/tradeView.js` | `paperBook.js` |
 | 個股報價列和右側資訊、左邊清單、行情帶、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
-| 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js` |
+| 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js`。「用還原股價」的數字每晚由 `fetcher/adjusted.py` 算好，放在 `data/adj.json` |
 | ↳ 用一句話選股 | `ui/plainView.js` | `plain/`：`say.js`（範例、說明和建議的寫法，改字改這裡）、`words.js`（認得哪些說法，中英文都在這裡）、`read.js`（怎麼組成條件） |
 | ↳ 直接用一句話打開的網址 | `#/screener?say=本益比低於 15` | `route.js` |
 | 籌碼 | `ui/chipsView.js` | `chips.js` |
-| 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js` |
+| 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js`。每晚真的寄信的是 `mailer/`；會員寫的策略和指標只在隔離的容器裡跑（`mailer/box.mjs`），不要搬到外面 |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
+| ↳ 美股的財報 | `ui/fundUsView.js` | `fundUs.js`，數字來自美國 SEC（`fetcher/iex/fin.py` 每週更新） |
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js`。美股也走這一頁，月份報酬在 `monthlyUs` |
 | 我的持股 | `ui/holdingsView.js` | `holdings.js`（計算）、`holdingsBook.js`（存檔）。美股另外用 `holdingsUs.js`（拆股、一檔的算法）、`usDividends.js`（從還原股價反推股利）、`fx.js`（美元匯率） |
-| 定期定額試算 | `ui/dcaView.js` | `dca.js`、`longHistory.js` |
-| 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算） |
+| 定期定額試算 | `ui/dcaView.js` | `dca.js`、`longHistory.js`。美股也走這一頁，照每天的匯率換成台幣 |
+| 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算）、`strategy/adjusted.js`（用還原股價） |
 | ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |
-| 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js` |
+| 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js`。美股另外一本美元的帳，規則在 `paperUs.js` |
 | 策略 | `ui/strategy/` | `strategy/` |
 | 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
 | 接 FinMind token（多年歷史），好幾頁共用 | `ui/longDialog.js` | `finmindToken.js`（放哪裡）、`longHistory.js`（查詢） |
@@ -53,7 +54,7 @@
 加新功能時：
 
 1. **先填表**：在 `FEATURES` 加一列，每一欄（搜尋、線圖、自己寫指標、財報、季節性、自選、警示、選股、策略、模擬交易、我的持股、盤後重點、美股、FinMind 多年歷史、帳號、英文版、資料頁、管理頁）都要回答一種：
-   - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。
+   - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。網頁上看不到的（例如寄出去的信）寫 `{ unit: '測試檔 › 測試名稱' }`。
    - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
    - 寫在 `no` 裡：故意不連，和原因。
 2. **放進網站地圖**：在 `PLACE` 加一列，寫它屬於哪一群（`GROUPS`）、在哪個選單、頁面上的哪裡、做什麼。覺得哪一群都不合適，就是該想想分群的時候。

@@ -159,6 +159,78 @@
    "form": "6-K",
    "filed": "2026-12-23",
    "url": "https://www.sec.gov/Archives/edgar/data/2028177/000121390026132136/0001213900-26-132136-index.htm"
+  },
+  {
+   "code": "ADBT",
+   "date": "2026-12-29",
+   "factor": 0.01,
+   "form": "8-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/2084227/000149315226058025/0001493152-26-058025-index.htm"
+  },
+  {
+   "code": "BOXL",
+   "date": "2026-12-29",
+   "factor": 0.083333,
+   "form": "8-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/1624512/000143774926040619/0001437749-26-040619-index.htm"
+  },
+  {
+   "code": "FFAI",
+   "date": "2026-12-29",
+   "factor": 0.0125,
+   "form": "8-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/1805521/000121390026132608/0001213900-26-132608-index.htm"
+  },
+  {
+   "code": "JEM",
+   "date": "2026-12-29",
+   "factor": 0.05,
+   "form": "6-K",
+   "filed": "2026-12-22",
+   "url": "https://www.sec.gov/Archives/edgar/data/2018222/000149315226057761/0001493152-26-057761-index.htm"
+  },
+  {
+   "code": "KTTA",
+   "date": "2026-12-29",
+   "factor": 0.05,
+   "form": "8-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/1841330/000121390026132573/0001213900-26-132573-index.htm"
+  },
+  {
+   "code": "MIRA",
+   "date": "2026-12-29",
+   "factor": 0.016667,
+   "form": "8-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/1904286/000149315226058166/0001493152-26-058166-index.htm"
+  },
+  {
+   "code": "SES",
+   "date": "2026-12-29",
+   "factor": 0.05,
+   "form": "8-K",
+   "filed": "2026-12-28",
+   "url": "https://www.sec.gov/Archives/edgar/data/1819142/000181914226000084/0001819142-26-000084-index.htm"
+  },
+  {
+   "code": "TRAW",
+   "date": "2026-12-29",
+   "factor": 0.066667,
+   "form": "8-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/1130598/000110465926140285/0001104659-26-140285-index.htm"
+  },
+  {
+   "code": "VTGN",
+   "date": "2026-12-29",
+   "factor": 0.033333,
+   "form": "8-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/1411685/000162828026081038/0001628280-26-081038-index.htm"
   }
  ],
  "unknown": [
@@ -281,6 +353,11 @@
    "code": "COHX",
    "date": "2026-12-22",
    "times": 1.2474
+  },
+  {
+   "code": "DAVA",
+   "date": "2026-12-22",
+   "times": 0.8151
   },
   {
    "code": "DAVEW",
@@ -536,6 +613,51 @@
    "code": "SRTM",
    "date": "2026-12-28",
    "times": 0.0501
+  },
+  {
+   "code": "AIDX",
+   "date": "2026-12-29",
+   "times": 0.053
+  },
+  {
+   "code": "CERY",
+   "date": "2026-12-29",
+   "times": 1.3466
+  },
+  {
+   "code": "DAVEW",
+   "date": "2026-12-29",
+   "times": 2.4062
+  },
+  {
+   "code": "IONZ",
+   "date": "2026-12-29",
+   "times": 1.2253
+  },
+  {
+   "code": "NEXR",
+   "date": "2026-12-29",
+   "times": 2.1874
+  },
+  {
+   "code": "SEGG",
+   "date": "2026-12-29",
+   "times": 0.1574
+  },
+  {
+   "code": "SGLY",
+   "date": "2026-12-29",
+   "times": 0.7378
+  },
+  {
+   "code": "TSDD",
+   "date": "2026-12-29",
+   "times": 1.2316
+  },
+  {
+   "code": "XRPI",
+   "date": "2026-12-29",
+   "times": 0.1012
   }
  ]
 }

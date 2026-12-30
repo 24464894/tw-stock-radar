@@ -5,7 +5,7 @@ const upper = s => decodeURIComponent(s).toUpperCase();
 // 照順序比對開頭
 const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'paper', 'news', 'chips', 'us'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
 
-/** 回傳 { page, code, date, tab }。code 只有個股、財報、季節性、我的持股、模擬交易、美股會有，tab 和 strategy 只有模擬交易會有，date 只有盤後重點會有 */
+/** 回傳 { page, code, date, tab }。say 只有選股會有。code 只有個股、財報、季節性、我的持股、模擬交易、美股會有，tab 和 strategy 只有模擬交易會有，date 只有盤後重點會有 */
 export function parseRoute(hash) {
   const h = hash || '#/', starts = p => h.startsWith(`#/${p}`);
   if (starts('account')) return { page: 'account' };
@@ -25,6 +25,8 @@ export function parseRoute(hash) {
     return { page, code, tab: !test && (code || h.startsWith('#/paper/manual')) ? 'manual' : 'sim', strategy: test ? q.get('s') : null };
   }
   if (page === 'recap') return { page, date: h.match(/^#\/recap\/(\d{4}-\d\d-\d\d)$/)?.[1] || null };
+  // #/screener?say=一句話 直接用那句話選股（上方搜尋框找不到股票時用）
+  if (page === 'screener') return { page, say: new URLSearchParams(h.split('?')[1] || '').get('say')?.slice(0, 200) || null };
   if (page) return { page };
   if (isMailPage(h)) return { page: 'mail' };
   if (starts('holdings')) return { page: 'holdings', code: new URLSearchParams(h.split('?')[1] || '').get('code') };

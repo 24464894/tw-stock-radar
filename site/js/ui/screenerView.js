@@ -9,6 +9,7 @@ import { send } from '../strategy/handoff.js';
 import { esc, cls } from './html.js';
 import { logo } from './logo.js';
 import { downloadCSV, toast } from './widgets.js';
+import { plainBox } from './plainView.js';
 
 function fmt(v, key) {
   if (v === null || v === undefined) return '<span class="muted">—</span>';
@@ -51,6 +52,7 @@ export function renderScreener(root, snapshot, meta, opts) {
         <div><h2>條件選股</h2><p>用 ${esc(snapshot.date || '—')} 收盤後的資料篩選，條件之間是「而且」。點任何一列就能看線圖。</p></div>
       </div>
       <div class="card">
+        <div id="plain"></div>
         <div class="label">季報選股</div>
         <form id="quick" data-hook="quick" class="toolbar quick">
           ${QUICK.map(q => `<label>${q.name} 至少 <input name="${q.key}" data-hook="quick-${q.key}" type="number" step="any" placeholder="不限"> ${q.unit}</label>`).join('')}
@@ -116,29 +118,29 @@ export function renderScreener(root, snapshot, meta, opts) {
 
   condsEl.addEventListener('change', e => {
     const row = e.target.closest('.cond'); if (!row) return;
-    s.editCond(+row.dataset.i, e.target.dataset.k, e.target.value);
+    s.editCond(+row.dataset.i, e.target.dataset.k, e.target.value); plain.clear();
     drawConds();
   });
   condsEl.addEventListener('click', e => {
     if (e.target.dataset.k !== 'remove') return;
-    s.removeCond(+e.target.closest('.cond').dataset.i);
+    s.removeCond(+e.target.closest('.cond').dataset.i); plain.clear();
     drawConds();
   });
-  root.querySelector('#add').onclick = () => { s.addCond(); drawConds(); };
+  root.querySelector('#add').onclick = () => { s.addCond(); plain.clear(); drawConds(); };
   root.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
-    s.usePreset(+b.dataset.preset);
+    s.usePreset(+b.dataset.preset); plain.clear();
     drawConds(); run();
   });
   root.querySelector('#quick').onsubmit = e => {
     e.preventDefault();
-    s.useQuick(Object.fromEntries(QUICK.map(q => [q.key, e.target.elements[q.key].value])));
+    s.useQuick(Object.fromEntries(QUICK.map(q => [q.key, e.target.elements[q.key].value]))); plain.clear();
     drawConds(); run();
   };
   root.querySelector('#run').onclick = run;
   root.querySelector('#market').onchange = run;
   root.querySelector('#only-watch').onchange = run;
   root.querySelector('#industry').onchange = e => {
-    s.industry = e.target.value;
+    s.industry = e.target.value; plain.clear();
     drawConds(); run();
   };
   root.querySelector('#colsets').onclick = e => {
@@ -162,7 +164,7 @@ export function renderScreener(root, snapshot, meta, opts) {
     const item = store.getScreens().find(s => s.id === (load || del)?.dataset[load ? 'load' : 'del']);
     if (!item) return;
     if (load) {
-      s.useSaved(item);
+      s.useSaved(item); plain.clear();
       root.querySelector('#market').value = s.market;
       root.querySelector('#screen-name').value = item.name;
       drawConds(); run();
@@ -222,6 +224,16 @@ export function renderScreener(root, snapshot, meta, opts) {
     drawTable();
   }
 
+  // 白話選股：條件設好後，上面的選單、名稱和表格跟著換
+  const nameEl = root.querySelector('#screen-name'); let named = '';
+  const plain = plainBox(root.querySelector('#plain'), s, text => {
+    root.querySelector('#market').value = s.market; root.querySelector('#only-watch').checked = s.onlyWatch;
+    if (!nameEl.value || nameEl.value === named) nameEl.value = named = text.slice(0, 40);        // 存起來、設提醒、拿去回測時的名字
+    drawConds(); run();
+    return s.results.length;
+  }, () => root.querySelector('#results').closest('.table-wrap').scrollIntoView({ block: 'start', behavior: 'smooth' }));
+
   drawConds();
   run();
+  return { say: plain.say };
 }

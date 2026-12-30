@@ -1,0 +1,20 @@
+{
+ "由大到小排序": "Sorted high to low",
+ "由小到大排序": "Sorted low to high",
+ "{0} 檔": "{0} stocks",
+ "{0}。": "{0}.",
+ "「{0}」": "“{0}”",
+ "只看上市": "TWSE only",
+ "只看上櫃": "TPEx only",
+ "只看自選": "Watchlist only",
+ "還沒有寫條件。": "No conditions written yet.",
+ "沒有設好任何條件，下面還是原來的結果。": "No conditions were set. The results below haven't changed.",
+ "還有 {0} 段沒有用到，所以結果會比你說的多。": "{0|part was|parts were} not used, so you'll see more stocks than you asked for.",
+ "每一段都設好了，可以在下面再改。": "Every part is set. You can still edit the conditions below.",
+ "用一句話選股": "Screen in plain words",
+ "用一句話寫條件": "Write your conditions in plain words",
+ "例如：{0}": "For example: {0}",
+ "幫我設條件": "Set conditions",
+ "試試看": "Try",
+ "看符合的 {0} 檔 ↓": "See {0|matching stock|matching stocks} ↓"
+}

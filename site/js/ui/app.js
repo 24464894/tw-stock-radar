@@ -44,7 +44,7 @@ const views = {
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
-let current = null, screenerReady = false, overviewReady = false, wb = null;
+let current = null, screener = null, overviewReady = false, wb = null;
 const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', recap: 'overview', fund: 'chart', season: 'chart' };   // 這幾頁算在「總覽」或「個股」底下
 
 let refs = null;
@@ -146,7 +146,7 @@ async function openStrategy() {
 
 function route() {
   document.documentElement.classList.remove('deep');
-  const { page, code, date, tab, strategy, ind } = parseRoute(location.hash);
+  const { page, code, date, tab, strategy, ind, say } = parseRoute(location.hash);
   if (alerts.waiting(snapshot.date)) checkAlerts();        // 策略警示：剛剛不方便查的，換頁時再查
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
   if (page === 'holdings') { drawHoldings(code); return; }
@@ -161,7 +161,10 @@ function route() {
       renderOverview(root, snapshot); overviewReady = true;
       if (intro) root.querySelector('.ov').append(intro);
     },
-    screener() { if (!screenerReady) { renderScreener(root, snapshot, meta, { watchCodes }); screenerReady = true; } },
+    screener() {
+      screener ||= renderScreener(root, snapshot, meta, { watchCodes });
+      if (say) { history.replaceState(null, '', '#/screener'); screener.say(say); }       // 句子只用一次，重新整理時不會蓋掉改過的條件
+    },
     fund() {
       let c = code || current || defaultCode();
       if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }

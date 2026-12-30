@@ -412,5 +412,19 @@
  "線圖的拆股已經還原，股利沒有。要含股利的看季節性": "Charts are adjusted for splits but not dividends. Seasonality has a version with dividends",
  "過去每年的哪幾個月比較強，台股和美股都有": "Which months tended to be stronger in past years, for Taiwan and US stocks",
  "選一個策略和一段時間模擬，台股、美股都可以；或自己下單練習台股。線圖右邊也能下單": "Test a strategy over a period, on Taiwan or US stocks, or practice your own orders on Taiwan stocks. You can also order from the right of the chart",
- "記台股和美股的買賣，算成本、股利和報酬率": "Record Taiwan and US trades to see cost, dividends and return"
+ "記台股和美股的買賣，算成本、股利和報酬率": "Record Taiwan and US trades to see cost, dividends and return",
+ "定期定額": "DCA",
+ "定期定額頁上面列出自選，可以直接換": "The DCA page lists your watchlist at the top, so you can switch directly",
+ "定期定額試算": "DCA calculator",
+ "沒接 token 時有按鈕接上，接上就用過去的股價和股利算": "Without a token there is a button to connect one. Once connected it uses past prices and dividends",
+ "有「加入自選」，上面也列出自選，可以直接換": "Has “Add to watchlist”, and lists your watchlist at the top so you can switch directly",
+ "資料頁寫了 FinMind，和股利怎麼換算": "The data page covers FinMind and how dividends are adjusted",
+ "接了 FinMind token 就有美股多年日 K，但沒有股利，也要處理匯率，還沒做": "A FinMind token gives multi-year US prices, but without dividends, and exchange rates need handling. Not done yet",
+ "一次算一檔，不拿來挑股票": "Works on one stock at a time, not for picking stocks",
+ "填的數字只留到關掉網頁，沒有存起來": "What you type is kept only until you close the page. Nothing is saved",
+ "接上後，定期定額用過去的股價和股利算": "Once connected, the DCA calculator uses past prices and dividends",
+ "含股利的用還原的價格算，也列出不含股利是多少": "The result with dividends uses adjusted prices, and the result without them is shown too",
+ "dca.spec.mjs › 定期定額：接上 token 後用過去的股價算，數字對得起來 @phone": null,
+ "線圖上面那排「定期定額」": "“DCA” in the row above the chart",
+ "每個月固定買一點，算會變成多少": "Buy a fixed amount every month and see what it becomes"
 }

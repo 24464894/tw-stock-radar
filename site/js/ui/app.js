@@ -24,6 +24,7 @@ import { bindNav, markNav, strategyNav } from './navView.js';
 import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadth } from './marketView.js';
 import { renderFund, destroyRiver } from './fundView.js';
 import { renderSeason } from './seasonView.js';
+import { renderDca } from './dcaView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
 import { renderHoldings, destroyHoldings } from './holdingsView.js';
 import { paperFrame } from './paperPage.js';
@@ -39,13 +40,13 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
-  news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), holdings: $('view-holdings'), paper: $('view-paper'), us: $('view-us'),
+  news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), dca: $('view-dca'), holdings: $('view-holdings'), paper: $('view-paper'), us: $('view-us'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
 let current = null, screenerReady = false, overviewReady = false, wb = null;
-const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', recap: 'overview', fund: 'chart', season: 'chart' };   // 這幾頁算在「總覽」或「個股」底下
+const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', recap: 'overview', fund: 'chart', season: 'chart', dca: 'chart' };   // 這幾頁算在「總覽」或「個股」底下
 
 let refs = null;
 const watchCodes = () => getList(byCode);
@@ -93,7 +94,7 @@ function setCurrent(code) {
   data.rememberSymbol(code);
   document.querySelector('[data-nav="chart"]').href = `#/chart/${code}`;
   $('stock-tabs').innerHTML = stockTabs(code);
-  for (const p of ['fund', 'season']) document.querySelector(`[data-rail="${p}"]`).href = `#/${p}/${code}`;
+  for (const p of ['fund', 'season', 'dca']) document.querySelector(`[data-rail="${p}"]`).href = `#/${p}/${code}`;
   drawWatchlist();
 }
 function drawSide(doc) {
@@ -174,6 +175,11 @@ function route() {
       const draw = name => renderSeason(root, { code: c, name, byCode, loadStock: data.stock, others: [...mine, ...us] });
       if (byCode.has(c)) draw(byCode.get(c).name);
       else data.usQuotes().then(q => { if (location.hash === hash) draw(q.by.get(c)?.name || c); });
+    },
+    dca() {
+      let c = code || current || defaultCode();
+      if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
+      renderDca(root, { code: c, byCode, find: q => findStocks(stocks, q), loadStock: data.stock, refs: data.refs, others: watchCodes() });
     },
     us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours, byCode, watch: getUsList }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },

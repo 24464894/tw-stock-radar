@@ -9,7 +9,6 @@
  "接上": "Connect",
  "FinMind 註冊": "Sign up at FinMind",
  "使用者資訊頁": "user page",
- "接上後，線圖、財報、季節性、回測、持股和美股都看得到多年歷史。資料由 FinMind 提供，免費註冊就有 token。": "Once connected, charts, financials, seasonality, backtests, holdings and US stocks show multi-year history. The data comes from FinMind, and a free account gives you a token.",
  "到 {0}，並到信箱完成驗證。": "{0} and verify your email.",
  "貼上 FinMind token": "Paste your FinMind token",
  "記在這個瀏覽器（共用電腦請取消勾選）": "Remember in this browser (untick on a shared computer)",
@@ -57,5 +56,6 @@
  "：先重新複製一次。還是不行，就關掉擋廣告的外掛，或換個網路再試。": ": copy it again first. If that doesn't help, turn off your ad blocker or try another network.",
  "登入後，在{0}複製「api token 金鑰」那一欄。": "Sign in and copy the \"api token\" field on your {0}.",
  "貼在下面。要貼的是那一長串 token，不是 API 的網址。": "Paste it below. Paste the long token itself, not the API's web address.",
- "第一次用？看每一步怎麼做": "First time? See every step"
+ "第一次用？看每一步怎麼做": "First time? See every step",
+ "接上後，線圖、財報、季節性、定期定額、回測、持股和美股都看得到多年歷史。資料由 FinMind 提供，免費註冊就有 token。": "Once connected, charts, financials, seasonality, the DCA calculator, backtests, holdings and US stocks show multi-year history. The data comes from FinMind, and a free account gives you a token."
 }

@@ -52,6 +52,19 @@
 @media (max-width: 760px) { .sn-months button b { font-size: var(--fs-1); } .sn-months button span { font-size: var(--fs-1); } .sn-table table.grid th, .sn-table table.grid td { padding-left: var(--gap-3); padding-right: var(--gap-3); } }
 .sn-one .kv .up { color: var(--up); } .sn-one .kv .down { color: var(--down); }
 
+/* 定期定額試算 */
+.dca-mode { display: inline-flex; margin-bottom: var(--gap-6); } .dca-mode button { padding: 6px var(--gap-6); }
+.dca-form { display: grid; grid-template-columns: 1fr 1.4fr 1.4fr 1fr; gap: var(--gap-6) var(--gap-8); align-items: start; } .dca-form > div { min-width: 0; }
+.dca-in { display: block; color: var(--muted); font-size: var(--fs-3); } .dca-in > span { display: flex; align-items: center; gap: var(--gap-3); margin: var(--gap-1) 0 var(--gap-3); } .dca-in i { font-style: normal; }
+.dca-in input, .dca-in select { flex: 1; width: 100%; min-width: 0; padding: var(--gap-3) var(--gap-4); font-size: var(--fs-5); }
+.dca-form .chip-btn.on { border-color: var(--accent); color: var(--accent); }
+.dca-say { margin: 0 0 var(--gap-5); font-size: var(--fs-7); line-height: 1.7; color: var(--text-2); } .dca-say b { color: var(--text); } .dca-say b.up { color: var(--up); } .dca-say b.down { color: var(--down); }
+.dca-facts { display: flex; flex-wrap: wrap; gap: var(--gap-1) var(--gap-9); margin: var(--gap-5) 0; color: var(--text-2); } .dca-facts p { margin: 0; }
+.dca-years th, .dca-years td { text-align: right; } .dca-years th:first-child, .dca-years td:first-child { text-align: left; }
+.dca-more { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); } .dca-more .btn { flex: none; } .dca-more p { margin-bottom: 0; }
+@media (max-width: 1000px) { .dca-form { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .dca-form { gap: var(--gap-3); } .dca-form > :nth-child(2), .dca-form > :nth-child(3) { grid-column: 1 / 3; order: 1; } .dca-mode { display: grid; grid-template-columns: 1fr 1fr; } .dca-more { display: block; } .dca-more .btn { margin-top: var(--gap-5); width: 100%; } .dca-years th:nth-child(4), .dca-years td:nth-child(4) { display: none; } }
+
 /* 我的持股 */
 .hd-start { display: flex; gap: var(--gap-3); justify-content: center; flex-wrap: wrap; margin-top: var(--gap-7); }
 .hd-gaps { margin: 0 0 var(--gap-6); } .hd-gaps p { margin: 0; } .hd-gaps p + p { margin-top: var(--gap-1); }

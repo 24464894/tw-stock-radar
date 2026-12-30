@@ -10,8 +10,9 @@ import * as pineRunner from './pine/runner.js';
 export const changeSetting = (settings, k, v) => cleanSettings({ ...settings, [k]: k === 'code' ? v.trim().toUpperCase() : v });
 
 /** type: 'backtest' 回測、'screen' 選股。onProgress(第幾檔, 共幾檔) 只有 Pine 會叫 */
-export async function runStrategy(type, { source, settings, base, onProgress }) {
-  const codes = settings.universe === 'watchlist' ? getWatchlist() ?? DEFAULT_WATCHLIST : undefined, job = { source, settings: { ...settings, codes }, base };
+// siteOnly：接了 FinMind token 也只用本站的資料，做分享圖用
+export async function runStrategy(type, { source, settings, base, siteOnly = false, onProgress }) {
+  const codes = settings.universe === 'watchlist' ? getWatchlist() ?? DEFAULT_WATCHLIST : undefined, job = { source, settings: { ...settings, codes }, base, siteOnly };
   try { return isPine(source) ? await pineRunner.run(type, { ...job, onProgress }) : await runner.run(type, job); } catch (err) {
     throw /Failed to fetch|NetworkError|Load failed/i.test(err.message) ? new Error('歷史資料下載失敗，請檢查網路再試一次') : err;
   }

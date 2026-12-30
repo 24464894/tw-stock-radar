@@ -97,7 +97,7 @@ export function fromDailyDocs(docs) {
 
 /**
  * 讀歷史資料。base 是資料夾網址；codes = null 代表全部。
- * 打包檔只抓一次，之後都從記憶體拿。needReports：策略用到季報或營收，單一股票時順便查多年的。
+ * 打包檔只抓一次，之後都從記憶體拿。needReports：策略用到季報或營收，單一股票時順便查多年的。siteOnly：只用本站的資料。
  */
 export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
   let bundle = null;
@@ -113,8 +113,8 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
       return docs.some(Boolean) ? { ...fromDailyDocs(docs), finmind: true } : null;
     } catch { return null; }   // 查不到就用本站的資料
   }
-  return async (codes, needReports = false) => {
-    const long = await longRun(codes, needReports);
+  return async (codes, needReports = false, siteOnly = false) => {
+    const long = siteOnly ? null : await longRun(codes, needReports);
     if (long) return long;
     bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await localize(await r.json())) : null));
     let all;

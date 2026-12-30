@@ -58,5 +58,6 @@
  "貼上後沒有成功？": "Pasted it and it didn't work?",
  "公司 logo": "Company logos",
  "取自各公司的官方網站，只用來讓你認出是哪一家。商標屬於各公司，不代表他們跟本站有合作，或推薦本站。沒抓到的，用名稱的第一個字代替。ETF 用發行公司的 logo。": "Taken from each company's own website, only to help you recognize it. Trademarks belong to their owners and do not mean that the companies work with this site or endorse it. Where there is no logo, you see the first letter of the name. ETFs use their issuer's logo.",
- "你是公司的人，想換掉或拿掉 logo，請寄到": "If you are from the company and want a logo changed or removed, write to"
+ "你是公司的人，想換掉或拿掉 logo，請寄到": "If you are from the company and want a logo changed or removed, write to",
+ "線圖和回測的「分享圖」要給大家看，所以只放這些開放資料，圖下面會寫資料來源。你用 FinMind token 查到的歷史和美股，不會放進去；公司 logo 是各公司的商標，也不放。": "Share images of charts and backtests are meant for the public, so they only use this open data and name the source at the bottom. History from your FinMind token and US stocks are left out. So are company logos, which are trademarks of each company."
 }

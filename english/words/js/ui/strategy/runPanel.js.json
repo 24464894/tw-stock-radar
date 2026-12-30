@@ -109,5 +109,11 @@
  "{0}更早的歷史查不到：{1}。": "{0}Older history couldn't be fetched: {1}.",
  "{0}想選更早的，要用你自己的 FinMind token。": "{0}To pick earlier dates, use your own FinMind token.",
  "，指標出現提醒訊號": ", indicator signals",
- "哪個訊號": "Signal"
+ "哪個訊號": "Signal",
+ "要換成本站的資料才能分享": "Sharing needs this site's own data",
+ "重跑並做圖": "Run again and make the image",
+ "這次回測用了你的 FinMind 歷史。FinMind 只准你自己看，不能公開。": "This backtest used your FinMind history. FinMind allows only you to see it, so it can't be made public.",
+ "可以改用本站自己的資料重跑一次，再做成圖。本站的歷史比較短，結果會不一樣。": "It can run again with this site's own data and then make the image. This site's history is shorter, so the result will differ.",
+ "沒有跑完，不能做分享圖": "The backtest didn't finish, so no image was made",
+ "分享圖": "Share image"
 }

@@ -28,10 +28,10 @@ if (typeof document !== 'undefined') {
 }
 
 /** 對話框。body 是 HTML；回傳 Promise：按確定得到 collect(form) 的結果，取消得到 null。 */
-export function dialog({ title, body, ok = '確定', collect = () => true, extra = '', onReady }) {
+export function dialog({ title, body, ok = '確定', collect = () => true, extra = '', cls = '', onReady }) {
   return new Promise(resolve => {
     const d = document.createElement('dialog');
-    d.className = 'dlg'; d.dataset.hook = 'dialog';
+    d.className = `dlg ${cls}`; d.dataset.hook = 'dialog';
     d.innerHTML = `<form><h3>${esc(title)}</h3><div class="dlg-body">${body}</div><div class="dlg-msg" role="alert"></div>
       <div class="dlg-foot">${extra}<span class="spacer"></span><button type="button" class="btn" data-x="cancel" data-hook="dialog-cancel">取消</button><button class="btn primary" data-hook="dialog-ok">${esc(ok)}</button></div></form>`;
     document.body.appendChild(d);

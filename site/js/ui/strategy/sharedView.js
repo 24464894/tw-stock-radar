@@ -91,7 +91,7 @@ export async function renderDetail(root, env, id, onCopy, onKind) {
     </div>
     <div id="sh-result"></div>`;
   const $ = q => root.querySelector(q), say = t => { const el = $('#sh-msg'); if (el) el.textContent = t; };      // 等伺服器的時候可能已經換頁
-  if (c.ok) { const p = createRunPanel($('#sh-panel'), $('#sh-result'), { getEnv: () => env, getSource: () => s.source }); p.setKind(Boolean(c.pine)); p.set(s.settings); }
+  if (c.ok) { const p = createRunPanel($('#sh-panel'), $('#sh-result'), { getEnv: () => env, getSource: () => s.source, getName: () => `${s.name}（${s.author}）` }); p.setKind(Boolean(c.pine)); p.set(s.settings); }
   $('#sh-copy').onclick = () => onCopy(api.copyOf(s));
   // 指標：複製一份成自己的，直接打開線圖看
   if (plots) $('#sh-chart').onclick = async () => {

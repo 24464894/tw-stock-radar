@@ -11,7 +11,7 @@ const loaders = new Map();
 const loader = base => { if (!loaders.has(base)) loaders.set(base, makeLoader(base)); return loaders.get(base); };
 
 self.onmessage = async e => {
-  const { id, type, source, settings, base, rows, mode, docs } = e.data;      // docs：使用者自己的資料（美股），直接給就不用下載
+  const { id, type, source, settings, base, rows, mode, docs, siteOnly } = e.data;      // docs：使用者自己的資料（美股），直接給就不用下載。siteOnly：不用 FinMind，結果才能公開
   lendToken(e.data.token);      // 使用者自己的 FinMind token，查多年歷史用；不會交給 Pine 的隔離區
   const pine = type === 'pine-data' || type === 'pine-result';   // Pine 在 pine/sandbox.js 的隔離區執行，這裡只準備資料和算結果
   try {
@@ -19,7 +19,7 @@ self.onmessage = async e => {
     if (c && !c.ok) throw new Error(c.errors[0].message);
     const u = settings.universe;
     const codes = u === 'single' ? [settings.code] : u === 'watchlist' ? settings.codes : null;
-    const data = docs ? fromDailyDocs(docs) : await loader(base)(codes && type === 'backtest' ? [...new Set([...codes, '0050'])] : codes, Boolean(c?.prog.uses.includes('fin')));
+    const data = docs ? fromDailyDocs(docs) : await loader(base)(codes && type === 'backtest' ? [...new Set([...codes, '0050'])] : codes, Boolean(c?.prog.uses.includes('fin')), siteOnly);
     self.postMessage({ id, phase: 'running' });
     if (pine) {
       self.postMessage({ id, ok: true, result: type === 'pine-data' ? prepare(data, settings, mode) : { ...summarize(data, settings, rows, mode), finmind: Boolean(data.finmind) } });

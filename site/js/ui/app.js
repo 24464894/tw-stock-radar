@@ -65,7 +65,7 @@ function show(name, nav = NAV_OF[name] || name) {
 function workbench() {
   return (wb ||= new Workbench({ toolbar: $('wb-toolbar'), rail: $('wb-rail'), area: $('chart-area'), foot: $('wb-foot') || document.createElement('div'), dock: $('wb-dock') || document.createElement('div') }, {
     byCode, market: data.market, load: data.stock, find: q => findStocks(stocks, q),
-    gaps: market => meta?.backfill?.gaps?.[market] || [], refs: () => refs, alertLines: code => alerts.priceLines(code),
+    gaps: market => meta?.backfill?.gaps?.[market] || [], refs: () => refs, sources: () => meta?.sources, alertLines: code => alerts.priceLines(code),
     current: () => current || defaultCode(), others: watchCodes, go: code => { if (location.hash === `#/chart/${code}`) openChart(code); else location.hash = `#/chart/${code}`; },
     onActive: (code, doc) => { setCurrent(code); history.replaceState(null, '', `#/chart/${code}`); drawSide(doc); },
     // 多年歷史慢慢載進來時，使用者可能已經到別頁了，不能動網址和標題
@@ -133,7 +133,7 @@ function drawAccountLink() {
 }
 
 /** 策略和回測要知道的：資料在哪裡、有哪些股票、歷史從哪天到哪天 */
-const strategyEnv = () => ({ base: new URL(data.BASE, document.baseURI).href, byCode, days: Math.max(0, ...snapshot.stocks.map(s => s.days)), since: meta.backfill?.since || {}, last: snapshot.date, date: snapshot.date });
+const strategyEnv = () => ({ base: new URL(data.BASE, document.baseURI).href, byCode, days: Math.max(0, ...snapshot.stocks.map(s => s.days)), since: meta.backfill?.since || {}, last: snapshot.date, date: snapshot.date, sources: meta.sources });
 // 策略頁比較大，第一次打開才載入
 async function openStrategy() {
   try {

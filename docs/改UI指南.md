@@ -38,6 +38,7 @@
 | 帳號、管理後台 | `ui/accountView.js`、`ui/siteMapView.js`（網站地圖）、`ui/featureMapView.js`（功能連動表）。後兩個在 `#/admin/map` | `account.js`、`admin.js`、`featureMap.js` |
 | 股票的圓圈（公司 logo，沒有就放文字），每一頁共用 | `ui/logo.js`，大小在 `css/style.css` 的 `.ico` | `logos.js`（哪一檔用哪一張） |
 | 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
+| 分享圖（線圖下面、回測結果右上角） | `ui/shareView.js`，線圖那一塊由 `ui/workbenchView.js` 重畫 | `share.js`（形狀、來源文字、哪些資料可以公開） |
 | 資料說明 | `ui/aboutView.js` | 無 |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
 
@@ -134,8 +135,9 @@ python -m fetcher.logos.make 候選資料夾
 3. **`data-` 開頭的其他屬性和 `id`**：按鈕靠它們知道自己是誰。要改名的話，同一個檔案裡用到的地方一起改。
 4. **`esc()`**：別人寫的文字（策略名稱、指標算出來的標記和線的名稱、會員名稱、公告標題）放進網頁前一定要包 `esc()`，不然別人可以在你的網站上執行程式。
 5. **`Data provided by FinMind`**（`finmindCredit()`）：FinMind 規定的來源文字，用到它的資料的每一頁都要有，字不能改。也不要加「下載 FinMind 資料」的按鈕。
-6. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
-7. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
+6. **分享圖下面的來源文字**（`share.js` 的 `credit()`）：政府資料開放授權條款規定的，沒寫等於沒有授權。分享圖也不能放 FinMind、美股的資料和公司 logo。
+7. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
+8. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
 
 ## 不要放進 `ui/` 的
 

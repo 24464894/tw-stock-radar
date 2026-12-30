@@ -29,7 +29,7 @@ function build(root, env, code) {
   const $ = s => root.querySelector(s), chosen = () => list.find(s => s.key === key);
 
   const panel = self.panel = createRunPanel($('#sim-panel'), $('.sim-result'), {
-    getEnv: () => self.env, canScreen: false,
+    getEnv: () => self.env, getName: () => chosen().name, canScreen: false,
     getSource: () => { const s = chosen(); want = key; return s.error ? null : s.source; },
     onSettings: s => { settings = s; remember(want, settings); },
   });

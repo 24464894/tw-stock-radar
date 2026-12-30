@@ -47,8 +47,9 @@ const pctText = (v, base) => { const q = (v / base - 1) * 100; return `${q > 0 ?
 const LINE_STYLES = ['line', 'markers', 'step', 'area', 'hlc', 'baseline'];
 
 export class KChart {
-  constructor(container, { onHover, onView, onPaneResize } = {}) {
+  constructor(container, { onHover, onView, onPaneResize, ratio } = {}) {
     this.el = container;
+    this.ratio = ratio;      // 放大幾倍畫，平常跟螢幕一樣；分享圖要固定大小
     this.onHover = onHover;
     this.onView = onView;
     this.onPaneResize = onPaneResize;
@@ -57,6 +58,7 @@ export class KChart {
     this.overlay = null;     // 畫線工具：接手滑鼠和觸控 (drawings.js)
     this.drawOverlay = null; // 把畫線工具的圖形畫出來 (drawingsView.js)
     this.syncTime = null;    // 其他圖的十字線停在哪一天
+    this.at = null;          // 說明文字固定寫第幾根，平常是滑鼠指到的或最後一根
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'kchart-canvas'; this.canvas.dataset.hook = 'chart-canvas';
     this.legendLayer = document.createElement('div');
@@ -111,10 +113,20 @@ export class KChart {
     this.draw();
   }
 
+  /** 剛好看第 from 根到第 to 根 */
+  showRange(from, to) {
+    this.spacing = Math.min(40, Math.max(50, (this.w || 800) - AXIS_W) / (to - from + 1));
+    this.end = to;
+    this.yZoom = 1;
+    this.draw();
+  }
+  /** 不等下一個畫面，馬上畫好。說明文字換行後會變高，圖要再讓開一次 */
+  flush() { for (let i = 0; i < 3; i++) { cancelAnimationFrame(this._raf); this._raf = 0; this._draw(); } }
+
   resize() {
     const r = this.el.getBoundingClientRect();
     this.w = Math.max(100, r.width); this.h = Math.max(120, r.height);
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = this.ratio || window.devicePixelRatio || 1;
     this.canvas.width = Math.round(this.w * dpr); this.canvas.height = Math.round(this.h * dpr);
     this.canvas.style.width = `${this.w}px`; this.canvas.style.height = `${this.h}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -667,7 +679,7 @@ export class KChart {
     return a < this.times.length ? a : null;
   }
 
-  /** 整張圖存成 PNG (含左上角的文字說明) */
+  /** 畫面上的樣子整張存成 PNG，只給使用者自己看。要公開的用 shareView.js */
   toImage(caption) {
     const dpr = window.devicePixelRatio || 1, head = 34, out = document.createElement('canvas');
     out.width = this.canvas.width; out.height = this.canvas.height + head * dpr;
@@ -683,6 +695,7 @@ export class KChart {
   }
 
   hoverIndex() {
+    if (this.at !== null) return this.at;
     if (!this.hover && this.syncTime) { const i = this.indexOfTime(this.syncTime); if (i !== null) return i; }
     if (!this.hover || this.hover.x > this.plotRight) return this.bars.length - 1;
     return Math.max(0, Math.min(this.bars.length - 1, this.indexAt(this.hover.x)));

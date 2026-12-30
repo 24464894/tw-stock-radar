@@ -7,12 +7,15 @@ import { findRange, shownDays, outOfReach, pickDays } from '../../strategy/range
 import { num, numPct as pct } from '../../format.js';
 import { esc, cls as tone } from '../html.js';
 import { logo } from '../logo.js';
-import { download } from '../widgets.js';
+import { download, dialog, toast } from '../widgets.js';
 import { askLong, openLabel, finmindCredit } from '../longDialog.js';
 import { lineChart } from './lineChart.js';
 import { iexCredit } from '../stockNav.js';
 import { stockHref } from '../../stockPages.js';
 import { rates } from '../../fx.js';
+import { testCard, testKeys } from '../../share.js';
+import { compileAny } from '../../strategy/compileAny.js';
+import { shareDialog, testPicture } from '../shareView.js';
 
 const COLOR = { mine: 'var(--bt-mine)', bench: 'var(--bt-bench)', dd: 'var(--bt-dd)' };
 const LINES = 12, plotColor = i => `var(--plot-${i % LINES + 1})`;   // 程式畫的線，照順序用
@@ -20,9 +23,9 @@ const colored = lines => lines.map((l, i) => ({ ...l, color: plotColor(i) }));
 
 /**
  * controls 放設定和按鈕，out 放結果。
- * getSource() 回傳要跑的策略文字，null 代表現在不能跑。canScreen：要不要有「選出今天符合的股票」。
+ * getSource() 回傳要跑的策略文字，null 代表現在不能跑。getName() 是分享圖上的策略名稱。canScreen：要不要有「選出今天符合的股票」。
  */
-export function createRunPanel(controls, out, { getEnv, getSource, onSettings = () => {}, canScreen = true }) {
+export function createRunPanel(controls, out, { getEnv, getSource, getName = () => '', onSettings = () => {}, canScreen = true }) {
   let settings = { ...DEFAULTS }, us = new Map(), trades = [], running = null, pine = false, range = {}, asked = null, asking = 0;
   controls.innerHTML = `
         <div class="st-set">
@@ -106,26 +109,42 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     change(changeSetting(settings, e.target.id.slice(2), e.target.value));
   });
 
-  async function run(type) {
+  /** siteOnly：接了 FinMind token 也只用本站的資料，分享圖用。回傳結果，沒跑成是 null */
+  async function run(type, { siteOnly = false } = {}) {
     const source = getSource();
-    if (source === null) return;
-    const mine = Symbol(); running = mine;
+    if (source === null) return null;
+    const mine = Symbol(); running = mine; let done = null;
     $('#st-stop').hidden = false;
     $('#st-busy').textContent = type === 'screen' ? '選股中…' : isUsRun(settings) ? '回測中…' : '回測中…（第一次要下載全部歷史資料，約 2.5 MB）';
     try {
-      const r = await runStrategy(type, { source, settings, base: getEnv().base,
+      const r = await runStrategy(type, { source, settings, siteOnly, base: getEnv().base,
         onProgress: (n, all) => { if (running === mine && all > 1) $('#st-busy').textContent = `${type === 'screen' ? '選股' : '回測'}中… ${n.toLocaleString()} / ${all.toLocaleString()} 檔`; } });
       const fx = isUsRun(r.settings) && type !== 'screen' && r.stats ? rates(await getEnv().fx()) : null;
-      if (running !== mine) return;
+      if (running !== mine) return null;
       out.innerHTML = '';
+      r.shown = { source, name: getName() };
       if (type === 'screen') drawScreen(r); else drawBacktest(r, fx);
+      done = r;
       out.scrollIntoView({ behavior: 'smooth', block: 'start' });
       $('#st-busy').textContent = '';
     } catch (err) {
-      if (running !== mine) return;
+      if (running !== mine) return null;
       $('#st-busy').textContent = err.message;
     }
     $('#st-stop').hidden = true;
+    return done;
+  }
+  /** 分享圖。用到 FinMind 的結果只能使用者自己看，要公開就用本站的資料重跑一次，畫面上的結果也跟著換，圖跟看到的才會一樣 */
+  async function share(r) {
+    if (r.finmind) {
+      const yes = await dialog({ title: '要換成本站的資料才能分享', ok: '重跑並做圖', body: `<p data-hook="share-rerun">這次回測用了你的 FinMind 歷史。FinMind 只准你自己看，不能公開。</p><p>可以改用本站自己的資料重跑一次，再做成圖。本站的歷史比較短，結果會不一樣。</p>` });
+      if (!yes) return;
+      r = await run('backtest', { siteOnly: true });
+      if (!r?.stats) { toast($('#st-busy').textContent || '沒有跑完，不能做分享圖', true); return; }
+    }
+    const env = getEnv(), one = r.settings.universe === 'single' ? env.byCode.get(r.settings.code) : null, c = compileAny(r.shown.source);
+    const card = testCard(r, { name: r.shown.name, stock: one?.name, universe: UNIVERSES[r.settings.universe] }), keys = testKeys({ uses: c.prog?.uses || [], market: one?.market });
+    await shareDialog({ file: card.file, picture: size => testPicture(size, { card, keys, sources: env.sources }) });
   }
   $('#st-run').onclick = () => run('backtest');
   $('#st-screen').onclick = () => run('screen');
@@ -148,6 +167,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
     const all = trades = allTrades(r), plots = plotLines(r);
     const tile = (label, value, sub = '', cls = '') => `<div class="stat"><span>${label}</span><b class="${cls}">${value}</b><small>${sub}</small></div>`;
     out.innerHTML = `<div class="card st-res" data-hook="bt-result" data-trades="${all.length}" data-from="${r.dates[0]}" data-to="${r.dates.at(-1)}" data-return="${s.totalReturn}" data-final="${s.final ?? ''}">
+      ${foreign ? '' : '<button type="button" class="btn small share-btn" data-hook="bt-share">分享圖</button>'}
       <h3>回測結果 <span class="muted small">${esc(UNIVERSES[r.settings.universe])}${single ? ` ${esc(r.settings.code)} ${esc(nameOf(r.settings.code) || '')}` : `，${r.stocks.toLocaleString()} 檔`}，${r.dates[0]} 到 ${r.dates.at(-1)}</span></h3>
       <div class="note st-caution"><b>先看這裡</b><ul>${cautions(r).map(c => `<li>${esc(c)}</li>`).join('')}<li>過去的結果不保證未來，也不是投資建議。</li></ul></div>
       <div class="st-tiles">
@@ -183,6 +203,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, onSettings = 
       lineChart($('#c-px'), { dates: r.dates, axis: v => num(v, v < 100 ? 1 : 0), tip: v => num(v), height: 260, markers: tradeMarks(r, all), series: [{ name: '收盤價', color: COLOR.bench, values: r.price }, ...colored(plots.overlay)] });
     }
     if (r.pine) drawPane($('#c-pine'), r, plots);
+    const pic = out.querySelector('[data-hook=bt-share]'); if (pic) pic.onclick = () => share(r);      // 美股沒有：FinMind 和 IEX 的資料都不能做成公開的圖
     const csv = $('#st-csv'); if (csv) csv.onclick = () => download('回測交易明細.csv', new Blob([tradesCSV(trades)], { type: 'text/csv' }));
   }
   /** indicator()：沒有買賣，只畫線 */

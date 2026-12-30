@@ -85,7 +85,7 @@ export const STUDIES = [
   { key: 'events', label: '除權息', group: '訊號', desc: '在除息、除權、減資和分割那天做記號，移過去看差多少。問號是查不到參考價', params: [],
     build(x) {
       const list = (x.events || []).filter(e => e.ref !== null || e.sure), at = new Map(list.map(e => [e.i, e]));
-      const items = list.map(e => ({ i: e.i, text: SHORT[e.kind] || '？', color: e.ref === null ? MUTED : PAL[3], below: true }));
+      const items = list.map(e => ({ i: e.i, text: SHORT[e.kind] || '？', color: e.ref === null ? MUTED : PAL[3], below: true, unsure: e.ref === null }));
       return { series: [{ type: 'marks', items }], legend: i => {
         const e = at.get(i);
         if (!e) return [muted(list.length ? `共 ${list.length} 次` : '期間內沒有')];

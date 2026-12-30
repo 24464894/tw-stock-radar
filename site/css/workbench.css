@@ -189,3 +189,13 @@
 .tk-more { margin-top: var(--gap-4); color: var(--text-2); } .tk-more summary, .tk-how summary { cursor: pointer; } .tk-how summary { font-weight: 700; }
 .tk-guide { padding-left: var(--gap-8); margin: var(--gap-4) 0; } .tk-guide li { margin: var(--gap-3) 0; } .dlg .tk-guide { padding-left: var(--gap-7); } .dlg .tk-more ul, .dlg-body > ul { padding-left: var(--gap-6); display: grid; gap: var(--gap-2); }
 .dlg .tk-acts { display: flex; flex-wrap: wrap; gap: var(--gap-3); }
+/* 分享圖：預覽視窗，和畫線圖用的、看不見的那一格 */
+.share-dlg { width: 640px; } .share-dlg .seg { width: fit-content; }
+.share-view { display: grid; place-items: center; min-height: 180px; margin: var(--gap-4) 0; } .share-view[data-state=busy] { opacity: .5; }
+.share-view img { max-width: 100%; max-height: min(52vh, 560px); width: auto; height: auto; border: 1px solid var(--line-2); border-radius: var(--r-sm); }
+.share-dlg .dlg-foot { flex-wrap: wrap; }
+.share-stage { position: fixed; left: -4000px; top: 0; pointer-events: none; }
+.share-stage .wb-cell { width: 100%; height: 100%; } .share-stage .lg-title, .share-stage .lg-tools, .share-stage .lg-ohlc .chg, .share-stage .lg-ohlc .date { display: none; }
+.share-stage .kchart-legend { font-size: var(--fs-2); left: 16px; right: 72px; } .share-stage .kchart-legend.main > * { white-space: normal; }
+.chart-foot .share { flex: none; font-size: var(--fs-3); padding: 2px var(--gap-3); border: 1px solid var(--line-2); }
+.share-btn { float: right; margin-bottom: var(--gap-3); } .share-btn ~ .note { clear: both; }

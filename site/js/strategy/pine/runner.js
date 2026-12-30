@@ -16,7 +16,7 @@ function fail(err, source) {
 }
 
 /** type = 'backtest' 或 'screen'。onProgress(完成幾檔, 共幾檔) */
-export async function run(type, { source, settings, base, onProgress = () => {} }) {
+export async function run(type, { source, settings, base, siteOnly, onProgress = () => {} }) {
   cancel();
   const my = turn, check = lintPine(source);
   if (!check.ok) throw new Error(`第 ${check.errors[0].line} 行：${check.errors[0].message}`);
@@ -24,7 +24,7 @@ export async function run(type, { source, settings, base, onProgress = () => {} 
   if (indicator && type === 'screen' && !check.pine.signal) throw new Error('這是指標 indicator()，沒有買賣指令。要用它選股，請加一行 alertcondition(條件, "名稱")');
   if (indicator && type !== 'screen' && settings.universe !== 'single') throw new Error('這是指標 indicator()，沒有買賣指令。只能選「單一股票」按開始，看它畫的線');
 
-  const { days, stocks } = await runner.run('pine-data', { settings, base, mode: type });
+  const { days, stocks } = await runner.run('pine-data', { settings, base, siteOnly, mode: type });
   if (my !== turn) throw new Error('已停止');
   const mine = box = openSandbox(), rows = [];
   try {
@@ -35,7 +35,7 @@ export async function run(type, { source, settings, base, onProgress = () => {} 
   } catch (err) { throw fail(err, source); } finally { mine.stop(); if (box === mine) box = null; }
   if (my !== turn) throw new Error('已停止');
 
-  const result = await runner.run('pine-result', { settings, base, rows, mode: type });
+  const result = await runner.run('pine-result', { settings, base, siteOnly, rows, mode: type });
   // 每一檔都出錯，多半是程式的問題，直接說原因
   if (result.failed.length && (type === 'screen' ? !result.checked : !result.stats)) throw fail({ pine: { error: result.failed[0] } }, source);
   result.failed = result.failed.map(f => ({ code: f.code, message: explain(f, source).message }));

@@ -278,8 +278,9 @@ test('匯出 CSV 和 PNG', async ({ page }) => {
   expect(rows[0].split(',')).toHaveLength(12);
   const last = d.bars.at(-1);
   expect(rows[d.bars.length].split(',').slice(0, 6)).toEqual([last[0], ...last.slice(1, 6).map(String)]);
-  await hook(page, 'open-export').click();
-  const png = await downloaded(page, () => hook(page, 'export-png').click());
+  await hook(page, 'open-export').click(); await hook(page, 'export-share').click();
+  await expect(hook(page, 'share-view')).toHaveAttribute('data-state', 'ready');
+  const png = await downloaded(page, () => hook(page, 'dialog-ok').click());
   expect(png.subarray(1, 4).toString()).toBe('PNG');
 });
 

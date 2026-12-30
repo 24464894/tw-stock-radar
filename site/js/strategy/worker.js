@@ -13,7 +13,7 @@ const loaders = new Map();
 const loader = base => { if (!loaders.has(base)) loaders.set(base, makeLoader(base)); return loaders.get(base); };
 
 self.onmessage = async e => {
-  const { id, type, source, settings, base, rows, mode, docs } = e.data;      // docs：使用者自己的資料（美股），直接給就不用下載
+  const { id, type, source, settings, base, rows, mode, docs, siteOnly } = e.data;      // docs：使用者自己的資料（美股），直接給就不用下載。siteOnly：不用 FinMind，結果才能公開
   lendToken(e.data.token);      // 使用者自己的 FinMind token，查多年歷史用；不會交給 Pine 的隔離區
   const pine = type === 'pine-data' || type === 'pine-result';   // Pine 在 pine/sandbox.js 的隔離區執行，這裡只準備資料和算結果
   try {
@@ -22,7 +22,7 @@ self.onmessage = async e => {
     const u = settings.universe;
     if (u === 'single' && isUs(settings.code) && c?.prog.uses.some(x => TAIWAN_ONLY.includes(x))) throw new Error('這個策略用到籌碼或季報，美股沒有這些資料');
     const codes = u === 'single' ? [settings.code] : u === 'watchlist' ? settings.codes : null;
-    const data = docs ? fromDailyDocs(docs) : await loader(base)(codes && type === 'backtest' ? [...new Set([...codes, '0050'])] : codes, Boolean(c?.prog.uses.includes('fin')));
+    const data = docs ? fromDailyDocs(docs) : await loader(base)(codes && type === 'backtest' ? [...new Set([...codes, '0050'])] : codes, Boolean(c?.prog.uses.includes('fin')), siteOnly);
     const from = { finmind: Boolean(data.finmind), iex: Boolean(data.iex) };
     self.postMessage({ id, phase: 'running' });
     if (pine) {

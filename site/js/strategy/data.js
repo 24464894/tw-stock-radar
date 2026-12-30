@@ -100,7 +100,7 @@ export function fromDailyDocs(docs) {
 
 /**
  * 讀歷史資料。base 是資料夾網址；codes = null 代表全部。
- * 打包檔只抓一次，之後都從記憶體拿。needReports：策略用到季報或營收，單一股票時順便查多年的。
+ * 打包檔只抓一次，之後都從記憶體拿。needReports：策略用到季報或營收，單一股票時順便查多年的。siteOnly：只用本站的資料。
  */
 export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
   let bundle = null;
@@ -125,9 +125,13 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
     const own = { code, bars: bars.map((b, i) => [...b, i ? b[4] - bars[i - 1][4] : null]) };
     return { ...fromDailyDocs([{ ...testDoc(own), code }]), iex: true };
   }
-  return async (codes, needReports = false) => {
-    if (codes?.length && isUs(codes[0])) return foreign(codes[0]);
-    const long = await longRun(codes, needReports);
+  /** siteOnly：只用本站的台股資料，分享圖用。美股不能放進分享圖，所以不給 */
+  return async (codes, needReports = false, siteOnly = false) => {
+    if (codes?.length && isUs(codes[0])) {
+      if (siteOnly) throw new Error('美股不能做成分享圖');
+      return foreign(codes[0]);
+    }
+    const long = siteOnly ? null : await longRun(codes, needReports);
     if (long) return long;
     bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await localize(await r.json())) : null));
     let all;

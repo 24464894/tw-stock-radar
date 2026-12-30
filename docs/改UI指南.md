@@ -16,6 +16,7 @@
 | --- | --- | --- |
 | 整個網站的骨架 | `ui/app.js` | `route.js`（網址）、`data.js`（讀資料） |
 | 總覽 | `ui/overviewView.js` | `overview.js` |
+| 我的今天 | `ui/todayView.js`、`css/today.css` | `today.js`（整理），資料來自自選、持股、警示、公告、行事曆 |
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
 | 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`adjust.js`（還原股價） |
@@ -55,7 +56,7 @@
    - 寫在 `no` 裡：故意不連，和原因。
 2. **放進網站地圖**：在 `PLACE` 加一列，寫它屬於哪一群（`GROUPS`）、在哪個選單、頁面上的哪裡、做什麼。覺得哪一群都不合適，就是該想想分群的時候。
 3. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
-4. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。
+4. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。在 `TO_TODAY` 寫要不要連到「我的今天」。
 5. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
 6. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
 

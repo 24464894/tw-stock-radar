@@ -356,3 +356,25 @@ export async function forgetHolds() {
   try { for (const k of await tx('stock', 'readonly', s => s.getAllKeys())) if (k.endsWith('#hold')) await tx('stock', 'readwrite', s => s.delete(k)); } catch { /* 沒有暫存 */ }
 }
 export const extend = async doc => mergeDoc(doc, await getLong(doc.code));
+
+// ---------- 「我的今天」：好幾檔在同一天的三大法人 ----------
+const DAY = 'today#hold';           // 存成一筆。名稱用 #hold 結尾，登出時 forgetHolds 會跟持股的暫存一起清掉
+const asked = new Map();            // 查過但還沒有那天資料的，過一陣子再問
+/**
+ * codes 在 day 那天的買賣超（張）：{ by: Map(代號 → [外資, 投信, 自營, 合計]), why: 停下來的原因 }。一檔查一次，查到的同一天不用再查。
+ * FinMind 會看到查了哪些代號，所以要使用者在那一頁同意過才能叫 (today.js)。
+ */
+export async function getDay(codes, day, onStep = () => {}) {
+  let rec = null, why = null, n = 0;
+  try { rec = await tx('stock', 'readonly', s => s.get(DAY)); } catch { /* 沒有暫存 */ }
+  const by = rec?.day === day ? { ...rec.by } : {}, list = codes.filter(c => !by[c] && !(Date.now() - asked.get(`${c} ${day}`) < REST)), of = list.length;
+  const work = async () => {
+    for (let c = list.shift(); c && !why; c = list.shift()) {
+      try { const r = toInsti(await query(SETS.insti, c, day)).find(x => x[0] === day); if (r) by[c] = r.slice(1); else asked.set(`${c} ${day}`, Date.now()); } catch (err) { why ??= err; }
+      onStep(++n, of);
+    }
+  };
+  if (of) { await Promise.all([work(), work(), work()]); await remember({ code: DAY, at: Date.now(), day, by }); }
+  return { by: new Map(codes.filter(c => by[c]).map(c => [c, by[c]])), why };
+}
+export async function forgetDay() { asked.clear(); try { await tx('stock', 'readwrite', s => s.delete(DAY)); } catch { /* 沒有暫存 */ } }

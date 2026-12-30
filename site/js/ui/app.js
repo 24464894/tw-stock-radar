@@ -30,6 +30,7 @@ import { renderHoldings, destroyHoldings } from './holdingsView.js';
 import { paperFrame } from './paperPage.js';
 import { renderUs, destroyUs } from './usView.js';
 import { renderRecap } from './recapView.js';
+import { renderToday } from './todayView.js';
 import { renderChips } from './chipsView.js';
 import { renderAlerts, priceDialog, strategyDialog } from './alertsView.js';
 import { renderMailCard, renderMailPage } from './alertMailView.js';
@@ -38,7 +39,7 @@ import { renderAbout } from './aboutView.js';
 
 const $ = id => document.getElementById(id);
 const views = {
-  overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
+  overview: $('view-overview'), today: $('view-today'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
   news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), dca: $('view-dca'), holdings: $('view-holdings'), paper: $('view-paper'), us: $('view-us'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
@@ -46,7 +47,7 @@ const views = {
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
 let current = null, screenerReady = false, overviewReady = false, wb = null;
-const NAV_OF = { mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', recap: 'overview', fund: 'chart', season: 'chart', dca: 'chart' };   // 這幾頁算在「總覽」或「個股」底下
+const NAV_OF = { today: 'overview', mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', recap: 'overview', fund: 'chart', season: 'chart', dca: 'chart' };   // 這幾頁算在「總覽」或「個股」底下
 
 let refs = null;
 const watchCodes = () => getList(byCode);
@@ -162,6 +163,7 @@ function route() {
       renderOverview(root, snapshot); overviewReady = true;
       if (intro) root.querySelector('.ov').append(intro);
     },
+    today() { drawToday(); },
     screener() { if (!screenerReady) { renderScreener(root, snapshot, meta, { watchCodes }); screenerReady = true; } },
     fund() {
       let c = code || current || defaultCode();
@@ -217,6 +219,13 @@ function drawHoldings(code = null) {
   renderHoldings(views.holdings, { code, byCode, day: snapshot.date, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv, usQuotes: data.usQuotes, fx: data.fx })
     .catch(err => { views.holdings.innerHTML = `<div class="wrap"><div class="card"><h3>我的持股讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
+function drawToday() {
+  renderToday(views.today, { snapshot, byCode, find: q => findStocks(stocks, q), events: data.events, news: data.news, usQuotes: data.usQuotes, fx: data.fx })
+    .catch(err => { views.today.innerHTML = `<div class="wrap"><div class="card"><h3>我的今天讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
+}
+// 自選、持股、警示在別的地方改過，或登入後才讀到，這一頁跟著換
+const todayChanged = () => { if (snapshot && !views.today.hidden) drawToday(); };
+onStoreChange(todayChanged); alerts.onChange(todayChanged); userdata.onChange(kind => { if (kind === 'holdings' || kind === 'status') todayChanged(); });
 function drawAlertCount() {
   const n = alerts.unread();
   document.querySelectorAll('[data-alert-n]').forEach(el => { el.textContent = n > 99 ? '99+' : n; el.hidden = !n; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `${n} 個警示還沒看`); });   // 選單收起來時也看得到

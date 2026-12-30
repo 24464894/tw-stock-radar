@@ -3,7 +3,7 @@ import { isMailPage } from './alertMail.js';
 
 const upper = s => decodeURIComponent(s).toUpperCase();
 // 照順序比對開頭
-const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'dca', 'paper', 'news', 'chips', 'us'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
+const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'dca', 'paper', 'news', 'chips', 'us'], LATER = ['today', 'alerts', 'heatmap', 'breadth', 'calendar'];
 
 /** 回傳 { page, code, date, tab }。code 只有個股、財報、季節性、定期定額、我的持股、模擬交易、美股會有，tab 和 strategy 只有模擬交易會有，date 只有盤後重點會有 */
 export function parseRoute(hash) {

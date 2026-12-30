@@ -13,6 +13,7 @@
 //   * 跟 0050 比：每買一筆，就假裝同一天用同樣的錢買 0050；賣掉幾成，0050 也賣掉幾成。兩邊都算費用、稅和股利。
 import { costs as paperCosts, FEE, TAX, TAX_ETF } from './paper.js';
 import { isUs, US_CODE } from './stockPages.js';
+import { refPrice } from './overview.js';
 
 export const BENCH = '0050';
 export const KINDS = { b: '買進', s: '賣出', i: '期初庫存', a: '股利調整' };
@@ -259,10 +260,10 @@ export function summarize(state, { byCode, day, exdiv = [], long = new Map(), us
   };
 }
 
-/** 某一檔的當天賺賠。x: { date, close, chg_pct }。昨天就有的看漲跌，今天才買賣的看成交價。那天沒交易或官方沒有漲跌就是 null */
-export function todayPl(p, x, day) {
+/** 某一檔的當天賺賠。x: { date, close, chg_pct }。昨天就有的看漲跌，今天才買賣的看成交價。before：昨天的價格怎麼算，台股要照升降單位，美股不用。那天沒交易或官方沒有漲跌就是 null */
+export function todayPl(p, x, day, before = refPrice) {
   if (!x || x.date !== day || !p.qty || x.chg_pct === null || x.chg_pct === undefined) return null;
-  const prev = x.close / (1 + x.chg_pct / 100); let start = p.qty, flow = 0;
+  const prev = before(x); let start = p.qty, flow = 0;
   for (const l of p.log) if (l.d === day && l.r && l.r.k !== 'a') { const sell = l.r.k === 's', q = sell ? l.r.qty - l.short : l.r.qty; start += sell ? q : -q; flow += (sell ? 1 : -1) * q * l.r.px; }
   return p.qty * x.close - start * prev + flow;
 }

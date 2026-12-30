@@ -54,7 +54,7 @@ export function usStock(code, rows, { quote, date, bars, fx, splits = [] }) {
   const inUsd = replay(use, events, { exact: true }), price = x?.close ?? null;
   for (const l of inUsd.log) if (l.r) { const o = raw.get(l.r); l.r = o.r; if (o.k !== 1) l.k = o.k; }
   const worth = (p, now) => { const mv = p.qty ? (price === null ? null : p.qty * price * now) : 0, float = p.qty ? (mv === null ? null : mv - p.cost) : 0; return { mv, float, floatPct: float !== null && p.cost > 0 ? float / p.cost * 100 : null, total: float === null ? null : float + p.realized + p.divs }; };
-  const usd = { ...inUsd, ...worth(inUsd, 1), price, date: x?.date ?? null, today: todayPl({ ...inUsd, log: inUsd.log.map(l => (l.k ? { ...l, r: { ...l.r, qty: l.r.qty * l.k, px: l.r.px / l.k } } : l)) }, x, x?.date) };
+  const usd = { ...inUsd, ...worth(inUsd, 1), price, date: x?.date ?? null, today: todayPl({ ...inUsd, log: inUsd.log.map(l => (l.k ? { ...l, r: { ...l.r, qty: l.r.qty * l.k, px: l.r.px / l.k } } : l)) }, x, x?.date, q => q.close / (1 + q.chg_pct / 100)) };
 
   // 換成台幣再算一次。每一筆都要有匯率，少一筆就整檔不算，不拿別天的湊
   const rate = r => r.fx ?? fx.at(r.d), nofx = !fx.now || use.some(r => !rate(r)) || inUsd.log.some(l => l.e && !fx.at(l.d));

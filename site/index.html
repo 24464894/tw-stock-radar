@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="css/strategy.css">
   <link rel="stylesheet" href="css/research.css">
   <link rel="stylesheet" href="css/recap.css">
+  <link rel="stylesheet" href="css/today.css">
   <link rel="stylesheet" href="css/terminal.css">
 </head>
 <body>
@@ -98,6 +99,7 @@
     <div id="demo-banner" class="demo-banner" hidden>示範資料：數字是亂數產生的，不是真實行情。</div>
 
     <nav class="rail" aria-label="快速切換">
+      <a href="#/today" data-rail="today"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.6-3.6 3.2-5.2 6.5-5.2s5.9 1.6 6.5 5.2"/></svg>我的今天</a>
       <a href="#/recap" data-rail="recap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14H5zM8 7h4M8 10h4M8 13h2"/></svg>盤後重點</a>
       <a href="#/heatmap" data-rail="heatmap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h8v14H3zM11 3h6v6h-6zM11 9h6v8h-6z"/></svg>熱力圖</a>
       <a href="#/breadth" data-rail="breadth"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V9M8 17V4M13 17v-6M18 17V7"/></svg>市場寬度</a>
@@ -126,6 +128,7 @@
           </ul>
         </section></div>
       </section>
+      <section id="view-today" data-hook="page-today" class="view page" hidden></section>
       <section id="view-chart" data-hook="page-chart" class="view chart-view" hidden>
         <div class="panel watchlist">
           <div class="line-tabs" id="list-tabs" role="group" aria-label="股票清單"></div>

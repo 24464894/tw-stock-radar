@@ -79,7 +79,7 @@ test('放得下：最上層不用左右滑，打開的選單整個在畫面裡 @
 
 test('以前存的網址都還能開，選單亮對的那一項 @phone', async ({ page }) => {
   await open(page);
-  const OLD = [['#/recap', 'recap', 'overview'], ['#/heatmap', 'heatmap', 'overview'], ['#/breadth', 'breadth', 'overview'], ['#/calendar', 'calendar', 'overview'], ['#/news', 'news', 'overview'], ['#/chart/2330', 'chart', 'chart'], ['#/stock/2330', 'chart', 'chart'], ['#/fund/2330', 'fund', 'chart'], ['#/season/2330', 'season', 'chart'], ['#/dca/2330', 'dca', 'chart'],
+  const OLD = [['#/today', 'today', 'overview'], ['#/recap', 'recap', 'overview'], ['#/heatmap', 'heatmap', 'overview'], ['#/breadth', 'breadth', 'overview'], ['#/calendar', 'calendar', 'overview'], ['#/news', 'news', 'overview'], ['#/chart/2330', 'chart', 'chart'], ['#/stock/2330', 'chart', 'chart'], ['#/fund/2330', 'fund', 'chart'], ['#/season/2330', 'season', 'chart'], ['#/dca/2330', 'dca', 'chart'],
     ['#/screener', 'screener', 'screener'], ['#/chips', 'chips', 'chips'], ['#/strategy', 'strategy', 'strategy'], ['#/strategy/public', 'strategy', 'shared'], ['#/chart?ind=new', 'chart', 'indicator'], ['#/paper', 'paper', 'paper'], ['#/paper/manual', 'paper', 'paper'], ['#/paper?code=2330', 'paper', 'paper'], ['#/paper/test?code=2330', 'paper', 'paper'],
     ['#/holdings', 'holdings', 'holdings'], ['#/alerts', 'alerts', 'alerts'], ['#/mail-on', 'mail', 'alerts'], ['#/us', 'us', 'us'], ['#/us/NVDA', 'us', 'us'], ['#/about', 'about', 'about'], ['#/account', 'account', 'account']];
   for (const [hash, view, on] of OLD) {

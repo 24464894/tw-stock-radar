@@ -65,5 +65,6 @@
  "{0} 場": "{0}",
  "處置股票": "Disposition stocks",
  "短期漲跌或週轉異常，交易所改成分盤撮合的股票，買賣會比較慢。": "After unusual short-term moves or turnover, the exchange matches these stocks' orders only at intervals, so trading is slower.",
- "成交值": "Turnover"
+ "成交值": "Turnover",
+ "我的今天": "My day"
 }

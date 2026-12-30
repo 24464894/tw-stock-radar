@@ -5,11 +5,15 @@ import { common as isStock } from './market.js';   // 普通股；0050 這種 4 
 
 
 const step = p => (p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5);   // 升降單位
-/** 1 = 收在漲停、-1 = 收在跌停。快照沒有參考價，用收盤價和漲跌幅推回來，再照升降單位算漲跌停價（同 fetcher/recap.py） */
+/** 今天的漲跌是跟哪個價格比（前一天收盤，除權息那天是參考價）。快照沒有，用收盤價和漲跌幅推回來；漲跌幅只到小數兩位，所以再對齊升降單位（ETF 的比較小） */
+export function refPrice(r) {
+  const raw = r.close / (1 + r.chg_pct / 100), t = /^00/.test(r.code) ? (raw < 50 ? 0.01 : 0.05) : step(raw), snap = Math.round(raw / t) * t;
+  return Math.abs(snap - raw) / raw < 1e-4 ? snap : raw;
+}
+/** 1 = 收在漲停、-1 = 收在跌停。用參考價和升降單位算漲跌停價（同 fetcher/recap.py） */
 export function limitOf(r) {
-  const p = r.chg_pct, raw = r.close / (1 + p / 100), t = step(raw), snap = Math.round(raw / t) * t;
-  if (!(Math.abs(p) > 9)) return 0;
-  const ref = Math.abs(snap - raw) / raw < 1e-4 ? snap : raw, up = ref * 1.1, down = ref * 0.9;
+  if (!(Math.abs(r.chg_pct) > 9)) return 0;
+  const ref = refPrice(r), up = ref * 1.1, down = ref * 0.9;
   if (Math.abs(r.close - Math.floor(up / step(up) + 1e-6) * step(up)) < 0.005) return 1;
   return Math.abs(r.close - Math.ceil(down / step(down) - 1e-6) * step(down)) < 0.005 ? -1 : 0;
 }

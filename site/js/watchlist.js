@@ -14,6 +14,8 @@ export function getList(byCode) {
   const list = DEFAULT_WATCHLIST.filter(c => byCode.has(c));
   return list.length ? list : [...byCode.keys()].slice(0, 10);  // 示範資料沒有這些代號時
 }
+/** 有沒有自己的自選。沒有的話 getList 給的是預設的那幾檔 */
+export const hasOwnList = () => getWatchlist() !== null;
 /** 美股的自選 */
 export const getUsList = () => (getWatchlist() || []).filter(isUs).map(unpack);
 // 存的時候保留目前資料裡暫時沒有的代號（美股、下市或示範資料），免得被默默刪掉

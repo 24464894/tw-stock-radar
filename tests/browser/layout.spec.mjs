@@ -5,7 +5,7 @@ import { test, expect, open, go, hook } from './helpers.mjs';
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
 // 每一頁都等內容出現再量：載入中會重畫，而且內容夠長才會有捲軸
-const PAGES = { overview: ['', 'open-recap'], recap: ['recap', 'recap'], heatmap: ['heatmap', 'heat-canvas'], breadth: ['breadth', 'chart-canvas'], calendar: ['calendar', 'cal-exdiv'], news: ['news', 'news-row'] };
+const PAGES = { overview: ['', 'open-recap'], today: ['today', 'today-row'], recap: ['recap', 'recap'], heatmap: ['heatmap', 'heat-canvas'], breadth: ['breadth', 'chart-canvas'], calendar: ['calendar', 'cal-exdiv'], news: ['news', 'news-row'] };
 async function check(page) {
   const at = {}, hidden = {};
   for (const [name, [hash, ready]] of Object.entries(PAGES)) {
@@ -15,10 +15,10 @@ async function check(page) {
     [at[name], hidden[name]] = await hook(view, 'subnav').evaluate(e => { const b = e.getBoundingClientRect(); return [[b.x, b.y, b.width].map(Math.round).join(','), Math.max(0, e.scrollWidth - e.clientWidth)]; });
   }
   expect(at).toEqual(Object.fromEntries(Object.keys(at).map(k => [k, at.overview])));
-  expect(Math.max(...Object.values(hidden)), '六個分頁都要看得到，不用左右滑').toBe(0);
+  expect(Math.max(...Object.values(hidden)), '七個分頁都要看得到，不用左右滑').toBe(0);
 }
-test('總覽的六個子頁：分頁列停在同一個位置 @phone', async ({ page }) => { await open(page); await check(page); });
-test('總覽的六個子頁：寬螢幕也一樣', async ({ page }) => { await page.setViewportSize({ width: 1920, height: 950 }); await open(page); await check(page); });
+test('總覽的七個子頁：分頁列停在同一個位置 @phone', async ({ page }) => { await open(page); await check(page); });
+test('總覽的七個子頁：寬螢幕也一樣', async ({ page }) => { await page.setViewportSize({ width: 1920, height: 950 }); await open(page); await check(page); });
 
 test('搜尋的下拉選單整個在畫面裡 @phone', async ({ page }) => {
   await open(page);

@@ -36,7 +36,7 @@ test('公司 logo：每一個列出股票的地方都有圓圈', async ({ page }
   const has = async (hash, row) => { if (hash) await go(page, hash); const i = ico(hook(page, row)); await expect.soft(i, `${hash} ${row}`).toBeVisible(); if (await i.count()) expect.soft(await off(i), `${hash} ${row} 沒對齊`).toBeLessThan(3); };
   await has('', 'rank-row');
   await hook(page, 'search-input').fill('2330'); await has('', 'search-hit'); await drawn(ico(hook(page, 'search-hit'))); await hook(page, 'search-input').fill('');
-  for (const [hash, row] of [['#/recap', 'recap-unusual'], ['#/calendar', 'cal-exdiv'], ['#/news', 'news-row'], ['#/chart/2330', 'page-chart'], ['#/fund/2330', 'page-fund'], ['#/season/2330', 'page-season'], ['#/dca/2330', 'page-dca'],
+  for (const [hash, row] of [['#/today', 'today-row'], ['#/recap', 'recap-unusual'], ['#/calendar', 'cal-exdiv'], ['#/news', 'news-row'], ['#/chart/2330', 'page-chart'], ['#/fund/2330', 'page-fund'], ['#/season/2330', 'page-season'], ['#/dca/2330', 'page-dca'],
     ['#/holdings', 'hd-pos'], ['#/paper/manual', 'paper-pos'], ['#/alerts', 'alert-hit'], ['#/us/NVDA', 'us-row']]) await has(hash, row);
   await drawn(ico(hook(page, 'page-us').locator('header')));
   await go(page, '#/chips'); await hook(page, 'chips-tab-holders').click(); await has('', 'chips-row');

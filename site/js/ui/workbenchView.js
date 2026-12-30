@@ -597,6 +597,8 @@ class Cell {
     this.live.keep(wb.studies.map(q => q.key));
     const main = [priceSeries(x, s.type, paint)], rows = [];
     const auto = Math.max(64, Math.min(140, Math.round(area * (subs.length > 3 ? 0.12 : subs.length > 1 ? 0.16 : 0.2))));
+    // 分享圖上沒辦法移過去看說明：不放問號，也不寫「共幾次」
+    if (this.share) for (const q of overlays) if (q.key === 'events') { q.legend = null; q.series = q.series.map(l => ({ ...l, items: l.items.filter(m => !m.unsure) })); }
     for (const q of overlays) { main.push(...q.series); if (q.legend) rows.push(i => `<div class="lg-row" data-hook="legend-${q.key}">${text(q, i)}</div>`); }
     const panes = subs.map(q => ({ key: q.key, height: (!this.share && q.height) || auto, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => text(q, i) }));
     // 副圖太多時，主圖至少留 45%
@@ -631,7 +633,7 @@ const note = `${priceNote(s.type, s.price[s.type], x.box)}，只看收盤價${ov
         const b = x.bars[i], g = x.chg[i];
         return `<div class="lg-title">${esc(doc.name)}<span>${esc(doc.code)}</span><span class="pill">${tfName}線</span>${adj ? '<span class="pill adj" data-hook="adj-pill" title="以前的價格已經換算成現在的基準，不是當天真正的成交價">還原</span>' : ''}${x.byPrice ? `<span class="pill">${type[1]}</span>` : ''}${multi ? '' : `<span class="pill">${market}</span>`}${replay ? '<span class="pill replay">回放中</span>' : ''}${doc.long ? `<span class="pill" title="本站沒有的日子由 FinMind 提供">${longHistory.CREDIT}</span>` : ''}</div>
           ${x.byPrice ? priceLegend(s.type, x, i) : `<div class="lg-ohlc ${cls(g ?? 0)}"><span><em>開</em>${px(b[1])}</span><span><em>高</em>${px(b[2])}</span><span><em>低</em>${px(b[3])}</span><span data-hook="legend-close"><em>收</em>${px(b[4])}</span>
-          <span>${g === null ? '' : `${sign(g)}${fmt(g)} (${sign(g)}${fmt(x.pct(i))}%)`}</span><span><em>量</em>${b[5].toLocaleString()} 張</span><span class="date">${esc(b[0])}</span></div>`}
+          <span class="chg">${g === null ? '' : `${sign(g)}${fmt(g)} (${sign(g)}${fmt(x.pct(i))}%)`}</span><span><em>量</em>${b[5].toLocaleString()} 張</span><span class="date">${esc(b[0])}</span></div>`}
           ${lostAt.has(i) ? `<div class="lg-row"><span class="lg-muted" data-hook="legend-gap">前面少一天：${esc(lostAt.get(i).join('、'))} 本站沒有資料</span></div>` : ''}
           ${rows.map(r => r(i)).join('')}`;
       } });

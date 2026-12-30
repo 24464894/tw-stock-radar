@@ -18,10 +18,10 @@ function write(c, text, x, y, { size = 12, weight = 500, color = '--text', align
   c.fillText(t, x, y);
   return c.measureText(t).width;
 }
-/** 一段文字照寬度斷行。中文每個字都能斷，英文單字和網址不拆開 */
+/** 一段文字照寬度斷行。中文每個字都能斷，英文單字和網址不拆開，句號、括號不放在一行的開頭 */
 function wrap(c, text, width) {
-  const out = ['']; for (const part of text.match(/[\x21-\x7e]+\s*|\s+|./gu) || []) {
-    if (out.at(-1) && !/^[，。、；：）」］]/.test(part) && c.measureText((out.at(-1) + part).trimEnd()).width > width) out.push(part.trimStart()); else out[out.length - 1] += part;
+  const out = ['']; for (const part of text.match(/(?:[\x21-\x7e]+\s*|\s+|.)[，。、；：）」］]*/gu) || []) {
+    if (out.at(-1) && c.measureText((out.at(-1) + part).trimEnd()).width > width) out.push(part.trimStart()); else out[out.length - 1] += part;
   }
   return out;
 }
@@ -42,8 +42,10 @@ async function frame(size, { head, sources, keys, year }) {
   canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
   const c = canvas.getContext('2d'); c.scale(scale, scale);
   c.fillStyle = token('--surface'); c.fillRect(0, 0, w, h);
-  c.drawImage(img, w - PAD - 92, 13, 30, 30);
-  write(c, '尋牛', w - PAD - 56, 22, { size: 15, weight: 800 }); write(c, 'TradeNiu', w - PAD - 56, 37, { size: 10.5, weight: 600, color: '--muted' });
+  c.drawImage(img, w - PAD - 95, 13, 30, 30);
+  const local = '尋牛', latin = 'TradeNiu';            // 英文版兩個字一樣，只寫一次
+  if (local === latin) write(c, latin, w - PAD, 28, { size: 13, weight: 800, align: 'right' });
+  else { write(c, local, w - PAD - 56, 22, { size: 15, weight: 800 }); write(c, latin, w - PAD - 56, 37, { size: 10.5, weight: 600, color: '--muted' }); }
   head(c, w - PAD * 2 - 104);
   // 來源文字是授權條款要求的，放不下就多排一行，不能省略
   c.font = face(SMALL); const from = credit(sources, keys, year), lines = from.flatMap(t => wrap(c, t, w - PAD * 2)), foot = 25 + lines.length * 10.5, top = h - foot;

@@ -1,8 +1,8 @@
 """美元兌新臺幣匯率：把「我的持股」裡的美股換成台幣用。
 
 兩個來源都在政府資料開放平臺上，採「政府資料開放授權條款-第1版」：
-  * 中央銀行｜銀行間市場新臺幣對美元收盤匯率：2008 年起每個營業日。平臺上寫每年更新，所以最近幾天不一定有。
-  * 臺灣期貨交易所｜每日外幣參考匯率：每天更新，只有最近的日子。
+  * 中央銀行｜銀行間市場新臺幣對美元收盤匯率：2008 年起每個營業日。平臺上寫每年更新，實際上每天都有。
+  * 臺灣期貨交易所｜每日外幣參考匯率：只有最近兩個月，央行那邊停住的時候補上。
 同一天兩邊都有時用央行的。寫進 fx.json：{ "rows": [["2008-01-02", 32.443], ...] }，1 美元換多少新臺幣。
 """
 
@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from pathlib import Path
 
 from .parse import clean, num, parse_date
@@ -41,14 +42,14 @@ def parse_cbc(text: str) -> dict[str, float]:
 
 
 def parse_taifex(text: str) -> dict[str, float]:
-    """欄位名稱是「美元／新台幣」。還有「歐元／美元」這種，所以要用美元開頭的那一欄"""
+    """要的是「美元_新台幣(匯率)」這一欄。還有「歐元_美元」「美元_日幣」這些，不能拿錯"""
     rows = [[clean(c) for c in r] for r in csv.reader(io.StringIO(text))]
     at = next((i for i, r in enumerate(rows) if any("日期" in c for c in r)), None)
     if at is None:
         raise ValueError("找不到表頭")
     head = rows[at]
     day = next(i for i, c in enumerate(head) if "日期" in c)
-    usd = next((i for i, c in enumerate(head) if c.startswith("美元") and c.replace("臺", "台").endswith("新台幣")), None)
+    usd = next((i for i, c in enumerate(head) if re.match(r"美元\W*_?\W*新[台臺]幣", c)), None)
     if usd is None:
         raise ValueError(f"找不到美元兌新台幣的欄位：{head}")
     return _rows((r[day], r[usd]) for r in rows[at + 1:] if len(r) > max(day, usd))

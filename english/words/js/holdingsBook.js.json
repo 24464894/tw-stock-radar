@@ -7,5 +7,8 @@
  "那天的價格在 {0} 到 {1} 之間，確認一下成交價。": "That day's prices were between {0} and {1}. Check the price.",
  "算到那天的庫存是 {0} 股，賣得比較多。": "You held {0|share|shares} by that day, which is less than you're selling.",
  "那天之前沒有這檔的買進紀錄。": "There's no buy of this stock before that day.",
- "已經記滿 {0} 筆。": "You already have {0} entries, the maximum."
+ "已經記滿 {0} 筆。": "You already have {0} entries, the maximum.",
+ "FinMind 查不了 {0} 這種代號": "FinMind can't look up codes like {0}",
+ "{0} 年以前的匯率查不到，請自己填。": "Exchange rates before {0} aren't available. Please enter one yourself.",
+ "查不到那天的匯率，請自己填。": "There's no exchange rate for that day. Please enter one yourself."
 }

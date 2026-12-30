@@ -7,7 +7,7 @@ from pathlib import Path
 from fetcher import extras, fx
 
 CBC = json.dumps([{"日期": "20080102", "NTD_USD": "32.443"}, {"日期": "20080103", "NTD_USD": "32.431"}, {"日期": "20261228", "NTD_USD": "32.9"}, {"日期": "20261229", "NTD_USD": "-"}])
-TAIFEX = "日期,美元／新台幣,人民幣／新台幣,歐元／美元,美元／日幣\n20261228,32.95,4.6,1.1,150\n2026/12/29,33.01,4.6,1.1,150\n"
+TAIFEX = "日期,美元_新台幣(匯率),人民幣_新台幣(匯率),歐元_美元(匯率),美元_日幣(匯率)\r\n20261228,32.95,4.6,1.1,150\r\n2026/12/29,33.01,4.6,1.1,150\r\n"
 
 
 class FxTest(unittest.TestCase):
@@ -17,7 +17,7 @@ class FxTest(unittest.TestCase):
 
     def test_strange_files_are_refused(self):
         """欄位換了就當作沒抓到，不能把日幣匯率當成台幣"""
-        for text in ("日期,美元／日幣\n20261228,150\n", "公告\n", "日期,美元／新台幣\n20261228,150\n"):
+        for text in ("日期,美元_日幣(匯率)\n20261228,150\n", "公告\n", "日期,美元_新台幣(匯率)\n20261228,150\n"):
             with self.assertRaises(ValueError):
                 fx.parse_taifex(text)
         for text in ("[]", '[{"日期": "20261228", "日圓": "150"}]'):

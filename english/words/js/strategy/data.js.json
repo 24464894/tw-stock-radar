@@ -1,4 +1,5 @@
 {
  "歷史資料的格式不對，請重新整理網頁": "The price history is in the wrong format. Please refresh the page",
- "全市場的歷史資料還沒準備好，請先選「單一股票」或「自選清單」": "The whole-market price history isn't ready yet. Choose \"Single stock\" or \"My watchlist\" for now"
+ "全市場的歷史資料還沒準備好，請先選「單一股票」或「自選清單」": "The whole-market price history isn't ready yet. Choose \"Single stock\" or \"My watchlist\" for now",
+ "本站沒有 {0} 的股價。接上你的 FinMind token 再試一次": "This site has no prices for {0}. Connect your FinMind token and try again"
 }

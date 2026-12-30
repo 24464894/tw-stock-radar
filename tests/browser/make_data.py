@@ -9,7 +9,7 @@ import json
 import math
 import random
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from fetcher import bundle, recap
@@ -104,6 +104,8 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write("history.json", bundle.build(data_dir))
     write("logos.json", {"own": ["2330", "2317", "NVDA"], "same": {"TSM": "2330"}, "etf": {"測試": "2330"}, "before": ["主動"]})        # 圖在 site/img/logos/
     us(data_dir / "us", rng)
+    day0 = date(2008, 1, 2)         # 匯率：每天都有，慢慢往上加一點波動
+    write("fx.json", {"pair": "USD/TWD", "rows": [[(day0 + timedelta(d)).isoformat(), round(30 + d / 3000 + math.sin(d / 90), 3)] for d in range((LAST - day0).days + 1) if (day0 + timedelta(d)).weekday() < 5]})
     recap.run(data_dir, past=5)
     meta = json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))
     write("meta.json", meta | {"generated_at": "2026-12-23T22:35:00+08:00", "backfill": {"since": {"TWSE": days[0], "TPEx": days[0]}}})

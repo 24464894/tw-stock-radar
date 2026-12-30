@@ -81,7 +81,7 @@ class LinksJsTest(unittest.TestCase):
         self.assertEqual(out["clean"], ["c"])
         self.assertEqual(out["race"], [1, False])
 
-    def test_mail_skips_what_the_site_says_is_not_mailed(self):
+    def test_mail_waits_when_it_has_no_strategy_or_us_prices(self):
         out = self.js(f"""
         const {{ run }} = await import('{(ROOT / "mailer/evaluate.mjs").as_uri()}');
         const items = [{{ id: 's', kind: 'strategy', name: 'x', scope: 'all', on: true, hits: [] }}, {{ id: 'u', kind: 'price', code: 'NVDA', op: '>=', value: 1, on: true, hits: [] }}];

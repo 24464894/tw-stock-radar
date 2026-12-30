@@ -1,4 +1,5 @@
 // 定期定額試算：沒接 token 可以自己填報酬率；接上後用過去的股價和股利算，數字另外用一種算法核對。
+import { readFileSync } from 'node:fs';
 import { test, expect, open, go, openChart, hook, daily, finmind, pasteToken } from './helpers.mjs';
 
 const n = async (page, name) => Number(await hook(page, name).getAttribute('data-n'));
@@ -97,4 +98,29 @@ test('從線圖上面打開定期定額，再換一檔', async ({ page }) => {
   await expect(hook(page, 'dca-body')).toHaveAttribute('data-code', '2330');
   await go(page, '#/dca/2317');
   await expect(hook(page, 'dca-body')).toHaveAttribute('data-code', '2317');
+});
+
+test('美股定期定額：照每天的匯率換成台幣，股利扣稅再買進 @phone', async ({ page }) => {
+  const asked = await finmind(page, 'NVDA', { token: false }), data = f => JSON.parse(readFileSync(new URL(`./.data/${f}`, import.meta.url), 'utf8')), fx = data('fx.json').rows;
+  await open(page, '#/us/NVDA');
+  await hook(page, 'open-dca').click();
+  await expect(hook(page, 'dca-body')).toHaveAttribute('data-code', 'NVDA');
+  expect(await n(page, 'dca-paid')).toBe(600000);                          // 沒接 token 也能自己填報酬率
+  await hook(page, 'dca-mode-past').click(); await hook(page, 'dca-open-long').click();
+  await pasteToken(page);
+  await hook(page, 'dca-years-3').click();
+  await expect(hook(page, 'dca-paid')).toHaveAttribute('data-n', '180000');
+  // 自己從假資料再算一次
+  const days = []; for (let t = Date.UTC(2021, 0, 4); t < Date.UTC(2026, 5, 20); t += 864e5) if (new Date(t).getUTCDay() % 6) days.push(new Date(t).toISOString().slice(0, 10));
+  const px = i => Math.round((180 * (0.6 + 0.0002 * i + 0.1 * Math.sin(i / 60))) * 100) / 100, step = i => Math.floor((i + 23) / 63), rate = d => fx.filter(r => r[0] <= d).at(-1)[1];
+  const last = days.at(-1), since = `${Number(last.slice(0, 4)) - 3}${last.slice(4)}`, due = []; for (let k = 1; k <= 36; k++) { const m = 5 + k; due.push(`${2023 + Math.floor(m / 12)}-${String(m % 12 + 1).padStart(2, '0')}-06`); }
+  let q = 0, k = 0; days.forEach((d, i) => { if (i && step(i) !== step(i - 1)) q += q * px(i - 1) * 0.005 * 0.7 / (px(i - 1) * 0.995); for (; due[k] <= d && d > since; k++) q += 5000 / 1.001 / rate(d) / px(i); });
+  expect(k).toBe(36);
+  expect(Math.abs(await n(page, 'dca-value') / (q * px(days.length - 1) * rate(last)) - 1)).toBeLessThan(0.002);
+  await expect(hook(page, 'dca-fx')).toContainText(String(rate(due[0])));
+  await expect(hook(page, 'finmind-credit').filter({ visible: true })).toHaveText('Data provided by FinMind');
+  expect(asked).toEqual(['USStockPrice NVDA']);
+  expect(await fits(page), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  await hook(page, 'dca-code').fill('2330'); await hook(page, 'dca-code').press('Enter');      // 換回台股
+  await expect(hook(page, 'dca-body')).toHaveAttribute('data-code', '2330');
 });

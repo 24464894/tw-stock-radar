@@ -102,7 +102,7 @@ export class Cloud {
       admin_set_disabled: () => { need(admin); T.profiles.find(q => q.id === a.target).disabled = a.value; },
       admin_delete_user: () => { need(admin); T.profiles = T.profiles.filter(q => q.id !== a.target); },
       delete_my_account: () => { T.profiles = T.profiles.filter(q => q.id !== uid); },
-      mail_status: () => (uid ? { available: true, email: p.email, on: this.mail.on, confirmed: false, confirm_sent: false, last_sent: null } : { available: true }),
+      mail_status: () => (uid ? { available: true, email: p.email, on: this.mail.on, confirmed: false, confirm_sent: false, last_sent: null, scripts: this.mail.scripts !== false } : { available: true }),
       mail_set: () => { this.mail.on = a.p_on; },
       mail_confirm: () => a.p_token.startsWith('1'), mail_off: () => a.p_token.startsWith('1'),
       list_shared_strategies: () => T.shared.filter(s => s.status === 'public' && (!a.search || s.name.includes(a.search))).map(pub),

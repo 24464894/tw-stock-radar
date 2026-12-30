@@ -98,7 +98,7 @@ class FeatureMapTest(unittest.TestCase):
             if c["state"] != "ok":
                 continue
             check = c.get("check") or {}
-            kinds = [k for k in ("hook", "test", "store", "english") if k in check]
+            kinds = [k for k in ("hook", "test", "unit", "store", "english") if k in check]
             self.assertEqual(len(kinds), 1, f"{where} 沒有寫怎麼檢查（或寫了兩種）")
             for hook in [check.get("hook"), *(h for _, h, *_ in check.get("do", []))]:
                 if hook:
@@ -107,6 +107,9 @@ class FeatureMapTest(unittest.TestCase):
                 self.assertIn(action, ACTIONS, where)
             if "store" in check:
                 self.assertTrue(self.map["stores"].get(check["store"], {}).get("synced"), f"{where}：{check['store']} 沒有跟著帳號走")
+            if "unit" in check:
+                name, title = check["unit"].split(" › ")
+                self.assertIn(f"def {title}(", (ROOT / "tests" / name).read_text("utf-8"), f"{where}：找不到這個測試，改了測試名稱要一起改")
             if "test" in check:
                 name, title = check["test"].split(" › ")
                 self.assertIn(f"test('{title}'", (BROWSER / name).read_text("utf-8"), f"{where}：找不到這個測試，改了測試名稱要一起改")

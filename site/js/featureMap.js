@@ -11,6 +11,7 @@
 //       { do: [[動作, hook, 值], …] }   先照順序操作：click、fill、check、select
 //       { at }             從別的網址開始，預設是這個功能的 open
 //       { test: '檔名 › 測試名稱' }     按一下看不出來的，改用另一個測試證明
+//       { unit: '檔名 › 測試名稱' }     網頁上看不到的（例如寄出去的信），用 tests/ 裡的測試證明
 //       { store: 名稱 }    存的東西會跟著帳號走，名稱在下面的 STORES
 //   todo(為什麼)           該連但還沒連。管理頁會列在最上面
 //   NO 裡面寫的            故意不連，和原因
@@ -96,7 +97,7 @@ export const FEATURES = [
     no: [[VIA_WATCH, 'holdings'], [OWN_DATA, 'finmind'], [IN_STOCK, 'fund season strategy paper indicator'], ['選股頁也有「距離除權息天數」這個條件', 'screener'], ['盤後重點會連過來', 'recap'], ['沒有美股的除息和股東會資料', 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
   { id: 'news', name: '公告', page: 'news', open: '#/news', files: ['marketView.js'],
     links: { fund: ok('點公司到財報頁', { hook: 'news-row', to: '#/fund/' }), watch: ok('可以只看自選', { hook: 'news-watch' }), about: OPEN_DATA,
-      alerts: todo('自選的公司有新公告時提醒，還沒做') },
+      alerts: ok('有按鈕：自選的公司有新公告就提醒', { test: 'alerts.spec.mjs › 公告警示：自選有新公告就提醒 @phone' }) },
     no: [[VIA_WATCH, 'holdings'], [OWN_DATA, 'finmind'], ['先到財報頁，那裡有線圖和其他按鈕', 'chart season strategy paper indicator'], ['公告是文字，不能當條件', 'screener'], ['盤後重點會放重點股票的公告', 'recap'], ['只有台股公司的公告', 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
 
   { id: 'chart', name: '個股線圖', page: 'chart', open: '#/chart/2330', files: ['workbenchView.js', 'kchart.js', 'drawingsView.js', 'detailsView.js'],
@@ -138,7 +139,7 @@ export const FEATURES = [
     no: [['指標畫在 K 線圖上，按「線圖」過去', 'indicator'], ['要多年股價，選股頁只有最近的資料', 'screener'], [RECAP_AUTO, 'recap'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
   { id: 'dca', name: '定期定額試算', page: 'dca', open: '#/dca/2330', files: ['dcaView.js'],
     links: { holdings: HOLD, finmind: ok('沒接 token 時有按鈕接上，接上就用過去的股價和股利算', { hook: 'dca-open-long' }), chart: go('chart', '線圖'), fund: FUND, season: SEASON, strategy: TEST, paper: PAPER, watch: ok('有「加入自選」，上面也列出自選，可以直接換', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), about: ok('資料頁寫了 FinMind，和股利怎麼換算', { at: '#/about', hook: 'about-adjust' }), logo: ok('標題旁邊有', { test: LOGO }),
-      us: todo('接了 FinMind token 就有美股多年日 K，但沒有股利，也要處理匯率，還沒做') },
+      us: ok('美股也能算：照每一天的匯率換成台幣，股利扣掉美國的稅再買進，要接 FinMind token', { test: 'dca.spec.mjs › 美股定期定額：照每天的匯率換成台幣，股利扣稅再買進 @phone' }) },
     no: [['指標畫在 K 線圖上，按「線圖」過去', 'indicator'], ['一次算一檔，不拿來挑股票', 'screener'], [RECAP_AUTO, 'recap'], ['填的數字只留到關掉網頁，沒有存起來', 'account'], [NO_ADMIN, 'admin']] },
 
   { id: 'screener', name: '選股', page: 'screener', open: '#/screener', files: ['screenerView.js'],
@@ -156,12 +157,12 @@ export const FEATURES = [
     no: [[VIA_WATCH, 'holdings'], [OWN_DATA, 'finmind'], [IN_STOCK, 'fund season strategy paper indicator'], ['籌碼條件可以在警示頁設', 'alerts'], [TW_ONLY, 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
   { id: 'alerts', name: '警示', page: 'alerts', open: '#/alerts', files: ['alertsView.js'],
     links: { holdings: ok('持股每一檔都有「警示」按鈕', { test: 'holdings.spec.mjs › 跟其他頁連動：全部加進自選、設警示、點股票看線圖 @phone' }), indicator: ok('自己的指標出現訊號就提醒', { test: 'indicator.spec.mjs › 有 alertcondition 的指標：能選股、能設警示' }), chart: ok('點觸發紀錄打開線圖', { test: 'links.spec.mjs › 警示和模擬交易：點股票回到線圖' }), watch: ok('可以檢查整份自選', { do: [['select', 'alert-kind', 'field']], hook: 'alert-watch' }), screener: ok('存好的選股條件可以設警示', { test: 'alerts.spec.mjs › 新增價位、條件、選股警示 @phone' }),
-      strategy: ok('存好的策略可以設警示', { do: [['select', 'alert-kind', 'strategy']], hook: 'alert-strategy' }), us: ok('美股可以設價位警示', { test: 'links.spec.mjs › 美股：加入自選、設警示、從搜尋找到 @phone' }), mail: ok('右下角可以打開每晚寄信', { test: 'alerts.spec.mjs › 登入後打開每晚寄信' }),
+      strategy: ok('存好的策略可以設警示', { do: [['select', 'alert-kind', 'strategy']], hook: 'alert-strategy' }), us: ok('美股可以設價位警示', { test: 'links.spec.mjs › 美股：加入自選、設警示、從搜尋找到 @phone' }), news: ok('種類可以選「公司有新的公告」', { do: [['select', 'alert-kind', 'news']], hook: 'alert-watch' }), mail: ok('右下角可以打開每晚寄信', { test: 'alerts.spec.mjs › 登入後打開每晚寄信' }),
       account: ok('跟著帳號走', { store: 'tw-stock-radar.doc.alerts' }) },
     no: [['警示用本站每天更新的資料', 'finmind'], ['點股票進個股頁，那裡有按鈕', 'fund season paper'], [RECAP_AUTO, 'recap'], ['用的是其他頁的資料', 'about'], [PRIVATE, 'admin']] },
   { id: 'mail', name: '警示寄信', page: 'mail', open: '#/mail-on', files: ['alertMailView.js'],
-    links: { indicator: todo('指標警示還不會寄信，只在打開網站時提醒'), alerts: ok('按完回到警示頁', { hook: 'mail-page', to: '#/alerts' }), account: ok('登入才能打開，照帳號寄', { test: 'alerts.spec.mjs › 登入後打開每晚寄信' }),
-      strategy: todo('策略警示還不會寄信，只在打開網站時提醒'), us: todo('美股警示還不會寄信，只在打開網站時提醒') },
+    links: { indicator: ok('指標的提醒訊號也會寄，在隔離的地方檢查', { unit: 'test_mail_box.py › test_same_answer_as_the_site' }), alerts: ok('按完回到警示頁', { hook: 'mail-page', to: '#/alerts' }), account: ok('登入才能打開，照帳號寄', { test: 'alerts.spec.mjs › 登入後打開每晚寄信' }),
+      strategy: ok('策略出現新的買進訊號也會寄，在隔離的地方檢查', { unit: 'test_alert_mail.py › test_strategies' }), us: ok('美股的價位警示也會寄，附上 IEX 的來源文字', { unit: 'test_alert_mail.py › test_us' }), news: ok('自選的公司有新公告也會寄', { unit: 'test_alert_mail.py › test_news' }) },
     no: [['寄的是警示裡設好的，持股不另外寄', 'holdings'], ['寄信的伺服器拿不到使用者的 token', 'finmind'], ['信裡的股票連到線圖，其他從那裡去', 'chart fund season paper'], ['寄的是警示裡設好的，不另外選', 'watch screener'], ['盤後重點不寄信', 'recap'], ['沒有新的資料', 'about'], [NO_ADMIN, 'admin']] },
 
   { id: 'strategy', name: '策略和回測', page: 'strategy', open: '#/strategy', files: ['strategy/page.js', 'strategy/editorView.js', 'strategy/editor.js', 'strategy/runPanel.js', 'strategy/lineChart.js'],
@@ -193,7 +194,7 @@ export const FEATURES = [
     no: [[IN_STOCK, 'fund season'], ['先全部加進自選，選股和回測就能只看自選', 'screener strategy'], ['指標畫在線圖上，點持股就到線圖', 'indicator'], ['模擬的錢和真的買賣分開記，才不會混在一起', 'paper'], ['全市場共用的一頁，不放個人的持股', 'recap'], ['管理員看不到會員的持股', 'admin']] },
 
   { id: 'us', name: '美股', page: 'us', open: '#/us/NVDA', files: ['usView.js'],
-    links: { holdings: HOLD, season: SEASON, finmind: ok('用同一個 token 看多年日 K', { hook: 'us-fm-open' }), indicator: ok('自己匯入的歷史可以畫自己寫的指標', { test: 'indicator.spec.mjs › 美股自己的資料也能畫自己寫的指標' }), search: ok('上方搜尋找得到', { at: '#/', do: [['fill', 'search-input', 'NVDA']], hook: 'search-hit', to: '#/us/NVDA' }), watch: ok('有「加入自選」，也能只看自選', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), strategy: TEST, usOwn: ok('下面可以接 FinMind token，也能匯入自己的股價檔', { hook: 'us-own' }),
+    links: { holdings: HOLD, season: SEASON, dca: DCA, finmind: ok('用同一個 token 看多年日 K', { hook: 'us-fm-open' }), indicator: ok('自己匯入的歷史可以畫自己寫的指標', { test: 'indicator.spec.mjs › 美股自己的資料也能畫自己寫的指標' }), search: ok('上方搜尋找得到', { at: '#/', do: [['fill', 'search-input', 'NVDA']], hook: 'search-hit', to: '#/us/NVDA' }), watch: ok('有「加入自選」，也能只看自選', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), strategy: TEST, usOwn: ok('下面可以接 FinMind token，也能匯入自己的股價檔', { hook: 'us-own' }),
       account: ok('加入的自選和警示跟著帳號走', { store: 'tw-stock-radar.watchlist' }), about: ok('資料頁寫了 IEX，還有匯率、股利和拆股怎麼來', { at: '#/about', hook: 'about-us', to: '#/us' }),
       fund: todo('要另外找美股財報的來源'), paper: todo('「選策略回測」可以選美股了，「自己下單」還不能買美股，要另外記一本美元的帳') },
     no: [['美股有自己的線圖', 'chart'], ['這一頁有自己的篩選', 'screener'], [RECAP_AUTO, 'recap'], [NO_ADMIN, 'admin']] },

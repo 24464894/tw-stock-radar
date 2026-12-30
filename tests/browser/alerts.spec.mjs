@@ -57,6 +57,27 @@ test('以前設的警示，打開網站就會檢查並觸發', async ({ page }) 
   await expect(hook(page, 'alert-item')).toHaveCount(2);
 });
 
+test('公告警示：自選有新公告就提醒 @phone', async ({ page }) => {
+  await open(page, '#/news');
+  await hook(page, 'news-alert').click();
+  await expect.poll(async () => (await items(page))?.[0]?.kind).toBe('news');
+  const [a] = await items(page);
+  expect(a).toMatchObject({ code: '*', on: true, hits: [], last: '2026-12-23' });
+  expect(a.seen.length).toBeGreaterThan(0);                              // 已經有的先記下來，不算新的
+  await hook(page, 'news-alert').click();                                // 一樣的不會加第二次
+  expect(await items(page)).toHaveLength(1);
+  // 當成昨天設的，而且那時候還沒有這些公告
+  await open(page, '#/alerts', { store: { [KEY]: { read: 0, items: [{ ...a, last: '2026-12-22', seen: [] }] } } });
+  const hit = hook(page, 'alert-hit').first();
+  await expect(hit).toHaveAttribute('data-code', '2330');
+  await expect(hook(page, 'alert-title').first()).toHaveText('公告本公司董事會決議股利');
+  await form(page).locator('[name=kind]').selectOption('news');
+  await form(page).locator('[name=code]').fill('2317');
+  await hook(page, 'alert-add').click();
+  await expect(hook(page, 'alert-item')).toHaveCount(2);
+  expect((await items(page))[0]).toMatchObject({ kind: 'news', code: '2317', on: true });
+});
+
 test('信裡的確認、停止連結：按了才算', async ({ page }) => {
   const t = n => `${n}0000000-0000-4000-8000-000000000000`;
   await open(page, `#/mail-on?t=${t(1)}`);
@@ -76,6 +97,7 @@ test('登入後打開每晚寄信', async ({ page }) => {
   await go(page, '#/alerts');
   const box = hook(page, 'mail-switch');
   await expect(box).not.toBeChecked();
+  await expect(hook(page, 'mail-scripts')).toContainText('10 個');        // 會讀策略內容，要先說
   await hook(page, 'mail-card').locator('label').click();
   await expect(box).toBeChecked();
   expect(page.cloud.sent('POST', '/rest/v1/rpc/mail_set')).toEqual([{ p_on: true }]);

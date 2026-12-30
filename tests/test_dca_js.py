@@ -74,6 +74,49 @@ class DcaJsTest(unittest.TestCase):
         self.assertEqual(r["rows"][0]["value"], r["value"]); self.assertEqual([x["year"] for x in r["rows"]], [2025, 2024, 2023, 2022, 2021, 2020])
         self.assertAlmostEqual(r["worst"]["ret"], (r["lows"] - 1) * 100)
 
+    def test_us_same_as_buying_shares_one_by_one(self):
+        """美股：台幣照當天匯率換美元，股利扣 30% 的稅、照除息後的價格再買，最後換回台幣"""
+        import json
+        days, d = [], date(2022, 1, 3)
+        while d <= date(2026, 6, 30):
+            if d.weekday() < 5:
+                days.append(d.isoformat())
+            d += timedelta(days=1)
+        close = [round(100 + 30 * ((i * 37) % 101) / 101 + i * 0.05, 2) for i in range(len(days))]
+        cash = {i: 1.2 for i in range(40, len(days), 64)}
+        adj, f = [0.0] * len(days), 1.0
+        for i in range(len(days) - 1, -1, -1):
+            adj[i] = round(close[i] * f, 4)
+            if i in cash:
+                f *= 1 - cash[i] / close[i - 1]
+        fx = [[x, round(28 + i * 0.004, 3)] for i, x in enumerate(days) if i % 7 != 3]             # 有幾天沒有匯率
+        bars = [[x, c, c, c, c, 1, a] for x, c, a in zip(days, close, adj)]
+        out = self.run_js(f"""
+        const {{ rates }} = await import(B + 'fx.js'), bars = {json.dumps(bars)}, fx = rates({{ rows: {json.dumps(fx)} }});
+        const p = D.usPrices(bars, fx), r = D.backtest(p.days, {{ amount: 6000, years: 3, day: 10, fee: D.US_FEE }}); out.r = [r.n, r.paid, r.value, r.plain, p.noDiv, p.stop];
+        out.short = D.usPrices(bars, rates({{ rows: {json.dumps(fx[300:])} }})).stop; out.bad = D.usPrices(bars.map((b, i) => [...b.slice(0, 6), i === 5 ? null : b[6]]), fx); out.bad = [out.bad.noDiv, out.bad.days[9][1] === out.bad.days[9][2]];""")
+
+        def rate(x):
+            return [v for k, v in fx if k <= x][-1]
+
+        def play(with_div):
+            q, due = 0.0, [x.isoformat() for y in range(2023, 2027) for m in range(1, 13) for x in [date(y, m, 10)] if "2023-06-30" < x.isoformat() <= days[-1]]
+            n = 0
+            for i, x in enumerate(days):
+                if i in cash and with_div:
+                    q += q * cash[i] * 0.7 / (close[i - 1] - cash[i])
+                while n < len(due) and due[n] <= x and x > "2023-06-30":
+                    q += 6000 / 1.001 / rate(x) / close[i]; n += 1
+            return n, q * close[-1] * rate(days[-1])
+        n, value = play(True)
+        self.assertEqual([out["r"][0], out["r"][1], *out["r"][4:]], [36, 216000, False, None])
+        self.assertEqual(n, 36)
+        self.assertLess(abs(out["r"][2] / value - 1), 1e-4)                                    # 股利是從四捨五入過的還原價反推的，差一點點
+        self.assertAlmostEqual(out["r"][3], play(False)[1], places=4)
+        self.assertGreater(value, out["r"][3])
+        self.assertTrue(out["short"]["fx"])
+        self.assertEqual(out["bad"], [True, True])                                             # 還原價有缺就都不算股利，要說出來
+
     def test_unknown_reference_price_starts_after_it(self):
         out = self.run_js("""
         const bars = [bar('2024-01-31', 100, 0), bar('2024-02-01', 80, null), bar('2024-02-29', 80, 0), bar('2024-03-15', 88, 8), bar('2024-04-30', 88, 0)];

@@ -4,7 +4,8 @@
 //   field  某檔（或自選清單的任何一檔）符合一個條件。只看最新一天。
 //   screen 一組選股條件出現新的股票。只看最新一天。
 //   strategy 一個存好的策略出現新的買進訊號，或自己寫的指標出現提醒訊號 (alertcondition)。只看最新一天。要跑回測引擎，所以由外面把結果傳進來（strategy/alertScan.js）。
-// 美股只能設 price，用網站上有的那幾天檢查。strategy 和美股只在打開網站時檢查，還不會寄信 (mailer/evaluate.mjs)。
+//   news   某檔（或自選清單的任何一檔）有新的公司公告。只看最近幾天的公告檔，看過的記在 seen。
+// 美股只能設 price，用網站上有的那幾天檢查。
 import { FIELD } from './fields.js';
 import { matches, screen, cleanConds, freshRows, condText } from './screener.js';
 import * as store from './store.js';
@@ -14,6 +15,7 @@ import { isUs } from './stockPages.js';
 import { dayBars } from './us.js';
 
 const MAX = 100, KEEP_HITS = 40;
+const isTw = c => /^\d[0-9A-Z]{0,7}$/.test(c);
 const isCode = c => /^(?:\d[0-9A-Z]{0,7}|[A-Z][A-Z.\-+=^#*]{0,9})$/.test(c);      // 台股數字開頭；美股英文開頭，可能有 BRK.B 這種
 const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -23,6 +25,7 @@ export function cleanAlerts(list) {
   return list.filter(a => a && typeof a.id === 'string' && (
     (a.kind === 'price' && isCode(a.code) && ['>=', '<='].includes(a.op) && Number.isFinite(a.value))
     || (a.kind === 'field' && (a.code === '*' || isCode(a.code)) && cleanConds([a.cond]).length)
+    || (a.kind === 'news' && (a.code === '*' || isTw(a.code)))
     || (a.kind === 'screen' && a.name && Array.isArray(a.conds))
     || (a.kind === 'strategy' && typeof a.name === 'string' && a.name && ['watchlist', 'all'].includes(a.scope)))).slice(0, MAX).map(a => ({ ...a, hits: Array.isArray(a.hits) ? a.hits.slice(-KEEP_HITS) : [] }));
 }
@@ -41,14 +44,25 @@ export const remove = id => put(getAll().filter(a => a.id !== id));
 export const setOn = (id, on, date) => put(getAll().map(a => (a.id === id ? { ...a, on, last: on ? date : a.last } : a)));
 export const priceLines = code => getAll().filter(a => a.on && a.kind === 'price' && a.code === code).map(a => ({ value: a.value }));
 
-/** 檢查一個警示。回傳更新後的警示（沒變化就回傳原本那個）。純函式，方便測試。found：策略警示今天符合的代號 */
-export function evaluate(a, { date, bars, rows, watch, found, now = Date.now() }) {
-  if (!a.on || (a.last && a.last >= date) || (a.kind === 'strategy' && !found)) return a;
+/** 一則公告的記號。同一家公司同一分鐘可能發好幾則，所以標題也要算進去 */
+export function newsId(n) { let h = 5381; for (const c of `${n.date} ${n.time} ${n.title}`) h = (h * 33 + c.codePointAt(0)) >>> 0; return `${n.code}.${h.toString(36)}`; }
+const TITLE = 80;            // 觸發紀錄裡的標題最多留幾個字
+
+/** 檢查一個警示。回傳更新後的警示（沒變化就回傳原本那個）。純函式，方便測試。found：策略警示今天符合的代號；news：公告 */
+export function evaluate(a, { date, bars, rows, watch, found, news, now = Date.now() }) {
+  if (!a.on || (a.last && a.last >= date) || (a.kind === 'strategy' && !found) || (a.kind === 'news' && !news)) return a;
   const hits = [];
   if (a.kind === 'price') {
     const hit = (bars || []).find(b => b[0] > (a.last || '') && (a.op === '>=' ? b[2] >= a.value : b[3] <= a.value));
     if (hit) return { ...a, last: hit[0], on: false, hits: [...a.hits, { d: hit[0], code: a.code, v: a.op === '>=' ? hit[2] : hit[3], at: now }].slice(-KEEP_HITS) };
     return { ...a, last: date };
+  }
+  if (a.kind === 'news') {
+    const codes = new Set(a.code === '*' ? watch : [a.code]), all = news.filter(n => codes.has(n.code)), seen = new Set(a.seen || []), since = a.last || a.created || date;
+    // 剛加進自選的股票，以前的公告不算新的，所以只看上次檢查那天以後的
+    const fresh = a.seen ? all.filter(n => n.date >= since && !seen.has(newsId(n))) : [];
+    const got = fresh.map(n => ({ d: n.date, code: n.code, v: null, t: String(n.title).slice(0, TITLE), at: now })).reverse();
+    return { ...a, last: date, seen: all.map(newsId).slice(0, 2500), hits: [...a.hits, ...got].slice(-KEEP_HITS) };
   }
   let now_ = [];
   if (a.kind === 'field') {
@@ -64,12 +78,15 @@ export function evaluate(a, { date, bars, rows, watch, found, now = Date.now() }
 }
 
 const due = (a, date) => a.on && !(a.last && a.last >= date);
+/** 今天還沒查過的警示裡，有沒有公告的 */
+const wantNews = (all, date) => all.some(a => a.kind === 'news' && due(a, date));
 /** 有沒有還沒查過今天的策略警示 */
 export const waiting = date => getAll().some(a => a.kind === 'strategy' && due(a, date));
 
-/** us：{ date: 美股最新一天, doc(): 每天的價格 }；scan(警示) 跑策略。沒給就先不查那一種 */
-export async function checkAll({ snapshot, byCode, loadStock, us = null, scan = null }) {
+/** us：{ date: 美股最新一天, doc(): 每天的價格 }；scan(警示) 跑策略；news()：公告。沒給就先不查那一種 */
+export async function checkAll({ snapshot, byCode, loadStock, us = null, scan = null, news = null }) {
   const all = getAll(), date = snapshot.date, rows = freshRows(snapshot.stocks), watch = getList(byCode);
+  const said = news && wantNews(all, date) ? await news().catch(() => null) : null;
   let changed = 0, fired = 0;
   const out = [];
   for (const a of all) {
@@ -80,7 +97,7 @@ export async function checkAll({ snapshot, byCode, loadStock, us = null, scan = 
         if (bars.length) next = evaluate(a, { date: us.date, bars });
       } else {
         const need = a.kind === 'price' && due(a, date), found = a.kind === 'strategy' && due(a, date) && scan ? await scan(a) : null;
-        next = evaluate(a, { date, rows, watch, found, bars: need && byCode.has(a.code) ? (await loadStock(a.code)).bars : [] });
+        next = evaluate(a, { date, rows, watch, found, news: said?.length ? said : null, bars: need && byCode.has(a.code) ? (await loadStock(a.code)).bars : [] });
       }
     } catch { /* 這檔讀不到就下次再查 */ }
     if (next !== a) changed++;
@@ -98,6 +115,7 @@ export function describe(a, byCode) {
   if (a.kind === 'price' && isUs(a.code)) return `美股 ${a.code} 股價${a.op === '>=' ? '漲到' : '跌到'} ${a.value} 美元`;
   if (a.kind === 'strategy' && a.signal) return `指標「${a.name}」在${a.scope === 'all' ? '全部股票' : '自選清單'}出現新的提醒訊號`;
   if (a.kind === 'strategy') return `策略「${a.name}」在${a.scope === 'all' ? '全部股票' : '自選清單'}出現新的買進訊號`;
+  if (a.kind === 'news') return `${who}：有新的公告`;
   if (a.kind === 'price') return `${who} 股價${a.op === '>=' ? '漲到' : '跌到'} ${a.value}`;
   if (a.kind === 'field') return `${who}：${condText(a.cond)}`;
   return `選股條件「${a.name}」出現新的股票`;
@@ -131,19 +149,27 @@ export function addStrategy(s, scope, note, date) {
   add({ kind: 'strategy', note, created: date, name: s.name, strategy: s.id, scope, ...(s.signal ? { signal: true } : {}) });
 }
 
-/** 警示頁的表單。f: { kind, code, watch, value, field, op, num, screen, strategy, scope, note }，不對就丟錯。us：{ date, by } 美股的價格 */
-export function addFromForm(f, { byCode, date, screens, strategies = [], us = null }) {
-  const base = { kind: f.kind, note: f.note.trim(), created: date }, code = f.code.trim().toUpperCase(), all = f.kind === 'field' && f.watch;
+/** 有新的公告就提醒。code：台股代號，或 '*' 自選清單。已經有的公告 (news) 先記下來，之後只提醒新的；沒讀到就等第一次檢查時再記 */
+export function addNews(code, note, date, { news, watch }) {
+  has(a => a.kind === 'news' && a.code === code);
+  const a = { kind: 'news', note, created: date, code, on: true, hits: [] };
+  add(evaluate(a, { date, news: news?.length ? news : null, watch }));
+}
+
+/** 警示頁的表單。f: { kind, code, watch, value, field, op, num, screen, strategy, scope, note }，不對就丟錯。us：{ date, by } 美股的價格；news：公告 */
+export function addFromForm(f, { byCode, date, screens, strategies = [], us = null, news = null }) {
+  const base = { kind: f.kind, note: f.note.trim(), created: date }, code = f.code.trim().toUpperCase(), all = ['field', 'news'].includes(f.kind) && f.watch;
   if (f.kind === 'strategy') {
     const s = strategies.find(x => x.id === f.strategy); if (!s) throw new Error('請選一個策略');
     addStrategy(s, f.scope, base.note, date); return;
   }
   if (isUs(code) && f.kind !== 'screen' && !all) {
-    if (f.kind !== 'price') throw new Error('美股目前只能設價位警示');
+    if (f.kind !== 'price') throw new Error('美股只能設價位警示');
     const q = us?.by.get(code); if (!q) throw new Error('找不到這個美股代號，或 IEX 上成交太少');
     addPrice(code, checkPrice(Number(f.value), q.close, '請填價位'), base.note, { close: q.close, date: us.date }); return;
   }
   if (f.kind !== 'screen' && !all && !byCode.has(code)) throw new Error('找不到這個股票代號');
+  if (f.kind === 'news') { addNews(all ? '*' : code, base.note, date, { news, watch: getList(byCode) }); return; }
   if (f.kind === 'price') {
     const { close } = byCode.get(code);
     addPrice(code, checkPrice(Number(f.value), close, '請填價位'), base.note, { close, date });

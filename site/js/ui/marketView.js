@@ -7,6 +7,8 @@ import { logo } from './logo.js';
 import { paint, token, rgb } from './theme.js';
 import { term } from '../i18n.js';
 import { KChart } from './kchart.js';
+import { toast } from './widgets.js';
+import * as alerts from '../alerts.js';
 
 export const SUBNAV = [['', '今日'], ['today', '我的今天'], ['recap', '盤後重點'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆'], ['news', '公告']];
 export const subnav = on => `<nav class="subnav" aria-label="市場" data-hook="subnav">${SUBNAV.map(([k, t]) => `<a href="#/${k}" data-hook="tab-${k}" class="${k === on ? 'active' : ''}">${t}</a>`).join('')}</nav>`;
@@ -97,9 +99,9 @@ export const destroyBreadth = () => { breadthChart?.destroy(); breadthChart = nu
 
 // ---------- 公告 ----------
 const nf = { q: '', watch: false, n: 120 };
-export async function renderNews(root, { news, byCode, watchCodes }) {
+export async function renderNews(root, { news, byCode, watchCodes, snapshot }) {
   root.innerHTML = `<div class="wrap">${subnav('news')}<div class="page-head"><div><h2>公司公告</h2><p>上市、上櫃公司最近幾天的重大訊息標題，每個交易日晚上更新。全文請到<a href="https://mops.twse.com.tw/" target="_blank" rel="noopener">公開資訊觀測站</a>查。</p></div></div>
-    <div class="toolbar"><input id="nw-q" data-hook="news-find" type="search" placeholder="找代號、名稱或關鍵字，例如 股利" value="${esc(nf.q)}" aria-label="搜尋公告"><label class="check"><input type="checkbox" id="nw-w" data-hook="news-watch" ${nf.watch ? 'checked' : ''}> 只看自選</label><span class="spacer"></span><span class="muted" id="nw-n"></span></div><div class="card" id="nw-list"><p class="muted">讀取中…</p></div></div>`;
+    <div class="toolbar"><input id="nw-q" data-hook="news-find" type="search" placeholder="找代號、名稱或關鍵字，例如 股利" value="${esc(nf.q)}" aria-label="搜尋公告"><label class="check"><input type="checkbox" id="nw-w" data-hook="news-watch" ${nf.watch ? 'checked' : ''}> 只看自選</label><button class="btn sm" data-hook="news-alert">自選有新公告就提醒我</button><span class="spacer"></span><span class="muted" id="nw-n"></span></div><div class="card" id="nw-list"><p class="muted">讀取中…</p></div></div>`;
   const all = (await news()).filter(n => byCode.has(n.code)), box = root.querySelector('#nw-list');
   const draw = () => {
     const l = filterNews(all, nf, byCode, watchCodes());
@@ -107,6 +109,7 @@ export async function renderNews(root, { news, byCode, watchCodes }) {
     box.innerHTML = l.length ? `<ul class="news wide">${l.slice(0, nf.n).map((n, i) => `${i && l[i - 1].date === n.date ? '' : `<li class="day">${esc(n.date)}</li>`}<li data-hook="news-row" data-code="${esc(n.code)}"><time>${esc(n.time)}</time><a href="#/fund/${esc(n.code)}">${logo(n.code, byCode.get(n.code).name, 'sm')}<b>${esc(n.code)}</b> ${esc(byCode.get(n.code).name)}</a><span lang="zh-Hant">${esc(n.title)}</span></li>`).join('')}</ul>${l.length > nf.n ? '<button class="btn" id="nw-more">看更多</button>' : ''}` : `<p class="muted">${all.length ? '沒有符合的公告。' : '還沒有公告資料，等下一次每日更新後就會出現。'}</p>`;
     const m = box.querySelector('#nw-more'); if (m) m.onclick = () => { nf.n += 200; draw(); };
   };
+  root.querySelector('[data-hook="news-alert"]').onclick = () => { try { alerts.addNews('*', '', snapshot.date, { news: all, watch: watchCodes() }); toast('已加入，在「警示」頁可以關掉'); } catch (err) { toast(err.message, true); } };
   root.querySelector('#nw-q').oninput = e => { nf.q = e.target.value; nf.n = 120; draw(); };
   root.querySelector('#nw-w').onchange = e => { nf.watch = e.target.checked; nf.n = 120; draw(); };
   draw();

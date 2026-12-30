@@ -3,6 +3,8 @@
 -- 要先跑過 schema.sql 和 002_user_docs.sql。用法一樣：SQL Editor 貼上 → Run。
 -- 可以重複執行，不會動到既有的資料、金鑰和會員的設定。還沒跑之前網站照常運作，只是看不到寄信開關。
 --
+-- 注意：跑過 007_mail_strategies.sql 之後如果又重跑這一份，要再跑一次 007，不然策略警示又不會寄。
+--
 -- 寄信程式 (mailer/send.py，在 GitHub Actions 跑) 不用 service_role / secret key。
 -- 它只有一把自己的金鑰，只能呼叫下面三個 mail_* 函式，看得到的只有：
 --   有打開寄信、帳號沒停用的會員的信箱、警示、自選清單。改得了的只有寄信進度。

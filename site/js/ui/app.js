@@ -176,15 +176,17 @@ function route() {
     season() {
       let c = code || current || defaultCode();
       if (!byCode.has(c) && !US_CODE.test(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
-      const mine = watchCodes().slice(0, 10).map(w => ({ code: w, name: byCode.get(w).name })), us = getUsList().slice(0, 10).map(w => ({ code: w, name: w }));
-      const draw = name => renderSeason(root, { code: c, name, byCode, loadStock: data.stock, others: [...mine, ...us] });
+      const draw = name => renderSeason(root, { code: c, name, byCode, loadStock: data.stock, others: bothLists() });
       if (byCode.has(c)) draw(byCode.get(c).name);
       else data.usQuotes().then(q => { if (location.hash === hash) draw(q.by.get(c)?.name || c); });
     },
     dca() {
       let c = code || current || defaultCode();
-      if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
-      renderDca(root, { code: c, byCode, find: q => findStocks(stocks, q), loadStock: data.stock, refs: data.refs, others: watchCodes() });
+      if (!byCode.has(c) && !US_CODE.test(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
+      let us = [];
+      const draw = name => renderDca(root, { code: c, name, byCode, find: q => findAll(stocks, us, q), loadStock: data.stock, refs: data.refs, fx: data.fx, others: bothLists() });
+      if (byCode.has(c)) { draw(byCode.get(c).name); data.usQuotes().then(q => { us = q.list; }); }
+      else data.usQuotes().then(q => { us = q.list; if (location.hash === hash) draw(q.by.get(c)?.name || c); });
     },
     us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours, byCode, watch: getUsList }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
@@ -214,7 +216,7 @@ function drawPaper(code = null) {
 function drawAlerts() {
   let us = [];
   data.usQuotes().then(q => { us = q.list; });
-  renderAlerts(views.alerts, { byCode, snapshot, find: q => findAll(stocks, us, q), mailCard: renderMailCard, strategies: strategyAlerts.saved, onStrategies: strategyAlerts.onSaved, us: data.usQuotes });
+  renderAlerts(views.alerts, { byCode, snapshot, find: q => findAll(stocks, us, q), mailCard: renderMailCard, strategies: strategyAlerts.saved, onStrategies: strategyAlerts.onSaved, us: data.usQuotes, news: data.news });
 }
 function drawHoldings(code = null) {
   if (code) history.replaceState(null, '', '#/holdings');      // 代號只用來填表單，不留在網址
@@ -236,12 +238,14 @@ function drawAlertCount() {
 // 策略警示要跑回測引擎，一次只能跑一個。使用者可能正在回測的時候先不查，免得把他的停掉
 const scanStrategy = a => (['strategy', 'paper'].includes(parseRoute(location.hash).page) ? null : strategyAlerts.scan(a, { base: new URL(data.BASE, document.baseURI).href, date: snapshot.date }));
 // 檢查警示：開網站時一次，登入後雲端的警示載進來再一次
+/** 自選，台股在前、美股在後，給可以直接換一檔的頁面用 */
+function bothLists() { return [...watchCodes().slice(0, 10).map(w => ({ code: w, name: byCode.get(w).name })), ...getUsList().slice(0, 10).map(w => ({ code: w, name: w }))]; }
 let checking = Promise.resolve();
 function checkAlerts() {
   if (!snapshot) return;
   const run = async scan => {
     const usToo = alerts.getAll().some(a => a.on && isUs(a.code)) && await data.usQuotes();
-    const n = await alerts.checkAll({ snapshot, byCode, loadStock: data.stock, us: usToo && { date: usToo.date, doc: data.us }, scan });
+    const n = await alerts.checkAll({ snapshot, byCode, loadStock: data.stock, us: usToo && { date: usToo.date, doc: data.us }, scan, news: data.news });
     drawAlertCount();
     if (n) toast(`有 ${n} 個警示觸發了，在「警示」頁`);
   };

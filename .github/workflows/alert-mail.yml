@@ -24,7 +24,7 @@ jobs:
     # 一晚跑好幾次也不會重複寄：每個會員每個交易日只登記一次 (mail_claim)。
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.display_title == '每晚自動更新')))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +36,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      # 策略警示要用全部歷史，美股警示要用美股的股價。跟 pages.yml 一樣現做，不存進 git。做不出來只影響那幾種警示
+      - run: python3 -m fetcher.bundle
+        continue-on-error: true
+      - run: python3 -m fetcher.iex.build site/data/us
+        continue-on-error: true
+      # 會員寫的策略只在這個容器裡跑（mailer/scan.mjs）：沒有網路，也看不到下面的密碼。先下載好，跑的時候不准再下載
+      - run: docker pull --quiet node:22-slim
+        continue-on-error: true
       - name: Send
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}

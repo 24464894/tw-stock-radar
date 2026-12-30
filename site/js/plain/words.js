@@ -19,8 +19,8 @@ export const WORDS = [
   ['join', null, /和|與|跟|及|也|&|and\b|plus\b|as well as\b/iy],
   ['all', null, /都|皆|均(?![線量價])|全都|一起|同步|both\b|all\b/iy],
   ['or', null, /或者?是?|還是|or\b|either\b/iy],
-  ['not', null, /不要|不含|不包括|不想要|不是|排除|剔除|扣掉|扣除|去掉|避開|除了|非(?!常)|沒有|沒|無|不|not\b|no\b|without\b|exclud(?:e|es|ing)\b|except\b|non-?/iy],
-  ['skip', null, /\s+|[()（）「」『』"'“”:：.·*\/|[\]]+|請|麻煩|幫我|幫忙|給我|替我|我想要?|我要|想要|想|我|你|列出來?|列|顯示|找出?|找到|篩選?|選出?|選股|挑出?|挑|看看?|有哪些|哪些|哪幾檔|哪|有什麼|什麼|條件|符合|目前|現在|當下|最近|最新|今天|今日|當天|當日|本日|近期|近|過去|前(?=\d|[一二三五六十])|的|之|了|呢|嗎|吧|啊|喔|個股|股票|公司|標的|類股|類|族群|概念(?=[,、。]|$)|這種|那種|這些|那些|一些|一點|些|支|檔|隻|只要|只|就|要|是|為|在|有|每[天日]|每|平常|再|最後|即將|快要|快|到達|達到?|呈現?|出現|正在|正|持續|已經|已|又|很|非常|比較|更|股|值|處於|維持|保持|能夠?|可以|被|數字|水準|幅度|比率|程度|台股|臺股|台灣|臺灣|stocks?\b|shares?\b|compan(?:y|ies)\b|names?\b|with\b|that\b|which\b|whose\b|whos?e?\b|where\b|are\b|is\b|be\b|being\b|been\b|the\b|an?\b|have\b|has\b|having\b|its?\b|their\b|they\b|show\b|find\b|list\b|give\b|get\b|me\b|my\b|i\b|want\b|need\b|looking\b|screen\b|please\b|of\b|in\b|on\b|at\b|for\b|by\b|from\b|than\b|today\b|now\b|currently\b|current\b|latest\b|recent(?:ly)?\b|last\b|past\b|over the\b|any\b|some\b|only\b|just\b|must\b|should\b|ratio\b|value\b|level\b|taiwan(?:ese)?\b|day'?s\b|net\b|as\b/iy],
+  ['not', null, /不要|不含|不包括|不想要|不是|排除|剔除|扣掉|扣除|去掉|避開|除了|非(?!常)|除外|以外|之外|沒有|沒|無|不|not\b|no\b|without\b|exclud(?:e|es|ing)\b|except\b|non-?/iy],
+  ['skip', null, /\s+|[()（）「」『』"'“”:：.·*\/|[\]]+|請|麻煩|幫我|幫忙|給我|替我|我想要?|我要|想要|想|我|你|列出來?|列|顯示|找出?|找到|篩選?|選出?|選股|挑出?|挑|看看?|有哪些|哪些|哪幾檔|哪|有什麼|什麼|條件|符合|目前|現在|當下|最近|最新|今天|今日|當天|當日|本日|近期|近|過去|前(?=\d|[一二三五六十])|的|之|了|呢|嗎|吧|啊|喔|個股|股票|公司|標的|類股|類|族群|概念(?=[,、。]|$)|這種|那種|這些|那些|一些|一點|些|支|檔|隻|只要|只|就|要|是|為|在|有|每[天日]|每|平常|再|最後|剛剛|剛(?!好)|即將|快要|快|到達|達到?|呈現?|出現|正在|正|持續|已經|已|又|很|非常|比較|更|股|值|處於|維持|保持|能夠?|可以|被|數字|水準|幅度|比率|程度|台股|臺股|台灣|臺灣|stocks?\b|shares?\b|compan(?:y|ies)\b|names?\b|with\b|that\b|which\b|whose\b|whos?e?\b|where\b|are\b|is\b|be\b|being\b|been\b|the\b|an?\b|have\b|has\b|having\b|its?\b|their\b|they\b|show\b|find\b|list\b|give\b|get\b|me\b|my\b|i\b|want\b|need\b|looking\b|screen\b|please\b|of\b|in\b|on\b|at\b|for\b|by\b|from\b|than\b|today\b|now\b|currently\b|current\b|latest\b|recent(?:ly)?\b|last\b|past\b|over the\b|any\b|some\b|only\b|just\b|must\b|should\b|ratio\b|value\b|level\b|taiwan(?:ese)?\b|day'?s\b|net\b|as\b/iy],
 
   // ---------- 市場、自選 ----------
   ['market', 'all', /上市(?:和|與|跟|、|及)?上?櫃/iy],
@@ -59,7 +59,8 @@ export const WORDS = [
   dir(-1, 'trade', /賣超|淨賣超?|賣出|賣|減碼|調節|(?:net )?(?:selling|sold|sells?|sellers?)\b/iy),
   ['flat', null, /買賣超|每?週?增減|變化/iy],
   sub('move', /漲跌幅?|(?:price )?change\b/iy),
-  dir(1, 'inc', /增加|上升|成長率?|增長|變多|大增|增|放大|提高|increas(?:e|es|ed|ing)\b|gr(?:ow(?:s|ing|th)?|ew)\b|rising\b|rises?\b|up\b/iy),
+  dir(1, 'inc', /增加|上升|成長率?|增長|變多|大增|增|放大|提高|increas(?:e|es|ed|ing)\b|gr(?:ow(?:s|ing|th)?|ew)\b|rising\b|rises?\b/iy),
+  ['dir', { v: 1, how: 'inc', x_up: true }, /up\b/iy],
   dir(-1, 'inc', /減少|下降|衰退|下滑|變少|大減|減|縮小|萎縮|decreas(?:e|es|ed|ing)\b|declin(?:e|es|ed|ing)\b|falling\b|falls?\b|shrinking\b|down\b/iy),
   dir(1, 'price', /上漲|漲幅|收漲|漲|gain(?:s|ed|ing)?\b/iy),
   dir(-1, 'price', /下跌|跌幅|收跌|跌|drop(?:s|ped|ping)?\b|lost\b/iy),
@@ -69,9 +70,9 @@ export const WORDS = [
   ['cont', null, /連續|連|(?:in a|a) row\b|straight\b|consecutive\b/iy],
 
   // ---------- 股價和量 ----------
-  sub('close', /(?:股價|收盤價?|價格|現價|價位|成交價)|(?:share |stock |closing )?priced?\b|close\b/iy),
+  sub('close', /(?:股價|收盤價?|價格|現價|價位|成交價|價(?=[<>=≥≤大小高低在]))|(?:share |stock |closing )?priced?\b|close\b/iy),
   sub('volume', /成交量|交易量|日成交量|成交張數|量能|量|volume\b/iy),
-  sub('vol_ma20', /(?:20日|二十日|月)?均量(?![\d])|(?:20日|二十日|月)平均(?:成交)?量|平均(?:成交)?量|average volume\b|avg volume\b|(?:the |its )?average\b|20-?day (?:average|avg) volume\b/iy),
+  sub('vol_ma20', /(?:20日|二十日|月)?均量|(?:20日|二十日|月)平均(?:成交)?量|平均(?:成交)?量|average volume\b|avg volume\b|(?:the |its )?average\b|20-?day (?:average|avg) volume\b/iy),
   sub('vol_ratio', /量比|relative volume\b/iy),
   sub('value', /成交值|成交金額|成交額|日成交值|turnover\b/iy),
   sub('amplitude', /當日振幅|振幅|day(?:'s)? range\b|intraday range\b/iy),
@@ -116,7 +117,7 @@ export const WORDS = [
   sig('rsiLow', /RSI ?(?:超賣|過低)|超賣|(?:RSI )?oversold\b/iy), sig('rsiHigh', /RSI ?(?:超買|過熱)|超買|過熱|(?:RSI )?overbought\b/iy),
 
   // ---------- 訊號、型態 ----------
-  sig('break20', /(?:突破|創|過)前?(?:20|二十)日(?:的)?(?:新高|高點|最高點?|高)|(?:breaks?|new) (?:the )?(?:prior )?20-?day high\b/iy),
+  sig('break20', /(?:20|二十)日新高|(?:突破|創|過)前?(?:20|二十)日(?:的)?(?:新高|高點|最高點?|高)|(?:breaks?|new) (?:the )?(?:prior )?20-?day high\b/iy),
   sig('high60', /創?(?:60|六十)日新高|創一季新高|突破(?:60|六十)日(?:高點|最高點?|高)|(?:new |breaks? )60-?day high\b/iy),
   sig('low60', /創?(?:60|六十)日新低|創一季新低|跌破(?:60|六十)日(?:低點|最低點?|低)|(?:new |breaks? )60-?day low\b/iy),
   sig('high', /創?(?:波段|近期)?新高|(?:at )?new highs?\b/iy), sig('low', /創?(?:波段|近期)?新低|(?:at )?new lows?\b/iy),
@@ -174,11 +175,11 @@ export const WORDS = [
   nope('otherMa', /(?:\d+|[一二三四六七八九十]+)日均線|MA ?\d+|週線|周線/iy), nope('otherAvgVol', /(?:\d+|[一二三四五六七八九十]+)日(?:平?均|平均成交)量/iy),
   nope('maSlope', /(?:月線|季線|均線)?(?:向上|上揚|翻揚|走揚|向下|下彎|走平)|trending (?:up|down)\b/iy),
   nope('maDist', /(?:距離|離|靠近|接近|貼近)(?:月線|季線|均線|(?:\d+|[一二三四五六七八九十]+)日(?:均線|線))/iy),
-  nope('longHigh', /創?(?:歷史|一年|1年|今年|52週|52周|半年|三年|3年|五年|5年)(?:的)?(?:新高|高點|最高|新低|低點|最低)|(?:all-?time|52-?week|1-?year) (?:highs?|lows?)\b/iy, true),
+  nope('longHigh', /創?(?:\d+|[一二三四五六七八九十]+)(?:日|天|週|個?月)新[高低]|創?(?:歷史|一年|1年|今年|52週|52周|半年|三年|3年|五年|5年)(?:的)?(?:新高|高點|最高|新低|低點|最低)|(?:all-?time|52-?week|1-?year) (?:highs?|lows?)\b/iy, true),
   nope('broker', /主力|分點|券商分點|隔日沖|八大(?:官股)?|官股|broker branches\b/iy), nope('insider', /董監(?:事)?(?:持股|質押)?|大股東質押|內部人|insiders?\b/iy),
   nope('foreignHold', /外資(?:的)?持股(?:比例|比率|比重)?|投信(?:的)?持股(?:比例|比率|比重)?|foreign ownership\b/iy),
   nope('balance', /負債比?率?|流動比率?|速動比率?|存貨|現金流量?|自由現金流量?|應收帳款|ROA|資產報酬率?|股本|合約負債|資本支出|利息保障倍數|debt(?:[- ]to[- ]equity)?\b|free cash flow\b|cash flow\b|inventor(?:y|ies)\b/iy),
-  nope('other', /(?:週轉|換手)率?|融資(?:使用|維持)率|每股(?:淨值|營收)|(?:外資|投信|主力)成本|成本價|β|beta\b|turnover rate\b/iy), nope('divHistory', /連續配[息股]|配息(?:率|年數|穩定)?|填息(?:天數|率)?|填權息?|(?:現金)?股利|股票股利|現金股息|每年配息|季配息?|月配息?|年配|半年配|payout(?: ratio)?\b/iy, true),
+  nope('other', /(?:週轉|換手)率?|融資(?:使用|維持)率|每股(?:淨值|營收)|(?:外資|投信|主力)成本|成本價|當沖(?:比率?|率)?|β|beta\b|turnover rate\b/iy), nope('divHistory', /連續配[息股]|配息(?:率|年數|穩定)?|填息(?:天數|率)?|填權息?|(?:現金)?股利|股票股利|現金股息|每年配息|季配息?|月配息?|年配|半年配|payout(?: ratio)?\b/iy, true),
   nope('forecast', /預估|預期|展望|目標價|法說會?|評等|本益成長比|PEG\b|forward\b|estimated?\b|price targets?\b|guidance\b/iy, true),
   nope('past', /去年|前年|上個月|上月|上週|上周|昨天|昨日|前天|上一?季|前一?季|(?:19|20)\d\d年|(?:1[0-2]|[1-9])月(?:份)?(?!線)|第[一二三四1-4]季|Q[1-4]\b|yesterday\b|last (?:year|month|week|quarter)\b/iy, true),
   nope('calendar', /(?:本|這)(?:週|個?月|季|年)|今年(?:以來|來)?|年初(?:至今|以來|到現在)|this (?:week|month|quarter|year)\b|YTD\b|year[- ]to[- ]date\b/iy, true),
@@ -186,7 +187,7 @@ export const WORDS = [
   nope('versus', /同業|同產業|產業平均|行業平均|平均(?=[,、。]|$)|大盤|加權指數|的(?:\d+|[一二兩三四五])倍(?=的)|peers?\b|sector average\b|industry average\b|the market\b/iy, true),
   nope('theme', /(?:AI|人工智慧|電動車|機器人|低軌衛星|衛星|散熱|CPO|矽光子|CoWoS|伺服器|蘋果|特斯拉|輝達|軍工|重電|5G|元宇宙|資安|PCB|記憶體|被動元件|封測|晶圓代工|IC設計)(?:概念)?(?:股|供應鏈|題材)?|供應鏈|題材股?|概念股?|(?:AI|EV|robotics?|apple|tesla|nvidia) (?:supply chain|theme|related)\b/iy),
   nope('limit', /漲停板?|跌停板?|鎖漲停|limit[- ](?:up|down)\b/iy), nope('us', /美股|美國股票|US stocks?\b/iy), nope('emerging', /興櫃/iy), nope('holdings', /(?:我的)?(?:持股|庫存)(?=$|[,、。裡中的])|my holdings\b/iy),
-  nope('intraday', /盤中|即時|分K|分鐘(?:線|K)|當沖|週K|月K|intraday\b|real-?time\b/iy, true), nope('news', /新聞|利多|利空|公告|news\b/iy),
+  nope('intraday', /盤中|即時|分K|分鐘(?:線|K)|週K|月K|intraday\b|real-?time\b/iy, true), nope('news', /新聞|利多|利空|公告|news\b/iy),
 ];
 
 /** 產業的俗稱 → 資料裡的產業名稱長什麼樣。broad 是那個產業比他說的還大 */

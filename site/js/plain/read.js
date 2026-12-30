@@ -134,6 +134,7 @@ function resolve(id, g, unit) {
   });
   if (id === 'margin' && unit === 'pct') return ok('margin_cap');
   if (['short', 'sbl'].includes(id) && (g.dir || g.flat)) return unit === 'pct' ? no(SAY.unit(FIELD[`${id}_chg`].label, UNIT.lot)) : span([1], () => ok(`${id}_chg`, [], flip));
+  if (['big1000', 'big400', 'retail'].includes(id) && g.dir && days === 5) g = { ...g, days: null };          // 集保每週公布一次
   if (g.days && id !== 'exdiv') return no(NOPE.years[0]);
   if (['big1000', 'big400', 'retail'].includes(id)) return ok(g.dir || g.flat ? `${id}_chg` : id, id === 'big1000' && !g.exact ? [SAY.big1000] : id === 'retail' && !g.exact ? [SAY.retail] : [], g.dir ? flip : 1);
   if (id === 'holders_n' && (g.dir || g.flat)) return ok('holders_chg', [], flip);
@@ -182,6 +183,7 @@ const SIGNAL = {
   spike: () => [[num('vol_ratio', '>', 1.5)], SAY.spike], upMargin: () => [[num('chg_pct', '>', 0), num('margin_chg', '<', 0)]], marginSwap: () => [[num('margin_chg', '<', 0), num('short_chg', '>', 0)]],
   gapUp: () => [[num('gap', '>', 0)]], gapDown: () => [[num('gap', '<', 0)]], underBook: () => [[num('pb', '<', 1)]], profit: () => [[num('eps_ytd', '>', 0)], SAY.profit], loss: () => [[num('eps_ytd', '<', 0)], SAY.loss],
 };
+const HIGHS = ['break20', 'high60', 'low60', 'high', 'low'];
 const signal = id => (SIGNAL[id] ? SIGNAL[id]() : [[is(id)]]);
 const CROSS = { kd: ['kd_golden', 'kd_death'], k: ['kd_golden', 'kd_death'], macd: ['macd_golden', 'macd_death'], dif: ['macd_golden', 'macd_death'] };
 
@@ -209,6 +211,11 @@ export function read(text, { industries = [] } = {}) {
     if (seg.some(t => t.kind === 'or')) { add('no', ...range(seg), { notes: [SAY.or] }); prev = null; continue; }
     const mod = seg.find(t => t.kind === 'nope' && t.mod);
     if (mod) { add('no', ...range(seg), { notes: [NOPE[mod.id][0]], picks: NOPE[mod.id][1] }); prev = null; continue; }
+    // 「金融股不要」「處置股以外」：不要的是前面整段
+    if (seg.length > 1 && seg.at(-1).kind === 'not') {
+      const etf = seg.length === 2 && /^ETF$/.test(seg[0].name || '');
+      add(etf ? 'ok' : 'no', ...range(seg), etf ? { conds: [num('mcap', '>', 0)], notes: [SAY.noEtf] } : { notes: [SAY.not] }); prev = null; continue;
+    }
     // 「外資、投信都買超」：前一段只有名稱，跟後面同一類的合在一起
     const next = segs[n + 1];
     if (next && seg.every(t => ['sub', 'join', 'all'].includes(t.kind)) && !joinsBack(seg) && together(seg, next)) { next.unshift(...seg, { kind: 'join', from: seg.at(-1).to, to: seg.at(-1).to }); continue; }
@@ -250,6 +257,8 @@ export function read(text, { industries = [] } = {}) {
           g = fresh(); i = i + (cut > 0 ? cut - (rest.length - (seg.length - i)) : seg.length) - 1; prev = null; break;
         }
         case 'sig': {
+          // 「營收創新高」說的不是股價。沒有隔開又分不出來時，要先問
+          if (HIGHS.includes(t.id) && g.sub.length && g.sub.some(x => x.id !== 'close')) { const all = closed() ? [t] : [...g.all, t]; if (closed()) flush(); g = fresh(); add('ask', ...range(all), { notes: [SAY.whoseHigh], picks: [t.id.startsWith('low') ? SAY.priceLow : SAY.priceHigh] }); prev = null; break; }
           if (g.sub.length === 1 && ['close', 'volume'].includes(g.sub[0].id) && g.all.length === 1) { const s0 = g.sub[0]; g = fresh(); sign([s0, t], t); } else { flush(); sign([t], t); }
           break;
         }
@@ -258,7 +267,7 @@ export function read(text, { industries = [] } = {}) {
           if (g.sub.length || g.items.length) {
             const wants = lastCmp?.kind === 'cmp' && !lastCmp.post && !g.rhs.length;
             const priced = !g.sub.length && g.items.some(x => x.kind === 'num' && x.unit === 'yuan' && !x.big) && !wants;
-            if (wants && (g.sub.length || lastCmp.on)) { g.rhs.push(t); put(); break; }
+            if (wants && (g.sub.length || lastCmp.on || MA[t.id])) { g.rhs.push(t); put(); break; }
             if (g.rhs.length && MA[t.id] && MA[g.rhs.at(-1).id] && after?.kind !== 'cmp') { g.rhs.push(t); put(); break; }
             if (g.cross && Math.abs(g.cross) === 2 && MA[t.id]) { g.rhs.push(t); put(); break; }
             if (t.id === 'vol_ma20' && g.sub.at(-1)?.id === 'volume' && lastCmp?.unit === 'x') { put(); break; }         // 2x average volume
@@ -272,10 +281,11 @@ export function read(text, { industries = [] } = {}) {
           g.items.push(t); put(); break;
         }
         case 'num': case 'days': case 'between': case 'to': case 'about': {
-          if (t.kind === 'num' && ['to', 'join'].includes(after?.kind) && seg[i + 2]?.kind === 'num' && (after.kind === 'to' || g.items.some(x => x.kind === 'between'))) {
-            const hi = seg[i + 2], lo = t.unit ? t : { ...t, unit: hi.unit, v: hi.big && !t.big ? t.v * scaleOf(hi) : t.v, big: t.big || hi.big };
-            if (closed()) flush();
-            const r = { kind: 'range', lo, hi, from: t.from, to: hi.to }; g.items.push(r); g.all.push(r); i += 2; break;
+          const far = seg[i + 2], day = far?.kind === 'days', pairs = ['num', 'days'].includes(t.kind) && (far?.kind === 'num' || day) && (t.kind === 'num' ? !day || !t.unit : day);
+          if (pairs && ['to', 'join'].includes(after?.kind) && (after.kind === 'to' || g.items.some(x => x.kind === 'between'))) {
+            const asNum = x => (x.kind === 'days' ? { ...x, kind: 'num', v: x.n, unit: null } : x), hi = asNum(far), first = asNum(t), lo = day ? first : t.unit ? t : { ...t, unit: hi.unit, v: hi.big && !t.big ? t.v * scaleOf(hi) : t.v, big: t.big || hi.big };
+            if (closed() && !(day && g.streak && !g.items.length)) flush();
+            const r = { kind: 'range', lo, hi, day, from: t.from, to: hi.to }; g.items.push(r); g.all.push(r); i += 2; break;
           }
           if (t.kind === 'days' && !g.streak && g.dirTok?.how === 'trade' && !g.items.some(x => x.kind === 'num') && g.sub.length) { if (!g.items.length && after?.kind !== 'cont') g.loose = t; }
           else if (t.kind === 'days' && closed() && !g.streak && !(after?.kind === 'cont')) flush();
@@ -292,7 +302,8 @@ export function read(text, { industries = [] } = {}) {
         case 'sort': if (closed() && !g.super) { if (after?.kind === 'super') { g.super = after.x; put(); g.all.push(after); i++; break; } flush(); } g.sort = true; put(); break;
         case 'count': g.count = true; if (g.all.length) put(); else g.lone = t; break;
         case 'cont': if (closed() && (!g.dir || g.items.some(x => x.kind === 'num')) && !(g.items.at(-1)?.kind === 'num' && !g.items.at(-1).unit)) flush(); g.streak = true; put(); break;
-        case 'dir': if (g.dir ? g.dirTok.how !== t.how : g.sub.length && !g.streak && g.items.some(x => x.kind === 'num')) flush(); if (g.dir) { put(); break; } g.dir = t.v; g.dirTok = t; put(); break;
+        case 'dir': if (t.x_up && g.items.at(-1)?.kind === 'num' && g.sub.length && !g.items.some(x => x.kind === 'cmp')) { g.items.push({ kind: 'cmp', op: '>=', post: true }); put(); break; }          // ROE 15 up
+          if (g.dir ? g.dirTok.how !== t.how : g.sub.length && !g.streak && g.items.some(x => x.kind === 'num')) flush(); if (g.dir) { put(); break; } g.dir = t.v; g.dirTok = t; put(); break;
         case 'flat': g.flat = true; put(); break;
         case 'double': if (closed()) flush(); g.dir = 1; g.dirTok = t; g.items.push({ ...t, kind: 'num', v: 100, unit: 'pct' }); put(); break;
         case 'cross': g.cross = t.x; put(); break;
@@ -323,9 +334,9 @@ export function read(text, { industries = [] } = {}) {
     if (g.odd?.length) {
       const at = g.sub[0]?.from, near = g.sub.length ? g.odd.filter(t => t.to >= at - 1) : g.odd;
       if (near.length) {
-        const a = Math.min(from, near[0].from), odd = near.map(t => place(t.from, t.to).text).join(''), rest = near.reduceRight((str, t) => (t.from >= from ? str.slice(0, pos[t.from] - pos[from]) + str.slice(pos[t.to - 1] + 1 - pos[from]) : str), here);
+        const a = Math.min(from, near[0].from), z = Math.max(to, near.at(-1).to), odd = near.map(t => place(t.from, t.to).text).join(''), rest = near.reduceRight((str, t) => (t.from >= from ? str.slice(0, pos[t.from] - pos[from]) + str.slice(pos[t.to - 1] + 1 - pos[from]) : str), here);
         for (const t of near) left.splice(left.indexOf(t), 1);
-        add(g.sub.length && full(g) ? 'ask' : 'unused', a, to, { notes: [g.sub.length && full(g) ? SAY.compound(odd, rest) : SAY.unknown], picks: g.sub.length && full(g) ? [[SAY.onlyThis(rest), rest]] : [] });
+        add(g.sub.length && full(g) ? 'ask' : 'unused', a, g.sub.length && full(g) ? to : z, { notes: [g.sub.length && full(g) ? SAY.compound(odd, rest) : SAY.unknown], picks: g.sub.length && full(g) ? [[SAY.onlyThis(rest), rest]] : [] });
         prev = null; return null;
       }
     }
@@ -336,7 +347,7 @@ export function read(text, { industries = [] } = {}) {
     if (count) items = items.map(t => (t.kind === 'days' ? { ...t, kind: 'num', v: t.n, unit: null } : t));
     else {
       const d = items.filter(t => t.kind === 'days'); items = items.filter(t => t.kind !== 'days');
-      if (d.length > 1) return fail('no', SAY.unclear);
+      if (d.length > 1 || items.some(t => t.day)) return fail('no', SAY.unclear);
       if (d.length) { g.days = d[0].n; if (!d[0].plain) notes.push(SAY.days(place(d[0].from, d[0].to).text, d[0].n)); }
     }
     items = items.filter(t => t.kind !== 'to');
@@ -418,6 +429,7 @@ export function read(text, { industries = [] } = {}) {
       if (pend && tail) { if (pend.op[0] !== tail.op[0]) return fail('no', SAY.unclear); if (tail.op.length > 1) op = tail.op; }
       bounds.push({ ...t, op, cross: (pend || tail)?.cross }); pend = null;
     }
+    if (bounds.length > 1 && bounds.some(b => !b.op)) return fail('no', SAY.unclear);
     if (pend) return fail('ask', picksOf.length ? SAY.needNumber : SAY.needNumberFree, picksOf);
     for (const b of bounds) if (!b.unit && b.v >= 1e8 && dimOf(resolve(first.id, g, null).keys?.[0]) !== 'yi') b.unit = 'yuan';          // 「成交量大於 5 億」寫的是錢
     const unit = bounds[0]?.unit || null;

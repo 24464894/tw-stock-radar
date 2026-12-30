@@ -134,7 +134,6 @@
  "本站只有 5、10、20、60 日均線，還沒有半年線和年線": "This site has 5, 10, 20 and 60-day moving averages, not longer ones yet",
  "本站只有 5、10、20、60 日均線": "This site only has 5, 10, 20 and 60-day moving averages",
  "本站只有 20 日均量": "This site only has the 20-day average volume",
- "還不能用均線往上或往下當條件，可以改用均線的高低": "You can't screen by the direction of a moving average yet. Compare two averages instead",
  "離均線多遠要用乖離率：正的在均線上面，負的在下面": "Use the distance from MA20: positive is above the average, negative is below",
  "本站的新高、新低只有 20 日和 60 日的": "This site only has 20-day and 60-day highs and lows",
  "本站沒有主力和分點資料，可以看大戶持股": "This site has no data on major players or broker branches. You can use large holders instead",
@@ -232,5 +231,9 @@
  "倍": "multiples",
  "人": "people",
  "天": "days",
- "數字": "a plain number"
+ "數字": "a plain number",
+ "本站的新高、新低只有股價的": "Highs and lows here are only for the share price",
+ "股價創 60 日新高": "new 60-day high",
+ "股價創 60 日新低": "new 60-day low",
+ "還不能用往上、往下當條件，可以改用均線的高低": "You can't screen by direction yet. Compare two moving averages instead"
 }

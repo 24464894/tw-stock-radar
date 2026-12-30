@@ -27,6 +27,11 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: python3 -m fetcher.iex.splits
+      # 美股財報，一個星期抓一次，也是 SEC 的公開資料。失敗就留著上次的
+      - name: Financial statements
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python3 -m fetcher.iex.fin
       # 有一天失敗時，其他抓到的日子還是要存
       - name: Commit data
         if: ${{ !cancelled() }}

@@ -88,6 +88,24 @@ def index(daily: dict, splits: list[dict] = ()) -> dict:
     return {"date": daily["days"][-1], "stocks": out, "splits": [[x["code"], x["date"], x["factor"]] for x in splits if x["code"] in have]}
 
 
+def reports(doc: dict, index: dict) -> dict[str, dict]:
+    """每檔股票一個財報小檔 (us/fin/代號.json)，打開那一檔才下載。doc 是 fin.py 存的 us-data/fin.json。
+    many：同一家公司有好幾種股票（波克夏 A、B 股），每股盈餘對不上股價，不能算本益比。
+    split：最後一次季報以後拆過股，申報的每股盈餘還是舊的，也不能算。"""
+    have, out = {s["code"] for s in index["stocks"]}, {}
+    kinds = {}
+    for code, cik in doc["codes"].items():
+        kinds.setdefault(cik, []).append(code)
+    for code, cik in doc["codes"].items():
+        f = doc["firms"].get(str(cik))
+        if code not in have or not f:
+            continue
+        last = f["q"][-1][0] if f["q"] else f["y"][-1][0]
+        out[code] = {"code": code, "cik": cik, "date": doc["date"], **f, **({"many": True} if len(kinds[cik]) > 1 else {}),
+                     **({"split": True} if any(c == code and d > last for c, d, _ in index["splits"]) else {})}
+    return out
+
+
 def main(argv: list[str]) -> None:
     out = Path(argv[0])
     names = json.loads((Path(__file__).parent / "names.json").read_text(encoding="utf-8"))
@@ -95,8 +113,14 @@ def main(argv: list[str]) -> None:
     splits = json.loads(book.read_text(encoding="utf-8"))["splits"] if book.exists() else []
     daily, m30 = build(latest(int(argv[1]) if len(argv) > 1 else DAYS), names, splits)
     out.mkdir(parents=True, exist_ok=True)
-    for name, doc in (("daily.json", daily), ("m30.json", m30), ("index.json", index(daily, splits))):
+    small = index(daily, splits)
+    for name, doc in (("daily.json", daily), ("m30.json", m30), ("index.json", small)):
         (out / name).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    fin = STORE / "fin.json"
+    if fin.exists():
+        (out / "fin").mkdir(exist_ok=True)
+        for code, doc in reports(json.loads(fin.read_text(encoding="utf-8")), small).items():
+            (out / "fin" / f"{code}.json").write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
     print(f"{len(daily['stocks'])} of {daily['seen']} symbols, {daily['days'][0]}..{daily['days'][-1]}")
 
 

@@ -277,3 +277,11 @@ table.users td.actions { display: flex; gap: var(--gap-2); }
 @media (max-width: 760px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
 .quick label { display: inline-flex; align-items: center; gap: var(--gap-3); }
 .quick input { width: 84px; }
+/* 用一句話選股 */
+.pl-form { display: flex; gap: var(--gap-3); margin-bottom: var(--gap-3); } .pl-form input { flex: 1; min-width: 0; height: 38px; font-size: var(--fs-6); } .pl-form .btn { white-space: nowrap; }
+#plain { margin-bottom: var(--gap-7); } .pl-try { align-items: center; }
+.pl-read { margin: var(--gap-5) 0 0; padding: var(--gap-4) var(--gap-6); border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--bg-2); } .pl-read p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2) var(--gap-5); margin: 0 0 var(--gap-3); } .pl-read[data-left]:not([data-left="0"]) p b:first-child { color: var(--code-num); }
+.pl-read ul { list-style: none; margin: 0; padding: 0; } .pl-read li { display: grid; grid-template-columns: minmax(150px, 260px) 1fr; gap: var(--gap-1) var(--gap-6); padding: var(--gap-3) 0; border-top: 1px solid var(--line-2); } .pl-read li > div { min-width: 0; }
+.pl-say { color: var(--text-2); overflow-wrap: anywhere; } .pl-say i { display: inline-block; width: 18px; font-style: normal; font-weight: 800; color: var(--code-num); } .pl-read li.ok .pl-say i { color: var(--accent); }
+.pl-set { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gap-1) var(--gap-5); } .pl-set small, .pl-read li > div > small { color: var(--muted); } .pl-read li > div > small { display: block; } .pl-read li:not(.ok) > div > small { color: var(--text-2); font-size: var(--fs-4); } .pl-read .chips { margin-top: var(--gap-2); } .pl-read .chip-btn { background: var(--surface); }
+@media (max-width: 760px) { .pl-read li { grid-template-columns: 1fr; } .pl-read li > div { padding-left: 18px; } .pl-form input { font-size: 16px; } }

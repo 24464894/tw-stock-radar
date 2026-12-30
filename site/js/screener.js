@@ -1,14 +1,15 @@
 // 選股的計算：條件怎麼判斷、排序、存檔、匯出。畫面在 ui/screenerView.js。
-import { FIELDS, FIELD, PRESETS, COLUMN_SETS } from './fields.js';
+import { FIELDS, FIELD, PRESETS, COLUMN_SETS, INDUSTRY } from './fields.js';
 import * as store from './store.js';
 import { term, byTerm } from './i18n.js';
+import { read } from './plain/read.js';
+import { SAY } from './plain/say.js';
 
 export const OPS = ['>', '>=', '<', '<=', '='];
 const STORE_KEY = 'tw-stock-radar.conditions';
 const COLS_KEY = 'tw-stock-radar.screener-columns';
 
-// 「產業」不是數字欄位，用特別的條件存：{ field: '_industry', value: '半導體業' }
-export const INDUSTRY = '_industry';
+export { INDUSTRY };
 
 /** 把一個條件寫成人看得懂的字 */
 export function condText(c) {
@@ -78,6 +79,22 @@ export const QUICK = [
 /** v: { eps_ytd: '3', gm: '', … } → 條件 */
 export const quickConds = v => QUICK.filter(q => String(v[q.key] ?? '').trim() !== '' && Number.isFinite(Number(v[q.key]))).map(q => ({ field: q.key, op: '>=', value: Number(v[q.key]) }));
 
+/** 白話選股讀完的每一段，補上資料的情況：符合幾檔，哪些股票沒有這項資料。整個市場都還沒有值的條件不設 */
+export function checkParts(parts, rows) {
+  const has = (list, k) => list.filter(r => r[k] !== undefined && r[k] !== null).length, by = m => rows.filter(r => r.market === m);
+  for (const p of parts.filter(x => x.state === 'ok')) {
+    const keys = [...new Set([...p.conds.flatMap(c => [c.field, c.rhsField]), p.sort?.key])].filter(k => FIELD[k]?.type === 'num');
+    if (keys.some(k => !has(rows, k))) { Object.assign(p, { state: 'no', conds: [], sort: null, picks: [], notes: [SAY.wait] }); continue; }
+    for (const k of keys) {
+      const only = ['TWSE', 'TPEx'].filter(m => has(by(m), k)), n = has(rows, k);
+      const note = only.length === 1 && by(only[0]).length < rows.length ? SAY.only[only[0]] : n < rows.length * 0.9 ? SAY.some(n.toLocaleString(), rows.length.toLocaleString()) : null;
+      if (note && !p.notes.includes(note)) p.notes.push(note);
+    }
+    if (p.conds.length) p.count = rows.filter(r => p.conds.every(c => matches(r, c))).length;
+  }
+  return parts;
+}
+
 export function screen(rows, conds, market = 'all') {
   return rows.filter(r => (market === 'all' || r.market === market) && conds.every(c => matches(r, c)));
 }
@@ -139,6 +156,21 @@ export class Screener {
   /** 季報三格目前的值，讓輸入框跟條件一致 */
   quick() { return Object.fromEntries(QUICK.map(q => [q.key, this.conds.find(c => c.field === q.key && c.op === '>=' && !c.rhsField)?.value ?? ''])); }
   useQuick(v) { this.conds = quickConds(v); }
+  /**
+   * 白話選股：用一句話換掉目前的條件。回傳 { parts, done }，done 是有沒有設好任何一段；一段都沒有時，原來的條件不動。
+   * 市場和只看自選：句子有寫才改。上一句改過、這一句沒寫，就改回全部。
+   */
+  say(text) {
+    const r = read(text, { industries: this.industries }), parts = checkParts(r.parts, this.rows), good = parts.filter(p => p.state === 'ok'), sort = good.findLast(p => p.sort)?.sort;
+    if (!good.length) return { parts, done: false };
+    this.conds = cleanConds(r.conds.filter(c => good.some(p => p.conds.some(x => JSON.stringify(x) === JSON.stringify(c)))));
+    if (r.market || this.said?.market) this.market = r.market || 'all';
+    if (r.onlyWatch || this.said?.onlyWatch) this.onlyWatch = Boolean(r.onlyWatch);
+    this.said = r;
+    if (sort) { this.sortKey = sort.key; this.sortDir = sort.dir; }
+    this.sortColumn = sort?.key || null;
+    return { parts, done: true };
+  }
   useSaved(item) { this.conds = cleanConds(item.conds); this.market = ['all', 'TWSE', 'TPEx'].includes(item.market) ? item.market : 'all'; }
   save(name) { return store.saveScreen({ name, conds: this.conds, market: this.market }); }
 
@@ -147,7 +179,7 @@ export class Screener {
   /** 條件裡用到的數字欄位也要看得到 */
   columns() {
     const base = COLUMN_SETS.find(c => c.key === this.colSet).cols;
-    const used = this.conds.flatMap(c => [c.field, c.rhsField]).filter(k => FIELD[k]?.type === 'num' && !base.includes(k));
+    const used = this.conds.flatMap(c => [c.field, c.rhsField]).concat(this.sortColumn || []).filter(k => FIELD[k]?.type === 'num' && !base.includes(k));
     // 每檔季報累計到哪一季不一定一樣（公布期間有快有慢），用到季報就把期別也列出來
     if (used.some(k => FIELD[k].group === '季報') && !base.includes('fin_q')) used.unshift('fin_q');
     return [...base.slice(0, 2), ...new Set(used), ...base.slice(2)];

@@ -1,6 +1,7 @@
 // 上方搜尋框：下拉選單和鍵盤操作。
 import { findAll } from '../search.js';
 import { stockHref } from '../stockPages.js';
+import { sayable } from '../plain/read.js';
 import { esc } from './html.js';
 import { logo } from './logo.js';
 
@@ -13,11 +14,13 @@ export function bindSearch(input, list, stocks, loadUs) {
   const close = () => { list.hidden = true; };
   const go = code => { if (!code) return; input.value = ''; close(); input.blur(); location.hash = stockHref(code); };
 
+  const say = () => { const q = input.value.trim(); input.value = ''; close(); input.blur(); location.hash = `#/screener?say=${encodeURIComponent(q)}`; };
+
   const find = q => findAll(stocks, us, q);
   const draw = () => {
     list.innerHTML = items.map((s, i) => `<li data-hook="search-hit" data-code="${esc(s.code)}" class="${i === active ? 'active' : ''}">
       ${logo(s.code, s.name, 'sm')}<span class="code">${esc(s.code)}</span><span>${esc(s.name)}</span><span class="mkt">${MARKET[s.market] || '美股'}</span></li>`).join('')
-      || '<li><span></span><span></span><span class="muted">找不到</span><span></span></li>';
+      || (sayable(input.value) ? `<li data-hook="search-say" data-say class="active"><span></span><span></span><span>用這句話選股</span><span></span></li>` : '<li><span></span><span></span><span class="muted">找不到</span><span></span></li>');
     list.hidden = false;
   };
 
@@ -26,7 +29,7 @@ export function bindSearch(input, list, stocks, loadUs) {
   const enter = async () => {
     const q = input.value.trim().toUpperCase();
     if (!items.length && q) { await ready(); items = find(q); }        // 打得比名單下載還快
-    go(items[active]?.code || q);
+    if (!items.length && sayable(input.value)) say(); else go(items[active]?.code || q);
   };
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { active = Math.min(active + 1, items.length - 1); draw(); e.preventDefault(); }
@@ -34,7 +37,7 @@ export function bindSearch(input, list, stocks, loadUs) {
     else if (e.key === 'Enter') enter();
     else if (e.key === 'Escape') { input.value = ''; close(); input.blur(); }
   });
-  list.addEventListener('mousedown', e => { const li = e.target.closest('li[data-code]'); if (li) { e.preventDefault(); go(li.dataset.code); } });
+  list.addEventListener('mousedown', e => { const li = e.target.closest('li[data-code], li[data-say]'); if (li) { e.preventDefault(); if (li.dataset.code) go(li.dataset.code); else say(); } });
   input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) close(); }, 100));   // 馬上又回來搜尋的話不要關掉新的清單
 
   // 在圖表上直接打數字或英文字母，就會跳到搜尋框

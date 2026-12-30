@@ -40,15 +40,17 @@ const known = (splits, code, from, to) => splits.reduce((k, [c, d, f]) => (c ===
 export function usStock(code, rows, { quote, date, bars, fx, splits = [] }) {
   const last = bars?.at(-1), prev = bars?.at(-2), own = quote?.close ? { date, close: quote.close, chg_pct: quote.chg_pct } : null;
   const x = last && !(own && own.date > last[0]) ? { date: last[0], close: last[4], chg_pct: prev ? (last[4] / prev[4] - 1) * 100 : null } : own;      // 同一天用 FinMind 的：是正式收盤價
+  // FinMind 還沒更新到、但本站已經知道的拆股：現價是拆股後的，查來的歷史還是拆股前的，要再換一次
+  const late = last && x === own ? known(splits, code, last[0], x.date) : 1;
   const raw = new Map(); let split = false, off = false;
   const use = rows.map(r => {
     const got = r.k === 'a' || r.k === 'i' ? { k: 1, off: false } : bars ? splitOf(r.px, r.d, bars) : null;
-    const k = got && r.k !== 'i' ? got.k : x ? known(splits, code, r.d, x.date) : 1, one = k === 1 ? { ...r } : { ...r, qty: r.qty * k, px: r.px / k };
+    const k = got && r.k !== 'i' ? got.k * (r.k === 'a' ? 1 : late) : x ? known(splits, code, r.d, x.date) : 1, one = k === 1 ? { ...r } : { ...r, qty: r.qty * k, px: r.px / k };
     split ||= k !== 1; off ||= Boolean(got?.off); raw.set(one, { r, k });
     return one;
   });
   const from = rows[0].d, div = bars ? usDividends(bars.filter(b => b[0] >= before(from, 14))) : { ok: false, list: [] };
-  const events = div.list.map(([d, gross]) => ({ d, kind: 'div', gross, cash: gross * (1 - WITHHOLD), stock: 0, mult: 1, back: 0 }));
+  const events = div.list.map(([d, gross]) => ({ d, kind: 'div', gross: gross / late, cash: gross / late * (1 - WITHHOLD), stock: 0, mult: 1, back: 0 }));
   const inUsd = replay(use, events, { exact: true }), price = x?.close ?? null;
   for (const l of inUsd.log) if (l.r) { const o = raw.get(l.r); l.r = o.r; if (o.k !== 1) l.k = o.k; }
   const worth = (p, now) => { const mv = p.qty ? (price === null ? null : p.qty * price * now) : 0, float = p.qty ? (mv === null ? null : mv - p.cost) : 0; return { mv, float, floatPct: float !== null && p.cost > 0 ? float / p.cost * 100 : null, total: float === null ? null : float + p.realized + p.divs }; };
@@ -61,11 +63,11 @@ export function usStock(code, rows, { quote, date, bars, fx, splits = [] }) {
   const now = fx.now[1];
   const twd = replay(use.map(r => ({ ...r, px: r.px * rate(r), fee: r.fee * rate(r), tax: r.tax * rate(r) })), events.map(e => ({ ...e, cash: e.cash * (fx.at(e.d) ?? 0) })), { exact: true });
   const w = worth(twd, now);
-  return { ...twd, ...base, ...w, now, move: w.total === null ? null : w.total - usd.total * now, px: series(bars || [], x, fx, from) };
+  return { ...twd, ...base, ...w, now, move: w.total === null ? null : w.total - usd.total * now, px: series(bars || [], x, fx, from, late) };
 }
 /** 每天的收盤價換成台幣，跟 0050 比要畫走勢 */
-function series(bars, x, fx, from) {
-  const out = []; for (const b of bars) if (b[0] >= before(from, 14)) { const f = fx.at(b[0]); if (f) out.push([b[0], b[4] * f]); }
+function series(bars, x, fx, from, late) {
+  const out = []; for (const b of bars) if (b[0] >= before(from, 14)) { const f = fx.at(b[0]); if (f) out.push([b[0], b[4] / late * f]); }
   if (x && fx.now && !(out.at(-1)?.[0] >= x.date)) out.push([x.date, x.close * fx.now[1]]);
   return out;
 }

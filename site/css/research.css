@@ -101,7 +101,7 @@
 .rows li.wl-us, .rows li.wl-note { display: block; height: auto; cursor: default; background: none; } .rows li.wl-us { padding-top: var(--gap-4); color: var(--muted); font-size: var(--fs-3); font-weight: 700; }
 .iex { margin: var(--gap-2) 0; } .rows .iex { font-size: var(--fs-1); line-height: 1.4; }
 .us-form > .check { display: flex; margin-bottom: var(--gap-4); }
-.us-tools .btn { padding: 4px var(--gap-4); font-size: var(--fs-3); }
+.us-tools .btn { padding: 4px var(--gap-4); font-size: var(--fs-3); color: var(--text); } .us-tools .btn:hover { text-decoration: none; }
 @media (max-width: 760px) { .head-act { justify-content: flex-start; } .symbol-search { min-width: 0; } .symbol-search input { width: 100%; } }
 
 /* 管理頁的功能連動表 */

@@ -31,6 +31,12 @@ test('股利：從兩種收盤價反推除息日和每股金額', () => {
   assert.deepEqual(usDividends(bars([['2026-01-05', 100], ['2026-01-06', 101]])), { ok: true, list: [] });
 });
 
+test('拆股：FinMind 還沒更新、本站已經知道的，歷史和現價用同一個基準', () => {
+  const one = [row('b', '2026-09-14', 'KO', 10, 89)], ctx = { bars: bars(KO).slice(0, -1), quote: { name: '', close: 9.5, chg_pct: 0 }, date: '2026-12-29', fx: FX };
+  const s = usStock('KO', one, { ...ctx, splits: [['KO', '2026-12-29', 10]] }), was = usStock('KO', one, { ...ctx, quote: { name: '', close: 95, chg_pct: 0 }, splits: [] });
+  assert.equal(s.usd.qty, 100); assert.equal(s.split, true); near(s.usd.total, was.usd.total); near(s.usd.divs, was.usd.divs); near(s.px[0][1] * 10, was.px[0][1]);
+});
+
 test('股利：還原價有缺或方向不對，就說算不出來，不硬猜', () => {
   const holey = bars(KO); holey[3] = [...holey[3].slice(0, 6), null];
   assert.equal(usDividends(holey).ok, false);

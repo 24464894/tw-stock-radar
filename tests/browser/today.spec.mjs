@@ -41,7 +41,7 @@ test('有自選和持股：漲跌、賺賠、法人、公告、除權息都跟�
   await expect(hook(page, 'today-say')).toHaveAttribute('data-down', String(codes.filter(c => stock(c).chg_pct < 0).length));
   // 持股當天的賺賠，跟持股頁同一個數字
   const total = Number(await hook(page, 'today-pl').getAttribute('data-n'));
-  expect(Math.abs(total - pl('2330', 2000) - pl('1102', 1000))).toBeLessThanOrEqual(1);
+  expect(Math.abs(total - pl('2330', 2000) - pl('1102', 1000))).toBeLessThanOrEqual(1 + (2000 * stock('2330').close + 1000 * stock('1102').close) * 1e-4);      // 前一天收盤會對齊升降單位
   // 上櫃有法人，上市的寫沒有資料，不能是 0
   await expect(row(page, '6488')).toHaveAttribute('data-insti', String(stock('6488').insti_total));
   await expect(row(page, '2330')).toHaveAttribute('data-insti', '');

@@ -57,6 +57,16 @@ class TodayJsTest(unittest.TestCase):
         self.assertEqual(out["dates"], [["2026-12-30", "8069", 2000], ["2027-01-05", "2330", 10000]])
         self.assertEqual([out["none"]["close"], out["none"]["chg"], out["none"]["ask"]], [None, None, False])
 
+    def test_day_change_uses_the_real_previous_close(self):
+        """漲跌幅只有兩位小數，直接推回去會差一點：台積電 2140 → 2175 是賺 35 元，不是 35.09 元"""
+        out = self.run_js("""
+        const O = await import(B + 'overview.js');
+        out.ref = [['2330', 2175, 1.64], ['6488', 571, -1.21], ['2454', 3720, 1.22], ['2317', 225.5, -1.53], ['0056', 45.76, 0.31], ['0050', 91.5, 0.77]].map(([code, close, chg_pct]) => Math.round(O.refPrice({ code, close, chg_pct }) * 1e4) / 1e4);
+        const x = { ...byCode.get('2330'), close: 2175, chg_pct: 1.64 };
+        out.pl = H.summarize(H.clean({ rows: [['2026-12-01', '2330', 'b', 1000, 2150, 0, 0]] }), { byCode: new Map([['2330', x]]), day }).today;""")
+        self.assertEqual(out["ref"], [2140, 578, 3675, 229, 45.62, 90.8])      # 官方的前一天收盤
+        self.assertEqual(out["pl"], 35000)
+
     def test_finmind_us_alerts_and_sorting(self):
         out = self.run_js("""
         const us = { date: '2026-12-29', by: new Map([['NVDA', { code: 'NVDA', name: 'Nvidia', close: 200, chg_pct: 1.5 }]]) };

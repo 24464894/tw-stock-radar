@@ -208,6 +208,9 @@ export async function deleteMyAccount(typed) {
   await sb.auth.signOut({ scope: 'local' });
 }
 
+/** 呼叫資料庫函式，等帳號服務準備好才送。沒登入也能用，權限由資料庫把關 */
+export const rpc = (name, args) => call(name, args);
+
 // 警示寄信 (supabase/migrations/005_alert_mail.sql)。confirm / off 是信裡的連結用的，不用登入
 async function call(name, args) {
   await started;

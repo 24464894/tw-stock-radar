@@ -81,5 +81,6 @@
  "目前的 {0} 筆委託和損益都會清掉，不能復原。要留的話先匯出紀錄。": "Your {0|order|orders} and P/L will be cleared for good. Export the history first if you want to keep it.",
  "本金": "Starting cash",
  "手續費幾折": "Commission, % of standard rate",
- "自己下單": "Place your own orders"
+ "自己下單": "Place your own orders",
+ "曬單": "Share"
 }

@@ -5,6 +5,7 @@ import { getWatchlist, getScreens } from '../store.js';
 import { getAll as getAlerts } from '../alerts.js';
 import { release } from '../data.js';
 import * as userdata from '../userdata.js';
+import { admin as community } from '../communityApi.js';
 import { SYNCED } from '../featureMap.js';
 import { renderMap } from './featureMapView.js';
 import { renderSiteMap } from './siteMapView.js';
@@ -135,7 +136,7 @@ function profilePage(st) {
       <h3>登出與刪除帳號</h3>
       <div class="toolbar"><button class="btn" id="signout" data-hook="sign-out">登出</button></div>
       <form id="f-delete" data-hook="form-delete" class="form danger-zone">
-        <p class="muted">刪除帳號會一起刪掉雲端的${SYNCED.join('、')}，無法復原。確定的話請輸入「刪除」。</p>
+        <p class="muted">刪除帳號會一起刪掉雲端的${SYNCED.join('、')}，還有你在交流區的貼文和留言，無法復原。確定的話請輸入「刪除」。</p>
         <label>確認<input name="confirm" autocomplete="off" placeholder="刪除"></label>
         <button class="btn danger">刪除我的帳號</button>
         <div class="form-msg"></div>
@@ -234,7 +235,7 @@ function drawAdmin(root) {
       <div><h2>管理後台</h2><p>會員帳號管理。停用的帳號登入不了，也讀寫不到自己的資料；管理員看不到會員的自選清單、選股條件和策略內容。</p></div>
       ${adminTabs('users')}
     </div>
-    <div class="toolbar adm-tools"><a class="btn" href="#/strategy/review" data-hook="admin-reports">公開策略檢舉</a><button class="btn" id="adm-reload" data-hook="admin-reload">重新整理</button></div>
+    <div class="toolbar adm-tools"><a class="btn" href="#/strategy/review" data-hook="admin-reports">公開策略檢舉</a><a class="btn" href="#/community/review" data-hook="admin-community">交流區檢舉<span id="adm-cm"></span></a><button class="btn" id="adm-reload" data-hook="admin-reload">重新整理</button></div>
     ${loadError ? `<div class="msg err">${esc(loadError)}</div>` : ''}
     <div class="stat-row">
       <div class="stat"><span>會員</span><b>${s.total}</b></div>
@@ -263,6 +264,7 @@ function drawAdmin(root) {
     </div>
   </div>`;
 
+  community.waiting().then(n => { const el = root.querySelector('#adm-cm'); if (el && n) el.innerHTML = `<i class="nav-n">${n}</i>`; });
   root.querySelector('#adm-reload').onclick = () => renderAdmin(root, { reload: true });
   const q = root.querySelector('#adm-q');
   q.oninput = () => { filter = q.value; drawAdmin(root); const n = root.querySelector('#adm-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };

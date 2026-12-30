@@ -13,6 +13,9 @@ export const STOCK_PAGES = [
   { id: 'simulate', feature: 'strategy', label: '回測', href: c => `#/paper/test?code=${at(c)}` },
   { id: 'holdings', label: '記持股', href: c => `#/holdings?code=${at(c)}` },
   { id: 'paper', label: '模擬下單', href: c => `#/paper?code=${at(c)}` },
+  { id: 'community', label: '交流', href: c => `#/community?code=${at(c)}` },
 ];
+/** 打開曬單的對話框，先選好從哪裡帶、哪一檔。from：holdings 我的持股、paper 模擬交易 */
+export const shareHref = (from, code) => `#/community/new?from=${from}&code=${at(code)}`;
 /** 點一檔股票要去哪裡：台股去線圖，美股去美股頁 */
 export const stockHref = code => (isUs(code) ? `#/us/${at(code)}` : `#/chart/${at(code)}`);

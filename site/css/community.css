@@ -1,0 +1,39 @@
+/* 交流區：貼文卡片、留言、曬單的對話框。顏色和間距都用 theme.css 的變數。 */
+.cm-grid { display: grid; grid-template-columns: minmax(0, 720px) minmax(240px, 1fr); gap: var(--gap-6); align-items: start; }
+.cm-scam { margin: 0 0 var(--gap-6); border-left-color: var(--up); } .cm-scam b { color: var(--text); }
+.cm-tabs { margin-bottom: var(--gap-6); } .cm-tabs a:hover { text-decoration: none; }
+.cm .card.center { text-align: center; }
+
+.cm-post header { display: flex; align-items: center; gap: var(--gap-4); }
+.cm-stock { min-width: 0; color: var(--text); font-size: var(--fs-7); overflow-wrap: anywhere; } .cm-stock span { color: var(--muted); font-size: var(--fs-3); }
+.cm-post header .tag { flex: none; margin: 0; }
+.cm-ret { margin-left: auto; flex: none; font-size: var(--fs-14); font-weight: 800; line-height: 1.2; }
+.cm-facts { margin: var(--gap-3) 0 0; color: var(--muted); font-size: var(--fs-3); } .cm-facts span { color: var(--text-2); }
+.cm-body { margin: var(--gap-5) 0 0; font-size: var(--fs-5); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-from { display: inline-block; margin: var(--gap-5) 0 0; padding: 1px var(--gap-3); border: 1px solid var(--line-2); border-radius: var(--r-badge); color: var(--muted); font-size: var(--fs-2); }
+.cm-from.paper { color: var(--accent); border-color: var(--accent-45); }
+.cm-post footer, .cm-comment footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap-2) var(--gap-6); margin-top: var(--gap-5); color: var(--muted); font-size: var(--fs-3); }
+.cm-post footer { padding-top: var(--gap-4); border-top: 1px solid var(--line); }
+.cm footer b, .cm-compose footer b { color: var(--text-2); overflow-wrap: anywhere; } .cm footer small, .cm-compose footer small { color: var(--dim); }
+.cm-acts { display: flex; gap: var(--gap-6); } .cm-acts .link-btn { padding: var(--gap-1) 0; }
+.cm-more { width: 100%; }
+.cm-one .with-logo .link-btn { margin-left: auto; }
+
+.cm-comment { padding: var(--gap-5) 0; border-top: 1px solid var(--line); } .cm-comment .cm-body { margin: 0; } .cm-comment footer { margin-top: var(--gap-2); }
+.cm-form { margin-top: var(--gap-5); padding-top: var(--gap-5); border-top: 1px solid var(--line); } .cm-talk > .btn.primary { display: inline-block; margin-top: var(--gap-3); }
+.cm-field { display: flex; flex-direction: column; gap: var(--gap-1); margin: var(--gap-5) 0 0; color: var(--muted); font-size: var(--fs-3); }
+.cm-field textarea { font: inherit; font-size: var(--fs-5); color: var(--text); background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: var(--gap-3) var(--gap-4); resize: vertical; width: 100%; }
+.cm-field textarea:focus { outline: none; border-color: var(--accent); } .cm-field select { width: 100%; }
+.cm-form .btn { margin-top: var(--gap-4); }
+
+.cm-rules summary { cursor: pointer; } .cm-rules ol { margin: var(--gap-4) 0; padding-left: var(--gap-8); color: var(--text-2); } .cm-rules li { margin: var(--gap-3) 0; } .cm-rules p { margin: 0; }
+.cm-people { list-style: none; margin: 0; padding: 0; } .cm-people li { display: flex; justify-content: space-between; gap: var(--gap-6); padding: var(--gap-3) 0; border-top: 1px solid var(--line); } .cm-people span { min-width: 0; overflow-wrap: anywhere; } .cm-people small { color: var(--muted); }
+.cm-why { margin: 0; padding-left: var(--gap-8); color: var(--text-2); overflow-wrap: anywhere; } .cm-case h3 a { margin-left: var(--gap-3); font-weight: 400; }
+
+.dlg:has(.cm-compose) { width: 520px; }
+.cm-compose .seg.wide { display: flex; } .cm-compose .seg.wide button { flex: 1; } .cm-compose [data-manual] { margin-top: var(--gap-4); } .cm-compose [data-manual] .dlg-grid { margin-top: var(--gap-4); }
+.cm-name { align-self: end; padding-bottom: 8px; color: var(--text-2); }
+.cm-check { display: flex; align-items: center; gap: var(--gap-3); margin-top: var(--gap-4); }
+.cm-compose .card { margin: 0; background: var(--surface); } .cm-wait { margin: 0; padding: var(--gap-7); border: 1px dashed var(--line-2); border-radius: var(--radius); text-align: center; }
+
+@media (max-width: 999px) { .cm-grid { grid-template-columns: minmax(0, 1fr); } }

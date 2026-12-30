@@ -1,5 +1,6 @@
 // 假的會員伺服器 (Supabase) 和假的 FinMind：測試不會連到真的服務，也不會碰到任何人的資料。
 // 網站用的是真的 supabase-js，這裡只在網路那一層回答它。
+import { communityRpc } from './communityCloud.mjs';
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: body === undefined ? '' : JSON.stringify(body) });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 let seq = 0;
@@ -117,9 +118,10 @@ export class Cloud {
       report_shared_strategy: () => { need(uid); T.reports.push({ shared_id: a.target, reason: a.new_reason }); },
       admin_shared_strategies: () => { need(admin); return T.shared.map(s => ({ ...s, author: '匿名會員', author_email: 'x@example.com', reasons: T.reports.filter(r => r.shared_id === s.id).map(r => r.reason) })).map(s => ({ ...s, report_count: s.reasons.length })).filter(s => s.report_count || s.status === 'removed'); },
       admin_set_shared_removed: () => { need(admin); const s = T.shared.find(x => x.id === a.target); s.status = a.removed ? 'removed' : 'public'; s.removed_reason = a.new_reason; if (!a.removed) T.reports = T.reports.filter(r => r.shared_id !== s.id); },
+      ...(this.noCommunity ? {} : communityRpc(this, a, uid, p, admin)),
     }[name];
     if (!F) return json(route, { code: 'PGRST202', message: `no function ${name}` }, 404);
-    try { const r = F(); return r === undefined ? json(route, undefined, 204) : json(route, r); } catch (err) { return json(route, { code: '42501', message: err.message }, err.status || 400); }
+    try { const r = F(); return r === undefined ? json(route, undefined, 204) : json(route, r); } catch (err) { return json(route, { code: err.code || '42501', message: err.message }, err.status || 400); }
   }
 }
 

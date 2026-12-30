@@ -58,5 +58,10 @@
  "貼上後沒有成功？": "Pasted it and it didn't work?",
  "公司 logo": "Company logos",
  "取自各公司的官方網站，只用來讓你認出是哪一家。商標屬於各公司，不代表他們跟本站有合作，或推薦本站。沒抓到的，用名稱的第一個字代替。ETF 用發行公司的 logo。": "Taken from each company's own website, only to help you recognize it. Trademarks belong to their owners and do not mean that the companies work with this site or endorse it. Where there is no logo, you see the first letter of the name. ETFs use their issuer's logo.",
- "你是公司的人，想換掉或拿掉 logo，請寄到": "If you are from the company and want a logo changed or removed, write to"
+ "你是公司的人，想換掉或拿掉 logo，請寄到": "If you are from the company and want a logo changed or removed, write to",
+ "交流區的單是真的嗎": "Are the trades in the community real?",
+ "本站沒有辦法核對。每一張單都會寫從哪裡來：作者自己填的、從他記的持股帶入，或是模擬交易。報酬率用本站的開放資料算，扣掉手續費和證交稅，不含現金股利。": "We can't check them. Every trade says where it came from: typed in by the author, taken from the holdings they recorded, or paper trading. Returns are calculated from this site's open data, after commission and transaction tax, excluding cash dividends.",
+ "貼出來的內容任何人都看得到。會公開哪些，貼之前會先給你看；成交價和股數要自己勾才會公開。會員看不到你的 Email，經營網站的人看得到是哪個帳號貼的。": "Anyone can see what is posted. You see exactly what will be public before posting; prices and share counts are public only if you tick them. Members can't see your email. The site's owner can see which account posted.",
+ "不能放網址和聯絡方式，也不能收費報股票。看到有人拉群組，請按檢舉。": "No links or contact details, and no paid stock tips. If someone tries to pull people into a group, please report it. ",
+ "去交流區": "Go to the community"
 }

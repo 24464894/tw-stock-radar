@@ -5,6 +5,7 @@ import * as userdata from '../userdata.js';
 import { PAL } from '../colors.js';
 import { fmt } from '../format.js';
 import { term } from '../i18n.js';
+import { shareHref } from '../stockPages.js';
 import { esc, cls } from './html.js';
 import { logo } from './logo.js';
 import { KChart } from './kchart.js';
@@ -46,7 +47,7 @@ export async function renderPaper(root, ctx) {
     <section class="tiles">${tile('總資產', `${n0(equity)}<small> 元</small>`, `現金 ${n0(book.cash)}`)}${tile('報酬率', pc(ret), benchReturn !== null ? `同期 0050 ${pc(benchReturn)}（不含息）` : '含手續費、稅和股利', cls(ret))}${tile('未實現損益', sg(float), `已實現 ${sg(book.realized)}　股利 ${n0(book.dividends)}`, cls(float))}${tile('勝率', winRate !== null ? `${winRate}%` : '—', `賣出 ${trades} 次　最大跌幅 ${dd.toFixed(1)}%`)}</section>
     <div class="paper-grid"><div>
       <div class="card"><h3>總資產走勢</h3>${curve.length > 1 ? '<div class="equity"></div>' : '<p class="muted">下一個交易日收盤後就會開始畫。</p>'}</div>
-      <div class="card flush"><header><h3>庫存 <small class="muted">${pos.length} 檔</small></h3></header>${pos.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>股票</th><th></th><th>數量</th><th>成本均價</th><th>現價</th><th>市值</th><th>損益</th><th>報酬</th><th></th></tr></thead><tbody>${pos.map(x => `<tr data-hook="paper-pos" data-code="${esc(x.c)}"><td class="nw">${logo(x.c, name(x.c), 'sm')}<b>${esc(x.c)}</b></td><td>${esc(name(x.c))}${x.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td><td>${shares(x.p.qty)}</td><td>${fmt(x.p.cost / x.p.qty)}</td><td>${fmt(x.px)}</td><td>${n0(x.mv)}</td><td class="${cls(x.pl)}">${sg(x.pl)}</td><td class="${cls(x.pl)}">${pc(x.pct)}</td><td><button class="btn sm" data-hook="paper-sell" data-sell="${esc(x.c)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">還沒有庫存。</p>'}</div>
+      <div class="card flush"><header><h3>庫存 <small class="muted">${pos.length} 檔</small></h3></header>${pos.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>股票</th><th></th><th>數量</th><th>成本均價</th><th>現價</th><th>市值</th><th>損益</th><th>報酬</th><th></th></tr></thead><tbody>${pos.map(x => `<tr data-hook="paper-pos" data-code="${esc(x.c)}"><td class="nw">${logo(x.c, name(x.c), 'sm')}<b>${esc(x.c)}</b></td><td>${esc(name(x.c))}${x.stale ? '<span class="tag warn">最近沒有交易</span>' : ''}</td><td>${shares(x.p.qty)}</td><td>${fmt(x.p.cost / x.p.qty)}</td><td>${fmt(x.px)}</td><td>${n0(x.mv)}</td><td class="${cls(x.pl)}">${sg(x.pl)}</td><td class="${cls(x.pl)}">${pc(x.pct)}</td><td class="nw"><button class="btn sm" data-share="${esc(x.c)}" data-hook="paper-share">曬單</button> <button class="btn sm" data-hook="paper-sell" data-sell="${esc(x.c)}">賣出</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">還沒有庫存。</p>'}</div>
       <div class="card flush"><header><h3>等待成交 <small class="muted">${wait.length} 筆</small></h3></header>${wait.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>股票</th><th></th><th>買賣</th><th>數量</th><th>價格</th><th></th></tr></thead><tbody>${wait.map(o => `<tr data-hook="paper-wait" data-code="${esc(o.code)}"><td><b>${esc(o.code)}</b></td><td>${esc(name(o.code))}</td><td class="${o.side === 'buy' ? 'up' : 'down'}">${o.side === 'buy' ? '買進' : '賣出'}</td><td>${shares(o.qty)}</td><td>${o.type === 'limit' ? `限價 ${fmt(o.limit)}` : P.TYPES[o.type]}</td><td><button class="btn sm" data-hook="paper-cancel" data-cancel="${esc(o.id)}">取消</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted pad-x">沒有等待中的委託。</p>'}</div>
       <div class="card flush"><header><h3>紀錄</h3></header>${hist.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>日期</th><th>股票</th><th>內容</th><th>數量</th><th>成交價</th><th>費用</th><th>損益</th></tr></thead><tbody>${hist.slice(0, 100).map(({ d, o, v }) => (v
         ? `<tr data-hook="paper-log" data-code="${esc(v.code)}"><td>${esc(d)}</td><td>${esc(v.code)} ${esc(name(v.code))}</td><td>除權息</td><td>${v.shares ? `+${shares(v.shares)}` : ''}</td><td></td><td></td><td class="up">${v.cash ? `股利 ${n0(v.cash)}` : ''}</td></tr>`
@@ -97,7 +98,8 @@ function bind(root, { s, book, byCode, find, again }) {
   };
   root.onclick = async e => {
     const b = e.target.closest('button'), row = e.target.closest('tr[data-code]');
-    if (b?.dataset.cancel) { B.cancelOrder(s, b.dataset.cancel); again(); } else if (b?.dataset.sell) {
+    if (b?.dataset.share) location.hash = shareHref('paper', b.dataset.share);
+    else if (b?.dataset.cancel) { B.cancelOrder(s, b.dataset.cancel); again(); } else if (b?.dataset.sell) {
       form = { ...form, side: 'sell', code: b.dataset.sell, qty: book.pos.get(b.dataset.sell).qty }; f.code.value = form.code; f.qty.value = form.qty; sync(); f.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } else if (b?.dataset.a === 'csv') {
       downloadCSV('模擬交易.csv', B.csvRows(s, byCode));

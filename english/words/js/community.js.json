@@ -1,0 +1,11 @@
+{
+ "{0}那天的資料還沒有出來": "Data for the {0} date isn't out yet",
+ "{0}那天沒有交易，確認一下日期": "No trading on the {0} date. Please check it",
+ "{0}那天的價格在 {1} 到 {2} 之間，確認一下": "On the {0} date the price was between {1} and {2}. Please check it",
+ "找不到這檔股票，現在只能曬台股": "Stock not found. Only Taiwan stocks can be shared for now",
+ "請填日期": "Please enter the date",
+ "請填成交價": "Please enter the fill price",
+ "賣出日不能比買進日早": "The sell date can't be before the buy date",
+ "買進那天的資料還沒有出來": "Data for the buy date isn't out yet",
+ "這段期間有分割、減資或大額除權，直接用價格算會不準": "There was a split, capital reduction or large stock dividend in this period, so a return based on prices alone would be wrong"
+}

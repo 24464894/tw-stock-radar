@@ -80,6 +80,12 @@ export function renderAbout(root, meta) {
             <p class="muted">沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在<a href="#/holdings">持股頁</a>匯出或全部刪除，刪除帳號時會一起刪掉。</p>
             <p class="muted">在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。</p>
           </div>
+          <div class="card" data-hook="about-community">
+            <h3>交流區的單是真的嗎</h3>
+            <p class="muted">本站沒有辦法核對。每一張單都會寫從哪裡來：作者自己填的、從他記的持股帶入，或是模擬交易。報酬率用本站的開放資料算，扣掉手續費和證交稅，不含現金股利。</p>
+            <p class="muted">貼出來的內容任何人都看得到。會公開哪些，貼之前會先給你看；成交價和股數要自己勾才會公開。會員看不到你的 Email，經營網站的人看得到是哪個帳號貼的。</p>
+            <p class="muted">不能放網址和聯絡方式，也不能收費報股票。看到有人拉群組，請按檢舉。<a href="#/community">去交流區</a></p>
+          </div>
           <div class="card">
             <h3>免責聲明</h3>
             <p class="muted">本網站僅為公開資訊整理與技術分析工具，所有內容<strong style="color:var(--accent)">不構成投資建議</strong>，亦非證券投資顧問服務；不保證資料正確、完整或即時。投資前請自行判斷並承擔風險。</p>

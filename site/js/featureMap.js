@@ -18,7 +18,7 @@ const ok = (how, check) => ({ state: 'ok', how, check });
 const todo = why => ({ state: 'todo', how: why });
 
 /** 每個功能都要回答的欄位：新功能加進來時，這些舊功能一個一個都要想過 */
-export const COLUMNS = ['search', 'chart', 'fund', 'season', 'watch', 'alerts', 'screener', 'strategy', 'indicator', 'holdings', 'paper', 'recap', 'us', 'finmind', 'account', 'english', 'about', 'admin', 'adjust'];
+export const COLUMNS = ['search', 'chart', 'fund', 'season', 'watch', 'alerts', 'screener', 'strategy', 'indicator', 'holdings', 'paper', 'recap', 'us', 'finmind', 'account', 'english', 'about', 'admin', 'adjust', 'community'];
 /** 只當欄位、不是一個功能的 */
 export const COLUMN_NAME = { english: '英文版' };
 
@@ -65,6 +65,7 @@ const NOT_STOCK = '這一頁不是看股票的', LOGO = 'logo.spec.mjs › 公�
 // 看一檔股票的頁面都用同一排按鈕 (stockPages.js)，加一個就全部有
 const go = (id, label) => ok(`有「${label}」按鈕`, { hook: `open-${id}`, to: `#/${id}` });
 const FUND = go('fund', '財報與估值'), SEASON = go('season', '季節性'), TEST = ok('有「回測」按鈕，股票先選好，再挑自己的策略和時段', { hook: 'open-simulate', to: '#/paper/test?code=' }), PAPER = go('paper', '模擬下單');
+const one = (how, hook, to) => ok(how, { at: '#/community?code=2330', hook, ...(to && { to }) });          // 交流區只看一檔時的那排按鈕
 const OPEN_DATA = ok('同一份政府開放資料，寫在資料頁', { at: '#/about', hook: 'about-open' });
 
 /**
@@ -186,6 +187,12 @@ export const FEATURES = [
       about: ok('資料頁教怎麼註冊、拿到 token 和貼回來，也能管理', { hook: 'about-guide' }), english: ok('教學和對話框也有英文', { test: 'finmind.spec.mjs › 對話框：英文版沒有中文，手機不會超出去 @phone' }) },
     no: [['先打開一檔股票，再查那一檔', 'search watch'], ['警示用本站每天更新的資料', 'alerts'], ['選股要看全市場，FinMind 一次只能查一檔', 'screener'], [RECAP_AUTO, 'recap'], ['token 只留在使用者的瀏覽器，不跟帳號走', 'account'], ['管理員看不到誰接了 token', 'admin']] },
 
+  { id: 'community', name: '交流區', page: 'community', open: '#/community', files: ['communityView.js'],
+    links: { chart: one('有「線圖」按鈕，點貼文裡的股票也會打開線圖', 'open-chart', '#/chart/'), fund: one('只看一檔時有「財報與估值」按鈕', 'open-fund', '#/fund/'), season: one('只看一檔時有「季節性」按鈕', 'open-season', '#/season/'), strategy: one('只看一檔時有「回測」按鈕', 'open-simulate', '#/paper/test?code='),
+      watch: one('只看一檔時有「加入自選」', 'stock-star'), alerts: one('只看一檔時有「＋ 警示」', 'stock-alert'), holdings: ok('可以從持股選一筆來曬，也有「記持股」按鈕', { test: 'community.spec.mjs › 曬我的持股：預設只公開報酬率，勾了才有價格和股數 @phone' }), paper: ok('可以從模擬交易選一筆來曬，會寫明是模擬的', { test: 'community.spec.mjs › 曬模擬交易：寫明不是真的買賣' }),
+      account: ok('登入才能貼，名字來自帳號', { test: 'community.spec.mjs › 沒登入只能看，按曬單會請你登入 @phone' }), admin: ok('檢舉由管理員處理，可以下架和禁止發言', { as: 'admin', at: '#/admin', hook: 'admin-community', to: '#/community/review' }), about: ok('資料頁寫了單是不是真的、會公開什麼', { at: '#/about', hook: 'about-community', to: '#/community' }) },
+    no: [['貼文是文字，不能當選股條件', 'screener'], [RECAP_AUTO, 'recap'], ['先只收台股。美股價格有引用規定，要另外處理', 'us'], ['FinMind 的資料只能給使用者自己看，所以曬單的報酬率不用它算', 'finmind'], ['曬的是買賣，指標有公開指標那一頁', 'indicator']] },
+
   { id: 'account', name: '我的帳號', page: 'account', open: '#/account', files: ['accountView.js'],
     links: { holdings: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), indicator: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), admin: ok('管理員有按鈕到管理頁', { as: 'admin', hook: 'open-admin', to: '#/admin' }), watch: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), alerts: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), screener: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), strategy: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }), paper: ok('列出會跟著帳號走的東西', { hook: 'account-synced' }) },
     no: [['token 只留在使用者的瀏覽器，不跟帳號走', 'finmind'], [NOT_STOCK, 'chart fund season recap us'], ['沒有新的資料', 'about']] },
@@ -201,7 +208,7 @@ export const FEATURES = [
 const DAY_ONLY = '只看當天的漲跌，官方算漲跌時已經扣掉除權息', NO_PRICE = '沒有用到以前的股價', REAL = '要用真正的成交價';
 const why = how => ({ state: 'no', how });
 export const PRICE_BASIS = {
-  holdings: why(`損益${REAL}，股利、配股和分割另外算進去`),
+  holdings: why(`損益${REAL}，股利、配股和分割另外算進去`), community: why(`曬單${REAL}，不含現金股利`),
   overview: why(DAY_ONLY), recap: why(DAY_ONLY), heatmap: why(DAY_ONLY), breadth: why('漲跌用官方的漲跌幅平均，已經扣掉除權息'),
   calendar: why('預告的是還沒除權息的日子，過了以後線圖會做記號'), news: why(NO_PRICE), watch: why(DAY_ONLY), search: why(NO_PRICE), chips: why(NO_PRICE),
   chart: ok('線圖上方有「還原股價」', { hook: 'toggle-adj' }), season: ok('有含股利和不含股利兩種', { test: 'season.spec.mjs › 季節性：選月份、換成不含股利，數字一致' }),
@@ -212,6 +219,18 @@ export const PRICE_BASIS = {
   finmind: ok('接上後，除權息的參考價也一起查，可以還原到更早', { test: 'adjust.spec.mjs › 多年歷史：還原股價一起往前推，查不到除權息就說' }),
   us: why('拆股已經還原，沒有股利資料'), usOwn: why('照使用者匯入的價格畫'),
   account: why(NO_PRICE), admin: why(NO_PRICE), about: ok('寫了怎麼換算', { hook: 'about-adjust' }),
+};
+
+/** 「交流區」那一欄：每個功能要不要能把東西貼到交流區，或連過去。新功能也要在這裡回答 */
+const TALK = ok('有「交流」按鈕，看大家曬的這一檔', { hook: 'open-community', to: '#/community?code=' }), FROM_STOCK = why('點股票進個股頁，那裡有「交流」按鈕'), NO_TRADE = why('這裡沒有買賣可以曬');
+export const COMMUNITY = {
+  chart: TALK, fund: TALK, season: TALK,
+  holdings: ok('每一檔都有「曬單」按鈕', { test: 'community.spec.mjs › 曬我的持股：預設只公開報酬率，勾了才有價格和股數 @phone' }), paper: ok('自己下單的庫存有「曬單」按鈕', { test: 'community.spec.mjs › 曬模擬交易：寫明不是真的買賣' }),
+  account: ok('刪除帳號會一起刪掉貼文和留言', { test: 'community.spec.mjs › 帳號頁寫了刪除會連貼文一起刪' }), admin: ok('有按鈕去處理檢舉，有新的會寫幾則', { as: 'admin', hook: 'admin-community', to: '#/community/review' }), about: ok('寫了單是不是真的、會公開什麼', { hook: 'about-community', to: '#/community' }),
+  logo: ok('貼文裡的股票有', { test: 'community.spec.mjs › 只看一檔、看更早的、自己的貼文' }),
+  overview: FROM_STOCK, recap: why(RECAP_AUTO), heatmap: FROM_STOCK, breadth: NO_TRADE, calendar: FROM_STOCK, news: FROM_STOCK, watch: FROM_STOCK, search: FROM_STOCK, screener: FROM_STOCK, chips: FROM_STOCK,
+  adjust: why('曬單用真正的成交價'), alerts: why('有人留言不會提醒，要自己回來看'), mail: why('有人留言不會寄信'), strategy: why('回測的成績不放進來，要分享策略用「公開」'), shared: why('公開策略有自己的頁面和檢舉'), sharedInd: why('公開指標有自己的頁面和檢舉'), indicator: NO_TRADE,
+  us: why('先只收台股。美股價格有引用規定，要另外處理'), usOwn: why('先只收台股。這份資料只屬於使用者'), finmind: why('FinMind 的資料只能給使用者自己看，所以曬單的報酬率不用它算'),
 };
 
 /**
@@ -255,6 +274,7 @@ export const PLACE = {
   alerts: at('track', 'alerts', '', '股價、條件、選股、策略、指標有動靜就提醒'),
   mail: at('track', 'alerts', '右下角', '每晚把符合的警示寄到信箱', 'alerts'),
   holdings: at('track', 'holdings', '', '記買賣，算成本、股利和報酬率'),
+  community: at('track', 'community', '', '曬單、留言，看別人怎麼買賣'),
   us: at('us', 'us', '', '大型美股每天的價格和線圖'),
   usOwn: at('us', 'us', '線圖下面', '匯入自己的股價檔，或接自己的來源', 'us'),
   account: at('base', 'account', '', '登入後，自選、策略、持股換裝置也看得到'),
@@ -296,6 +316,7 @@ export function cell(f, col) {
   if (f.id === col) return { state: 'self', how: '' };
   if (f.links[col]) return f.links[col];
   if (col === 'adjust') return PRICE_BASIS[f.id] || null;
+  if (col === 'community') return COMMUNITY[f.id] || null;
   const why = f.no.find(([, cols]) => cols.split(' ').includes(col));
   return why ? { state: 'no', how: why[0] } : (f.page && EVERY[col]) || null;
 }

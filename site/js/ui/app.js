@@ -34,13 +34,14 @@ import { renderAlerts, priceDialog, strategyDialog } from './alertsView.js';
 import { renderMailCard, renderMailPage } from './alertMailView.js';
 import { renderAccount, renderAdmin } from './accountView.js';
 import { renderAbout } from './aboutView.js';
+import { renderCommunity, refreshCommunity } from './communityView.js';
 
 const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
   news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), holdings: $('view-holdings'), paper: $('view-paper'), us: $('view-us'),
-  account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
+  account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'), community: $('view-community'),
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
@@ -177,6 +178,7 @@ function route() {
     account() { renderAccount(root); }, admin() { renderAdmin(root, { tab }); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },
     mail() { renderMailPage(root, location.hash); }, chips() { renderChips(root, ctx); }, news() { renderNews(root, ctx); }, recap() { renderRecap(root, { ...ctx, date, days: data.recapDays, load: data.recap }); },
     heatmap() { renderHeatmap(root, ctx); }, breadth() { renderBreadth(root, ctx); }, calendar() { renderCalendar(root, ctx); },
+    community() { renderCommunity(root, { ask: parseRoute(location.hash), byCode, day: snapshot.date, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv }); },
   })[page]();
 }
 
@@ -247,6 +249,7 @@ account.onAuthChange(() => {
   const h = location.hash;
   if (h.startsWith('#/account')) renderAccount(views.account);
   if (h.startsWith('#/admin')) renderAdmin(views.admin, { reload: true, tab: parseRoute(h).tab });
+  if (h.startsWith('#/community') && snapshot) refreshCommunity();
   const mc = document.getElementById('al-mail');
   if (mc) renderMailCard(mc);      // 只換寄信那一塊，填到一半的表單不要被清掉
 });

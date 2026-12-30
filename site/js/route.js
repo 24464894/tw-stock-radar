@@ -3,7 +3,7 @@ import { isMailPage } from './alertMail.js';
 
 const upper = s => decodeURIComponent(s).toUpperCase();
 // 照順序比對開頭
-const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'paper', 'news', 'chips', 'us'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
+const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'paper', 'news', 'chips', 'us', 'community'], LATER = ['alerts', 'heatmap', 'breadth', 'calendar'];
 
 /** 回傳 { page, code, date, tab }。code 只有個股、財報、季節性、我的持股、模擬交易、美股會有，tab 和 strategy 只有模擬交易會有，date 只有盤後重點會有 */
 export function parseRoute(hash) {
@@ -24,6 +24,7 @@ export function parseRoute(hash) {
     const q = new URLSearchParams(h.split('?')[1] || ''), code = q.get('code')?.toUpperCase() || null, test = h.startsWith('#/paper/test');
     return { page, code, tab: !test && (code || h.startsWith('#/paper/manual')) ? 'manual' : 'sim', strategy: test ? q.get('s') : null };
   }
+  if (page === 'community') return { page, ...parseCommunityRoute(h) };
   if (page === 'recap') return { page, date: h.match(/^#\/recap\/(\d{4}-\d\d-\d\d)$/)?.[1] || null };
   if (page) return { page };
   if (isMailPage(h)) return { page: 'mail' };
@@ -32,6 +33,21 @@ export function parseRoute(hash) {
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/**
+ * 交流區底下的分頁：
+ *   #/community              全部。?code=2330 只看一檔
+ *   #/community/mine         我的貼文和封鎖的人
+ *   #/community/post/<編號>   一篇貼文和留言
+ *   #/community/new          打開曬單的對話框。?from=holdings&code=2330 先選好從哪裡帶、哪一檔（from 還可以是 paper、manual）
+ *   #/community/review       管理員處理檢舉
+ */
+export function parseCommunityRoute(hash) {
+  const [path, query] = hash.split('?'), [, , sub, id] = path.split('/'), q = new URLSearchParams(query || ''), c = (q.get('code') || '').toUpperCase(), code = /^\d[0-9A-Z]{3,7}$/.test(c) ? c : null;
+  if (sub === 'post') return UUID.test(id || '') ? { tab: 'post', id } : { tab: 'all', code: null };
+  if (sub === 'new') return { tab: 'new', code, from: ['holdings', 'paper', 'manual'].includes(q.get('from')) ? q.get('from') : null };
+  return sub === 'mine' || sub === 'review' ? { tab: sub } : { tab: 'all', code };
+}
+
 /**
  * 策略頁底下的分頁：
  *   #/strategy               我的策略      { tab: 'mine' }。#/strategy?edit=<編號> 直接打開那一個，多一個 edit

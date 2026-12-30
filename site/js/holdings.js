@@ -9,8 +9,10 @@
 //   * 使用者在同一天自己記了「股利調整」，就用使用者的，不用查到的。
 //   * 賣出的股數比算得到的庫存多，多的部分不算損益，並且提醒。
 //   * 報酬率 = 總損益 ÷ 投入本金最多的時候（買進的錢減掉賣出收回的錢，每天收盤後看一次，取最高）。
+//   * 美股用美元記，另外照買賣和除息當天的匯率換成台幣，跟台股加在一起。算法在 holdingsUs.js。
 //   * 跟 0050 比：每買一筆，就假裝同一天用同樣的錢買 0050；賣掉幾成，0050 也賣掉幾成。兩邊都算費用、稅和股利。
 import { costs as paperCosts, FEE, TAX, TAX_ETF } from './paper.js';
+import { isUs, US_CODE } from './stockPages.js';
 
 export const BENCH = '0050';
 export const KINDS = { b: '買進', s: '賣出', i: '期初庫存', a: '股利調整' };
@@ -24,12 +26,16 @@ export const isWeekend = d => new Date(`${d}T00:00:00Z`).getUTCDay() % 6 === 0;
 const byDay = (a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 
 // ---------- 紀錄 ----------
-// 記憶體裡的一筆：{ d 日期, code, k 類別, qty 股數, px 成交價, fee, tax }。
+// 記憶體裡的一筆：{ d 日期, code, k 類別, qty 股數, px 成交價, fee, tax }。美股的金額是美元，股數可以有小數，使用者自己填匯率時多一個 fx。
 // 股利調整的 qty 是增減的股數，px 是總共收到的現金。存檔時壓成陣列，1000 筆才放得進一份文件。
+// 存檔時台股放 rows、美股放 us：台股的格式從來沒變過，以前存的照樣讀得到。
 // look：使用者同意用持股的代號去查股利和歷史股價。
 export const fresh = () => ({ discount: 60, look: false, rows: [] });
-const pack = r => [r.d, r.code, r.k, r.qty, r.px, r.fee, r.tax];
-export const dump = s => ({ v: 1, discount: s.discount, look: s.look, rows: s.rows.map(pack) });
+const pack = r => [r.d, r.code, r.k, r.qty, r.px, r.fee, r.tax, ...(r.fx ? [r.fx] : [])];
+export function dump(s) {
+  const us = s.rows.filter(r => isUs(r.code));
+  return { v: 1, discount: s.discount, look: s.look, rows: s.rows.filter(r => !isUs(r.code)).map(pack), ...(us.length && { us: us.map(pack) }) };
+}
 
 /** 檢查一筆，回傳乾淨的；有問題就丟錯。today 之後的不收 */
 export function makeRow(x, today = '9999-12-31') {
@@ -37,28 +43,32 @@ export function makeRow(x, today = '9999-12-31') {
   if (!KINDS[k]) throw new Error('請選買進或賣出');
   if (!isDay(d)) throw new Error('請填日期');
   if (d > today) throw new Error('日期不能是以後');
-  if (!CODE.test(code)) throw new Error('請填股票代號');
-  const qty = n(x.qty), px = n(x.px), fee = n(x.fee), tax = n(x.tax);
-  if (!Number.isInteger(qty)) throw new Error('股數要是整數');
+  const us = isUs(code);
+  if (!(us ? US_CODE : CODE).test(code)) throw new Error('請填股票代號');
+  const qty = us ? Math.round(n(x.qty) * 1e6) / 1e6 : n(x.qty), px = n(x.px), fee = n(x.fee), tax = n(x.tax);
+  if (!us && !Number.isInteger(qty)) throw new Error('股數要是整數');
+  const fx = us && x.fx !== '' && x.fx !== null && x.fx !== undefined ? num(Number(x.fx), 10, 100) : undefined;
+  if (fx === null) throw new Error('匯率是 1 美元換多少台幣，請再看一次');
+  const more = fx ? { fx: Math.round(fx * 1e4) / 1e4 } : {};
   if (k === 'a') {
     if (num(qty, -1e9, 1e9) === null || num(px, 0, 1e12) === null) throw new Error('數字太大，或不是數字');
-    return { d, code, k, qty, px: r2(px), fee: 0, tax: 0 };
+    return { d, code, k, qty, px: r2(px), fee: 0, tax: 0, ...more };
   }
   if (!(qty > 0)) throw new Error('請填股數');
   if (!(px > 0) && k !== 'i') throw new Error('請填成交價');
-  if (num(qty, 1, 1e9) === null || num(px, 0, 1e6) === null) throw new Error('數字太大，或不是數字');
+  if (num(qty, us ? 1e-6 : 1, 1e9) === null || num(px, 0, 1e6) === null) throw new Error('數字太大，或不是數字');
   if (num(fee, 0, 1e9) === null || num(tax, 0, 1e9) === null) throw new Error('手續費和稅不能是負的');
-  return { d, code, k, qty, px: Math.round(px * 1e4) / 1e4, fee: r2(fee), tax: k === 's' ? r2(tax) : 0 };
+  return { d, code, k, qty, px: Math.round(px * 1e4) / 1e4, fee: r2(fee), tax: k === 's' ? r2(tax) : 0, ...more };
 }
 /** 存檔可能來自雲端、舊版或別人給的檔案，只留看得懂的，照日期排 */
 export function clean(s) {
   const out = fresh();
   if (!s || typeof s !== 'object') return out;
   out.discount = num(s.discount, 0, 100) ?? 60; out.look = s.look === true;
-  for (const r of Array.isArray(s.rows) ? s.rows : []) {
+  for (const r of [s.rows, s.us].flatMap(l => (Array.isArray(l) ? l : []))) {
     if (!Array.isArray(r) || out.rows.length >= LIMIT_ROWS) continue;
-    const [d, code, k, qty, px, fee, tax] = r;
-    try { out.rows.push(makeRow({ d, code, k, qty, px, fee, tax })); } catch { /* 看不懂的不要 */ }
+    const [d, code, k, qty, px, fee, tax, fx] = r;
+    try { out.rows.push(makeRow({ d, code, k, qty, px, fee, tax, fx })); } catch { /* 看不懂的不要 */ }
   }
   out.rows.sort(byDay);
   return out;
@@ -79,6 +89,7 @@ export function taxRate(code, day) {
   return /^0[0-2]/.test(code) ? TAX_ETF : TAX;
 }
 export function costs(k, code, qty, px, discount, day) {
+  if (isUs(code)) return { fee: 0, tax: 0 };      // 每家券商差很多，沒辦法幫忙估
   return { fee: k === 'b' || k === 's' ? paperCosts('buy', code, qty, px, discount).fee : 0, tax: k === 's' ? Math.floor(qty * px * taxRate(code, day) + EPS) : 0 };
 }
 
@@ -139,12 +150,14 @@ export const joinEvents = (long, own) => [...long.map(e => (e.kind === 'div' && 
 
 // ---------- 重播一檔 ----------
 const ORDER = { a: 0, i: 1, b: 1, s: 2 };
+const DUST = 1e-7;      // 美股可以買 0.1 股，加加減減會剩下很小的誤差
 /**
- * rows: 這一檔的紀錄，每筆多帶 i（在整份裡的位置）；events: 除權息等。
+ * rows: 這一檔的紀錄，每筆多帶 i（在整份裡的位置）；events: 除權息等。exact：金額和股數都不捨去小數（美股）。
  * 回傳 { qty, cost, realized, divs, fees, first, short, init, log, steps }。
  * steps 是每個有變化的日子結束時的狀態，畫走勢用；flows 是現金流（付出去是負的）。
  */
-export function replay(rows, events = []) {
+export function replay(rows, events = [], { exact = false } = {}) {
+  const floor = exact ? v => v : v => Math.floor(v + EPS);
   const mine = new Set(rows.filter(r => r.k === 'a').map(r => r.d));
   const line = [...rows.map(r => ({ d: r.d, o: ORDER[r.k], r })), ...events.filter(e => !mine.has(e.d)).map(e => ({ d: e.d, o: 0, e }))].sort((a, b) => byDay(a, b) || a.o - b.o);
   const p = { qty: 0, cost: 0, realized: 0, divs: 0, fees: 0, first: rows[0]?.d ?? null, short: 0, init: rows.some(r => r.k === 'i'), log: [], steps: [], flows: [], sells: [], open: new Map() };
@@ -152,7 +165,7 @@ export function replay(rows, events = []) {
   for (const { d, r, e } of line) {
     if (e) {
       if (p.qty <= 0) continue;
-      const cash = Math.floor(p.qty * e.cash + EPS), back = Math.floor(p.qty * e.back + EPS), next = Math.floor(p.qty * e.mult * (1 + e.stock) + EPS), shares = next - p.qty;
+      const cash = floor(p.qty * e.cash), back = floor(p.qty * e.back), next = floor(p.qty * e.mult * (1 + e.stock)), shares = next - p.qty;
       if (!cash && !back && !shares && !e.rights) continue;
       const cut = Math.min(back, p.cost);
       p.cost -= cut; p.realized += back - cut; p.divs += cash; p.qty = next;
@@ -163,10 +176,10 @@ export function replay(rows, events = []) {
       p.divs += r.px; p.qty += shares; if (r.px) p.flows.push([d, r.px, 'e']);
       p.log.push({ d, r, cash: r.px, back: 0, shares });
     } else if (r.k === 's') {
-      const have = Math.min(p.qty, r.qty), share = have / r.qty, part = p.qty ? p.cost * have / p.qty : 0, got = (r.qty * r.px - r.fee - r.tax) * share, pl = got - part;
+      const have = Math.abs(p.qty - r.qty) < DUST ? r.qty : Math.min(p.qty, r.qty), share = have / r.qty, part = p.qty ? p.cost * Math.min(1, have / p.qty) : 0, got = (r.qty * r.px - r.fee - r.tax) * share, pl = got - part;
       const l = { d, r, pl: have ? pl : null, plPct: have && part ? (got / part - 1) * 100 : null, short: r.qty - have };
       p.short += r.qty - have; p.fees += (r.fee + r.tax) * share;
-      if (have) { p.sells.push({ d, part: have / p.qty }); p.flows.push([d, got, 't']); p.realized += pl; p.qty -= have; p.cost = p.qty ? p.cost - part : 0; }
+      if (have) { p.sells.push({ d, part: Math.min(1, have / p.qty) }); p.flows.push([d, got, 't']); p.realized += pl; p.qty -= have; if (Math.abs(p.qty) < DUST) p.qty = 0; p.cost = p.qty ? p.cost - part : 0; }
       p.log.push(l);
     } else {
       const paid = r.qty * r.px + r.fee;
@@ -223,17 +236,17 @@ export function shadow(p, close, events, discount) {
 // ---------- 全部合起來 ----------
 /**
  * state: 紀錄；byCode: 快照 (Map)；day: 快照的日期；exdiv: 本站的除權息預告；
- * long: Map(代號 → getHold 的結果)，沒打開完整歷史就是空的。
+ * long: Map(代號 → getHold 的結果)，沒打開完整歷史就是空的；us: 美股每一檔算好的結果 (holdingsUs.js)，金額已經換成台幣。
  */
-export function summarize(state, { byCode, day, exdiv = [], long = new Map() }) {
+export function summarize(state, { byCode, day, exdiv = [], long = new Map(), us = [] }) {
   const by = new Map(), upto = day;
-  state.rows.forEach((r, i) => by.set(r.code, [...(by.get(r.code) || []), { ...r, i }]));
+  state.rows.forEach((r, i) => isUs(r.code) || by.set(r.code, [...(by.get(r.code) || []), { ...r, i }]));
   const evOf = code => joinEvents(long.has(code) ? toEvents(long.get(code)).filter(e => e.d <= upto) : [], ownEvents(exdiv, code, upto));
   const stocks = [...by].map(([code, rows]) => {
     const p = replay(rows, evOf(code)), x = byCode.get(code), price = x?.close ?? null, mv = p.qty ? (price === null ? null : p.qty * price) : 0;
     const float = p.qty ? (mv === null ? null : mv - p.cost) : 0;
     return { ...p, code, name: x?.name ?? '', price, mv, float, floatPct: float !== null && p.cost > 0 ? float / p.cost * 100 : null, total: float === null ? null : float + p.realized + p.divs, stale: Boolean(x && x.date < day), today: todayPl(p, x, day) };
-  });
+  }).concat(us);
   const held = stocks.filter(s => s.qty > 0).sort((a, b) => (b.mv ?? -1) - (a.mv ?? -1)), gone = stocks.filter(s => s.qty <= 0);
   const sum = (l, k) => l.reduce((a, s) => a + (s[k] ?? 0), 0), priced = held.filter(s => s.mv !== null), known = stocks.filter(s => s.total !== null);
   const mv = sum(priced, 'mv'), cost = sum(priced, 'cost'), total = sum(known, 'total'), base = peakCapital(known.flatMap(s => s.flows)), prev = priced.reduce((a, s) => a + (s.today === null ? 0 : s.mv - s.today), 0), move = sum(priced, 'today');
@@ -241,13 +254,13 @@ export function summarize(state, { byCode, day, exdiv = [], long = new Map() }) 
   return {
     held, gone: gone.sort((a, b) => (a.log.at(-1)?.d < b.log.at(-1)?.d ? 1 : -1)), mv, cost, float: mv - cost, floatPct: cost > 0 ? (mv - cost) / cost * 100 : null,
     realized: sum(known, 'realized'), divs: sum(known, 'divs'), fees: sum(stocks, 'fees'), total, base, ret: base ? total / base * 100 : null, today: priced.some(s => s.today !== null) ? move : null, todayPct: prev > 0 ? move / prev * 100 : null,
-    log: stocks.flatMap(s => s.log.map(l => ({ ...l, code: s.code }))).sort((a, b) => byDay(b, a) || (b.r?.i ?? -1) - (a.r?.i ?? -1)),
+    log: stocks.flatMap(s => (s.usd ?? s).log.map(l => ({ ...l, code: s.code }))).sort((a, b) => byDay(b, a) || (b.r?.i ?? -1) - (a.r?.i ?? -1)),
     byYear: divYears(stocks), coming: coming(held, exdiv, day), gaps: gaps(stocks, { exdiv, long, day }), versus: long.size ? versus(state, stocks, { byCode, day, long, evOf }) : null,
   };
 }
 
-/** 今天賺賠：昨天就有的看漲跌，今天才買賣的看成交價。那天沒交易或官方沒有漲跌就是 null */
-function todayPl(p, x, day) {
+/** 某一檔的當天賺賠。x: { date, close, chg_pct }。昨天就有的看漲跌，今天才買賣的看成交價。那天沒交易或官方沒有漲跌就是 null */
+export function todayPl(p, x, day) {
   if (!x || x.date !== day || !p.qty || x.chg_pct === null || x.chg_pct === undefined) return null;
   const prev = x.close / (1 + x.chg_pct / 100); let start = p.qty, flow = 0;
   for (const l of p.log) if (l.d === day && l.r && l.r.k !== 'a') { const sell = l.r.k === 's', q = sell ? l.r.qty - l.short : l.r.qty; start += sell ? q : -q; flow += (sell ? 1 : -1) * q * l.r.px; }
@@ -264,10 +277,16 @@ function divYears(stocks) {
 const coming = (held, exdiv, day) => held.flatMap(s => exdiv.filter(e => e.code === s.code && e.date > day).map(e => ({ code: s.code, d: e.date, per: e.cash, stock: e.stock, cash: e.cash ? Math.floor(s.qty * e.cash + EPS) : null, shares: e.stock ? Math.floor(s.qty * e.stock + EPS) : null }))).sort(byDay);
 
 /** 沒算到、或不確定的地方。每一項：{ k 種類, codes, since } */
-function gaps(stocks, { exdiv, long, day }) {
+function gaps(all, { exdiv, long, day }) {
+  const stocks = all.filter(s => !s.usd), us = all.filter(s => s.usd);
   const own = exdiv.reduce((a, e) => (e.date < a ? e.date : a), day), out = [], add = (k, l, more = {}) => { if (l.length) out.push({ k, codes: l.map(s => s.code), ...more }); };
-  add('short', stocks.filter(s => s.short > 0));
-  add('price', stocks.filter(s => s.mv === null));
+  add('short', all.filter(s => s.short > 0));
+  add('price', all.filter(s => (s.usd ?? s).mv === null));
+  add('fx', us.filter(s => s.nofx));
+  add('usLong', us.filter(s => !s.checked && s.first < (s.usd.date ?? '')));
+  add('usDiv', us.filter(s => s.checked && !s.divOk));
+  add('usSplit', us.filter(s => s.split));
+  add('usOff', us.filter(s => s.off));
   add('long', stocks.filter(s => !long.has(s.code) && s.first < own), { since: own });
   add('div', stocks.filter(s => long.has(s.code) && s.first < DIV_SINCE));
   add('cut', stocks.filter(s => long.has(s.code) && s.first >= DIV_SINCE && s.first < CUT_SINCE));
@@ -294,7 +313,7 @@ function versus(state, stocks, { byCode, day, long, evOf }) {
   const from = flows.reduce((a, f) => (f[0] < a ? f[0] : a), day), days = bpx.map(r => r[0]).filter(d => d >= from);
   const mine = days.map(() => 0), other = days.map(() => 0);
   for (const { s, b } of use) {
-    const px = withNow(long.get(s.code).px, byCode.get(s.code)), ev = new Map(evOf(s.code).map(e => [e.d, e]));
+    const px = s.usd ? s.px : withNow(long.get(s.code).px, byCode.get(s.code)), ev = new Map(s.usd ? [] : evOf(s.code).map(e => [e.d, e]));
     walk(days, s.steps, px, ev, (i, st, c) => { mine[i] += (st.qty ? st.qty * (c ?? st.cost / st.qty) : 0) - st.cost + st.gain; });
     walk(days, b.steps, bpx, new Map(), (i, st, c) => { other[i] += st.b * c + st.cash; });
   }
@@ -313,17 +332,21 @@ function walk(days, steps, px, ev, fn) {
 }
 
 // ---------- 匯出、匯入 ----------
-const HEAD = ['日期', '代號', '名稱', '內容', '股數', '成交價', '手續費', '交易稅', '現金', '損益'];
+const HEAD = ['日期', '代號', '名稱', '內容', '股數', '成交價', '手續費', '交易稅', '現金', '損益'], HEAD_US = ['幣別', '匯率'];
 const EV_NAME = { div: '除權息（自動）', cut: '減資（自動）', split: '分割（自動）' };
 /** 只有從 FinMind 查來的除權息不放進檔案：FinMind 不准提供資料下載 */
 const mayExport = l => !l.e || l.e.own;
 export const leftOut = sum => sum.log.filter(l => !mayExport(l)).length;
-export const csvRows = (sum, byCode) => [HEAD, ...sum.log.filter(mayExport).reverse().map(l => {
-  const name = byCode.get(l.code)?.name || '';
-  if (l.e) return [l.d, l.code, name, EV_NAME[l.e.kind], l.shares || null, null, null, null, l.cash + l.back || null, null];
-  if (l.r.k === 'a') return [l.d, l.code, name, KINDS.a, l.r.qty, null, null, null, l.r.px, null];
-  return [l.d, l.code, name, KINDS[l.r.k], l.r.qty, l.r.px, l.r.fee, l.r.tax, null, l.pl === null || l.pl === undefined ? null : Math.round(l.pl)];
-})];
+/** names: 代號 → 名稱。有美股才多「幣別」和「匯率」兩欄 */
+export function csvRows(sum, names) {
+  const list = sum.log.filter(mayExport).reverse(), us = list.some(l => isUs(l.code));
+  return [[...HEAD, ...(us ? HEAD_US : [])], ...list.map(l => {
+    const name = names(l.code), tail = us ? [isUs(l.code) ? 'USD' : 'TWD', l.r?.fx ?? null] : [], pl = v => (isUs(l.code) ? r2(v) : Math.round(v));
+    if (l.e) return [l.d, l.code, name, EV_NAME[l.e.kind], l.shares || null, null, null, null, l.cash + l.back || null, null, ...tail];
+    if (l.r.k === 'a') return [l.d, l.code, name, KINDS.a, l.r.qty, null, null, null, l.r.px, null, ...tail];
+    return [l.d, l.code, name, KINDS[l.r.k], l.r.qty, l.r.px, l.r.fee, l.r.tax, null, l.pl === null || l.pl === undefined ? null : pl(l.pl), ...tail];
+  })];
+}
 
 export function parseCSV(text) {
   const rows = []; let row = [], cell = '', q = false;
@@ -341,7 +364,7 @@ export function parseCSV(text) {
   return rows.map(r => r.map(c => c.trim().replace(/^'/, ''))).filter(r => r.some(Boolean));
 }
 // 中文版和英文版匯出的檔案，兩邊都能匯入
-const COLS = { d: /^((成交|交易|買賣)?日期?|(trade|transaction)?date)$/i, code: /^((股票|證券|商品)?(代號|代碼)|(stock)?code|symbol|ticker)$/i, k: /^(內容|買賣|買賣別|類別|交易類別|交易別|action|side|type)$/i, qty: /^((成交|交易)?(股數|數量)|shares|quantity|qty)$/i, px: /^((成交|交易)?(價|價格|單價|均價)|(fill)?price)$/i, fee: /^(手續費|commission|fees?)$/i, tax: /^(證?交易?稅|證券交易稅|稅|(transaction)?tax)$/i, cash: /^(現金|cash)$/i };
+const COLS = { d: /^((成交|交易|買賣)?日期?|(trade|transaction)?date)$/i, code: /^((股票|證券|商品)?(代號|代碼)|(stock)?code|symbol|ticker)$/i, k: /^(內容|買賣|買賣別|類別|交易類別|交易別|action|side|type)$/i, qty: /^((成交|交易)?(股數|數量)|shares|quantity|qty)$/i, px: /^((成交|交易)?(價|價格|單價|均價)|(fill)?price)$/i, fee: /^(手續費|commission|fees?)$/i, tax: /^(證?交易?稅|證券交易稅|稅|(transaction)?tax)$/i, cash: /^(現金|cash)$/i, fx: /^(匯率|(exchange|fx)rate)$/i };
 function readDay(s) {
   const m = s.match(/^(\d{2,4})[/\-.年](\d{1,2})[/\-.月](\d{1,2})日?/) || s.match(/^(\d{4}|\d{3})(\d\d)(\d\d)$/); if (!m) return null;
   const y = Number(m[1]), d = `${y < 1911 ? y + 1911 : y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;     // 民國年
@@ -370,7 +393,7 @@ export function importRows(text, { known, discount, today }) {
       if (!k) throw new Error(`看不懂「${get('k').slice(0, 10)}」`);
       if (!d) throw new Error('日期看不懂');
       const qty = val('qty') ?? 0, px = k === 'a' ? val('cash') ?? 0 : val('px'), auto = costs(k, code, Math.abs(qty), px, discount, d);
-      out.rows.push(makeRow({ d, code, k, qty: k === 'a' ? qty : Math.abs(qty), px, fee: val('fee') ?? auto.fee, tax: val('tax') ?? auto.tax }, today));
+      out.rows.push(makeRow({ d, code, k, qty: k === 'a' ? qty : Math.abs(qty), px, fee: val('fee') ?? auto.fee, tax: val('tax') ?? auto.tax, fx: val('fx') ?? undefined }, today));
     } catch (err) { out.bad.push([at + n + 2, err.message]); }
   });
   return out;

@@ -3,16 +3,21 @@
 
 /** 台股代號都是數字開頭，英文開頭的是美股 */
 export const isUs = code => /^[A-Z]/.test(code || '');
+/** 美股代號：NVDA、BRK.B、JPM-D */
+export const US_CODE = /^[A-Z]{1,6}(?:[.-][A-Z]{1,2})?$/;
 
 const at = encodeURIComponent;
-/** feature 是連動表 (featureMap.js) 裡的哪一個功能，跟 id 一樣就不用寫 */
+/** feature 是連動表 (featureMap.js) 裡的哪一個功能，跟 id 一樣就不用寫。us：'both' 台股、美股都有，true 只有美股，沒寫就是只有台股 */
 export const STOCK_PAGES = [
   { id: 'chart', label: '線圖', href: c => `#/chart/${at(c)}` },
+  { id: 'us', us: true, label: '線圖', href: c => `#/us/${at(c)}` },
   { id: 'fund', label: '財報與估值', href: c => `#/fund/${at(c)}` },
-  { id: 'season', label: '季節性', href: c => `#/season/${at(c)}` },
-  { id: 'simulate', feature: 'strategy', label: '回測', href: c => `#/paper/test?code=${at(c)}` },
-  { id: 'holdings', label: '記持股', href: c => `#/holdings?code=${at(c)}` },
+  { id: 'season', us: 'both', label: '季節性', href: c => `#/season/${at(c)}` },
+  { id: 'simulate', us: 'both', feature: 'strategy', label: '回測', href: c => `#/paper/test?code=${at(c)}` },
+  { id: 'holdings', us: 'both', label: '記持股', href: c => `#/holdings?code=${at(c)}` },
   { id: 'paper', label: '模擬下單', href: c => `#/paper?code=${at(c)}` },
 ];
+/** 這一檔有哪些頁可以去 */
+export const pagesOf = code => STOCK_PAGES.filter(p => p.us === 'both' || Boolean(p.us) === isUs(code));
 /** 點一檔股票要去哪裡：台股去線圖，美股去美股頁 */
 export const stockHref = code => (isUs(code) ? `#/us/${at(code)}` : `#/chart/${at(code)}`);

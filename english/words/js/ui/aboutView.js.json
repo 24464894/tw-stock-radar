@@ -33,7 +33,6 @@
  "美股（試用）": "US stocks (trial)",
  "價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在": "Prices and volume come from a single exchange, IEX. They aren't the whole market or the official close. Used on the ",
  "美股頁": "US stocks page",
- "、搜尋、自選清單和價位警示。": ", in search, in the watchlist and in price alerts.",
  "K 線平常是原始股價，除息、除權當天會有缺口，均線和 KD、MACD 也會受影響。遇到分割、減資或大額除權，指標會從那一天重新算。打開「還原股價」就沒有這個問題。": "Candles normally show raw prices, so there's a gap on ex-dividend and ex-rights days, and moving averages, KD and MACD are affected too. After a split, capital reduction or large rights issue, indicators start again from that day. Turning on \"Adjusted prices\" avoids this.",
  "還原股價怎麼算": "How prices are adjusted",
  "以現在的價格為準，每次除權息以前的價格都乘上「參考價 ÷ 前一天收盤價」。例如收盤 47.1 元、除息 2.4 元，參考價是 44.7 元，以前的價格就都乘上 0.949。這樣每天的漲跌幅是對的，但以前的價格不是當天真正的成交價。減資和分割也一起換算，成交量換成現在的股數。": "Today's price stays as it is. All prices before each ex-dividend day are multiplied by \"reference price ÷ previous close\". For example, with a close of NT$47.1 and a dividend of NT$2.4, the reference price is NT$44.7, so earlier prices are multiplied by 0.949. Daily % changes are then right, but past prices aren't the ones actually traded. Capital reductions and splits are converted too, with volume restated in today's shares.",
@@ -52,11 +51,17 @@
  "沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在": "Without signing in, they stay in this device's browser. Once you sign in, everything you've entered is saved to your account, including entries from before. It's never public, and other members and the site's admin page can't see it, but the person who runs this site can see it in the database. If you don't want anyone to see it, don't sign in. You can export or delete everything at any time on the ",
  "持股頁": "Holdings page",
  "匯出或全部刪除，刪除帳號時會一起刪掉。": ". It's also deleted when you delete your account.",
- "在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。": "Only after you connect your FinMind token on the Holdings page, or press “Look up dividends and past prices” there, does your browser query FinMind directly with your token for the stocks you've entered. FinMind sees the stock codes, your token and your IP address, but not your shares, costs or amounts.",
  "更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的免費": "Older Taiwan history, institutional investors for TWSE stocks, multi-year quarterly reports and multi-year US daily bars need your own free",
  "怎麼註冊 FinMind、拿到 token": "How to sign up at FinMind and get a token",
  "貼上後沒有成功？": "Pasted it and it didn't work?",
  "公司 logo": "Company logos",
  "取自各公司的官方網站，只用來讓你認出是哪一家。商標屬於各公司，不代表他們跟本站有合作，或推薦本站。沒抓到的，用名稱的第一個字代替。ETF 用發行公司的 logo。": "Taken from each company's own website, only to help you recognize it. Trademarks belong to their owners and do not mean that the companies work with this site or endorse it. Where there is no logo, you see the first letter of the name. ETFs use their issuer's logo.",
- "你是公司的人，想換掉或拿掉 logo，請寄到": "If you are from the company and want a logo changed or removed, write to"
+ "你是公司的人，想換掉或拿掉 logo，請寄到": "If you are from the company and want a logo changed or removed, write to",
+ "、搜尋、自選清單、價位警示，和持股裡美股的現價。": ", in search, in the watchlist, in price alerts and for the current price of US holdings.",
+ "季節性、模擬交易和持股要用多年的美股股價，得接上你自己的 FinMind token。": "Seasonality, paper trading and holdings need years of US prices, so they need your own FinMind token.",
+ "持股裡的美股怎麼算": "How US holdings are worked out",
+ "用美元記帳，再照每一天的匯率換成台幣。匯率是中央銀行公布的銀行間收盤匯率，從 2008 年起；跟你的券商或銀行換匯的匯率會差一點，可以自己填。": "They're kept in US dollars and converted to NT$ at each day's rate. The rate is the interbank close published by Taiwan's central bank, from 2008 on. It differs slightly from what your broker or bank gave you, and you can enter your own.",
+ "股利是從 FinMind 的「還原收盤價」和「收盤價」反推出來的：兩個的比例在除息那天會跳一下，跳多少就是配多少。美國大公司每季的股利算得準，但一次配不到股價萬分之一的會漏掉，子公司分拆會被當成配很多股利。算出來先扣美國 30% 的稅，不對的可以自己改。": "Dividends are worked back from FinMind's adjusted close and close. The ratio between them jumps on the ex-dividend day, and the size of the jump is the dividend. This works well for the quarterly dividends of large US companies, but it misses payments below about 0.01% of the price, and a spin-off looks like a very large dividend. The 30% US tax is taken off first, and you can correct any entry.",
+ "拆股也是推算的：拿你填的成交價，跟那天換算過拆股的股價比。台灣的海外所得稅、匯費沒有算。": "Splits are estimated too, by comparing the price you entered with that day's split-adjusted price. Taiwan's tax on overseas income and transfer fees aren't counted.",
+ "在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票，台股、美股都一樣。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。": "Only after you connect your FinMind token on the Holdings page, or press “Look up dividends and past prices” there, does your browser query FinMind directly with your token for the stocks you've entered, Taiwan and US alike. FinMind sees the stock codes, your token and your IP address, but not your shares, costs or amounts."
 }

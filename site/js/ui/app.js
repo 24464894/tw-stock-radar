@@ -3,7 +3,7 @@ import * as data from '../data.js';
 import { parseRoute, parseStrategyRoute } from '../route.js';
 import { getList, getUsList } from '../watchlist.js';
 import { findStocks, findAll } from '../search.js';
-import { isUs } from '../stockPages.js';
+import { isUs, US_CODE } from '../stockPages.js';
 import * as alerts from '../alerts.js';
 import * as userdata from '../userdata.js';
 import * as account from '../account.js';
@@ -133,7 +133,7 @@ function drawAccountLink() {
 }
 
 /** 策略和回測要知道的：資料在哪裡、有哪些股票、歷史從哪天到哪天 */
-const strategyEnv = () => ({ base: new URL(data.BASE, document.baseURI).href, byCode, days: Math.max(0, ...snapshot.stocks.map(s => s.days)), since: meta.backfill?.since || {}, last: snapshot.date, date: snapshot.date });
+const strategyEnv = () => ({ base: new URL(data.BASE, document.baseURI).href, byCode, days: Math.max(0, ...snapshot.stocks.map(s => s.days)), since: meta.backfill?.since || {}, last: snapshot.date, date: snapshot.date, usQuotes: data.usQuotes, usDays: data.us, fx: data.fx });
 // 策略頁比較大，第一次打開才載入
 async function openStrategy() {
   try {
@@ -146,7 +146,7 @@ async function openStrategy() {
 
 function route() {
   document.documentElement.classList.remove('deep');
-  const { page, code, date, tab, strategy, ind } = parseRoute(location.hash);
+  const hash = location.hash, { page, code, date, tab, strategy, ind } = parseRoute(hash);
   if (alerts.waiting(snapshot.date)) checkAlerts();        // 策略警示：剛剛不方便查的，換頁時再查
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
   if (page === 'holdings') { drawHoldings(code); return; }
@@ -169,8 +169,11 @@ function route() {
     },
     season() {
       let c = code || current || defaultCode();
-      if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
-      renderSeason(root, { code: c, byCode, loadStock: data.stock, others: watchCodes() });
+      if (!byCode.has(c) && !US_CODE.test(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
+      const mine = watchCodes().slice(0, 10).map(w => ({ code: w, name: byCode.get(w).name })), us = getUsList().slice(0, 10).map(w => ({ code: w, name: w }));
+      const draw = name => renderSeason(root, { code: c, name, byCode, loadStock: data.stock, others: [...mine, ...us] });
+      if (byCode.has(c)) draw(byCode.get(c).name);
+      else data.usQuotes().then(q => { if (location.hash === hash) draw(q.by.get(c)?.name || c); });
     },
     us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours, byCode, watch: getUsList }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
@@ -205,7 +208,7 @@ function drawAlerts() {
 function drawHoldings(code = null) {
   if (code) history.replaceState(null, '', '#/holdings');      // 代號只用來填表單，不留在網址
   show('holdings');
-  renderHoldings(views.holdings, { code, byCode, day: snapshot.date, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv })
+  renderHoldings(views.holdings, { code, byCode, day: snapshot.date, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv, usQuotes: data.usQuotes, fx: data.fx })
     .catch(err => { views.holdings.innerHTML = `<div class="wrap"><div class="card"><h3>我的持股讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
 function drawAlertCount() {

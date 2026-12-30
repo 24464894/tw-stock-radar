@@ -23,7 +23,7 @@ class FeatureMapTest(unittest.TestCase):
     def setUpClass(cls):
         js = f"""globalThis.localStorage = {{ getItem: () => null, setItem() {{}}, removeItem() {{}}, key: () => null, length: 0 }};
         const m = await import('{(JS / "featureMap.js").as_uri()}'), r = await import('{(JS / "route.js").as_uri()}'), u = await import('{(JS / "userdata.js").as_uri()}'), p = await import('{(JS / "stockPages.js").as_uri()}');
-        console.log(JSON.stringify({{ groups: m.GROUPS, place: m.PLACE, tree: m.tree().map(g => [g.id, g.features.flatMap(f => [f.id, ...f.kids.map(k => k.id)])]), related: Object.fromEntries(m.FEATURES.map(f => [f.id, m.related(f.id).map(r => r.id)])), features: m.FEATURES, columns: m.COLUMNS, columnName: m.COLUMN_NAME, stores: m.STORES, shared: m.SHARED_FILES, kinds: Object.keys(u.LIMITS), stockPages: p.STOCK_PAGES.map(x => x.feature || x.id),
+        console.log(JSON.stringify({{ groups: m.GROUPS, place: m.PLACE, tree: m.tree().map(g => [g.id, g.features.flatMap(f => [f.id, ...f.kids.map(k => k.id)])]), related: Object.fromEntries(m.FEATURES.map(f => [f.id, m.related(f.id).map(r => r.id)])), features: m.FEATURES, columns: m.COLUMNS, columnName: m.COLUMN_NAME, stores: m.STORES, shared: m.SHARED_FILES, kinds: Object.keys(u.LIMITS), stockPages: p.pagesOf('2330').map(x => x.feature || x.id),
           routes: Object.fromEntries(m.FEATURES.map(f => [f.id, r.parseRoute(f.open).page])), cells: Object.fromEntries(m.FEATURES.map(f => [f.id, m.cells(f)])) }}));"""
         cls.map = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True).stdout)
         cls.ids = {f["id"] for f in cls.map["features"]}

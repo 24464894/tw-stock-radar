@@ -3,6 +3,7 @@ import { choices, onChoices, last, remember } from '../../strategy/simulate.js';
 import { esc } from '../html.js';
 import { highlight } from './editor.js';
 import { createRunPanel } from './runPanel.js';
+import { US_CODE } from '../../stockPages.js';
 
 const GROUPS = [['mine', '我的策略'], ['zh', '範例（中文寫法）'], ['pine', '範例（Pine Script）']];
 let ui = null;
@@ -17,7 +18,7 @@ function build(root, env, code) {
   const self = { env }, saved = last(code);
   let list = [], want = saved.key, key = null, settings = saved.settings;       // want：使用者選的；帳號裡的策略要等一下才讀得到，先用清單第一個
   root.innerHTML = `<div class="wrap st">
-    <div class="page-head"><div><h2>模擬交易</h2><p>選一個策略和一段時間，看當時照著做會賺還是賠，每一筆買賣都列出來。</p></div></div>
+    <div class="page-head"><div><h2>模擬交易</h2><p>選一個策略和一段時間，看當時照著做會賺還是賠，每一筆買賣都列出來。台股、美股都可以。</p></div></div>
     <div class="card">
       <div class="sim-pick"><label>策略<select id="sim-s" data-hook="sim-strategy"></select></label><a class="btn" id="sim-edit" data-hook="sim-edit" href="#/strategy">修改</a><a class="btn" href="#/strategy">寫新的策略</a></div>
       <p class="muted small" id="sim-note" data-hook="sim-note"></p>
@@ -55,7 +56,7 @@ function build(root, env, code) {
   /** 從個股、財報頁帶股票來，或從策略頁帶策略來。時段和本金維持上次的 */
   self.take = ({ code: stock, strategy }) => {
     if (strategy) want = strategy;
-    if (stock && self.env.byCode.has(stock)) { settings = { ...settings, universe: 'single', code: stock }; panel.clear(); panel.set(settings); }
+    if (stock && (self.env.byCode.has(stock) || US_CODE.test(stock))) { settings = { ...settings, universe: 'single', code: stock }; panel.clear(); panel.set(settings); }
     remember(want, settings);
     draw();
   };

@@ -49,7 +49,15 @@
  "{0} 年有 {1} 年上漲": "up in {1} of {0} years",
  "平均和中位數一正一負，代表平均被少數幾年拉走，看中位數比較準。": "The average and the median have opposite signs, so a few years pulled the average. The median is the better guide.",
  "中位數是一半的年份比它好、一半比它差，比平均不怕極端的年份。": "Half of the years were better than the median and half were worse. Unlike the average, extreme years don't move it.",
- "本站自己的股價只有最近幾個月。接上你自己的 FinMind token，你的瀏覽器就能直接查這一檔多年的股價，馬上算給你看。": "This site's own prices only go back a few months. Connect your own FinMind token and your browser can fetch this stock's multi-year prices directly and work it out right away.",
  "換一個 token": "Use another token",
- "{0}。原始來源是證交所、櫃買中心，由你的瀏覽器用你的 token 直接查，只給你自己看。本站的數字從 1994 年 11 月起算。": "{0}. The original sources are TWSE and TPEx. Your browser fetches it directly with your token, for you only. Figures here start from November 1994."
+ "本站自己的美股股價只有最近幾天": "This site's own US prices only cover the last few days",
+ "本站自己的股價只有最近幾個月": "This site's own prices only go back a few months",
+ "{0}。接上你自己的 FinMind token，你的瀏覽器就能直接查這一檔多年的股價，馬上算給你看。": "{0}. Connect your own FinMind token and your browser can fetch this stock's multi-year prices directly and work it out right away.",
+ "FinMind 查不了 {0} 這種代號": "FinMind can't look up codes like {0}",
+ "用連股利也還原的收盤價算，股利是稅前的。漲跌是美元的，沒有算匯率。": "based on closing prices adjusted for dividends too, before tax. Changes are in US dollars and leave out exchange rates. ",
+ "只看收盤價，除息當天的缺口會變成下跌；拆股已經換算。漲跌是美元的，沒有算匯率。": "based on closing prices only, so the gap on an ex-dividend day counts as a drop. Splits are adjusted. Changes are in US dollars and leave out exchange rates. ",
+ "空白是還沒過完、還沒上市，或不在選的期間裡。「—」是前一個月整月沒有交易，或沒有還原價，所以不算進去。": "Blanks are months that aren't over, were before listing, or are outside the chosen period. \"—\" means the month isn't counted because there were no trades the month before, or no adjusted price.",
+ "由你的瀏覽器用你的 token 直接查，只給你自己看。": "Your browser fetches it directly with your token, for you only.",
+ "原始來源是證交所、櫃買中心，由你的瀏覽器用你的 token 直接查，只給你自己看。本站的數字從 1994 年 11 月起算。": "The original sources are TWSE and TPEx. Your browser fetches it directly with your token, for you only. Figures here start from November 1994.",
+ "{0}。{1}": "{0}. {1}"
 }

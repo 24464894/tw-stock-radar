@@ -76,7 +76,7 @@ test('用到一半 token 被換掉：說要換 token，先停，不一直用錯�
 });
 
 test('美股：格式、代號換成 FinMind 的寫法、查不了的代號', async t => {
-  assert.deepEqual(toUs([{ date: '2020-08-31', Adj_Close: 124.96, Close: 129.04, High: 131, Low: 126, Open: 127.58, Volume: 225702700 }, { date: '2020-09-01', Close: 0 }]), [['2020-08-31', 127.58, 131, 126, 129.04, 225702700]]);
+  assert.deepEqual(toUs([{ date: '2020-08-31', Adj_Close: 124.96, Close: 129.04, High: 131, Low: 126, Open: 127.58, Volume: 225702700 }, { date: '2020-09-01', Close: 0 }]), [['2020-08-31', 127.58, 131, 126, 129.04, 225702700, 124.96]]);
   lendToken(TOKEN); t.after(() => lendToken(null));
   const asked = []; t.mock.method(globalThis, 'fetch', async url => { asked.push(new URL(url).searchParams.get('data_id')); return { ok: true, status: 200, json: async () => ({ status: 200, data: [{ date: '2026-12-21', Open: 10, High: 12, Low: 9, Close: 11, Volume: 5 }, { date: '2026-12-22', Open: 11, High: 13, Low: 10, Close: 12, Volume: 6 }] }) }; });
   await setOn(true);

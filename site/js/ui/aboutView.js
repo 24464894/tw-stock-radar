@@ -43,8 +43,15 @@ export function renderAbout(root, meta) {
           ${backfill(meta)}
           <div class="card" data-hook="about-us">
             <h3>美股（試用）</h3>
-            <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單和價位警示。</p>
+            <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單、價位警示，和持股裡美股的現價。</p>
+            <p class="muted">季節性、模擬交易和持股要用多年的美股股價，得接上你自己的 FinMind token。</p>
             ${iexCredit()}
+          </div>
+          <div class="card" data-hook="about-us-holdings">
+            <h3>持股裡的美股怎麼算</h3>
+            <p class="muted">用美元記帳，再照每一天的匯率換成台幣。匯率是中央銀行公布的銀行間收盤匯率，從 2008 年起；跟你的券商或銀行換匯的匯率會差一點，可以自己填。</p>
+            <p class="muted">股利是從 FinMind 的「還原收盤價」和「收盤價」反推出來的：兩個的比例在除息那天會跳一下，跳多少就是配多少。美國大公司每季的股利算得準，但一次配不到股價萬分之一的會漏掉，子公司分拆會被當成配很多股利。算出來先扣美國 30% 的稅，不對的可以自己改。</p>
+            <p class="muted">拆股也是推算的：拿你填的成交價，跟那天換算過拆股的股價比。台灣的海外所得稅、匯費沒有算。</p>
           </div>
           <div class="card" data-hook="about-logo">
             <h3>公司 logo</h3>
@@ -78,7 +85,7 @@ export function renderAbout(root, meta) {
           <div class="card" data-hook="about-holdings">
             <h3>你記的持股存在哪裡</h3>
             <p class="muted">沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在<a href="#/holdings">持股頁</a>匯出或全部刪除，刪除帳號時會一起刪掉。</p>
-            <p class="muted">在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。</p>
+            <p class="muted">在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票，台股、美股都一樣。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。</p>
           </div>
           <div class="card">
             <h3>免責聲明</h3>

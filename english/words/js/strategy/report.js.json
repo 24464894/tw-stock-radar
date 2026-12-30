@@ -69,5 +69,11 @@
  "{0}結束日之後的資料完全沒有用到，結束時還沒賣的用當天收盤價估。": "{0}Nothing after the end date is used, and positions still open then are valued at that day's close.",
  "同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。": "Adjusting settings over and over on the same history, or picking only flattering periods, easily gives rules that just happen to fit the past.",
  "接上你的 FinMind token，就能用多年資料回測這一檔。": "Connect your FinMind token to backtest this stock over many years.",
- "回測季報條件要選單一股票，並接上你的 FinMind token。": "To backtest quarterly conditions, pick a single stock and connect your FinMind token."
+ "回測季報條件要選單一股票，並接上你的 FinMind token。": "To backtest quarterly conditions, pick a single stock and connect your FinMind token.",
+ "手續費 {0}%，每次買賣都收，沒有算最低收費；再加上滑價。沒有證交稅。賣出時美國證管會和 FINRA 收的零頭、台灣的海外所得稅都沒有算。": "Commission is {0}% on every buy and sell, with no minimum charge, plus slippage. There's no transaction tax. The few cents that the SEC and FINRA charge on sales, and Taiwan's tax on overseas income, aren't counted.",
+ "拆股已經還原，股利沒有，所以報酬會比真的低一點，除息當天的下跌也可能觸發停損。": "Prices are adjusted for splits but not dividends, so returns look a little lower than they really were, and the drop on an ex-dividend day may trigger a stop.",
+ "以 1 股為單位，一次最多買當天成交量的 10%。美股沒有漲跌停。": "Trades are in single shares, at most 10% of the day's volume at a time. US stocks have no daily price limits.",
+ "不用程式裡寫的手續費和滑價，改用上面的設定：{0}": "The commission and slippage in the code are ignored. The settings above are used instead: {0}",
+ "Pine 不管成交量，一律當作買得到、賣得掉。": "Pine ignores volume and treats every order as filled.",
+ "拆股已經還原，股利沒有，所以報酬會比真的低一點。跟 TradingView 的還原設定不同時，結果會不一樣。": "Prices are adjusted for splits but not dividends, so returns look a little lower than they really were. Results differ from TradingView if its adjustment settings differ."
 }

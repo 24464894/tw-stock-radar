@@ -24,9 +24,11 @@ export const news = () => once('news.json').catch(() => []);
 export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
 export const us = () => once('us/daily.json');        // 美股（試用）
 export const usHalfHours = () => once('us/m30.json');
-/** 每檔美股的名稱和最新價格，給搜尋、自選、警示用，比 daily.json 小很多。{ date, by: 代號 → { code, name, close, chg_pct } } */
-export const usQuotes = () => (lazy.usQuotes ||= once('us/index.json').then(d => ({ date: d.date, list: d.stocks, by: new Map(d.stocks.map(s => [s.code, s])) }))
-  .catch(() => { delete lazy.usQuotes; return { date: '', list: [], by: new Map() }; }));
+/** 每檔美股的名稱和最新價格，給搜尋、自選、警示、持股用，比 daily.json 小很多。{ date, by: 代號 → { code, name, close, chg_pct }, splits: [[代號, 日期, 一股變幾股]] } */
+export const usQuotes = () => (lazy.usQuotes ||= once('us/index.json').then(d => ({ date: d.date, list: d.stocks, by: new Map(d.stocks.map(s => [s.code, s])), splits: d.splits || [] }))
+  .catch(() => { delete lazy.usQuotes; return { date: '', list: [], by: new Map(), splits: [] }; }));
+/** 美元兌台幣匯率 (fetcher/fx.py)，用 fx.js 查 */
+export const fx = () => once('fx.json').catch(() => null);
 /** 這一版網站什麼時候發佈、檢查結果在哪裡看。發佈時才產生 (pages.yml)，自己電腦上沒有 */
 export const release = () => once('release.json').catch(() => null);
 /** 有盤後重點的日子，新的在前 */

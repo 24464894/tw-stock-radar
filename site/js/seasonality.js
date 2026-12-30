@@ -44,6 +44,20 @@ export function monthly(bars, acts) {
   return out.map(m => ({ ym: m.ym, adj: m.ok ? pct(m.adj) : null, raw: m.ok ? pct(m.raw) : null }));
 }
 
+/**
+ * 美股：bars 是 longHistory.toUs 的格式，拆股已經還原。含股利用連股利也還原的收盤價，不含股利用收盤價，都是月底比月底。
+ * 前一個月整月沒有交易、或沒有還原價的月份不算。格式跟 monthly 一樣。
+ */
+export function monthlyUs(bars) {
+  const ends = new Map(); for (const b of bars) ends.set(b[0].slice(0, 7), b);      // 每個月最後一個交易日
+  const list = [...ends], pct = (a, b) => (a > 0 && b > 0 ? Math.round((a / b - 1) * 1e10) / 1e8 || 0 : null), out = [];
+  for (let i = 1; i < list.length - 1; i++) {      // 第一個月沒有起點，最後一個月還沒過完
+    const [ym, b] = list[i], [before, a] = list[i - 1], ok = nextMonth(before) === ym;
+    out.push({ ym, adj: ok ? pct(b[6], a[6]) : null, raw: ok ? pct(b[4], a[4]) : null });
+  }
+  return out;
+}
+
 /** 最近幾年（0 = 全部），從最後一個過完的月往回數 */
 export const recent = (months, years) => (years ? months.slice(-years * 12) : months);
 

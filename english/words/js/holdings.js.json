@@ -27,5 +27,8 @@
  "買賣": "Action",
  "少了這些欄位：{0}": "Missing columns: {0}",
  "看不懂「{0}」": "“{0}” isn't recognized",
- "日期看不懂": "The date isn't recognized"
+ "日期看不懂": "The date isn't recognized",
+ "匯率是 1 美元換多少台幣，請再看一次": "The rate is how many NT$ one US dollar buys. Please check it",
+ "幣別": "Currency",
+ "匯率": "FX rate"
 }

@@ -214,7 +214,7 @@ python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --tws
 
 ### 多年歷史（使用者接自己的 FinMind token）
 
-使用者在網站上貼一次自己的 [FinMind](https://finmind.github.io/) token，之後打開個股、財報、季節性或美股頁時，**他的瀏覽器會直接向 FinMind 查**正在看的那一檔：台股多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券；財報頁另外查季報、月營收、股利和每日本益比；線圖和季節性頁另外查除權息、減資、分割的參考價；美股頁查 `USStockPrice` 日 K（蘋果從 1980 年起）。策略和模擬交易的單一股票回測也會用到。
+使用者在網站上貼一次自己的 [FinMind](https://finmind.github.io/) token，之後打開個股、財報、季節性或美股頁時，**他的瀏覽器會直接向 FinMind 查**正在看的那一檔：台股多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券；財報頁另外查季報、月營收、股利和每日本益比；線圖和季節性頁另外查除權息、減資、分割的參考價；美股頁查 `USStockPrice` 日 K（蘋果從 1980 年起），季節性、模擬交易和持股的美股也用同一份。策略和模擬交易的單一股票回測也會用到。
 
 - **教學**：資料頁第一格教從註冊 FinMind 到貼回來的六個步驟，各頁打開的視窗裡也看得到同一份（`longDialog.js` 的 `tokenGuide`）。FinMind 改版時，註冊頁、登入頁和「api token 金鑰」這幾個名稱要跟著改。貼成 API 網址會直接說明，不會送出去。
 - **沒接 token 就一次都不連 FinMind**，看到的是本站自己的資料：上市日 K 從 2026-01-26、上櫃從 2026-07-27，財報只有最新一季，季節性頁不能用，上市股票沒有三大法人，美股只有 IEX 最近的資料。以前不用 token 時留在瀏覽器裡的暫存，也會清掉。
@@ -222,8 +222,16 @@ python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --tws
 - token 的存法在 `site/js/finmindToken.js`，查詢在 `site/js/longHistory.js`，對話框在 `site/js/ui/longDialog.js`。token 只在使用者的瀏覽器（勾「記在這個瀏覽器」放 localStorage，沒勾就到關掉分頁為止），不跟帳號同步、不進匯出檔。**不要**在程式、測試或 repo 裡放任何人的真 token。
 - 瀏覽器只能用網址參數 `token=` 帶。2026-12-28 用真的瀏覽器試過：`Authorization` 標頭會被跨網域規則擋下；token 不對時 FinMind 回 400，但沒有給跨網域標頭，瀏覽器只看得到「連線失敗」，所以錯誤訊息只能把可能的原因都列出來。
 - 次數：FinMind 寫免費會員（驗證信箱後）每小時 600 次。線圖看一檔用 6 次（股價、法人、融資融券，和除權息、減資、分割的參考價），財報頁再用 4 次，美股一檔 1 次，6 小時內看過的不再查。次數用完停半小時，被拒絕停一分鐘，因為一直查會被封鎖 IP。
-- 台股同一天以本站的官方資料為準；收盤價對不起來就不接。美股另外開一個「FinMind」來源，不跟 IEX 的價格混在一起；價格已還原拆股，沒有還原股利。
+- 台股同一天以本站的官方資料為準；收盤價對不起來就不接。美股另外開一個「FinMind」來源，不跟 IEX 的價格混在一起；線圖和回測用的收盤價已還原拆股，沒有還原股利；季節性的「含股利」和持股的股利用 `Adj_Close`。
 - 網站開始收費前，要再跟 FinMind 確認這種用法。
+
+### 美股的持股、季節性、模擬交易
+
+- **股利**：FinMind 沒有美股股利表。`site/js/usDividends.js` 從 `Adj_Close ÷ Close` 在除息日的跳動反推：股利 = 前一天收盤 ×（1 − 前後比例）。2026-12 用真的資料對過可口可樂和蘋果。一次配不到股價約萬分之一的（例如輝達）看不出來；子公司分拆會看成一大筆股利。使用者可以自己改。持股先扣 30% 美國股利稅（`WITHHOLD`），ADR 和有租稅協定的情況不同。
+- **拆股**：`Close` 是還原過拆股的，所以拿使用者填的成交價除以那天的 `Close`，就知道後來拆過幾倍（`holdingsUs.js`）。沒接 token 時用本站從 SEC 公告整理的那幾天。
+- **匯率**：`fetcher/fx.py` 每晚存 `site/data/fx.json`，中央銀行 2008 年起每個營業日，期交所補最近的。網站上的損益分成股票和匯率兩部分。
+- **存檔**：美股放在持股文件的 `us` 裡，台股的 `rows` 完全沒變，資料庫不用改。
+- **模擬交易**：美股只能選單一股票。本金 `capitalUs`、手續費 `feeUs`（每次 %）跟台股分開記，沒有證交稅、漲跌停和最低手續費。用到籌碼或季報的策略不能跑美股。「自己下單」還不能買美股。
 
 ### 原始股價和還原股價
 
@@ -298,6 +306,7 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   fetch_daily.py    每日抓資料主程式
   backfill.py       用官方開放資料的每日存檔補歷史
   refs.py           除權息參考價（還原股價用）
+  fx.py             美元匯率（持股裡的美股換成台幣）
   extras.py         第二批開放資料（估值、集保、營收、除權息、處置、券商）
   recap.py          盤後重點：挑出每天不尋常的數字
   ta.py             進階指標與 K 線型態（跟 site/js/ta.js 同一套）
@@ -313,7 +322,7 @@ site/               網站（直接發佈這個資料夾）
   js/               功能：計算、存檔、連線，不碰網頁
                     route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
-                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、watchlist.js、search.js、
+                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、holdingsUs.js / usDividends.js / fx.js（美股的拆股、股利、匯率）、watchlist.js、search.js、
                     longHistory.js（多年歷史，瀏覽器用使用者的 token 直接查 FinMind）、finmindToken.js（token 放哪裡）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、

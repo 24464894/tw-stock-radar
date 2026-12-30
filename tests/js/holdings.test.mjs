@@ -101,21 +101,21 @@ test('跟 0050 比：買的就是 0050 時兩邊差不到一股；一拆四、�
 });
 
 test('跟 0050 比：期初庫存、多賣、沒資料、0050 還沒上市的不放進去', () => {
-  const px = [['2003-07-01', 37], ['2026-12-24', 89.25]], long = new Map([['0050', rec({ px })], ...['A111', 'B111', 'C111', 'D111'].map(c => [c, rec({ px: [['2001-01-02', 10], ['2026-12-24', 20]] })])]);
-  const s = { discount: 60, rows: [row('b', '2001-01-02', 'D111', 100, 10), row('i', '2026-12-01', 'A111', 100, 10), row('b', '2005-01-03', 'C111', 100, 10), row('s', '2026-12-01', 'B111', 100, 10), row('b', '2026-12-01', 'E111', 100, 10)] };
-  const v = H.summarize(s, { byCode: snap([['0050', 89.25], ...['A111', 'B111', 'C111', 'D111', 'E111'].map(c => [c, 20])]), day: '2026-12-24', long }).versus;
-  assert.equal(v.use, 1); assert.deepEqual(Object.fromEntries(v.left.map(l => [l.code, l.why])), { A111: 'init', B111: 'short', D111: 'old', E111: 'data' });
+  const px = [['2003-07-01', 37], ['2026-12-24', 89.25]], long = new Map([['0050', rec({ px })], ...['111A', '111B', '111C', '111D'].map(c => [c, rec({ px: [['2001-01-02', 10], ['2026-12-24', 20]] })])]);
+  const s = { discount: 60, rows: [row('b', '2001-01-02', '111D', 100, 10), row('i', '2026-12-01', '111A', 100, 10), row('b', '2005-01-03', '111C', 100, 10), row('s', '2026-12-01', '111B', 100, 10), row('b', '2026-12-01', '111E', 100, 10)] };
+  const v = H.summarize(s, { byCode: snap([['0050', 89.25], ...['111A', '111B', '111C', '111D', '111E'].map(c => [c, 20])]), day: '2026-12-24', long }).versus;
+  assert.equal(v.use, 1); assert.deepEqual(Object.fromEntries(v.left.map(l => [l.code, l.why])), { '111A': 'init', '111B': 'short', '111D': 'old', '111E': 'data' });
 });
 
 test('除息那天沒成交，走勢不會跳一下', () => {
-  const px = [['2026-01-05', 100], ['2026-01-06', 100], ['2026-01-07', 100], ['2026-01-08', 100]], long = new Map([['0050', rec({ px })], ['A111', rec({ px: [px[0], px[1], ['2026-01-08', 50]], split: [['2026-01-07', 100, 50]] })]]);
-  const v = H.summarize({ discount: 0, rows: [row('b', '2026-01-05', 'A111', 1000, 100)] }, { byCode: snap([['0050', 100], ['A111', 50]], '2026-01-08'), day: '2026-01-08', long }).versus;
+  const px = [['2026-01-05', 100], ['2026-01-06', 100], ['2026-01-07', 100], ['2026-01-08', 100]], long = new Map([['0050', rec({ px })], ['111A', rec({ px: [px[0], px[1], ['2026-01-08', 50]], split: [['2026-01-07', 100, 50]] })]]);
+  const v = H.summarize({ discount: 0, rows: [row('b', '2026-01-05', '111A', 1000, 100)] }, { byCode: snap([['0050', 100], ['111A', 50]], '2026-01-08'), day: '2026-01-08', long }).versus;
   assert.deepEqual(v.mine, [0, 0, 0, 0]);
 });
 
 test('剛買、FinMind 還沒有股價的，走勢最後一天跟總損益一樣', () => {
-  const long = new Map([['0050', rec({ px: [['2026-01-05', 100], ['2026-01-06', 100]] })], ['A111', rec({ px: [] })]]);
-  const v = H.summarize({ discount: 0, rows: [row('b', '2026-01-06', 'A111', 1000, 100)] }, { byCode: snap([['0050', 100], ['A111', 50]], '2026-01-08'), day: '2026-01-08', long }).versus;
+  const long = new Map([['0050', rec({ px: [['2026-01-05', 100], ['2026-01-06', 100]] })], ['111A', rec({ px: [] })]]);
+  const v = H.summarize({ discount: 0, rows: [row('b', '2026-01-06', '111A', 1000, 100)] }, { byCode: snap([['0050', 100], ['111A', 50]], '2026-01-08'), day: '2026-01-08', long }).versus;
   assert.deepEqual([v.mine.at(-1), v.me.pl], [-50000, -50000]);
 });
 
@@ -139,7 +139,7 @@ test('合併兩台裝置：一樣的不重複，同一份裡重複的留著', ()
 
 test('匯出再匯入一樣；Excel 吃掉的 0 補回來；民國年、融券、缺手續費', () => {
   const s = { discount: 60, rows: [row('b', '2026-01-05', '0050', 1000, 60, 51), row('s', '2026-02-05', '0050', 500, 70, 29, 35), row('a', '2026-03-05', '0050', -3, 100)] }, byCode = snap([['0050', 80]]);
-  const csv = H.csvRows(H.summarize(s, { byCode, day: '2026-12-24', exdiv: [{ code: '0050', date: '2026-12-20', cash: 1 }] }), byCode).map(r => r.map(v => v ?? '').join(',')).join('\r\n');
+  const csv = H.csvRows(H.summarize(s, { byCode, day: '2026-12-24', exdiv: [{ code: '0050', date: '2026-12-20', cash: 1 }] }), c => byCode.get(c)?.name || '').map(r => r.map(v => v ?? '').join(',')).join('\r\n');
   const known = c => ['0050', '00878', '2330'].includes(c), opt = { known, discount: 60, today: '2026-12-25' };
   const english = 'Date,Code,Name,Action,Shares,Price,Commission,Tax,Cash,P/L\n2026-12-01,2330,TSMC,Buy,1000,100,86,0,,\n2026-12-02,2330,TSMC,Opening position,5,90,0,0,,\n2026-12-03,2330,TSMC,Dividend adjustment,0,,,,500,\n2026-12-04,2330,TSMC,Dividend (auto),,,,,1,\n2026-12-05,2330,TSMC,Sell,5,100,20,1,,3\n';
   const en = H.importRows(english, opt); assert.deepEqual([en.rows.map(r => r.k).join(''), en.bad, en.auto], ['bias', [], 1]);

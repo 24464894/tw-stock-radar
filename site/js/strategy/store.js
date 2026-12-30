@@ -61,7 +61,8 @@ function record({ name, source, settings }) {
   if (!source.trim()) throw new Error('內容是空的');
   const pine = isPine(source), max = pine ? PINE_LIMIT : LIMITS.source;
   if (source.length > max) throw new Error(`太長了，最多 ${max} 個字`);
-  return { name, source, settings: cleanSettings(settings), lang_version: pine ? PINE_VERSION : LANG_VERSION };
+  const { capitalUs, ...kept } = cleanSettings(settings);      // 公開策略時，資料庫只會拿掉 capital；美元的本金就不存，免得被別人看到
+  return { name, source, settings: kept, lang_version: pine ? PINE_VERSION : LANG_VERSION };
 }
 
 export function uniqueName(name, taken) {

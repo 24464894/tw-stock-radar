@@ -63,7 +63,7 @@ test('設好的條件照樣能存、能提醒、能回測', async ({ page }) => 
   await expect(hook(page, 'screen-name')).toHaveValue('本益比低於 25，股價站上月線');
   await hook(page, 'screen-alert').click();
   await expect.poll(async () => (await stored(page, 'tw-stock-radar.saved-screens'))?.[0]).toMatchObject({ name: '本益比低於 25，股價站上月線', conds: [{ field: 'pe', op: '<', value: 25 }, { field: 'above_ma20' }] });
-  await expect.poll(async () => JSON.stringify(await stored(page, 'tw-stock-radar.doc.alerts/main'))).toContain('"kind":"screen"');
+  await expect.poll(async () => JSON.stringify(await stored(page, 'tw-stock-radar.doc.alerts/all'))).toContain('"kind":"screen"');
   await say(page, '股價站上月線');
   await expect(hook(page, 'screen-name')).toHaveValue('股價站上月線');
   await hook(page, 'screen-test').click(); await expect(page).toHaveURL(/#\/strategy/);

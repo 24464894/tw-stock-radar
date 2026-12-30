@@ -71,7 +71,7 @@
   .hd-pos thead { display: none; } .hd-pos, .hd-pos tbody { display: block; }
   .hd-pos tbody tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-2) var(--gap-4); padding: var(--gap-5) var(--gap-6); border-bottom: 1px solid var(--line); }
   .hd-pos tbody tr td { padding: 0; border: 0; text-align: left; white-space: normal; } .hd-pos td[data-l]::before { content: attr(data-l); display: block; color: var(--dim); font-size: var(--fs-2); }
-  .hd-pos .hd-code { grid-column: 1; font-size: var(--fs-6); } .hd-pos .hd-name { grid-column: 2; font-size: var(--fs-5); } .hd-pos .hd-act { grid-column: 3; grid-row: 1; text-align: right !important; }
+  .hd-pos .hd-code { grid-column: 1; font-size: var(--fs-6); } .hd-pos .hd-name { grid-column: 2; font-size: var(--fs-5); } .hd-pos .hd-act { grid-column: 3; grid-row: 1; text-align: right !important; } .holdings .hd-pos .hd-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-2); } .holdings .hd-pos .hd-act .btn { margin-left: 0; }
   .hd-log thead { display: none; } .hd-log, .hd-log tbody { display: block; }
   .hd-log tbody tr { display: grid; grid-template-columns: 86px 1fr auto; gap: 2px var(--gap-4); padding: var(--gap-4) var(--gap-6); border-bottom: 1px solid var(--line); align-items: center; }
   .hd-log tbody tr td { padding: 0; border: 0; white-space: normal; text-align: left; } .hd-log tbody tr td:empty { display: none; }

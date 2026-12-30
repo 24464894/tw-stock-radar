@@ -14,6 +14,7 @@
 - **財報與估值**：最新季報、跟同產業比較的位置；另外有多年季報、月營收、股利和本益比 / 淨值比區間圖
 - **還原股價**：線圖上的開關，把除權息、減資、分割的缺口接起來；除權息那天有記號，移過去看差多少
 - **我的持股**：自己記買賣，算成本、已實現和未實現損益、股利、報酬率，跟同樣的錢買 0050 比（以前的股利和分割、跟 0050 比，要接自己的 FinMind token）；可以匯入匯出 CSV
+- **交流區**：會員曬單、留言，可以從我的持股、模擬交易帶入，或自己填。預設只公開股票、持有天數和報酬率；不收費，不能放連結和聯絡方式
 - **季節性**：一檔股票過去每年各月份的漲跌、上漲比例、平均和中位數（用多年股價，要接自己的 FinMind token；除權息、分割、減資都用參考價換算）
 - **模擬交易**：選一個策略和一段時間，看當時照著做的損益和每筆買賣；也可以自己下單，用真實的盤後價格撮合，扣手續費和證交稅、算股利，跟 0050 比
 - **條件選股 (screener)**：100 多個欄位（價格、技術、籌碼、集保、基本面、季報、K 線型態）、用 EPS / 毛利率 / 營收成長快速找股票、產業與自選篩選、換欄位、下載 CSV
@@ -89,6 +90,7 @@ GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 2
 - 權限規則在 [`supabase/schema.sql`](supabase/schema.sql)，`tests/test_supabase_schema.py` 會用本機 PostgreSQL 實際檢查（有裝 PostgreSQL 才會跑）。
 
 - 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`004_paper_trading.sql`](supabase/migrations/004_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。我的持股也一樣，要加跑 [`006_holdings.sql`](supabase/migrations/006_holdings.sql)。
+- 交流區要執行 [`008_community.sql`](supabase/migrations/008_community.sql)，看到「交流區已就緒」就完成；沒執行時頁面會寫還沒開放。誰能看、能貼、能刪，每天幾則，擋哪些字，都寫在這一份，`tests/test_community_sql.py` 會用本機 PostgreSQL 檢查。檢舉在「帳號」頁的「交流區檢舉」處理。
 
 ### 設定步驟
 
@@ -313,7 +315,7 @@ site/               網站（直接發佈這個資料夾）
   js/               功能：計算、存檔、連線，不碰網頁
                     route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
-                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、watchlist.js、search.js、
+                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、community.js（曬單的計算）、communityApi.js（交流區連線）、watchlist.js、search.js、
                     longHistory.js（多年歷史，瀏覽器用使用者的 token 直接查 FinMind）、finmindToken.js（token 放哪裡）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、

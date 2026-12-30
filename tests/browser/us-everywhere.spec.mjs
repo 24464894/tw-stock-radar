@@ -178,3 +178,25 @@ test('美股模擬交易：Pine 策略也能跑', async ({ page }) => {
   await expect(hook(page, 'bt-trade').first()).toBeVisible();
   await expect(hook(page, 'bt-twd')).toBeVisible();
 });
+
+test('美股財報：近四季、本益比、單季和全年，沒有的會說 @phone', async ({ page }) => {
+  const asked = await finmind(page, '', { token: false }), doc = data('us/fin/NVDA.json'), last4 = doc.q.slice(-4), sum = i => last4.reduce((a, r) => a + r[i], 0);
+  await open(page, '#/us/NVDA');
+  await hook(page, 'open-fund').click();
+  await expect(hook(page, 'fund-us')).toHaveAttribute('data-state', 'ok');
+  expect(await n(page, 'fus-rev')).toBe(sum(1)); expect(await n(page, 'fus-net')).toBe(sum(4));
+  expect(await n(page, 'fus-pe')).toBeCloseTo(iex('NVDA') / sum(5), 6);
+  await expect(hook(page, 'fus-row')).toHaveCount(9);
+  await expect(hook(page, 'fus-row', '[data-end="2026-01-25"]')).toContainText('推算');
+  await expect(hook(page, 'fus-row').first()).toContainText('+21.6%');              // 每季多 5%，四季就是 1.05 的四次方
+  await expect(hook(page, 'fus-source')).toContainText('SEC'); await expect(hook(page, 'iex-credit')).toBeVisible();
+  await fits(page);
+  await hook(page, 'fus-y').click();
+  await expect(hook(page, 'fus-row')).toHaveCount(3); await expect(hook(page, 'fus-row').first()).toContainText('+50.0%');
+  await go(page, '#/fund/TSM');                                                      // 外國公司沒有，要說，不能空白或跳到別檔
+  await expect(hook(page, 'fund-us')).toHaveAttribute('data-state', 'none');
+  await expect(hook(page, 'fund-us')).toHaveAttribute('data-code', 'TSM');
+  await go(page, '#/fund/2330');
+  await expect(hook(page, 'fund-latest')).toBeVisible();
+  expect(asked).toEqual([]);
+});

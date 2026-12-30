@@ -62,18 +62,3 @@ jobs:
             tests/browser/playwright-report
             tests/browser/test-results
           retention-days: 7
-  tryfin:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - run: python3 -m fetcher.iex.fin --all
-      - run: |
-          ls -la us-data/fin.json
-          python3 - <<'P'
-          import json
-          d = json.load(open('us-data/fin.json'))
-          for c in ('AAPL','NVDA','JPM','BRK.B','COST','MU','KO','WMT','TSM','F','O','GOOGL'):
-              k = d['codes'].get(c); print(c, k, json.dumps(d['firms'].get(str(k)))[:900] if k else None)
-          P
-          echo BEGINFIN; gzip -9c us-data/fin.json | base64 -w 4000; echo ENDFIN

@@ -83,7 +83,6 @@
  "有「＋ 警示」": "Has “+ Alert”",
  "列出這家公司最近的公告": "Lists the company's recent announcements",
  "選股可以用 EPS、毛利率、營收成長": "The screener can use EPS, gross margin and revenue growth",
- "美股財報要另外找資料來源，寫在美股那一列": "US financials need another data source, noted in the US row",
  "資料頁寫了 FinMind": "The Data page describes FinMind",
  "要多年股價，選股頁只有最近的資料": "Needs years of prices. The screener only has recent data",
  "選股": "Screener",
@@ -130,7 +129,6 @@
  "上方搜尋找得到": "Found by the search at the top",
  "有「加入自選」，也能只看自選": "Has “Add to watchlist” and can show the watchlist only",
  "加入的自選和警示跟著帳號走": "Watchlist stocks and alerts follow the account",
- "要另外找美股財報的來源": "Needs a separate source for US financials",
  "這一頁有自己的篩選": "This page has its own filters",
  "自己的美股資料": "Your own US data",
  "匯入後可以選自己的策略回測": "After importing, backtest with your own strategies",
@@ -520,5 +518,7 @@
  "美股的價位警示也會寄，附上 IEX 的來源文字": "US price alerts are emailed too, with the IEX credit",
  "自選的公司有新公告也會寄": "New watchlist announcements are emailed too",
  "美股也能算：照每一天的匯率換成台幣，股利扣掉美國的稅再買進，要接 FinMind token": "US stocks work too: converted to TWD at each day's rate, dividends reinvested after US tax. Needs a FinMind token",
- "dca.spec.mjs › 美股定期定額：照每天的匯率換成台幣，股利扣稅再買進 @phone": null
+ "dca.spec.mjs › 美股定期定額：照每天的匯率換成台幣，股利扣稅再買進 @phone": null,
+ "us-everywhere.spec.mjs › 美股財報：近四季、本益比、單季和全年，沒有的會說 @phone": null,
+ "美股也有財報，用美國證管會的公開申報，不用接 token": "US stocks have financials too, from public SEC filings, no token needed"
 }

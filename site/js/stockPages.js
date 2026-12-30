@@ -11,7 +11,7 @@ const at = encodeURIComponent;
 export const STOCK_PAGES = [
   { id: 'chart', label: '線圖', href: c => `#/chart/${at(c)}` },
   { id: 'us', us: true, label: '線圖', href: c => `#/us/${at(c)}` },
-  { id: 'fund', label: '財報與估值', href: c => `#/fund/${at(c)}` },
+  { id: 'fund', us: 'both', label: '財報與估值', href: c => `#/fund/${at(c)}` },
   { id: 'season', us: 'both', label: '季節性', href: c => `#/season/${at(c)}` },
   { id: 'dca', us: 'both', label: '定期定額', href: c => `#/dca/${at(c)}` },
   { id: 'simulate', us: 'both', feature: 'strategy', label: '回測', href: c => `#/paper/test?code=${at(c)}` },

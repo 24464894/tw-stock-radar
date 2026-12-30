@@ -24,6 +24,8 @@ export const news = () => once('news.json').catch(() => []);
 export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
 export const us = () => once('us/daily.json');        // 美股（試用）
 export const usHalfHours = () => once('us/m30.json');
+/** 一檔美股的財報 (fetcher/iex/fin.py)。沒有這家的（ETF、外國公司）是 null */
+export const usFin = code => once(`us/fin/${encodeURIComponent(code)}.json`).catch(err => { if (/: 404$/.test(err.message)) return null; throw err; });
 /** 每檔美股的名稱和最新價格，給搜尋、自選、警示、持股用，比 daily.json 小很多。{ date, by: 代號 → { code, name, close, chg_pct }, splits: [[代號, 日期, 一股變幾股]] } */
 export const usQuotes = () => (lazy.usQuotes ||= once('us/index.json').then(d => ({ date: d.date, list: d.stocks, by: new Map(d.stocks.map(s => [s.code, s])), splits: d.splits || [] }))
   .catch(() => { delete lazy.usQuotes; return { date: '', list: [], by: new Map(), splits: [] }; }));

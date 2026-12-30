@@ -43,6 +43,12 @@ def us(out: Path, rng: random.Random) -> None:
     (out / "daily.json").write_text(json.dumps(daily, ensure_ascii=False), encoding="utf-8")
     (out / "index.json").write_text(json.dumps(index(daily), ensure_ascii=False), encoding="utf-8")
     (out / "m30.json").write_text(json.dumps({"days": days, "stocks": m30}), encoding="utf-8")
+    # 財報：NVDA 10 季、3 年，每季營收 100 億起、每季多 5%，每年一月底那季是推算的。其他檔沒有
+    ends = ["2024-07-28", "2024-10-27", "2025-01-26", "2025-04-27", "2025-07-27", "2025-10-26", "2026-01-25", "2026-04-26", "2026-07-26", "2026-10-25"]
+    q = [[e, r := round(1e10 * 1.05 ** i), round(r * 0.7), round(r * 0.5), round(r * 0.4), round(r * 0.4 / 5e9, 2), round(3e10 + i * 1e9), *([1] if i % 4 == 2 else [])] for i, e in enumerate(ends)]
+    y = [[e, 4 * 10**10 * k, None, 2 * 10**10 * k, 10**10 * k, 2.0 * k, 3 * 10**10] for k, e in ((1, "2024-01-28"), (2, "2025-01-26"), (3, "2026-01-25"))]
+    (out / "fin").mkdir(exist_ok=True)
+    (out / "fin/NVDA.json").write_text(json.dumps({"code": "NVDA", "cik": 1045810, "date": "2026-12-20", "q": q, "y": y}), encoding="utf-8")
 
 
 def codes() -> list[tuple[str, str, str]]:

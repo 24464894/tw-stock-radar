@@ -23,6 +23,7 @@ import { bindSearch } from './searchView.js';
 import { bindNav, markNav, strategyNav } from './navView.js';
 import { renderHeatmap, renderBreadth, renderCalendar, renderNews, destroyBreadth } from './marketView.js';
 import { renderFund, destroyRiver } from './fundView.js';
+import { renderFundUs } from './fundUsView.js';
 import { renderSeason } from './seasonView.js';
 import { renderDca } from './dcaView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
@@ -170,7 +171,12 @@ function route() {
     },
     fund() {
       let c = code || current || defaultCode();
-      if (!byCode.has(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
+      if (!byCode.has(c) && !US_CODE.test(c)) { toast(`找不到 ${c}`, true); c = defaultCode(); }
+      if (!byCode.has(c)) {
+        destroyRiver();
+        data.usQuotes().then(q => { if (location.hash === hash) renderFundUs(root, { code: c, name: q.by.get(c)?.name || c, quote: { close: q.by.get(c)?.close, date: q.date }, byCode, fin: data.usFin, others: bothLists() }); });
+        return;
+      }
       renderFund(root, { code: c, byCode, snapshot, loadStock: data.stock, news: data.news, others: watchCodes() });
     },
     season() {

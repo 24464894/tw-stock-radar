@@ -46,6 +46,7 @@ export function renderAbout(root, meta) {
             <h3>美股（試用）</h3>
             <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單、價位警示，和持股裡美股的現價。</p>
             <p class="muted">季節性、模擬交易和持股要用多年的美股股價，得接上你自己的 FinMind token。</p>
+            <p class="muted" data-hook="about-us-fin">財報是美國證管會（<a href="https://www.sec.gov/search-filings" target="_blank" rel="noopener noreferrer">SEC EDGAR</a>）的公開申報，大約一個星期更新一次。只有用美國會計準則、美元申報的公司，ETF 和台積電 ADR 這種外國公司沒有。</p>
             ${iexCredit()}
           </div>
           <div class="card" data-hook="about-us-holdings">

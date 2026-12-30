@@ -67,7 +67,8 @@ test('公告警示：自選有新公告就提醒 @phone', async ({ page }) => {
   await hook(page, 'news-alert').click();                                // 一樣的不會加第二次
   expect(await items(page)).toHaveLength(1);
   // 當成昨天設的，而且那時候還沒有這些公告
-  await open(page, '#/alerts', { store: { [KEY]: { read: 0, items: [{ ...a, last: '2026-12-22', seen: [] }] } } });
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ read: 0, items: [{ ...a, last: '2026-12-22', seen: [] }] })]);
+  await go(page, '#/alerts'); await page.reload();
   const hit = hook(page, 'alert-hit').first();
   await expect(hit).toHaveAttribute('data-code', '2330');
   await expect(hook(page, 'alert-title').first()).toHaveText('公告本公司董事會決議股利');

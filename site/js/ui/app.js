@@ -216,7 +216,7 @@ async function openSimulate(ask) {
 // 模擬交易：自己下單
 function drawPaper(code = null) {
   const { manual } = paperFrame(views.paper, 'manual');
-  renderPaper(manual, { code, byCode, snapshot, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv })
+  renderPaper(manual, { code, byCode, snapshot, find: q => findStocks(stocks, q), loadStock: data.stock, exdiv: async () => (await data.events()).exdiv, usDaily: data.us, usQuotes: data.usQuotes, findUs: findStocks })
     .catch(err => { manual.innerHTML = `<div class="wrap"><div class="card"><h3>模擬交易讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
 function drawAlerts() {

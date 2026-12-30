@@ -16,7 +16,7 @@ export const STOCK_PAGES = [
   { id: 'dca', us: 'both', label: '定期定額', href: c => `#/dca/${at(c)}` },
   { id: 'simulate', us: 'both', feature: 'strategy', label: '回測', href: c => `#/paper/test?code=${at(c)}` },
   { id: 'holdings', us: 'both', label: '記持股', href: c => `#/holdings?code=${at(c)}` },
-  { id: 'paper', label: '模擬下單', href: c => `#/paper?code=${at(c)}` },
+  { id: 'paper', us: 'both', label: '模擬下單', href: c => `#/paper?code=${at(c)}` },
 ];
 /** 這一檔有哪些頁可以去 */
 export const pagesOf = code => STOCK_PAGES.filter(p => p.us === 'both' || Boolean(p.us) === isUs(code));

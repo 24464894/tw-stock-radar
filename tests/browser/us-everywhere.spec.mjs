@@ -200,3 +200,33 @@ test('美股財報：近四季、本益比、單季和全年，沒有的會說 @
   await expect(hook(page, 'fund-latest')).toBeVisible();
   expect(asked).toEqual([]);
 });
+
+test('美股自己下單：另外一本美元的帳，隔天成交、算手續費，跟台股分開 @phone', async ({ page }) => {
+  const BOOK = 'tw-stock-radar.doc.paper/us', TW = 'tw-stock-radar.doc.paper/main', bars = us.stocks.find(s => s.code === 'NVDA').bars;
+  await open(page, '#/us/NVDA');
+  await hook(page, 'open-paper').click();
+  await expect(hook(page, 'paper-market-us')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-pane=manual] [name=cash]').fill('5000'); await page.locator('[data-pane=manual] [name=disc]').fill('0.5');
+  await hook(page, 'paper-start').click();
+  const f = hook(page, 'paper-form');
+  await expect(f.locator('[name=code]')).toHaveValue('NVDA');
+  await f.locator('[name=qty]').fill('3'); await hook(page, 'paper-send').click();
+  await expect(hook(page, 'paper-wait')).toHaveCount(1);
+  await fits(page);
+  const doc = await stored(page, BOOK); expect(doc).toMatchObject({ cash: 5000, fee: 0.5 }); expect(await stored(page, TW)).toBeFalsy();
+  // 當成 12/21 美東收盤後下的單：12/22 開盤成交
+  const at = Date.parse('2026-12-21T22:00:00Z');
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [BOOK, JSON.stringify({ ...doc, at, orders: doc.orders.map(o => ({ ...o, at })) })]);
+  await go(page, '#/paper/manual'); await page.reload();
+  await hook(page, 'paper-market-us').click();
+  const book = hook(page, 'paper-book'); await expect(book).toHaveAttribute('data-market', 'us');
+  const px = bars[3][0], cost = 3 * px + Math.round(3 * px * 0.5) / 100;
+  expect(Number(await book.getAttribute('data-cash'))).toBeCloseTo(5000 - cost, 1);
+  expect(Number(await book.getAttribute('data-equity'))).toBeCloseTo(5000 - cost + 3 * bars[4][3], 1);
+  await expect(hook(page, 'iex-credit')).toBeVisible();
+  await expect.poll(async () => (await stored(page, BOOK)).curve?.length).toBe(3);
+  await hook(page, 'paper-market-tw').click();                                       // 台股那本還沒開始，不會用到美元的錢
+  await expect(hook(page, 'paper-start')).toBeVisible();
+  await go(page, '#/chart/2330'); await go(page, '#/paper?code=2330');
+  await expect(hook(page, 'paper-market-tw')).toHaveAttribute('aria-pressed', 'true');
+});

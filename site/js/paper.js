@@ -9,6 +9,7 @@
 //   * 手續費 0.1425% × 折扣，整股最低 20 元、零股最低 1 元；賣出證交稅 0.3%，ETF 0.1%。
 //   * 除權息當天，前一天的庫存直接拿到現金股利和股票股利（官方有公布金額才算）。
 //   * 分割、減資這類價格基準改變，用改變前最後的收盤價結算。
+// 美股另外一本帳，用美元，規則不同的地方寫在 paperUs.js 的 US，這裡的 settle、clean 都可以換市場。
 import { segmentStarts } from './indicators.js';
 
 export const FEE = 0.001425, TAX = 0.003, TAX_ETF = 0.001, LOT = 1000;
@@ -17,24 +18,33 @@ export const TYPES = { open: '開盤價', close: '收盤價', limit: '限價' };
 const CODE = /^[0-9A-Z]{1,8}$/, DAY = /^\d{4}-\d\d-\d\d$/;
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
 
+/** 台股的規則。美股的在 paperUs.js，欄位一樣 */
+export const TW = {
+  id: 'tw', code: CODE, cash: LIMITS.cash,
+  dayOf: at => new Date(at + 8 * 3600e3).toISOString().slice(0, 10),
+  cutoff: (day, type) => Date.parse(`${day}T${type === 'close' ? '13:25' : '09:00'}:00+08:00`),
+  costs: (side, code, qty, px, s) => costs(side, code, qty, px, s.discount),
+  tick: p => Math.round(p * 100) / 100, locked, floor: Math.floor, splits: () => [],
+};
+
 export const fresh = (cash = 1000000, discount = 60, at = Date.now()) => ({ v: 1, cash, discount, at, orders: [], divs: [] });
 
 /** 存檔可能來自雲端或舊版，只留看得懂的 */
-export function clean(s) {
-  if (!s || typeof s !== 'object') return fresh();
-  const out = fresh(num(s.cash, ...LIMITS.cash) ?? 1000000, num(s.discount, 0, 100) ?? 60, num(s.at, 0, 1e15) ?? Date.now());
+export function clean(s, m = TW, start = fresh()) {
+  if (!s || typeof s !== 'object') return start;
+  const out = { ...start, cash: num(s.cash, ...m.cash) ?? start.cash, at: num(s.at, 0, 1e15) ?? Date.now(), ...(m.id === 'tw' ? { discount: num(s.discount, 0, 100) ?? 60 } : {}) };
   const seen = new Set();
   for (const o of Array.isArray(s.orders) ? s.orders.slice(-LIMITS.orders) : []) {
     const qty = Math.floor(num(o?.qty, 0, 1e9) ?? 0);
-    if (!o || seen.has(o.id) || !CODE.test(o.code) || !['buy', 'sell'].includes(o.side) || !TYPES[o.type] || !(qty > 0)) continue;
+    if (!o || seen.has(o.id) || !m.code.test(o.code) || !['buy', 'sell'].includes(o.side) || !TYPES[o.type] || !(qty > 0)) continue;
     if (o.type === 'limit' && !(num(o.limit, 0, 1e6) > 0)) continue;
     const done = o.st === 'done' && DAY.test(o.d) && num(o.px, 0, 1e6) > 0;
     seen.add(o.id);
     out.orders.push({ id: String(o.id).slice(0, 24), code: o.code, side: o.side, type: o.type, qty, ...(o.type === 'limit' ? { limit: o.limit } : {}), at: num(o.at, 0, 1e15) ?? out.at,
       st: done ? 'done' : ['cancel', 'miss'].includes(o.st) ? o.st : 'wait', ...(done ? { d: o.d, px: o.px, fee: num(o.fee, 0, 1e9) ?? 0, tax: num(o.tax, 0, 1e9) ?? 0 } : {}),
-      ...(o.st === 'miss' && DAY.test(o.d) ? { d: o.d } : {}), ...(typeof o.note === 'string' ? { note: o.note.slice(0, 60) } : {}) });
+      ...(o.st === 'miss' && DAY.test(o.d) ? { d: o.d } : {}), ...(typeof o.note === 'string' ? { note: o.note.slice(0, 60) } : {}), ...(DAY.test(o.split) ? { split: o.split } : {}) });
   }
-  for (const d of Array.isArray(s.divs) ? s.divs.slice(-1000) : []) if (d && CODE.test(d.code) && DAY.test(d.d)) out.divs.push({ code: d.code, d: d.d, qty: num(d.qty, 0, 1e9) ?? 0, cash: num(d.cash, 0, 1e12) ?? 0, shares: Math.floor(num(d.shares, 0, 1e9) ?? 0) });
+  for (const d of Array.isArray(s.divs) ? s.divs.slice(-1000) : []) if (d && m.code.test(d.code) && DAY.test(d.d)) out.divs.push({ code: d.code, d: d.d, qty: num(d.qty, 0, 1e9) ?? 0, cash: num(d.cash, 0, 1e12) ?? 0, shares: Math.floor(num(d.shares, 0, 1e9) ?? 0) });
   return out;
 }
 
@@ -44,8 +54,6 @@ export function costs(side, code, qty, px, discount) {
   return { fee: discount === 0 ? 0 : Math.max(qty >= LOT ? 20 : 1, Math.floor(amt * FEE * discount / 100)), tax: side === 'sell' ? Math.floor(amt * taxRate(code)) : 0 };
 }
 
-const cutoff = (day, type) => Date.parse(`${day}T${type === 'close' ? '13:25' : '09:00'}:00+08:00`);
-const tick = p => Math.round(p * 100) / 100;
 function locked(bars, i, side) {
   const b = bars[i], prev = i ? (b.length > 6 && b[6] !== null ? b[4] - b[6] : bars[i - 1][4]) : null;
   if (!prev || b[2] !== b[3]) return false;
@@ -82,13 +90,14 @@ function applyDiv(book, d) {
 /**
  * 把到最新資料為止該成交的單成交。docs: Map(code → 個股資料)；exdiv: [{ code, date, cash, stock }]。
  * 回傳 { state, book, curve: [[日期, 總資產]], changed, prices }。state 是新的物件，沒變化時 changed = 0。
+ * m：哪個市場的規則。美股的價格只有最近幾天，所以以前成交的日子也要算進去，那些日子不畫在走勢上。
  */
-export function settle(input, docs, exdiv = []) {
-  const s = structuredClone(input);
-  const days = [...new Set([...docs.values()].flatMap(d => d.bars.map(b => b[0])))].sort();
-  const start = new Date(s.at + 8 * 3600e3).toISOString().slice(0, 10);
+export function settle(input, docs, exdiv = [], m = TW) {
+  const s = structuredClone(input), start = m.dayOf(s.at), cutoff = m.cutoff;
+  const priced = new Set([...docs.values()].flatMap(d => d.bars.map(b => b[0]))), held = new Set(s.orders.map(o => o.code)), splits = m.splits().filter(([c, d]) => held.has(c) && d > start).sort((a, b) => (a[1] < b[1] ? -1 : 1));
+  const days = [...new Set(m.id === 'tw' ? priced : [...priced, ...s.orders.filter(o => o.st === 'done').map(o => o.d), ...(priced.size ? splits.map(x => x[1]) : [])])].sort();
   const at = new Map([...docs].map(([c, d]) => [c, new Map(d.bars.map((b, i) => [b[0], i]))]));
-  const breaks = new Map([...docs].map(([c, d]) => [c, new Set(segmentStarts(d.bars).slice(1).map(i => d.bars[i][0]))]));
+  const breaks = m.id === 'tw' ? new Map([...docs].map(([c, d]) => [c, new Set(segmentStarts(d.bars).slice(1).map(i => d.bars[i][0]))])) : new Map();
   const events = new Map(); for (const e of exdiv) if (docs.has(e.code)) events.set(`${e.code} ${e.date}`, e);
   const doneOn = new Map(), divOn = new Map();
   for (const o of s.orders) if (o.st === 'done') doneOn.set(o.d, [...(doneOn.get(o.d) || []), o]);
@@ -98,7 +107,14 @@ export function settle(input, docs, exdiv = []) {
   const worth = () => { let v = book.cash; for (const [c, p] of book.pos) v += p.qty * (last.get(c) ?? p.cost / p.qty); return v; };
 
   for (const day of days) {
-    if (day < start) { for (const [c, m] of at) if (m.has(day)) last.set(c, docs.get(c).bars[m.get(day)][4]); continue; }
+    if (day < start) { for (const [c, i] of at) if (i.has(day)) last.set(c, docs.get(c).bars[i.get(day)][4]); continue; }
+    // 0) 拆股（只有美股）：庫存、還在等的委託都換成新的股數和價格
+    while (splits.length && splits[0][1] <= day) {
+      const [code, d, f] = splits.shift(), p = book.pos.get(code);
+      if (p) p.qty = m.floor(p.qty * f);
+      if (last.has(code)) last.set(code, last.get(code) / f);
+      for (const o of s.orders) if (o.st === 'wait' && o.code === code && m.dayOf(o.at) < d && !(o.split >= d)) { o.qty = Math.max(1, Math.floor(o.qty * f)); if (o.limit) o.limit = m.tick(o.limit / f); o.split = d; changed++; }
+    }
     // 1) 除權息、價格基準改變
     for (const d of divOn.get(day) || []) applyDiv(book, d);
     for (const [code, p] of [...book.pos]) {
@@ -107,7 +123,7 @@ export function settle(input, docs, exdiv = []) {
         const d = { code, d: day, qty: p.qty, cash: Math.floor(p.qty * (e.cash || 0)), shares: Math.floor(p.qty * Math.min(e.stock || 0, 5)) };
         s.divs.push(d); applyDiv(book, d); changed++;
       } else if (!e && !had && breaks.get(code)?.has(day) && !(doneOn.get(day) || []).some(o => o.code === code && o.note)) {
-        const px = last.get(code), o = { id: `x${day}${code}`.slice(0, 24), code, side: 'sell', type: 'close', qty: p.qty, at: s.at, st: 'done', d: day, px, ...costs('sell', code, p.qty, px, s.discount), note: '價格基準改變，用前一天收盤結算' };
+        const px = last.get(code), o = { id: `x${day}${code}`.slice(0, 24), code, side: 'sell', type: 'close', qty: p.qty, at: s.at, st: 'done', d: day, px, ...m.costs('sell', code, p.qty, px, s), note: '價格基準改變，用前一天收盤結算' };
         s.orders.push(o); applyFill(book, o); changed++;
       }
     }
@@ -116,21 +132,21 @@ export function settle(input, docs, exdiv = []) {
     for (const o of old) if (o.side === 'buy' || (book.pos.get(o.code)?.qty || 0) >= o.qty) applyFill(book, o);
     const wait = s.orders.filter(o => o.st === 'wait').sort((a, b) => (a.side === b.side ? a.at - b.at : a.side === 'sell' ? -1 : 1));
     for (const phase of ['open', 'limit', 'close']) for (const o of wait) {
-      if (o.type !== phase || o.st !== 'wait' || o.at >= cutoff(day, o.type)) continue;
+      if (o.type !== phase || o.st !== 'wait' || o.at >= cutoff(day, o.type) || day < o.split) continue;      // 拆股換算過的單，不能拿去跟拆股以前的價格比
       const i = at.get(o.code)?.get(day); if (i === undefined) continue;
       const bars = docs.get(o.code).bars, px = price(o, bars[i]);
-      if (px === null || !(px > 0) || locked(bars, i, o.side)) continue;
+      if (px === null || !(px > 0) || m.locked(bars, i, o.side)) continue;
       if (o.side === 'sell') {
         const have = book.pos.get(o.code)?.qty || 0;
         if (have <= 0) { o.st = 'miss'; o.d = day; o.note = '沒有庫存可以賣'; changed++; continue; }
         if (have < o.qty) { o.note = `庫存只剩 ${have} 股`; o.qty = have; }
       }
-      const c = costs(o.side, o.code, o.qty, px, s.discount);
+      const c = m.costs(o.side, o.code, o.qty, px, s);
       if (o.side === 'buy' && o.qty * px + c.fee > book.cash + 1e-6) { o.st = 'miss'; o.d = day; o.note = '現金不夠'; changed++; continue; }
-      Object.assign(o, { st: 'done', d: day, px: tick(px), ...c }); applyFill(book, o); changed++;
+      Object.assign(o, { st: 'done', d: day, px: m.tick(px), ...c }); applyFill(book, o); changed++;
     }
-    for (const [c, m] of at) if (m.has(day)) last.set(c, docs.get(c).bars[m.get(day)][4]);
-    curve.push([day, Math.round(worth())]); n++;
+    for (const [c, i] of at) if (i.has(day)) last.set(c, docs.get(c).bars[i.get(day)][4]);
+    if (priced.has(day)) { curve.push([day, m.id === 'tw' ? Math.round(worth()) : m.tick(worth())]); n++; }
   }
   return { state: s, book, curve, changed, prices: last, equity: worth(), days: n };
 }

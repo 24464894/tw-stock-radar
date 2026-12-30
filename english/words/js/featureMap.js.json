@@ -391,11 +391,9 @@
  "美股也能加入，排在台股下面。持股裡的美股也會一起加": "US stocks can be added, listed below Taiwan stocks. US holdings are added too",
  "美股也能看，要接 FinMind token": "US stocks work too, with a FinMind token",
  "單一股票可以選美股，存好的策略也能拿去測自己匯入的美股資料": "A single stock can be a US one, and saved strategies can also run on US data you imported",
- "「選策略回測」選單一股票時可以選美股，用美元算，也能換成台幣看": "“Backtest a strategy” takes a single US stock, in dollars, with the result in NT$ too",
  "接上自己的 token 才查以前的股利、分割和 0050，美股也是": "Past dividends, splits and 0050 are looked up only after you connect your own token, for US stocks too",
  "可以記美股。用美元算，再照每天的匯率換成台幣，跟台股加在一起": "US stocks can be recorded. They're worked out in dollars, converted at each day's rate, and added to your Taiwan stocks",
  "資料頁寫了 IEX，還有匯率、股利和拆股怎麼來": "The Data page describes IEX and where rates, dividends and splits come from",
- "「選策略回測」可以選美股了，「自己下單」還不能買美股，要另外記一本美元的帳": "“Backtest a strategy” takes US stocks. “Place your own orders” can't buy them yet, because it needs a separate dollar account",
  "持股要股利和拆股才算得對，用 FinMind 的": "Holdings need dividends and splits to be right, so they use FinMind's data",
  "匯入的檔案在美股頁下面就能回測，不用過去": "Imported files can be backtested right on the US page",
  "檔案裡只有股價，季節性用 FinMind 的才有還原股利": "A file only has prices. Seasonality uses FinMind's data, which adjusts for dividends",
@@ -520,5 +518,8 @@
  "美股也能算：照每一天的匯率換成台幣，股利扣掉美國的稅再買進，要接 FinMind token": "US stocks work too: converted to TWD at each day's rate, dividends reinvested after US tax. Needs a FinMind token",
  "dca.spec.mjs › 美股定期定額：照每天的匯率換成台幣，股利扣稅再買進 @phone": null,
  "us-everywhere.spec.mjs › 美股財報：近四季、本益比、單季和全年，沒有的會說 @phone": null,
- "美股也有財報，用美國證管會的公開申報，不用接 token": "US stocks have financials too, from public SEC filings, no token needed"
+ "美股也有財報，用美國證管會的公開申報，不用接 token": "US stocks have financials too, from public SEC filings, no token needed",
+ "us-everywhere.spec.mjs › 美股自己下單：另外一本美元的帳，隔天成交、算手續費，跟台股分開 @phone": null,
+ "「選策略回測」和「自己下單」都可以選美股，用美元算": "Both the backtest and Place orders can use US stocks, in US dollars",
+ "有「模擬下單」按鈕，自己下單用另外一本美元的帳": "Has a Paper trade button. US orders use a separate US dollar book"
 }

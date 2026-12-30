@@ -63,7 +63,7 @@ const OWN_DATA = '用的是本站自己的資料，不用多年歷史';
 const VIA_WATCH = '持股頁按一下就能全部加進自選，這一頁再「只看自選」';
 const HOLD = ok('有「記持股」按鈕，股票先填好', { hook: 'open-holdings', to: '#/holdings' });
 const NOT_STOCK = '這一頁不是看股票的', LOGO = 'logo.spec.mjs › 公司 logo：每一個列出股票的地方都有圓圈';
-const US_HOLD = 'us-everywhere.spec.mjs › 美股持股：美元記帳、照當天匯率換台幣，拆股和股利都算 @phone', US_FUND = 'us-everywhere.spec.mjs › 美股財報：近四季、本益比、單季和全年，沒有的會說 @phone', US_SEASON = 'us-everywhere.spec.mjs › 美股季節性：接上 token 才算，選月份、換成不含股利都可以 @phone', US_TEST = 'us-everywhere.spec.mjs › 美股模擬交易：選美股、時段、換成台幣，籌碼策略說不能跑 @phone';
+const US_HOLD = 'us-everywhere.spec.mjs › 美股持股：美元記帳、照當天匯率換台幣，拆股和股利都算 @phone', US_PAPER = 'us-everywhere.spec.mjs › 美股自己下單：另外一本美元的帳，隔天成交、算手續費，跟台股分開 @phone', US_FUND = 'us-everywhere.spec.mjs › 美股財報：近四季、本益比、單季和全年，沒有的會說 @phone', US_SEASON = 'us-everywhere.spec.mjs › 美股季節性：接上 token 才算，選月份、換成不含股利都可以 @phone', US_TEST = 'us-everywhere.spec.mjs › 美股模擬交易：選美股、時段、換成台幣，籌碼策略說不能跑 @phone';
 
 // 看一檔股票的頁面都用同一排按鈕 (stockPages.js)，加一個就全部有
 const go = (id, label) => ok(`有「${label}」按鈕`, { hook: `open-${id}`, to: `#/${id}` });
@@ -184,7 +184,7 @@ export const FEATURES = [
     no: [['搜尋股票的框不找指標，這一頁有自己的搜尋', 'search'], ['先加到自己的線圖，再做這些', 'fund season watch alerts screener paper us finmind'], ['持股是私人的，不會公開', 'holdings'], [RECAP_AUTO, 'recap'], ['沒有新的資料', 'about']] },
   { id: 'paper', name: '模擬交易', page: 'paper', open: '#/paper', files: ['paperPage.js', 'paperView.js', 'tradeView.js', 'strategy/simulateView.js'],
     links: { finmind: ok('選單一股票時可以接上，選以前的時段', { do: [['select', 'set-universe', 'single']], hook: 'set-long' }), chart: ok('線圖右邊也能下單，同一本帳。點庫存打開線圖', { test: 'paper.spec.mjs › 個股頁下單：跟模擬交易頁同一本帳，也能取消 @phone' }), account: ok('跟著帳號走', { store: 'tw-stock-radar.doc.paper' }), about: OPEN_DATA,
-      strategy: ok('選自己的策略和時段來跑，也能回去改', { test: 'simulate.spec.mjs › 策略頁和模擬交易來回：帶同一個策略' }), watch: ok('可以只跑自選', { do: [['select', 'set-universe', 'watchlist']], hook: 'set-universe' }), us: ok('「選策略回測」選單一股票時可以選美股，用美元算，也能換成台幣看', { test: US_TEST }) },
+      strategy: ok('選自己的策略和時段來跑，也能回去改', { test: 'simulate.spec.mjs › 策略頁和模擬交易來回：帶同一個策略' }), watch: ok('可以只跑自選', { do: [['select', 'set-universe', 'watchlist']], hook: 'set-universe' }), us: ok('「選策略回測」和「自己下單」都可以選美股，用美元算', { test: US_PAPER }) },
     no: [['模擬的錢和真的買賣分開記，才不會混在一起', 'holdings'], ['指標沒有買賣，不能模擬。策略才可以', 'indicator'], ['點股票進個股頁，那裡有按鈕', 'fund season alerts'], ['選股條件先帶到策略頁變成策略，存好就能在這裡選', 'screener'], [RECAP_AUTO, 'recap'], [PRIVATE, 'admin']] },
 
   { id: 'holdings', name: '我的持股', page: 'holdings', open: '#/holdings', files: ['holdingsView.js'],
@@ -196,7 +196,7 @@ export const FEATURES = [
   { id: 'us', name: '美股', page: 'us', open: '#/us/NVDA', files: ['usView.js'],
     links: { holdings: HOLD, season: SEASON, dca: DCA, finmind: ok('用同一個 token 看多年日 K', { hook: 'us-fm-open' }), indicator: ok('自己匯入的歷史可以畫自己寫的指標', { test: 'indicator.spec.mjs › 美股自己的資料也能畫自己寫的指標' }), search: ok('上方搜尋找得到', { at: '#/', do: [['fill', 'search-input', 'NVDA']], hook: 'search-hit', to: '#/us/NVDA' }), watch: ok('有「加入自選」，也能只看自選', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), strategy: TEST, usOwn: ok('下面可以接 FinMind token，也能匯入自己的股價檔', { hook: 'us-own' }),
       account: ok('加入的自選和警示跟著帳號走', { store: 'tw-stock-radar.watchlist' }), about: ok('資料頁寫了 IEX，還有匯率、股利和拆股怎麼來', { at: '#/about', hook: 'about-us', to: '#/us' }),
-      fund: FUND, paper: todo('「選策略回測」可以選美股了，「自己下單」還不能買美股，要另外記一本美元的帳') },
+      fund: FUND, paper: ok('有「模擬下單」按鈕，自己下單用另外一本美元的帳', { test: US_PAPER }) },
     no: [['美股有自己的線圖', 'chart'], ['這一頁有自己的篩選', 'screener'], [RECAP_AUTO, 'recap'], [NO_ADMIN, 'admin']] },
   { id: 'usOwn', name: '自己的美股資料', open: '#/us/NVDA', files: ['usOwnView.js'],
     links: { finmind: ok('用同一個 token 看多年日 K', { hook: 'us-fm-open' }), indicator: ok('匯入後可以畫自己寫的指標', { test: 'indicator.spec.mjs › 美股自己的資料也能畫自己寫的指標' }), strategy: ok('匯入後可以選自己的策略回測', { test: 'links.spec.mjs › 美股：匯入自己的股價，用自己存的策略回測' }), us: ok('匯入後畫在美股線圖上', { hook: 'us-own' }), english: ok('跟美股頁一起檢查', { hook: 'us-own' }) },

@@ -27,10 +27,10 @@ export const chartKeys = ({ market, studies = [], exdiv = false, compare = [] })
   QUOTES[market], ...studies.map(k => OF_STUDY[k]?.[market]), exdiv && EXDIV[market],
   ...compare.flatMap(([code, m]) => (code === '@TAIEX' ? ['index'] : code[0] === '@' ? Object.values(QUOTES) : [QUOTES[m], exdiv && EXDIV[m]])),
 ]);
-/** 回測用到哪些官方資料。uses：規則用到的資料種類 (lang.js)；market：單一股票的市場，多檔就不給 */
-export const testKeys = ({ uses = [], market = null }) => {
+/** 回測用到哪些官方資料。uses：規則用到的資料種類 (lang.js)；market：單一股票的市場，多檔就不給；adj：用還原股價 */
+export const testKeys = ({ uses = [], market = null, adj = false }) => {
   const mine = k => !market || !/_?(twse|tpex)_?/.test(k) || k.includes(market.toLowerCase());
-  return uniq([...(market ? [QUOTES[market]] : Object.values(QUOTES)), ...uses.flatMap(u => OF_RULE[u] || []).filter(mine)]);
+  return uniq([...(market ? [QUOTES[market]] : Object.values(QUOTES)), ...(adj ? (market ? [EXDIV[market]] : Object.values(EXDIV)) : []), ...uses.flatMap(u => OF_RULE[u] || []).filter(mine)]);
 };
 
 /** 圖下面的來源文字，照授權條款附件的「顯名聲明」寫：提供機關、年份、資料名稱，再加固定的授權文字。sources 是 meta.json 的那一份 */
@@ -70,7 +70,7 @@ export function testCard(r, { name, stock, universe }) {
     ],
     dates: r.dates,
     lines: [{ name: '這個策略', color: 'var(--bt-mine)', values: pc(r.equity) }, ...(r.bench ? [{ name: r.bench.name, color: 'var(--bt-bench)', values: pc(r.bench.equity) }] : [])],
-    warn: ['過去的結果不代表未來，也不是投資建議。', s.trades < FEW_TRADES ? `只有 ${s.trades} 筆賣掉的交易，可能只是運氣。` : r.dates.length < FEW_DAYS ? `只有 ${r.dates.length} 個交易日，還看不出策略好不好。` : '', '股價沒有還原，沒有算股利。'].filter(Boolean),
+    warn: ['過去的結果不代表未來，也不是投資建議。', s.trades < FEW_TRADES ? `只有 ${s.trades} 筆賣掉的交易，可能只是運氣。` : r.dates.length < FEW_DAYS ? `只有 ${r.dates.length} 個交易日，還看不出策略好不好。` : '', r.adj ? '用還原股價，股利算成再買進同一檔。' : '股價沒有還原，沒有算股利。'].filter(Boolean),
     file: `${single ? r.settings.code : '策略'}_回測_${r.dates.at(-1)}_尋牛.png`,
   };
 }

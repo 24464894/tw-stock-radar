@@ -8,6 +8,7 @@
 //   * 一次最多買當天成交量的 10%。
 //   * 股票分割、減資等價格基準改變時，用改變前最後一個收盤價結算。
 //   * 美股：本金是美元，手續費照使用者填的百分比，沒有最低收費，也沒有證交稅和漲跌停。
+//   * 打開「用還原股價」時，價格先換算過才進來 (adjusted.js)，等於股利拿到就再買進同一檔。
 //   * 可以只算一段時間：開始日之前的資料只拿來算指標，結束日之後的看不到（period.js）。
 import { signals } from './engine.js';
 import { cleanPeriod, periodDays, cutAfter, firstOn } from './period.js';
@@ -35,6 +36,7 @@ export function cleanSettings(s) {
     slippage: clamp(s.slippage, 0, 5, DEFAULTS.slippage),
     ...(s.cost === 'script' && { cost: 'script' }),   // 只有 Pine 用：本金和成本照程式碼裡寫的
     ...((isUs(code) || s.capitalUs !== undefined || s.feeUs !== undefined) && { capitalUs: Math.round(clamp(s.capitalUs, 100, 1e9, US_DEFAULTS.capitalUs)), feeUs: clamp(s.feeUs, 0, 5, US_DEFAULTS.feeUs) }),
+    ...(s.adj === true && { adj: true }),             // 用還原股價 (adjusted.js)。美股不用
     ...cleanPeriod(s),                                // 時段。沒選就是全部
   };
 }
@@ -64,17 +66,18 @@ export function pickUniverse(data, set) {
 
 /**
  * 照設定的股票範圍和時段準備資料，中文寫法和 Pine 都用這一份。
+ * whole.floor：還原股價最早可以從第幾天開始買賣，沒有就不限。
  * 回傳 { data 結束日之後已經拿掉, stocks, first 這些股票從第幾天開始有資料, from 時段從第幾天開始, period }
  */
 export function inPeriod(whole, set) {
   const all = pickUniverse(whole, set).filter(s => s.n > 0);
   if (!all.length) throw new Error(set.universe === 'single' ? `找不到 ${set.code} 的歷史資料` : set.universe === 'watchlist' ? '自選清單是空的，或清單裡的股票沒有歷史資料' : '沒有歷史資料');
   const edge = (list, i) => list.reduce((m, s) => (i ? Math.max(m, s.day[s.n - 1]) : Math.min(m, s.day[0])), i ? 0 : Infinity);
-  const since = whole.dates[edge(all, 0)], until = whole.dates[edge(all, 1)], { start, end } = periodDays(set, whole.dates.at(-1));
+  const floor = whole.floor || 0, since = whole.dates[Math.max(edge(all, 0), floor)], until = whole.dates[edge(all, 1)], { start, end } = periodDays(set, whole.dates.at(-1));
   if (start && end && start > end) throw new Error('結束日期要在開始日期之後');
   const data = cutAfter(whole, end), stocks = pickUniverse(data, set).filter(s => s.n > 0);
-  const first = stocks.length ? edge(stocks, 0) : 0, from = Math.max(first, start ? firstOn(data.dates, start) : 0);
-  if ((start || end) && (!stocks.length || edge(stocks, 1) <= from)) throw new Error(`這段時間沒有足夠的資料，請換一段。可以選的是 ${since} 到 ${until}`);
+  const first = stocks.length ? edge(stocks, 0) : 0, from = Math.max(first, floor, start ? firstOn(data.dates, start) : 0);
+  if ((start || end || floor) && (!stocks.length || edge(stocks, 1) <= from)) throw new Error(`這段時間沒有足夠的資料，請換一段。可以選的是 ${since} 到 ${until}`);
   return { data, stocks, first, from, period: { start, end, since } };
 }
 
@@ -279,16 +282,17 @@ export function screenLatest(prog, data, settings) {
   const latest = {};
   for (const [m, cal] of Object.entries(data.trading)) latest[m] = cal.lastIndexOf(1);
   const rows = [];
-  let checked = 0;
+  let checked = 0, short = 0;
   for (const s of stocks) {
     const i = s.n - 1;
     if (i < 0 || s.day[i] !== latest[s.market]) continue;
     checked++;
+    if (s.n < prog.need) short++;      // 歷史不夠長，指標算不出來
     const g = signals(prog, s);
     if (!g.buy[i] || g.sell[i]) continue;
     const ref = s.close[i] - s.chg[i];
     rows.push({ code: s.code, name: s.name, market: s.market, close: s.close[i], chg_pct: ref > 0 ? s.chg[i] / ref * 100 : null, volume: s.volume[i], rank: Number.isNaN(g.rank[i]) ? null : g.rank[i] });
   }
   rows.sort((a, b) => (b.rank ?? -Infinity) - (a.rank ?? -Infinity) || (a.code < b.code ? -1 : 1));
-  return { rows, checked, date: data.dates[Math.max(...Object.values(latest))], days: data.dates.length, need: prog.need };
+  return { rows, checked, short, date: data.dates[Math.max(...Object.values(latest))], days: data.dates.length, need: prog.need };
 }

@@ -187,7 +187,7 @@ test('美股財報：近四季、本益比、單季和全年，沒有的會說 @
   expect(await n(page, 'fus-rev')).toBe(sum(1)); expect(await n(page, 'fus-net')).toBe(sum(4));
   expect(await n(page, 'fus-pe')).toBeCloseTo(iex('NVDA') / sum(5), 6);
   await expect(hook(page, 'fus-row')).toHaveCount(9);
-  await expect(hook(page, 'fus-row', '[data-end="2026-01-25"]')).toContainText('推算');
+  await expect(hook(page, 'fus-row', '[data-end="2026-01-25"]')).toContainText(/推算|Derived/);
   await expect(hook(page, 'fus-row').first()).toContainText('+21.6%');              // 每季多 5%，四季就是 1.05 的四次方
   await expect(hook(page, 'fus-source')).toContainText('SEC'); await expect(hook(page, 'iex-credit')).toBeVisible();
   await fits(page);
@@ -203,6 +203,7 @@ test('美股財報：近四季、本益比、單季和全年，沒有的會說 @
 
 test('美股自己下單：另外一本美元的帳，隔天成交、算手續費，跟台股分開 @phone', async ({ page }) => {
   const BOOK = 'tw-stock-radar.doc.paper/us', TW = 'tw-stock-radar.doc.paper/main', bars = us.stocks.find(s => s.code === 'NVDA').bars;
+  await page.clock.setFixedTime(new Date('2026-12-24T12:00:00+08:00'));                  // 美東 12/23 晚上：12/23 已經收盤，現在下的單要等下一個交易日
   await open(page, '#/us/NVDA');
   await hook(page, 'open-paper').click();
   await expect(hook(page, 'paper-market-us')).toHaveAttribute('aria-pressed', 'true');

@@ -20,6 +20,8 @@ export const market = () => once('market.json');
 export const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [], agm: [] }));
 /** 每次除權息的參考價 (fetcher/refs.py) */
 export const refs = () => once('refs.json').catch(() => null);
+/** 用還原股價算的選股欄位 (fetcher/adjusted.py)。還沒產生時是 null */
+export const adj = () => once('adj.json').catch(() => null);
 export const news = () => once('news.json').catch(() => []);
 export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
 export const us = () => once('us/daily.json');        // 美股（試用）

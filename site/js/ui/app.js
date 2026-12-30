@@ -166,7 +166,7 @@ function route() {
     },
     today() { drawToday(); },
     screener() {
-      screener ||= renderScreener(root, snapshot, meta, { watchCodes });
+      screener ||= renderScreener(root, snapshot, meta, { watchCodes, loadAdj: data.adj });
       if (say) { history.replaceState(null, '', '#/screener'); screener.say(say); }       // 句子只用一次，重新整理時不會蓋掉改過的條件
     },
     fund() {
@@ -251,7 +251,7 @@ function checkAlerts() {
   if (!snapshot) return;
   const run = async scan => {
     const usToo = alerts.getAll().some(a => a.on && isUs(a.code)) && await data.usQuotes();
-    const n = await alerts.checkAll({ snapshot, byCode, loadStock: data.stock, us: usToo && { date: usToo.date, doc: data.us }, scan, news: data.news });
+    const n = await alerts.checkAll({ snapshot, byCode, loadStock: data.stock, us: usToo && { date: usToo.date, doc: data.us }, scan, news: data.news, adj: data.adj });
     drawAlertCount();
     if (n) toast(`有 ${n} 個警示觸發了，在「警示」頁`);
   };

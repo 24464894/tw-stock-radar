@@ -52,6 +52,8 @@
 .st-set label { display: flex; flex-direction: column; gap: var(--gap-1); color: var(--muted); font-size: var(--fs-3); min-width: 0; }
 .st-set input, .st-set select { width: 100%; }
 .st-set small { color: var(--text-2); }
+.st-set .check { flex-direction: row; align-items: center; align-self: end; padding-bottom: var(--gap-3); } .st-set .check input { width: auto; }
+.st-set .check[hidden] { display: none; }
 
 .st-ref { padding: var(--gap-6); }
 .st-ref input { width: 100%; }

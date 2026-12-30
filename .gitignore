@@ -4,6 +4,7 @@ __pycache__/
 site/demo-data/
 .DS_Store
 site/data/history.json
+site/data/adj.json
 node_modules/
 tests/browser/.data/
 tests/browser/test-results/

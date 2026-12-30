@@ -7,7 +7,7 @@
 //   news   某檔（或自選清單的任何一檔）有新的公司公告。只看最近幾天的公告檔，看過的記在 seen。
 // 美股只能設 price，用網站上有的那幾天檢查。
 import { FIELD } from './fields.js';
-import { matches, screen, cleanConds, freshRows, condText } from './screener.js';
+import { matches, screen, cleanConds, freshRows, condText, usesAdj, adjustRows, rowsFor } from './screener.js';
 import * as store from './store.js';
 import * as userdata from './userdata.js';
 import { getList } from './watchlist.js';
@@ -48,9 +48,9 @@ export const priceLines = code => getAll().filter(a => a.on && a.kind === 'price
 export function newsId(n) { let h = 5381; for (const c of `${n.date} ${n.time} ${n.title}`) h = (h * 33 + c.codePointAt(0)) >>> 0; return `${n.code}.${h.toString(36)}`; }
 const TITLE = 80;            // 觸發紀錄裡的標題最多留幾個字
 
-/** 檢查一個警示。回傳更新後的警示（沒變化就回傳原本那個）。純函式，方便測試。found：策略警示今天符合的代號；news：公告 */
-export function evaluate(a, { date, bars, rows, watch, found, news, now = Date.now() }) {
-  if (!a.on || (a.last && a.last >= date) || (a.kind === 'strategy' && !found) || (a.kind === 'news' && !news)) return a;
+/** 檢查一個警示。回傳更新後的警示（沒變化就回傳原本那個）。純函式，方便測試。found：策略警示今天符合的代號；news：公告；adjRows：用還原股價算的那一份 */
+export function evaluate(a, { date, bars, rows, adjRows = null, watch, found, news, now = Date.now() }) {
+  if (!a.on || (a.last && a.last >= date) || (a.kind === 'strategy' && !found) || (a.kind === 'news' && !news) || (wantsAdj(a) && !adjRows)) return a;
   const hits = [];
   if (a.kind === 'price') {
     const hit = (bars || []).find(b => b[0] > (a.last || '') && (a.op === '>=' ? b[2] >= a.value : b[3] <= a.value));
@@ -69,7 +69,7 @@ export function evaluate(a, { date, bars, rows, watch, found, news, now = Date.n
     const codes = a.code === '*' ? new Set(watch) : new Set([a.code]), [cond] = cleanConds([a.cond]);
     now_ = rows.filter(r => codes.has(r.code) && matches(r, cond)).map(r => [r.code, FIELD[cond.field].type === 'num' ? r[cond.field] : null]);
   } else if (a.kind === 'strategy') now_ = found.map(code => [code, null]);
-  else now_ = screen(rows, cleanConds(a.conds), a.market || 'all').map(r => [r.code, null]);
+  else now_ = screen(rowsFor(a.conds, rows, adjRows), cleanConds(a.conds), a.market || 'all').map(r => [r.code, null]);
   const seen = new Set(a.seen || []);
   for (const [code, v] of now_) if (!seen.has(code)) hits.push({ d: date, code, v, at: now });
   // 第一次檢查的選股條件和策略：現在就符合的先記下來，不算新出現
@@ -78,15 +78,18 @@ export function evaluate(a, { date, bars, rows, watch, found, news, now = Date.n
 }
 
 const due = (a, date) => a.on && !(a.last && a.last >= date);
+/** 這個警示是不是用還原股價的選股條件 */
+export const wantsAdj = a => a.kind === 'screen' && usesAdj(a.conds);
 /** 今天還沒查過的警示裡，有沒有公告的 */
 const wantNews = (all, date) => all.some(a => a.kind === 'news' && due(a, date));
 /** 有沒有還沒查過今天的策略警示 */
 export const waiting = date => getAll().some(a => a.kind === 'strategy' && due(a, date));
 
 /** us：{ date: 美股最新一天, doc(): 每天的價格 }；scan(警示) 跑策略；news()：公告。沒給就先不查那一種 */
-export async function checkAll({ snapshot, byCode, loadStock, us = null, scan = null, news = null }) {
+export async function checkAll({ snapshot, byCode, loadStock, us = null, scan = null, news = null, adj = null }) {
   const all = getAll(), date = snapshot.date, rows = freshRows(snapshot.stocks), watch = getList(byCode);
   const said = news && wantNews(all, date) ? await news().catch(() => null) : null;
+  const adjRows = adj && all.some(a => wantsAdj(a) && due(a, date)) ? adjustRows(rows, await adj().catch(() => null)) : null;
   let changed = 0, fired = 0;
   const out = [];
   for (const a of all) {
@@ -97,7 +100,7 @@ export async function checkAll({ snapshot, byCode, loadStock, us = null, scan = 
         if (bars.length) next = evaluate(a, { date: us.date, bars });
       } else {
         const need = a.kind === 'price' && due(a, date), found = a.kind === 'strategy' && due(a, date) && scan ? await scan(a) : null;
-        next = evaluate(a, { date, rows, watch, found, news: said?.length ? said : null, bars: need && byCode.has(a.code) ? (await loadStock(a.code)).bars : [] });
+        next = evaluate(a, { date, rows, adjRows, watch, found, news: said?.length ? said : null, bars: need && byCode.has(a.code) ? (await loadStock(a.code)).bars : [] });
       }
     } catch { /* 這檔讀不到就下次再查 */ }
     if (next !== a) changed++;

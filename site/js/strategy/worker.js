@@ -5,6 +5,8 @@ import { backtest, screenLatest } from './backtest.js';
 import { makeLoader, fromDailyDocs } from './data.js';
 import { TAIWAN_ONLY } from '../usOwn.js';
 import { isUs } from '../stockPages.js';
+import { getActs } from '../longHistory.js';
+import { withAdjusted } from './adjusted.js';
 import { lendToken } from '../finmindToken.js';
 import { prepare } from './pine/market.js';
 import { summarize } from './pine/result.js';
@@ -22,8 +24,9 @@ self.onmessage = async e => {
     const u = settings.universe;
     if (u === 'single' && isUs(settings.code) && c?.prog.uses.some(x => TAIWAN_ONLY.includes(x))) throw new Error('這個策略用到籌碼或季報，美股沒有這些資料');
     const codes = u === 'single' ? [settings.code] : u === 'watchlist' ? settings.codes : null;
-    const data = docs ? fromDailyDocs(docs) : await loader(base)(codes && type === 'backtest' ? [...new Set([...codes, '0050'])] : codes, Boolean(c?.prog.uses.includes('fin')), siteOnly);
-    const from = { finmind: Boolean(data.finmind), iex: Boolean(data.iex) };
+    const raw = docs ? fromDailyDocs(docs) : await loader(base)(codes && type === 'backtest' ? [...new Set([...codes, '0050'])] : codes, Boolean(c?.prog.uses.includes('fin')), siteOnly);
+    const data = await withAdjusted(raw, settings, { today: type === 'screen' || mode === 'screen', getActs: siteOnly ? null : getActs, readRefs: () => fetch(`${base}refs.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)) });
+    const from = { finmind: Boolean(data.finmind), iex: Boolean(data.iex), adj: data.adj || null };
     self.postMessage({ id, phase: 'running' });
     if (pine) {
       self.postMessage({ id, ok: true, result: type === 'pine-data' ? prepare(data, settings, mode) : { ...summarize(data, settings, rows, mode), ...from } });

@@ -26,5 +26,6 @@
  "只有 {0} 個交易日，還看不出策略好不好。": "Only {0} trading days, too few to judge a strategy. ",
  "股價沒有還原，沒有算股利。": "Prices are unadjusted and dividends are not counted.",
  "策略": "strategy",
- "{0}_回測_{1}_尋牛.png": "{0}_backtest_{1}_TradeNiu.png"
+ "{0}_回測_{1}_尋牛.png": "{0}_backtest_{1}_TradeNiu.png",
+ "用還原股價，股利算成再買進同一檔。": "Adjusted prices, dividends treated as reinvested."
 }

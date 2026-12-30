@@ -119,7 +119,7 @@ test('美股定期定額：照每天的匯率換成台幣，股利扣稅再買�
   expect(Math.abs(await n(page, 'dca-value') / (q * px(days.length - 1) * rate(last)) - 1)).toBeLessThan(0.002);
   await expect(hook(page, 'dca-fx')).toContainText(String(rate(due[0])));
   await expect(hook(page, 'finmind-credit').filter({ visible: true })).toHaveText('Data provided by FinMind');
-  expect(asked).toEqual(['USStockPrice NVDA']);
+  expect(asked.filter(a => a !== 'TaiwanStockPrice 2330')).toEqual(['USStockPrice NVDA']);                  // 一開始那頁是 2330；股利不跟 FinMind 查
   expect(await fits(page), '整頁不能左右捲動').toBeLessThanOrEqual(0);
   await hook(page, 'dca-code').fill('2330'); await hook(page, 'dca-code').press('Enter');      // 換回台股
   await expect(hook(page, 'dca-body')).toHaveAttribute('data-code', '2330');

@@ -119,6 +119,8 @@ export const FIELDS = [
 
 // 「產業」不是數字欄位，用特別的條件存：{ field: '_industry', value: '半導體業' }
 export const INDUSTRY = '_industry';
+// 「用還原股價」也跟條件存在一起，已存的條件和警示才會記得：{ field: '_adj' }
+export const ADJ = '_adj';
 
 export const FIELD = Object.fromEntries(FIELDS.map(f => [f.key, f]));
 

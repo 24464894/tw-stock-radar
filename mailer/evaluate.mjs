@@ -5,8 +5,8 @@
 import { readFile } from 'node:fs/promises';
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 };
-const { cleanAlerts, evaluate } = await import('../site/js/alerts.js');
-const { freshRows, condText } = await import('../site/js/screener.js');
+const { cleanAlerts, evaluate, wantsAdj } = await import('../site/js/alerts.js');
+const { freshRows, condText, adjustRows } = await import('../site/js/screener.js');
 const { DEFAULT_WATCHLIST } = await import('../site/js/store.js');
 const { isUs } = await import('../site/js/stockPages.js');
 const { dayBars, CREDIT, CREDIT_LINK, TERMS } = await import('../site/js/us.js');
@@ -26,7 +26,7 @@ function describe(a, name) {
 
 /** 一個警示。st 是上次寄信時的進度（沒有就是第一次）。網站自己也會檢查同一個警示，所以要避開兩邊互相影響：
  *  進度分開記，會員先打開網站看過，信照樣會寄；信寄過了，網站照樣會提醒。 */
-export function checkOne(a, st, { date, bars, rows, watch, found, news }) {
+export function checkOne(a, st, { date, bars, rows, adjRows, watch, found, news }) {
   const seenBySite = a.last && a.last >= date;
   if (a.kind === 'price') {
     const h = a.hits.at(-1);
@@ -42,16 +42,16 @@ export function checkOne(a, st, { date, bars, rows, watch, found, news }) {
   }
   if (!a.on) return { state: st, hits: [] };
   if (!st && seenBySite) return { state: { last: date, seen: a.seen || [] }, hits: a.hits.filter(h => h.d === date) };
-  const next = evaluate({ ...a, last: st ? st.last : a.last, seen: st ? st.seen : a.seen, hits: [] }, { date, rows, watch, found, news });
+  const next = evaluate({ ...a, last: st ? st.last : a.last, seen: st ? st.seen : a.seen, hits: [] }, { date, rows, adjRows, watch, found, news });
   if (next.last !== date) return { state: st, hits: [] };
   if (next.seen.length > WIDE) return { state: { last: date }, hits: [] };   // 沒有 seen：等條件變窄時重新算起
   // 上次條件太寬、沒記下名單的話，這次先記下來就好
   return { state: { last: date, seen: next.seen }, hits: st && !st.seen ? [] : next.hits };
 }
 
-export async function run({ date, members, until }, { snapshot, bars, news = null, us = null, scan = scanAll }) {
+export async function run({ date, members, until }, { snapshot, bars, news = null, us = null, adj = null, scan = scanAll }) {
   const names = new Map(snapshot.stocks.map(s => [s.code, s.name])), name = c => names.get(c) || '';
-  const rows = freshRows(snapshot.stocks).filter(r => r.date === date), cache = new Map(), out = [];
+  const rows = freshRows(snapshot.stocks).filter(r => r.date === date), cache = new Map(), out = [], adjRows = adjustRows(rows, adj);
   const barsOf = async code => { if (!cache.has(code)) cache.set(code, names.has(code) ? await bars(code).catch(() => null) : null); return cache.get(code); };
   const watchOf = m => (Array.isArray(m.codes) ? m.codes : DEFAULT_WATCHLIST), usDate = us?.days.at(-1), usName = new Map((us?.stocks || []).map(s => [s.code, s.name]));
   // 策略要跑比較久，先一次全部跑完。今天已經查過的不用再跑
@@ -66,9 +66,9 @@ export async function run({ date, members, until }, { snapshot, bars, news = nul
     for (const a of cleanAlerts(m.items)) {
       const st = old[a.id], foreign = isUs(a.code);
       // 美股的日期跟台股不同，另外用美股最新的一天。IEX 只留最近幾天，讀不到就下次再看
-      const b = foreign ? (us ? dayBars(us, a.code) : null) : a.kind === 'price' && a.on ? await barsOf(a.code) : a.kind === 'news' && !news?.length ? null : [];
+      const b = foreign ? (us ? dayBars(us, a.code) : null) : a.kind === 'price' && a.on ? await barsOf(a.code) : (a.kind === 'news' && !news?.length) || (wantsAdj(a) && !adjRows) ? null : [];
       if (!b || (foreign && !b.length)) { if (st) state[a.id] = st; continue; }   // 今天讀不到這檔，下次再看
-      const r = checkOne(a, st, { date: foreign ? usDate : date, bars: b, rows, watch, found: found.get(`${m.ref} ${a.id}`), news });
+      const r = checkOne(a, st, { date: foreign ? usDate : date, bars: b, rows, adjRows, watch, found: found.get(`${m.ref} ${a.id}`), news });
       if (r.state) state[a.id] = r.state;
       // 美股只說碰到了沒有，不寫 IEX 的價格，附上 IEX 規定的來源文字
       if (r.hits.length) alerts.push({ text: describe(a, foreign ? c => usName.get(c) || '' : name), ...(foreign ? { credit: [CREDIT, CREDIT_LINK, TERMS] } : {}), more: Math.max(0, r.hits.length - SHOW),
@@ -83,6 +83,6 @@ export async function run({ date, members, until }, { snapshot, bars, news = nul
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   let text = ''; for await (const chunk of process.stdin) text += chunk;
   const root = new URL('../site/data/', import.meta.url), read = async p => JSON.parse(await readFile(new URL(p, root), 'utf8')), maybe = p => read(p).catch(() => null);
-  const res = await run(JSON.parse(text), { snapshot: await read('snapshot.json'), news: await maybe('news.json'), us: await maybe('us/daily.json'), bars: async code => (await read(`daily/${code}.json`)).bars });
+  const res = await run(JSON.parse(text), { snapshot: await read('snapshot.json'), news: await maybe('news.json'), us: await maybe('us/daily.json'), adj: await maybe('adj.json'), bars: async code => (await read(`daily/${code}.json`)).bars });
   process.stdout.write(JSON.stringify(res));
 }

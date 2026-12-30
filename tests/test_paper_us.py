@@ -1,7 +1,7 @@
 """美股的模擬帳本 (site/js/paperUs.js)：美元、美東時間、拆股、只有最近幾天股價。台股的規則在 test_research_js.py。"""
 import unittest
 
-from tests.test_workbench_js import WorkbenchJsTest as _Base
+from tests import test_workbench_js as base
 
 SETUP = """
 const U = await import(B + 'paperUs.js'), P = await import(B + 'paper.js');
@@ -13,7 +13,7 @@ const order = (s, o, at) => { const x = P.makeOrder(s, P.settle ? { pos: new Map
 
 class PaperUsTest(unittest.TestCase):
     def js(self, body):
-        return _Base.run_js(self, SETUP + body)
+        return base.WorkbenchJsTest.run_js(self, SETUP + body)
 
     def test_new_york_time(self):
         out = self.js("""

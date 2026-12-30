@@ -40,7 +40,7 @@ export function unpack(p) {
     code: p.c, name: p.n, market: p.m, n, day, close,
     open: rel(p.o), high: rel(p.h), low: rel(p.l), volume: column(n, p.v), chg: column(n, p.g, v => v / 100),
     foreign: column(n, p.f), trust: column(n, p.t), dealer: column(n, p.e), insti: column(n, p.i),
-    margin, marginPrev, short, shortPrev, reports: { fin: seenFin(p.q), rev: seenRev(p.r) },
+    margin, marginPrev, short, shortPrev, reports: { fin: seenFin(p.q), rev: seenRev(p.r) }, unsaid: p.u || [],
   };
 }
 
@@ -57,6 +57,7 @@ export function fromDaily(doc, dayIndex) {
     chg: column(n, bars.map((b, i) => (b.length > 6 ? b[6] : i > 0 && b[4] / bars[i - 1][4] >= 0.8 && b[4] / bars[i - 1][4] <= 1.25 ? b[4] - bars[i - 1][4] : null))),
     foreign: from(insti, 1), trust: from(insti, 2), dealer: from(insti, 3), insti: from(insti, 4),
     margin: from(margin, 1), marginPrev: from(margin, 2), short: from(margin, 3), shortPrev: from(margin, 4), reports: withFund(docReports(doc), doc),
+    unsaid: bars.flatMap((b, i) => (b.length > 6 ? [] : [i, i + 1])),      // 沒有官方漲跌的是哪幾根，還原股價要知道
   };
 }
 
@@ -80,8 +81,8 @@ export function sinceFirst(data) {
   if (!(k > 0 && k < Infinity)) return data;
   const dates = data.dates.slice(k);
   const stocks = data.stocks.map(s => {
-    const i0 = s.day.findIndex(d => d >= k), cut = Object.fromEntries(Object.entries(s).map(([key, v]) => [key, ArrayBuffer.isView(v) ? v.slice(i0 < 0 ? s.n : i0) : v]));
-    return { ...cut, n: cut.day.length, day: cut.day.map(d => d - k), dates };
+    const i0 = s.day.findIndex(d => d >= k), from = i0 < 0 ? s.n : i0, cut = Object.fromEntries(Object.entries(s).map(([key, v]) => [key, ArrayBuffer.isView(v) ? v.slice(from) : v]));
+    return { ...cut, unsaid: (s.unsaid || []).map(i => Math.max(0, i - from)), n: cut.day.length, day: cut.day.map(d => d - k), dates };
   }).filter(s => s.n);
   return { ...data, dates, stocks, trading: Object.fromEntries(Object.entries(data.trading).map(([m, cal]) => [m, cal.slice(k)])) };
 }

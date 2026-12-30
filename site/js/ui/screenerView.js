@@ -70,9 +70,11 @@ export function renderScreener(root, snapshot, meta, opts) {
           <select id="market" data-hook="screen-market" aria-label="市場"><option value="all">上市＋上櫃</option><option value="TWSE">只看上市</option><option value="TPEx">只看上櫃</option></select>
           <select id="industry" data-hook="screen-industry" aria-label="產業"><option value="">全部產業</option>${s.industries.map(x => `<option value="${esc(x)}">${esc(term(x))}</option>`).join('')}</select>
           <label class="check"><input type="checkbox" id="only-watch" data-hook="screen-only-watch"> 只看自選</label>
+          <label class="check" title="除權息以前的價格換算成現在的基準，再算均線、KD 這些"><input type="checkbox" id="adj" data-hook="screen-adj"> 用還原股價</label>
           <button id="run" data-hook="screen-run" class="btn primary">開始選股</button>
           <span id="count" data-hook="screen-count" class="count"></span>
         </div>
+        <p class="muted small" id="adj-note" data-hook="screen-adj-note" role="status" hidden></p>
         <div class="label" style="margin-top:var(--gap-8)">已存的條件</div>
         <div class="toolbar saved-bar">
           <input id="screen-name" data-hook="screen-name" maxlength="40" placeholder="幫目前的條件取個名字" style="width:200px">
@@ -139,6 +141,22 @@ export function renderScreener(root, snapshot, meta, opts) {
   root.querySelector('#run').onclick = run;
   root.querySelector('#market').onchange = run;
   root.querySelector('#only-watch').onchange = run;
+  /** 用還原股價：第一次打開才下載。讀不到就關掉，不會偷偷用原始股價 */
+  const adjBox = root.querySelector('#adj'), adjNote = root.querySelector('#adj-note');
+  async function useAdj() {
+    if (s.adj && !s.adjRows) {
+      adjNote.hidden = false; adjNote.textContent = '正在讀還原股價…';
+      if (!s.setAdj(await opts.loadAdj())) { s.adj = false; toast('還原股價的資料還沒準備好，先用原始股價', true); }
+      drawAdj(); if (s.adj) run();
+    }
+    drawAdj();
+  }
+  function drawAdj() {
+    adjBox.checked = s.adj; adjNote.hidden = !s.adj || !s.adjRows; if (adjNote.hidden) return;
+    const n = s.lacking('ma60');
+    adjNote.textContent = `均線、KD、漲跌幅這些改用還原股價算，跟線圖的「還原股價」一樣。${n ? `除權息參考價本站從 ${Object.values(s.adjSince || {}).sort().at(-1)} 開始存，有 ${n.toLocaleString()} 檔還不夠 60 天，60 日的條件先當作不符合；MACD 要 35 天。` : ''}`;
+  }
+  adjBox.onchange = () => { s.adj = adjBox.checked; run(); useAdj(); };
   root.querySelector('#industry').onchange = e => {
     s.industry = e.target.value; plain.clear();
     drawConds(); run();
@@ -167,7 +185,7 @@ export function renderScreener(root, snapshot, meta, opts) {
       s.useSaved(item); plain.clear();
       root.querySelector('#market').value = s.market;
       root.querySelector('#screen-name').value = item.name;
-      drawConds(); run();
+      drawConds(); run(); useAdj();
     } else if (confirm(`刪除「${item.name}」？`)) {
       try { await store.deleteScreen(item.id); } catch (err) { saveMsg.textContent = `刪除失敗：${err.message}`; }
     }
@@ -191,7 +209,7 @@ export function renderScreener(root, snapshot, meta, opts) {
   };
   root.querySelector('#screen-test').onclick = () => {
     try {
-      const { skipped, ...item } = fromScreen({ name: root.querySelector('#screen-name').value, conds: s.conds, market: root.querySelector('#market').value, onlyWatch: root.querySelector('#only-watch').checked });
+      const { skipped, ...item } = fromScreen({ name: root.querySelector('#screen-name').value, conds: s.saving, market: root.querySelector('#market').value, onlyWatch: root.querySelector('#only-watch').checked });
       send(item, `選股條件已經換成策略，按「開始回測」就能跑。什麼時候賣是先幫你填的，請改成你要的。${skipped.length ? `這些條件沒有每天的歷史，回測沒有算進去：${skipped.join('、')}。` : ''}`);
       location.hash = '#/strategy';
     } catch (err) { saveMsg.textContent = err.message; }
@@ -235,5 +253,6 @@ export function renderScreener(root, snapshot, meta, opts) {
 
   drawConds();
   run();
+  useAdj();
   return { say: plain.say };
 }

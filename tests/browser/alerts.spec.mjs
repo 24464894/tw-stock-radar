@@ -98,7 +98,7 @@ test('登入後打開每晚寄信', async ({ page }) => {
   await go(page, '#/alerts');
   const box = hook(page, 'mail-switch');
   await expect(box).not.toBeChecked();
-  await expect(hook(page, 'mail-scripts')).toContainText('10 個');        // 會讀策略內容，要先說
+  await expect(hook(page, 'mail-scripts')).toContainText('10');        // 會讀策略內容，要先說
   await hook(page, 'mail-card').locator('label').click();
   await expect(box).toBeChecked();
   expect(page.cloud.sent('POST', '/rest/v1/rpc/mail_set')).toEqual([{ p_on: true }]);

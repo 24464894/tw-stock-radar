@@ -3,11 +3,12 @@
 回測和「用策略選股」需要一次讀全部股票，分成兩千多個檔案會太慢。
 這個檔可以隨時重新產生，所以不存進 git：GitHub Pages 發佈前由 pages.yml 產生。
 
-    python -m fetcher.bundle            # 讀 site/data，寫 site/data/history.json
+    python -m fetcher.bundle            # 讀 site/data，寫 site/data/history.json，和還原股價版的選股欄位 adj.json (adjusted.py)
 
 為了縮小檔案，數字存成「跟前一筆的差」，網頁端由 site/js/strategy/data.js 還原：
   dates        所有出現過的交易日
   stocks[]     { c 代號, n 名稱, m 市場, d 交易日編號的差,
+                 u 哪幾段沒有官方漲跌 [從第幾根, 到第幾根之前, …]（還原股價要知道，沒有就省略）,
                  p 收盤差, o/h/l 跟當天收盤的差, v 成交量, g 官方漲跌 (null = 不能跟前一天比),
                  f/t/e/i 外資/投信/自營商/合計 (整檔都沒有就省略),
                  a 融資餘額差, ap 融資前日餘額跟前一筆餘額的差, s/sp 融券同樣,
@@ -21,7 +22,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import reports
+from . import adjusted, reports
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -47,13 +48,18 @@ def pack_stock(doc: dict, day_index: dict[str, int]) -> dict:
     out = {"c": doc["code"], "n": doc["name"], "m": doc["market"]}
     cols: dict[str, list] = {k: [] for k in ("d", "p", "o", "h", "l", "v", "g")}
     last_day = last_close = 0
-    prev_close = None
-    for b in doc["bars"]:
+    prev_close, unsaid = None, []
+    for i, b in enumerate(doc["bars"]):
+        if len(b) <= 6:
+            if unsaid and unsaid[-1] == i:
+                unsaid[-1] = i + 1
+            else:
+                unsaid += [i, i + 1]
         day, close = day_index[b[0]], _cents(b[4])
         cols["d"].append(day - last_day)
         cols["p"].append(close - last_close)
-        for key, i in (("o", 1), ("h", 2), ("l", 3)):
-            cols[key].append(_cents(b[i]) - close)
+        for key, j in (("o", 1), ("h", 2), ("l", 3)):
+            cols[key].append(_cents(b[j]) - close)
         cols["v"].append(round(b[5]))
         if len(b) > 6:
             cols["g"].append(None if b[6] is None else _cents(b[6]))
@@ -62,6 +68,8 @@ def pack_stock(doc: dict, day_index: dict[str, int]) -> dict:
             cols["g"].append(close - prev_close if same_basis else None)
         last_day, last_close, prev_close = day, close, close
     out.update(cols)
+    if unsaid:
+        out["u"] = unsaid
     insti = {r[0]: r for r in doc.get("insti", [])}
     margin = {r[0]: r for r in doc.get("margin", [])}
     days = [b[0] for b in doc["bars"]]
@@ -78,9 +86,13 @@ def pack_stock(doc: dict, day_index: dict[str, int]) -> dict:
     return out
 
 
-def build(data_dir: Path) -> dict:
+def load(data_dir: Path) -> list[dict]:
     docs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((data_dir / "daily").glob("*.json"))]
-    docs = [d for d in docs if d["bars"]]
+    return [d for d in docs if d["bars"]]
+
+
+def build(data_dir: Path, docs: list[dict] | None = None) -> dict:
+    docs = load(data_dir) if docs is None else docs
     dates = sorted({b[0] for d in docs for b in d["bars"]})
     index = {d: i for i, d in enumerate(dates)}
     return {"version": 1, "dates": dates, "stocks": [pack_stock(d, index) for d in docs]}
@@ -90,9 +102,12 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data", type=Path, default=ROOT / "site/data")
     args = ap.parse_args(argv)
-    out = args.data / "history.json"
-    doc = build(args.data)
+    out, docs = args.data / "history.json", load(args.data)
+    doc = build(args.data, docs)
     out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    refs = args.data / "refs.json"
+    adj = adjusted.build(docs, json.loads(refs.read_text(encoding="utf-8")) if refs.exists() else {})
+    (args.data / "adj.json").write_text(json.dumps(adj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{out}: {len(doc['stocks'])} 檔、{len(doc['dates'])} 個交易日、{out.stat().st_size / 1e6:.1f} MB")
 
 

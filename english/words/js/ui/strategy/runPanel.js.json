@@ -30,7 +30,6 @@
  "漲跌幅": "Change %",
  "成交量（張）": "Volume (lots)",
  "{0} 收盤後{1}的股票：{2} 檔{3}": "After the {0} close, stocks{1}: {2}{3}",
- "檢查了 {0} 檔當天有成交的股票{1}。這是條件篩選結果，不是買進建議。{2}": "Checked {0|stock|stocks} that traded that day{1}. This is a filter result, not a suggestion to buy. {2}",
  "，{0} 檔": ", {0|stock|stocks}",
  "平均總報酬": "Average total return",
  "總報酬": "Total return",
@@ -131,5 +130,10 @@
  "這次回測用了你的 FinMind 歷史。FinMind 只准你自己看，不能公開。": "This backtest used your FinMind history. FinMind allows only you to see it, so it can't be made public.",
  "可以改用本站自己的資料重跑一次，再做成圖。本站的歷史比較短，結果會不一樣。": "It can run again with this site's own data and then make the image. This site's history is shorter, so the result will differ.",
  "沒有跑完，不能做分享圖": "The backtest didn't finish, so no image was made",
- "分享圖": "Share image"
+ "分享圖": "Share image",
+ "把除權息以前的價格換算成現在的基準，股利也算進報酬": "Converts prices before ex-dividend dates to today's basis, so returns include dividends",
+ "用還原股價": "Adjusted prices",
+ "用還原股價，其中 {0} 檔還不夠 {1} 天，算不出來。": " Using adjusted prices, {0} of them do not have {1} days yet and cannot be worked out.",
+ "用還原股價。": " Using adjusted prices.",
+ "檢查了 {0} 檔當天有成交的股票{1}。{2}這是條件篩選結果，不是買進建議。{3}": "Checked {0} stocks that traded that day{1}.{2} This is a filter result, not advice to buy. {3}"
 }

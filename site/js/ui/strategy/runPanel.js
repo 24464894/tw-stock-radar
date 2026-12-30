@@ -38,6 +38,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
           <label id="s-discount-box" title="60 代表 6 折。手續費 0.1425%，每筆最低 20 元">手續費折扣 %<input id="s-discount" data-hook="set-discount" type="number" min="0" max="100"></label>
           <label id="s-feeUs-box" hidden title="每次買賣都收。填你的券商收多少，免手續費就填 0">每次手續費 %<input id="s-feeUs" data-hook="set-fee-us" type="number" min="0" max="5" step="0.01"></label>
           <label id="s-slippage-box" title="實際成交價比開盤價差多少">滑價 %<input id="s-slippage" data-hook="set-slippage" type="number" min="0" max="5" step="0.05"></label>
+          <label class="check st-adj" id="s-adj-box" title="把除權息以前的價格換算成現在的基準，股利也算進報酬"><input type="checkbox" id="s-adj" data-hook="set-adj"> 用還原股價</label>
         </div>
         <div class="st-when" role="group" aria-label="時段">
           <div class="st-when-pick"><span>時段</span>${Object.entries(PERIODS).filter(([k]) => k !== 'custom').map(([k, v]) => `<button type="button" class="chip-btn" data-hook="set-period" data-period="${k}">${v}</button>`).join('')}</div>
@@ -67,6 +68,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
     const script = pine && settings.cost === 'script';
     $('#s-pos-box').hidden = pine || settings.universe === 'single';
     $('#s-cost-box').hidden = !pine;
+    $('#s-adj-box').hidden = foreign; $('#s-adj').checked = Boolean(settings.adj);
     $('#s-cost').value = settings.cost === 'script' ? 'script' : 'tw';
     $('#s-slippage-box').hidden = script;
     for (const k of ['capital', 'discount']) $(`#s-${k}-box`).hidden = script || foreign;
@@ -106,7 +108,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
   controls.querySelector('.st-when').addEventListener('change', () => change(cleanSettings(pickDays(settings, { start: $('#s-start').value, end: $('#s-end').value }))));
   function change(s) { settings = s; draw(); onSettings(settings); }
   controls.querySelector('.st-set').addEventListener('change', e => {
-    change(changeSetting(settings, e.target.id.slice(2), e.target.value));
+    change(changeSetting(settings, e.target.id.slice(2), e.target.type === 'checkbox' ? e.target.checked : e.target.value));
   });
 
   /** siteOnly：接了 FinMind token 也只用本站的資料，分享圖用。回傳結果，沒跑成是 null */
@@ -143,7 +145,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
       if (!r?.stats) { toast($('#st-busy').textContent || '沒有跑完，不能做分享圖', true); return; }
     }
     const env = getEnv(), one = r.settings.universe === 'single' ? env.byCode.get(r.settings.code) : null, c = compileAny(r.shown.source);
-    const card = testCard(r, { name: r.shown.name, stock: one?.name, universe: UNIVERSES[r.settings.universe] }), keys = testKeys({ uses: c.prog?.uses || [], market: one?.market });
+    const card = testCard(r, { name: r.shown.name, stock: one?.name, universe: UNIVERSES[r.settings.universe] }), keys = testKeys({ uses: c.prog?.uses || [], market: one?.market, adj: Boolean(r.adj) });
     await shareDialog({ file: card.file, picture: size => testPicture(size, { card, keys, sources: env.sources }) });
   }
   $('#st-run').onclick = () => run('backtest');
@@ -153,7 +155,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
   function drawScreen(r) {
     out.innerHTML = `<div class="card st-res" data-hook="scan-result" data-n="${r.pine ? r.now : r.rows.length}">
       <h3>${esc(r.date)} 收盤後${r.kind === 'indicator' ? '，指標出現提醒訊號' : r.pine ? '，程式要買進' : '符合「買進」'}的股票：${r.pine ? r.now : r.rows.length} 檔${r.pine && r.rows.length > r.now ? `<span class="muted small">，另外 ${r.rows.length - r.now} 檔有掛單，到價才買</span>` : ''}</h3>
-      <p class="muted">檢查了 ${r.checked.toLocaleString()} 檔當天有成交的股票${r.rows.length > 300 ? '，只列出前 300 檔' : ''}。這是條件篩選結果，不是買進建議。${r.failed?.length ? `另外有 ${r.failed.length} 檔執行失敗，例如 ${esc(r.failed[0].code)}：${esc(r.failed[0].message)}` : ''}</p>
+      <p class="muted">檢查了 ${r.checked.toLocaleString()} 檔當天有成交的股票${r.rows.length > 300 ? '，只列出前 300 檔' : ''}。${r.adj && r.short ? `用還原股價，其中 ${r.short.toLocaleString()} 檔還不夠 ${r.need} 天，算不出來。` : r.adj ? '用還原股價。' : ''}這是條件篩選結果，不是買進建議。${r.failed?.length ? `另外有 ${r.failed.length} 檔執行失敗，例如 ${esc(r.failed[0].code)}：${esc(r.failed[0].message)}` : ''}</p>
       ${r.rows.length ? `<div class="table-wrap"><table class="grid"><thead><tr><th>代號</th><th>名稱</th><th>收盤</th><th>漲跌幅</th><th>成交量（張）</th>${r.pine ? `<th>成交金額（萬）</th><th>${r.kind === 'indicator' ? '哪個訊號' : '怎麼買'}</th>` : '<th>排序數字</th>'}</tr></thead><tbody>
       ${r.rows.slice(0, 300).map(s => `<tr data-hook="scan-row" data-code="${esc(s.code)}"><td class="nw">${logo(s.code, s.name, 'sm')}<b>${esc(s.code)}</b></td><td>${esc(s.name)}${s.market === 'TPEx' ? '<span class="tag">櫃</span>' : ''}</td><td>${num(s.close)}</td><td class="${tone(s.chg_pct)}">${pct(s.chg_pct)}</td><td>${num(s.volume, 0)}</td><td>${num(s.rank, r.pine ? 0 : 2)}</td>${r.pine ? `<td>${esc(s.order)}</td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : ''}

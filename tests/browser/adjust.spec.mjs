@@ -1,5 +1,5 @@
 // 還原股價開關和除權息的記號。算得對不對在 tests/test_adjust_js.py，這裡看按下去有沒有跟著換。
-import { test, expect, go, openChart, hook, cell, painted, stored, daily, downloaded, csvRows, finmind } from './helpers.mjs';
+import { test, expect, open, snapshot, go, openChart, hook, cell, painted, stored, daily, downloaded, csvRows, finmind } from './helpers.mjs';
 
 const CODE = '2317', K = 100, canvas = page => hook(page, 'chart-canvas').first();
 /** 讓 2317 在第 100 根除息一成，參考價可以選擇要不要給 */
@@ -117,4 +117,51 @@ test('還原股價：自己寫的指標跟著重算', async ({ page }) => {
   await expect(cell(page)).toHaveAttribute('data-mine', 'ok');
   await hook(page, 'toggle-adj').click();
   await shows(back);
+});
+
+test('選股用還原股價：換成還原的數字，會記住，帶去回測也一樣 @phone', async ({ page }) => {
+  const n = v => expect(hook(page, 'screen-count')).toHaveAttribute('data-n', String(v)), was = snapshot.stocks.filter(s => s.close > s.ma20), gone = was[0].code, came = snapshot.stocks.find(s => s.ma20 && s.close <= s.ma20).code;
+  let ready = false;
+  await page.route('**/data/adj.json', r => (ready ? r.fulfill({ json: { date: snapshot.date, since: { TWSE: '2026-11-16', TPEx: '2026-11-16' }, stocks: { [gone]: { ma20: null, ma60: null }, [came]: { ma20: 0.01 } } } }) : r.fulfill({ status: 404 })));
+  await open(page, '#/screener', { store: { 'tw-stock-radar.conditions': [{ field: 'close', op: '>', rhsField: 'ma20' }] } });
+  await n(was.length);
+  await hook(page, 'screen-adj').click();                       // 還沒有資料：說出來，關掉，不拿原始股價充數
+  await expect(hook(page, 'toast')).toBeVisible(); await expect(hook(page, 'screen-adj')).not.toBeChecked(); await n(was.length);
+  ready = true;
+  await hook(page, 'screen-adj').check();
+  await expect(hook(page, 'screen-adj-note')).toContainText('2026-11-16');
+  await n(was.length);                                          // 少一檔、多一檔
+  const codes = () => hook(page, 'screen-row').evaluateAll(l => l.map(x => x.dataset.code));
+  expect(await codes()).toContain(came); expect(await codes()).not.toContain(gone);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  await page.reload();
+  await expect(hook(page, 'screen-adj')).toBeChecked(); await expect.poll(codes).toContain(came);
+  await hook(page, 'screen-name').fill('還原月線'); await hook(page, 'screen-alert').click();
+  await expect.poll(async () => (await stored(page, 'tw-stock-radar.saved-screens'))?.[0]?.conds.map(c => c.field)).toEqual(['close', '_adj']);
+  await hook(page, 'screen-test').click();
+  await expect(hook(page, 'st-name')).toHaveValue('還原月線');
+  await expect(hook(page, 'set-adj')).toBeChecked();
+});
+
+test('回測用還原股價：股利算進報酬，查不到參考價就說從哪天開始', async ({ page }) => {
+  let known = true;
+  const { day } = await exDividend(page, false), d = daily(CODE), prev = d.bars[K - 1][4], ref = Math.round(prev * 0.9 * 100) / 100;
+  await page.route('**/data/refs.json', r => r.fulfill({ json: { since: { TWSE: d.bars[0][0], TPEx: d.bars[0][0] }, rows: known ? { [CODE]: [[day, prev, ref, '息']] } : {} } }));
+  await page.route('**/data/history.json', r => r.fulfill({ status: 404 }));      // 沒有打包檔就讀單檔，才會用到上面改過的
+  await open(page, '#/strategy');
+  await hook(page, 'st-source').fill('買進: 收盤 > 0\n'); await expect(hook(page, 'st-check')).toHaveAttribute('data-ok', 'true');
+  await hook(page, 'set-universe').selectOption('single');
+  await hook(page, 'set-code').fill(CODE); await hook(page, 'set-code').blur();
+  const res = hook(page, 'bt-result'), run = async () => { await hook(page, 'run-backtest').click(); await expect(hook(page, 'run-busy')).toHaveText('', { timeout: 20000 }); await expect(res).toBeVisible(); return 1 + Number(await res.getAttribute('data-return')) / 100; };
+  const raw = await run(), from = await res.getAttribute('data-from');
+  await hook(page, 'set-adj').check();
+  const adj = await run();
+  expect(adj / raw).toBeCloseTo(prev / ref, 2);
+  expect(await res.getAttribute('data-from')).toBe(from);
+  known = false;
+  await run();
+  expect(await res.getAttribute('data-from') >= day).toBeTruthy();
+  await expect(res.locator('.st-caution')).toContainText(day);
+  await hook(page, 'bt-share').click();                          // 分享圖上寫的是用還原股價
+  await expect(hook(page, 'share-image')).toBeVisible();
 });

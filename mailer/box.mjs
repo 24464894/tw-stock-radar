@@ -34,7 +34,8 @@ async function runPine(job) {
 export async function today({ source, settings, date }, history) {
   const { decode } = await import('../site/js/strategy/data.js'), { screenLatest } = await import('../site/js/strategy/backtest.js');
   const { compile } = await import('../site/js/strategy/lang.js'), { isPine, lintPine } = await import('../site/js/strategy/pine/lint.js');
-  const data = decode(history);
+  const { withAdjusted } = await import('../site/js/strategy/adjusted.js');
+  const data = await withAdjusted(decode(history), settings, { today: true, readRefs: async () => JSON.parse(await text('data/refs.json')) });
   let result;
   if (isPine(source)) {
     const { prepare, costJob } = await import('../site/js/strategy/pine/market.js'), { summarize } = await import('../site/js/strategy/pine/result.js');

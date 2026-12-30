@@ -28,6 +28,7 @@
 | 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js` |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js` |
+| 定期定額試算 | `ui/dcaView.js` | `dca.js`、`longHistory.js` |
 | 我的持股 | `ui/holdingsView.js` | `holdings.js`（計算）、`holdingsBook.js`（存檔） |
 | 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算） |
 | ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |
@@ -37,7 +38,7 @@
 | 接 FinMind token（多年歷史），好幾頁共用 | `ui/longDialog.js` | `finmindToken.js`（放哪裡）、`longHistory.js`（查詢） |
 | 帳號、管理後台 | `ui/accountView.js`、`ui/siteMapView.js`（網站地圖）、`ui/featureMapView.js`（功能連動表）。後兩個在 `#/admin/map` | `account.js`、`admin.js`、`featureMap.js` |
 | 股票的圓圈（公司 logo，沒有就放文字），每一頁共用 | `ui/logo.js`，大小在 `css/style.css` 的 `.ico` | `logos.js`（哪一檔用哪一張） |
-| 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
+| 個股按鈕（線圖、財報、季節性、定期定額、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
 | 資料說明 | `ui/aboutView.js` | 無 |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
 

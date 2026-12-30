@@ -140,7 +140,7 @@ class FeatureMapTest(unittest.TestCase):
     def test_stock_pages_have_the_shared_buttons(self):
         """看一檔股票的頁面都用同一排按鈕，不能自己另外寫一份"""
         for f in self.map["features"]:
-            if f["id"] in ("chart", "fund", "season"):
+            if f["id"] in ("chart", "fund", "season", "dca"):
                 self.assertTrue(any("stockLinks(" in (JS / "ui" / x).read_text("utf-8") for x in f["files"]), f"{f['id']} 沒有用 stockNav.js 的按鈕")
                 for page in self.map["stockPages"]:
                     if page != f["id"]:

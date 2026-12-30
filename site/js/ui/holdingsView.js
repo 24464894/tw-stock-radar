@@ -78,7 +78,7 @@ function draw(root, x) {
   const list = all ? log : log.slice(0, FIRST);
   const gaps = sum.gaps.filter(g => g.k !== 'long' || !busy), early = new Set(gaps.find(g => g.k === 'long')?.codes);
   root.innerHTML = `<div class="wrap holdings" data-hook="holdings" data-n="${state.rows.length}"><div class="page-head"><div><h2>我的持股</h2><p>算到 ${esc(day)} 收盤。${saved()}</p></div>
-      <div class="head-act"><button class="btn primary" data-a="add" data-hook="holdings-add">記一筆</button><button class="btn" data-a="import" data-hook="holdings-import">匯入</button><button class="btn" data-a="csv" data-hook="holdings-csv">匯出</button></div></div>
+      <div class="head-act"><a class="btn" href="#/today" data-hook="holdings-today">我的今天</a><button class="btn primary" data-a="add" data-hook="holdings-add">記一筆</button><button class="btn" data-a="import" data-hook="holdings-import">匯入</button><button class="btn" data-a="csv" data-hook="holdings-csv">匯出</button></div></div>
     <section class="tiles">${tile('hd-mv', '市值', `${n0(sum.mv)}<small> 元</small>`, has(sum.today) ? `${day.slice(5).replace('-', '/')} 當天 ${money(sum.today)}（${pc(sum.todayPct)}）` : '沒有當天的漲跌資料', '', Math.round(sum.mv))}
       ${tile('hd-float', '未實現損益', sg(sum.float), `${pc(sum.floatPct)}　成本 ${n0(sum.cost)}`, cls(sum.float), Math.round(sum.float))}
       ${tile('hd-divs', '領到的股利', n0(sum.divs), `已實現損益 ${money(sum.realized)}`, '', Math.round(sum.divs))}

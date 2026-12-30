@@ -18,7 +18,7 @@ const ok = (how, check) => ({ state: 'ok', how, check });
 const todo = why => ({ state: 'todo', how: why });
 
 /** 每個功能都要回答的欄位：新功能加進來時，這些舊功能一個一個都要想過 */
-export const COLUMNS = ['search', 'chart', 'fund', 'season', 'watch', 'alerts', 'screener', 'strategy', 'indicator', 'holdings', 'paper', 'recap', 'us', 'finmind', 'account', 'english', 'about', 'admin', 'adjust'];
+export const COLUMNS = ['search', 'chart', 'fund', 'season', 'watch', 'alerts', 'screener', 'strategy', 'indicator', 'holdings', 'paper', 'recap', 'us', 'finmind', 'account', 'english', 'about', 'admin', 'adjust', 'today'];
 /** 只當欄位、不是一個功能的 */
 export const COLUMN_NAME = { english: '英文版' };
 
@@ -40,6 +40,7 @@ export const STORES = {
   'tw-stock-radar.strategy-draft': { feature: 'strategy', why: '還沒存的草稿，關掉分頁就清掉' },
   'tw-stock-radar.indicator-draft': { feature: 'indicator', why: '還沒存的草稿，關掉分頁就清掉' },
   'tw-stock-radar.simulate': { feature: 'paper', why: '上次選的策略和時段，每台裝置各記各的' },
+  'tw-stock-radar.today-insti': { feature: 'today', why: '同意用自己的 token 查三大法人。token 只在這台裝置，所以同意也只記在這裡' },
   'tw-stock-radar.lang': { feature: 'account', why: '這台裝置看中文還是英文' },
   'tw-stock-radar-history': { feature: 'finmind', why: '用使用者的 token 向 FinMind 查來的歷史，只是暫存在他的瀏覽器' },
   'private.finmind-token': { feature: 'finmind', why: '使用者自己的 FinMind token，只能留在他的瀏覽器' },
@@ -75,6 +76,11 @@ export const FEATURES = [
   { id: 'overview', name: '總覽', page: 'overview', open: '#/', files: ['overviewView.js'],
     links: { chart: ok('點排行裡的股票', { hook: 'rank-row', to: '#/chart/' }), recap: ok('最上面有按鈕', { hook: 'open-recap', to: '#/recap' }), watch: ok('每一頁上面的行情帶先放自選，點了打開線圖', { hook: 'tape-item', to: '#/chart/' }), about: OPEN_DATA },
     no: [['首頁看整個市場，持股有自己一頁', 'holdings'], [OWN_DATA, 'finmind'], [IN_STOCK, 'fund season alerts strategy paper indicator'], [NAV, 'screener'], ['台股和美股的交易時間不同，分開看', 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
+  { id: 'today', name: '我的今天', page: 'today', open: '#/today', files: ['todayView.js'],
+    links: { chart: ok('點股票打開線圖', { hook: 'today-row', to: '#/chart/' }), fund: ok('公告連到那家公司的財報頁', { hook: 'today-news', to: '#/fund/' }), watch: ok('列出每一檔自選，也能直接加一檔', { test: 'today.spec.mjs › 第一次來先看範例，加一檔就變成自己的自選 @phone' }), holdings: ok('列出每一檔持股，賺賠跟持股頁一樣', { test: 'today.spec.mjs › 有自選和持股：漲跌、賺賠、法人、公告、除權息都跟資料一樣 @phone' }),
+      alerts: ok('列出當天觸發的警示', { test: 'today.spec.mjs › 當天觸發的警示會列出來，舊的不會' }), news: ok('列出這些公司的公告，有按鈕看全部', { hook: 'today-all-news', to: '#/news' }), calendar: ok('列出快到的除權息和股東會，有按鈕到行事曆', { hook: 'today-calendar', to: '#/calendar' }), us: ok('自選裡的美股另外一塊，附上 IEX 的來源文字', { test: 'today.spec.mjs › 自選有美股：另外列一塊，附上來源' }),
+      finmind: ok('接上後，上市股票也有三大法人。先同意才會查', { test: 'today.spec.mjs › 上市的法人：沒接 token 說清楚，同意後才查，可以反悔 @phone' }), logo: ok('每一檔都有', { hook: 'logo' }), about: OPEN_DATA },
+    no: [[IN_STOCK, 'season strategy'], ['指標畫在線圖上，點股票就到線圖', 'indicator'], ['看的是自己的股票，不是從全市場找', 'screener'], ['模擬的錢和真的買賣分開記，才不會混在一起', 'paper'], ['盤後重點看整個市場，這裡看自己的股票。兩頁的分頁排在一起', 'recap'], ['自選和持股本來就跟著帳號走，這一頁沒有自己要存的', 'account'], [PRIVATE, 'admin']] },
   { id: 'recap', name: '盤後重點', page: 'recap', open: '#/recap', files: ['recapView.js'],
     links: { chart: ok('點提到的股票', { hook: 'recap-unusual', to: '#/chart/' }), fund: ok('公司公告連到財報頁', { test: 'recap.spec.mjs › 公告只當成文字，點股票打開線圖' }), calendar: ok('接下來的日期連到行事曆', { hook: 'recap-dates', to: '#/calendar' }), about: OPEN_DATA },
     no: [['全市場共用的一頁，不放個人的持股', 'holdings'], [OWN_DATA, 'finmind'], [IN_STOCK, 'season alerts strategy paper indicator'], ['全市場共用的一頁，每天自動產生', 'watch'], [NAV, 'screener'], [RECAP_AUTO, 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
@@ -202,7 +208,7 @@ const DAY_ONLY = '只看當天的漲跌，官方算漲跌時已經扣掉除權�
 const why = how => ({ state: 'no', how });
 export const PRICE_BASIS = {
   holdings: why(`損益${REAL}，股利、配股和分割另外算進去`),
-  overview: why(DAY_ONLY), recap: why(DAY_ONLY), heatmap: why(DAY_ONLY), breadth: why('漲跌用官方的漲跌幅平均，已經扣掉除權息'),
+  today: why(DAY_ONLY), overview: why(DAY_ONLY), recap: why(DAY_ONLY), heatmap: why(DAY_ONLY), breadth: why('漲跌用官方的漲跌幅平均，已經扣掉除權息'),
   calendar: why('預告的是還沒除權息的日子，過了以後線圖會做記號'), news: why(NO_PRICE), watch: why(DAY_ONLY), search: why(NO_PRICE), chips: why(NO_PRICE),
   chart: ok('線圖上方有「還原股價」', { hook: 'toggle-adj' }), season: ok('有含股利和不含股利兩種', { test: 'season.spec.mjs › 季節性：選月份、換成不含股利，數字一致' }),
   fund: why('本益比和殖利率要用當時真正的股價'), alerts: why(`價位警示${REAL}`), mail: why(`價位警示${REAL}`), paper: why(`下單${REAL}，持有期間的現金股利另外入帳`),
@@ -212,6 +218,17 @@ export const PRICE_BASIS = {
   finmind: ok('接上後，除權息的參考價也一起查，可以還原到更早', { test: 'adjust.spec.mjs › 多年歷史：還原股價一起往前推，查不到除權息就說' }),
   us: why('拆股已經還原，沒有股利資料'), usOwn: why('照使用者匯入的價格畫'),
   account: why(NO_PRICE), admin: why(NO_PRICE), about: ok('寫了怎麼換算', { hook: 'about-adjust' }),
+};
+
+/** 「我的今天」那一欄：每個功能要不要連到自選和持股今天的整理。新功能也要在這裡回答 */
+const TAB = ok('上面的分頁「我的今天」', { hook: 'tab-today', to: '#/today' }), BY_TAB = '「總覽」的分頁和左邊功能列就能去';
+export const TO_TODAY = {
+  overview: ok('大標下面有「看我的自選和持股」', { hook: 'open-today', to: '#/today' }), recap: TAB, heatmap: TAB, breadth: TAB, calendar: TAB, news: TAB,
+  holdings: ok('上面有「我的今天」按鈕，每一檔持股都列在那裡', { test: 'today.spec.mjs › 有自選和持股：漲跌、賺賠、法人、公告、除權息都跟資料一樣 @phone' }), watch: ok('每一檔自選都列在那裡', { test: 'today.spec.mjs › 第一次來先看範例，加一檔就變成自己的自選 @phone' }),
+  alerts: ok('當天觸發的會列在那裡', { test: 'today.spec.mjs › 當天觸發的警示會列出來，舊的不會' }), us: ok('自選裡的美股會列在那裡', { test: 'today.spec.mjs › 自選有美股：另外列一塊，附上來源' }), finmind: ok('接上後，那裡的上市股票也有三大法人', { test: 'today.spec.mjs › 上市的法人：沒接 token 說清楚，同意後才查，可以反悔 @phone' }), logo: ok('每一檔都有', { at: '#/today', hook: 'logo' }),
+  chart: why('先加進自選，那裡就看得到'), search: why('找到股票先到個股頁，那裡可以加自選'), fund: why('有「加入自選」，加了那裡就看得到'), season: why('有「加入自選」，加了那裡就看得到'), screener: why('選出來的先加進自選，那裡就看得到'), chips: why('上櫃的三大法人那裡也有，看的是同一份資料'),
+  mail: why('信裡寄的是警示，打開網站再看當天的整理'), strategy: why('策略的訊號設成警示，觸發了就會列在那裡'), indicator: why('指標的訊號設成警示，觸發了就會列在那裡'), adjust: why('只看當天的漲跌，用不到還原的價格'), shared: why('先複製成自己的策略，再設警示'), sharedInd: why('先加到自己的線圖，再設警示'),
+  paper: why('模擬的錢和真的買賣分開記，才不會混在一起'), usOwn: why('自己的資料是看多年歷史用的'), account: why(BY_TAB), admin: why('管理員看不到會員自己的東西'), about: why(BY_TAB),
 };
 
 /**
@@ -252,6 +269,7 @@ export const PLACE = {
   shared: at('rules', 'shared', '', '看別人公開的策略，複製成自己的', 'strategy'),
   sharedInd: at('rules', 'shared-ind', '', '看別人公開的指標，加到自己的線圖', 'indicator'),
   paper: at('rules', 'paper', '', '選一個策略和一段時間模擬，或自己下單練習。線圖右邊也能下單'),
+  today: at('track', 'overview', '分頁「我的今天」', '自選和持股當天的漲跌、法人、公告和快到的除權息'),
   alerts: at('track', 'alerts', '', '股價、條件、選股、策略、指標有動靜就提醒'),
   mail: at('track', 'alerts', '右下角', '每晚把符合的警示寄到信箱', 'alerts'),
   holdings: at('track', 'holdings', '', '記買賣，算成本、股利和報酬率'),
@@ -296,6 +314,7 @@ export function cell(f, col) {
   if (f.id === col) return { state: 'self', how: '' };
   if (f.links[col]) return f.links[col];
   if (col === 'adjust') return PRICE_BASIS[f.id] || null;
+  if (col === 'today') return TO_TODAY[f.id] || null;
   const why = f.no.find(([, cols]) => cols.split(' ').includes(col));
   return why ? { state: 'no', how: why[0] } : (f.page && EVERY[col]) || null;
 }

@@ -36,7 +36,7 @@ export function renderOverview(root, snapshot) {
           <div class="eyebrow">${esc(snapshot.date || '—')} 盤後</div>
           <h1>${b.up.toLocaleString()} 家上漲，<br>${b.down.toLocaleString()} 家下跌</h1>
           <p>漲停 ${b.limitUp} 家、跌停 ${b.limitDown} 家。上市 ${twse.up} 漲 ${twse.down} 跌，上櫃 ${tpex.up} 漲 ${tpex.down} 跌。</p>
-          <a class="btn primary rc-open" href="#/recap" data-hook="open-recap">一分鐘看完盤後重點</a>
+          <div class="ov-go"><a class="btn primary rc-open" href="#/recap" data-hook="open-recap">一分鐘看完盤後重點</a><a class="btn rc-open" href="#/today" data-hook="open-today">看我的自選和持股</a></div>
         </div>
         <figure class="dist">
           <figcaption><b>漲跌幅分布</b><span>家數，每格 1%</span></figcaption>

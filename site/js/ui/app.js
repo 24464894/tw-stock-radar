@@ -198,7 +198,7 @@ function route() {
     us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours, byCode, watch: getUsList }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
     account() { renderAccount(root); }, admin() { renderAdmin(root, { tab }); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },
-    mail() { renderMailPage(root, location.hash); }, chips() { renderChips(root, ctx); }, news() { renderNews(root, ctx); }, recap() { renderRecap(root, { ...ctx, date, days: data.recapDays, load: data.recap }); },
+    mail() { renderMailPage(root, location.hash); }, chips() { renderChips(root, ctx); }, news() { renderNews(root, ctx); }, recap() { renderRecap(root, { ...ctx, date, days: data.recapDays, load: data.recap, loadStock: data.stock, sources: meta?.sources }); },
     heatmap() { renderHeatmap(root, ctx); }, breadth() { renderBreadth(root, ctx); }, calendar() { renderCalendar(root, ctx); },
   })[page]();
 }

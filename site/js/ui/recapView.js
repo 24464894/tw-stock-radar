@@ -6,12 +6,13 @@ import { esc, cls } from './html.js';
 import { logo } from './logo.js';
 import { subnav } from './marketView.js';
 import { toast } from './widgets.js';
+import { cardsDialog } from './cardsView.js';
 
 const stockLink = r => `<a href="#/chart/${esc(r.code)}">${logo(r.code, r.name, 'sm')}<b>${esc(r.name)}</b> <small>${esc(r.code)}</small></a>`;
 const change = r => `<span class="rc-pct ${cls(r.pct)}">${pct(r.pct)}</span>`;
 const card = (title, sub, body, hook = '') => (body ? `<section class="card"${hook ? ` data-hook="${hook}"` : ''}><h3>${title}</h3>${sub ? `<p class="muted small">${sub}</p>` : ''}${body}</section>` : '');
 
-export async function renderRecap(root, { snapshot, days, load, date }) {
+export async function renderRecap(root, { snapshot, days, load, date, loadStock, sources }) {
   const token = root.token = {}, alive = () => root.token === token;
   root.innerHTML = `<div class="wrap">${subnav('recap')}<p class="muted">讀取中…</p></div>`;
   const all = await days(), at = recap.pickDay(all, date);
@@ -41,7 +42,7 @@ export async function renderRecap(root, { snapshot, days, load, date }) {
         ${card('公司公告', `上面提到的公司，從 ${esc(recap.md(p.prev || p.date))} 收盤後到更新時發的重大訊息標題，照原文。`, p.news?.length ? `<ul class="rc-news">${p.news.map(n => `<li><time>${esc(recap.md(n.date))} ${esc(n.time)}</time><a href="#/fund/${esc(n.code)}"><b>${esc(n.name)}</b></a><span lang="zh-Hant">${esc(n.title)}</span></li>`).join('')}</ul>` : '', 'recap-news')}
       </div>
       <div>
-        <section class="card rc-copy"><header class="row"><h3>短影片重點</h3><button class="btn primary" data-hook="recap-copy">複製</button></header><pre data-hook="recap-text">${esc(text)}</pre></section>
+        <section class="card rc-copy"><header class="row"><h3>短影片重點</h3><span class="rc-acts"><button class="btn" data-hook="recap-cards">影片小卡</button><button class="btn primary" data-hook="recap-copy">複製</button></span></header><pre data-hook="recap-text">${esc(text)}</pre></section>
         ${movers(p)}
         ${sectors(p)}
         ${holders(p)}
@@ -52,6 +53,7 @@ export async function renderRecap(root, { snapshot, days, load, date }) {
     <div class="note rc-note"><p>每一項都是跟它自己最近 ${p.market.n} 個交易日比，只算普通股，不含 ETF。大盤成交值含 ETF，用收盤價乘成交量估算，會跟官方數字有一點差。上市股票的三大法人沒有免費開放資料，所以只有上櫃。</p>
       ${recap.missing(p).map(t => `<p data-hook="recap-missing">${esc(t)}</p>`).join('')}<p>這一頁只整理公開數字，不解釋漲跌原因，也不是買賣建議。</p></div></div>`;
   root.querySelector('[data-hook="recap-day"]').onchange = e => { location.hash = `#/recap/${e.target.value}`; };
+  root.querySelector('[data-hook="recap-cards"]').onclick = () => cardsDialog(p, { sources, loadStock });
   root.querySelector('[data-hook="recap-copy"]').onclick = async () => {
     try { await navigator.clipboard.writeText(text); toast('已複製，可以直接貼上'); } catch {
       getSelection().selectAllChildren(root.querySelector('[data-hook="recap-text"]')); toast('瀏覽器不讓網頁複製，文字已經選好，請按複製', true);

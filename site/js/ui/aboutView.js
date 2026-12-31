@@ -39,7 +39,7 @@ export function renderAbout(root, meta) {
             <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(term(meta?.license?.name || '政府資料開放授權條款-第1版'))}</a>」使用：</p>
             <ul>${(meta?.sources || []).map(s => `<li>${esc(term(s.name))}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
             <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
-            <p class="muted" data-hook="about-share">線圖和回測的「分享圖」要給大家看，所以只放這些開放資料，圖下面會寫資料來源。你用 FinMind token 查到的歷史和美股，不會放進去；公司 logo 是各公司的商標，也不放。</p>
+            <p class="muted" data-hook="about-share">線圖和回測的「分享圖」，還有盤後重點的「影片小卡」，要給大家看，所以只放這些開放資料，圖下面會寫資料來源。你用 FinMind token 查到的歷史和美股，不會放進去；公司 logo 是各公司的商標，也不放。</p>
           </div>
           ${backfill(meta)}
           <div class="card" data-hook="about-us">

@@ -85,6 +85,7 @@ test('網站介紹：載入後在總覽最下面，連結都能用 @phone', asyn
   for (const href of links) {
     await go(page, '#/');
     await intro.locator(`a[href="${href}"]`).click();
+    if (href === '#/tour') { await expect(hook(page, 'tour')).toHaveAttribute('data-step', 'candle'); await hook(page, 'tour-end').click(); continue; }      // 導覽沒有自己的頁面，會在線圖頁開始
     await expect(hook(page, `page-${href.slice(2)}`)).toBeVisible();
   }
 });

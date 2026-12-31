@@ -18,7 +18,7 @@ function build(root, env, code) {
   const self = { env }, saved = last(code);
   let list = [], want = saved.key, key = null, settings = saved.settings;       // want：使用者選的；帳號裡的策略要等一下才讀得到，先用清單第一個
   root.innerHTML = `<div class="wrap st">
-    <div class="page-head"><div><h2>模擬交易</h2><p>選一個策略和一段時間，看當時照著做會賺還是賠，每一筆買賣都列出來。台股、美股都可以。</p></div></div>
+    <div class="page-head"><div><h2>模擬交易</h2><p>選一個策略和一段時間，看當時照著做會賺還是賠，每一筆買賣都列出來。台股、美股都可以。</p></div><a class="btn tour-open" href="#/tour/backtest" data-hook="open-tour">教我怎麼用</a></div>
     <div class="card">
       <div class="sim-pick"><label>策略<select id="sim-s" data-hook="sim-strategy"></select></label><a class="btn" id="sim-edit" data-hook="sim-edit" href="#/strategy">修改</a><a class="btn" href="#/strategy">寫新的策略</a></div>
       <p class="muted small" id="sim-note" data-hook="sim-note"></p>

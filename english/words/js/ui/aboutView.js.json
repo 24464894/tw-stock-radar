@@ -70,5 +70,6 @@
  "股利月曆的日期從哪裡來": "Where the dividend calendar's dates come from",
  "除息日和每股金額是證交所、櫃買中心公布的除權息預告。現金股利發放日是從公司訂除息基準日的重大訊息裡讀出來的，從有這一頁那天起每晚收集，更早的沒有；ETF 的發放日不在這份資料裡。接上你自己的 FinMind token 後，查不到的會再用它補。都沒有的就寫查不到，不會猜。": "Ex-dates and amounts per share come from the ex-dividend previews published by the TWSE and TPEx. Cash payment dates are read from the announcements companies make when they set an ex-dividend record date. We collect them every night, starting the day this page was added, so earlier ones are missing, and ETF payment dates aren't in that data. If you connect your own FinMind token, it fills in some of the gaps. When neither has a date, the page says so and doesn't guess.",
  "「照前一年推估」是假設公司跟前一年同一天、配一樣多，實際可能不同，所以跟已經公告的分開算。": "“Estimated from last year” assumes the company pays the same amount on the same day as the year before. The real one may differ, so it's added up separately from announced dividends. ",
- "看股利月曆": "Open the dividend calendar"
+ "看股利月曆": "Open the dividend calendar",
+ "新手導覽": "Take a tour"
 }

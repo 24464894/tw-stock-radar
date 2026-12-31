@@ -23,7 +23,7 @@ export function renderAbout(root, meta) {
     `<li>${esc(k)}：${s.ok ? (s.skipped ? `略過（${esc(s.skipped)}）` : `成功 ${s.rows} 筆`) : `失敗（${esc(s.error)}）`}</li>`).join('') : '';
   root.innerHTML = `
     <div class="wrap">
-      <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div></div>
+      <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div><a class="btn tour-open" href="#/tour" data-hook="about-tour">新手導覽</a></div>
       <div class="about-grid">
         <div>
           <div class="card" data-hook="about-finmind">

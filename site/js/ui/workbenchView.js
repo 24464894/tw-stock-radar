@@ -111,7 +111,7 @@ export class Workbench {
   // ---------- 上方工具列 ----------
   buildToolbar() {
     this.toolbar.innerHTML = `
-      <div class="seg" role="group" aria-label="週期">${TF.map(([k, t]) => `<button data-hook="tf-${k}" data-tf="${k}" title="${t}線">${t}</button>`).join('')}</div>
+      <div class="seg" data-hook="chart-tf" role="group" aria-label="週期">${TF.map(([k, t]) => `<button data-hook="tf-${k}" data-tf="${k}" title="${t}線">${t}</button>`).join('')}</div>
       <select data-hook="chart-type" data-k="type" aria-label="線圖類型">${[...new Set(TYPES.map(t => t[2]))].map(g => `<optgroup label="${g}">${TYPES.filter(t => t[2] === g).map(([k, t, , d]) => `<option value="${k}" title="${d}">${t}</option>`).join('')}</optgroup>`).join('')}</select>
       <button class="tb" data-act="price" data-hook="open-price-set">設定</button>
       <button class="tb" data-act="studies" data-hook="open-studies"><b>＋</b> 指標 <i id="study-n"></i></button>

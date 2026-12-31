@@ -50,9 +50,10 @@ export function renderScreener(root, snapshot, meta, opts) {
     <div class="wrap">
       <div class="page-head">
         <div><h2>條件選股</h2><p>用 ${esc(snapshot.date || '—')} 收盤後的資料篩選，條件之間是「而且」。點任何一列就能看線圖。</p></div>
+        <a class="btn tour-open" href="#/tour/screener" data-hook="open-tour">教我怎麼用</a>
       </div>
       <div class="card">
-        <div id="plain"></div>
+        <div id="plain" data-hook="plain-box"></div>
         <div class="label">季報選股</div>
         <form id="quick" data-hook="quick" class="toolbar quick">
           ${QUICK.map(q => `<label>${q.name} 至少 <input name="${q.key}" data-hook="quick-${q.key}" type="number" step="any" placeholder="不限"> ${q.unit}</label>`).join('')}
@@ -89,7 +90,7 @@ export function renderScreener(root, snapshot, meta, opts) {
       </div>
       <div class="card" style="padding:0">
         <div class="toolbar pad"><div class="seg" id="colsets" role="group" aria-label="表格欄位">${COLUMN_SETS.map(c => `<button data-hook="screen-cols-${c.key}" data-cols="${c.key}">${c.name}</button>`).join('')}</div><span class="spacer"></span><button id="export" data-hook="screen-csv" class="btn sm">下載 CSV</button></div>
-        <div class="table-wrap"><table id="results" data-hook="screen-results" class="grid"></table></div>
+        <div class="table-wrap" data-hook="screen-table"><table id="results" data-hook="screen-results" class="grid"></table></div>
       </div>
     </div>`;
 

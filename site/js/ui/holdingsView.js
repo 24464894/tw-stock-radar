@@ -166,7 +166,7 @@ function drawVersus(root, v) {
 function divCard(sum, name) {
   if (!sum.byYear.length && !sum.coming.length) return '';
   const per = c => [c.per ? `每股 ${+c.per.toFixed(4)} 元，約 ${n0(c.cash)} 元` : '', c.stock ? `配股約 ${n0(c.shares)} 股` : '', !c.per && !c.stock ? '金額還沒公布' : ''].filter(Boolean).join('，');
-  return `<div class="card"><h3>股利</h3><div class="hd-div">${sum.byYear.length ? '<div class="hd-years" data-hook="hd-years"></div>' : ''}<div><b>接下來除權息</b> <a class="btn sm" href="#/calendar" data-hook="hd-calendar">行事曆</a>${sum.coming.length ? `<ul class="plain" data-hook="hd-coming">${sum.coming.slice(0, 8).map(c => `<li><b>${esc(c.d.slice(5).replace('-', '/'))}</b> ${esc(name(c.code))} <span>${per(c)}</span></li>`).join('')}</ul>` : '<p class="muted">手上的股票最近沒有公布除權息。</p>'}</div></div></div>`;
+  return `<div class="card"><h3>股利</h3><div class="hd-div">${sum.byYear.length ? '<div class="hd-years" data-hook="hd-years"></div>' : ''}<div><b>接下來除權息</b> <a class="btn sm" href="#/dividends" data-hook="hd-divcal">股利月曆</a> <a class="btn sm" href="#/calendar" data-hook="hd-calendar">行事曆</a>${sum.coming.length ? `<ul class="plain" data-hook="hd-coming">${sum.coming.slice(0, 8).map(c => `<li><b>${esc(c.d.slice(5).replace('-', '/'))}</b> ${esc(name(c.code))} <span>${per(c)}</span></li>`).join('')}</ul>` : '<p class="muted">手上的股票最近沒有公布除權息。</p>'}</div></div></div>`;
 }
 
 // ---------- 記一筆 ----------

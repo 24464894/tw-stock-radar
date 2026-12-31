@@ -205,5 +205,6 @@
  "台股一檔用 5 次查詢，美股 1 次。查過的 6 小時內不用再查。FinMind 寫免費會員每小時 600 次。": "Each Taiwan stock takes 5 requests and each US stock 1. Stocks looked up in the last 6 hours aren't asked for again. FinMind says free members get 600 requests an hour.",
  "，美元匯率": ", US$1 = NT$",
  "成本用平均成本法，買進手續費算在成本裡。未實現損益還沒扣賣出時的手續費和稅。股利在除息那天就算進來，沒有扣匯費和二代健保補充保費。沒有算融資利息，也不支援融券。{0}{1}這裡只是記帳，不是投資建議。": "Cost uses the average-cost method and includes the buying commission. Unrealized P/L doesn't yet deduct the commission and tax for selling. Dividends count from the ex-dividend day, before transfer fees and the NHI supplementary premium. Margin interest isn't counted and short sales aren't supported. {0}{1}This is only a record, not investment advice.",
- "我的今天": "My day"
+ "我的今天": "My day",
+ "股利月曆": "Dividend calendar"
 }

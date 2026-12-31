@@ -54,6 +54,17 @@ NEWS = """\ufeff出表日期,發言日期,發言時間,公司代號,公司名稱
 "1151224","1151223","63512","6177","達麗","代海外子公司公告
 取得商辦","第20款","1151222","1.標的物:
 第二行"
+"1151224","1151223","150102","7631","聚賢研發-創","公告本公司除息基準日","第14款","1151223","1.董事會、股東會決議或公司決定日期:115/12/01
+2.除權、息類別（請填入「除權」、「除息」或「除權息」）:除息
+3.發放股利種類及金額:現金股利每股1.986552元
+4.除權（息）交易日:115/12/30
+5.最後過戶日:115/12/31
+12.現金股利發放日期:116/01/22
+13.其他應敘明事項:無"
+"1151224","1151223","150103","1101","台泥","代子公司甲公告除息基準日","第14款","1151223","4.除權（息）交易日:115/12/30
+12.現金股利發放日期:116/01/22"
+"1151224","1151223","150104","1815","富喬","公告除權息基準日","第14款","1151223","4.除權(息)交易日：116/1/6
+12.現金股利發放日期：不適用"
 """
 
 FILES = {"twse_val": VAL_TWSE, "tpex_val": VAL_TPEX, "profile_twse": PROFILE, "rev_twse": REV, "holders": TDCC, "exdiv_twse": EXDIV_T,
@@ -126,7 +137,10 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(extras.parse_agm(AGM), [
             {"code": "6488", "name": "環球晶", "date": "2026-12-21", "type": "臨時會", "elect": False},
             {"code": "1259", "name": "安心", "date": "2027-05-22", "type": "常會", "elect": True}])
-        self.assertEqual(extras.parse_news(NEWS), [{"code": "6177", "name": "達麗", "date": "2026-12-23", "time": "06:35", "title": "代海外子公司公告 取得商辦"}])
+        self.assertEqual(extras.parse_news(NEWS)[:1], [{"code": "6177", "name": "達麗", "date": "2026-12-23", "time": "06:35", "title": "代海外子公司公告 取得商辦"}])
+        self.assertEqual(extras.parse_pay(NEWS), [{"code": "7631", "date": "2026-12-30", "pay": "2027-01-22"}])      # 代子公司的、沒寫日期的都不算
+        for bad in ("115/12/30", "115/01/22", "117/01/22"):          # 發放日不在除息之後、或晚太多，是寫錯了
+            self.assertEqual(extras.parse_pay(NEWS.replace("116/01/22", bad)), [])
         self.assertEqual(extras._plain("代&#12070;公司（昆&#12077;）A&amp;B"), "代子公司（昆山）A&B")
 
 
@@ -155,7 +169,8 @@ class RunTest(unittest.TestCase):
             self.assertEqual(len(read("events.json")["exdiv"]), 3)
             self.assertEqual(read("daily/2330.json")["fin"], [["2026Q3", 3898726974, 2302013957, 2042923054, 78.75, 66.79, 59.05, 52.4]])
             self.assertEqual([e["code"] for e in read("events.json")["agm"]], ["1259"])   # 開過的不留
-            self.assertEqual(len(read("news.json")), 1)
+            self.assertEqual(len(read("news.json")), 4)
+            self.assertEqual(read("events.json")["pay"], [{"code": "7631", "date": "2026-12-30", "pay": "2027-01-22"}])
             self.assertEqual(read("brokers.json")[0]["code"], "1815")
             self.assertEqual(len(read("index.json")), 2)
             snap = {s["code"]: s for s in Store(Path(tmp)).build_snapshot()}

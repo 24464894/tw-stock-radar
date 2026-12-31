@@ -98,6 +98,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write("index.json", [[d, 0, 0, 0, 27000 + 10 * i] for i, d in enumerate(days[-20:])])
     write("events.json", {
         "exdiv": [{"code": "2330", "name": "測試積電", "date": "2026-12-28", "type": "息", "cash": 6.0, "stock": None}, {"code": "1102", "name": "測試股002", "date": "2027-01-06", "type": "權息", "cash": 1.0, "stock": 0.05}],
+        "pay": [{"code": "2330", "date": "2026-12-28", "pay": "2027-01-20"}],
         "disposal": [{"code": "1105", "name": "測試股005", "from": "2026-12-20", "to": "2027-01-05", "reason": "連續三次"}],
         "agm": [{"code": "2317", "name": "測試海", "date": "2027-01-20", "type": "臨時會", "elect": True}]})
     write("refs.json", {"since": {"TWSE": days[0], "TPEx": days[0]}, "rows": {}})

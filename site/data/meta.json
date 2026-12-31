@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-31",
- "generated_at": "2026-12-31T23:33:49+08:00",
+ "generated_at": "2027-01-01T05:02:02+08:00",
  "stock_count": 2378,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -240,11 +240,11 @@
   },
   "ratio_twse": {
    "ok": true,
-   "rows": 1062
+   "rows": 1061
   },
   "eps_twse": {
    "ok": true,
-   "rows": 1092
+   "rows": 1091
   },
   "ratio_tpex": {
    "ok": true,
@@ -257,11 +257,11 @@
   "holders": {
    "ok": true,
    "rows": 3377,
-   "date": "2026-12-24"
+   "date": "2026-12-31"
   },
   "sbl_tpex": {
    "ok": true,
-   "rows": 941
+   "rows": 942
   },
   "brokers": {
    "ok": true,
@@ -277,7 +277,7 @@
   },
   "exright_tpex": {
    "ok": true,
-   "rows": 7
+   "rows": 6
   },
   "punish_twse": {
    "ok": true,
@@ -285,7 +285,7 @@
   },
   "punish_tpex": {
    "ok": true,
-   "rows": 10
+   "rows": 9
   },
   "agm_twse": {
    "ok": true,
@@ -297,11 +297,11 @@
   },
   "news_twse": {
    "ok": true,
-   "rows": 102
+   "rows": 142
   },
   "news_tpex": {
    "ok": true,
-   "rows": 66
+   "rows": 75
   },
   "index": {
    "ok": true,

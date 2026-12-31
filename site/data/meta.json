@@ -1,7 +1,7 @@
 {
  "demo": false,
- "latest_trading_date": "2026-12-30",
- "generated_at": "2026-12-31T05:41:09+08:00",
+ "latest_trading_date": "2026-12-31",
+ "generated_at": "2027-01-01T05:32:48+08:00",
  "stock_count": 2378,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -152,6 +152,16 @@
    "key": "index",
    "name": "臺灣證券交易所｜發行量加權股價指數歷史資料",
    "dataset": "https://data.gov.tw/dataset/11755"
+  },
+  {
+   "key": "fx_cbc",
+   "name": "中央銀行｜銀行間市場新臺幣對美元收盤匯率",
+   "dataset": "https://data.gov.tw/dataset/7232"
+  },
+  {
+   "key": "fx_taifex",
+   "name": "臺灣期貨交易所｜每日外幣參考匯率",
+   "dataset": "https://data.gov.tw/dataset/11339"
   }
  ],
  "coverage": {
@@ -161,36 +171,36 @@
  "last_run": {
   "twse_quotes": {
    "ok": true,
-   "rows": 1334,
-   "date": "2026-12-30",
+   "rows": 1335,
+   "date": "2026-12-31",
    "change_up_down": [
-    646,
-    558
+    638,
+    575
    ]
   },
   "twse_margin": {
    "ok": true,
-   "rows": 1317,
-   "date": "2026-12-30"
+   "rows": 1316,
+   "date": "2026-12-31"
   },
   "tpex_quotes": {
    "ok": true,
-   "rows": 981,
-   "date": "2026-12-30",
+   "rows": 988,
+   "date": "2026-12-31",
    "change_up_down": [
-    470,
-    400
+    516,
+    381
    ]
   },
   "tpex_margin": {
    "ok": true,
    "rows": 931,
-   "date": "2026-12-30"
+   "date": "2026-12-31"
   },
   "tpex_insti": {
    "ok": true,
-   "rows": 857,
-   "date": "2026-12-30"
+   "rows": 875,
+   "date": "2026-12-31"
   },
   "twse_val": {
    "ok": true,
@@ -200,9 +210,17 @@
    "ok": true,
    "rows": 903
   },
+  "fx_cbc": {
+   "ok": true,
+   "rows": 4720
+  },
+  "fx_taifex": {
+   "ok": true,
+   "rows": 43
+  },
   "profile_twse": {
    "ok": true,
-   "rows": 1096
+   "rows": 1095
   },
   "profile_tpex": {
    "ok": true,
@@ -210,7 +228,7 @@
   },
   "etf_twse": {
    "ok": true,
-   "rows": 289
+   "rows": 290
   },
   "rev_twse": {
    "ok": true,
@@ -222,11 +240,11 @@
   },
   "ratio_twse": {
    "ok": true,
-   "rows": 1062
+   "rows": 1061
   },
   "eps_twse": {
    "ok": true,
-   "rows": 1092
+   "rows": 1091
   },
   "ratio_tpex": {
    "ok": true,
@@ -239,11 +257,11 @@
   "holders": {
    "ok": true,
    "rows": 3377,
-   "date": "2026-12-24"
+   "date": "2026-12-31"
   },
   "sbl_tpex": {
    "ok": true,
-   "rows": 941
+   "rows": 942
   },
   "brokers": {
    "ok": true,
@@ -251,19 +269,19 @@
   },
   "exdiv_twse": {
    "ok": true,
-   "rows": 18
+   "rows": 22
   },
   "exdiv_tpex": {
    "ok": true,
-   "rows": 28
+   "rows": 23
   },
   "exright_tpex": {
    "ok": true,
-   "rows": 1
+   "rows": 6
   },
   "punish_twse": {
    "ok": true,
-   "rows": 4
+   "rows": 5
   },
   "punish_tpex": {
    "ok": true,
@@ -271,7 +289,7 @@
   },
   "agm_twse": {
    "ok": true,
-   "rows": 1157
+   "rows": 1155
   },
   "agm_tpex": {
    "ok": true,
@@ -279,15 +297,15 @@
   },
   "news_twse": {
    "ok": true,
-   "rows": 102
+   "rows": 142
   },
   "news_tpex": {
    "ok": true,
-   "rows": 66
+   "rows": 75
   },
   "index": {
    "ok": true,
-   "rows": 21
+   "rows": 22
   }
  },
  "backfill": {

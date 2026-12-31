@@ -72,6 +72,6 @@ test('影片小卡：標題在看得懂的地方換行', async ({ page }) => {
   const market = { ...page0.market, value: 6343.4, value20: 8855.7 }, sector = { ...page0.sectors.in[0], name: '電子零組件業', share: 30.5 };
   await page.route('**/data/recap/2026-12-23.json', r => r.fulfill({ json: { ...page0, market, sectors: { in: [sector], out: [] }, picks: [{ k: 'value_low', rank: [2, 60] }, { k: 'sector', name: '電子零組件業' }] } }));
   await make(page);
-  await expect(one(page, 'pick1')).toHaveAttribute('data-lines', '成交值約 6,343 億，／近 60 個交易日第 2 低');
-  await expect(one(page, 'pick2')).toHaveAttribute('data-lines', '電子零組件業／佔個股成交值 30.5%');
+  await expect(one(page, 'pick1')).toHaveAttribute('data-lines', '成交值約 6,343 億，|近 60 個交易日第 2 低');
+  await expect(one(page, 'pick2')).toHaveAttribute('data-lines', '電子零組件業|佔個股成交值 30.5%');
 });

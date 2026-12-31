@@ -130,7 +130,7 @@ export async function cardPicture(card, { p, sources, loadStock }) {
   title.lines.forEach((t, i) => write(c, t, L, y + step * (i + 0.5), { size: title.size, weight: 800 })); y += step * title.lines.length;
   const gap = 12 + Math.max(0, Math.min(34, room / (shown.length + 1)));
   y += gap; for (const { b, h: tall } of shown) { BLOCK[b.t].draw(c, b, y); y += tall + gap; }
-  Object.assign(canvas.dataset, { id: card.id, title: card.title, credit: from.join(''), size: title.size, lines: title.lines.join('／'), room: Math.round(room), blocks: shown.map(x => x.b.t).join(' ') });
+  Object.assign(canvas.dataset, { id: card.id, title: card.title, credit: from.join(''), size: title.size, lines: title.lines.join('|'), room: Math.round(room), blocks: shown.map(x => x.b.t).join(' ') });
   return canvas;
 }
 

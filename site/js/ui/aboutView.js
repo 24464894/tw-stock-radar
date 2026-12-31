@@ -89,6 +89,11 @@ export function renderAbout(root, meta) {
             <p class="muted">沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在<a href="#/holdings">持股頁</a>匯出或全部刪除，刪除帳號時會一起刪掉。</p>
             <p class="muted">在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票，台股、美股都一樣。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。</p>
           </div>
+          <div class="card" data-hook="about-divcal">
+            <h3>股利月曆的日期從哪裡來</h3>
+            <p class="muted">除息日和每股金額是證交所、櫃買中心公布的除權息預告。現金股利發放日是從公司訂除息基準日的重大訊息裡讀出來的，從有這一頁那天起每晚收集，更早的沒有；ETF 的發放日不在這份資料裡。接上你自己的 FinMind token 後，查不到的會再用它補。都沒有的就寫查不到，不會猜。</p>
+            <p class="muted">「照前一年推估」是假設公司跟前一年同一天、配一樣多，實際可能不同，所以跟已經公告的分開算。<a href="#/dividends">看股利月曆</a></p>
+          </div>
           <div class="card">
             <h3>免責聲明</h3>
             <p class="muted">本網站僅為公開資訊整理與技術分析工具，所有內容<strong style="color:var(--accent)">不構成投資建議</strong>，亦非證券投資顧問服務；不保證資料正確、完整或即時。投資前請自行判斷並承擔風險。</p>

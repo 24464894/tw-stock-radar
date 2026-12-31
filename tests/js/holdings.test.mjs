@@ -152,6 +152,6 @@ test('匯出再匯入一樣；Excel 吃掉的 0 補回來；民國年、融券�
 
 test('FinMind 的欄位整理', () => {
   const r = toHold([[{ date: '2026-01-02', close: 5 }, { date: '2026-01-05', close: 0 }], [{ date: '2026-07-01', before_price: 34.45, after_price: 33.05, stock_and_cache_dividend: 1.4, stock_or_cache_dividend: '息' }],
-    [{ CashExDividendTradingDate: '2026-07-01', CashEarningsDistribution: 1, CashStatutorySurplus: 0.4, StockExDividendTradingDate: '' }], [{ date: '2022-09-19', ClosingPriceonTheLastTradingDay: 80.8, PostReductionReferencePrice: 187, ReasonforCapitalReduction: 'Cash refund' }], []]);
-  assert.deepEqual(r, { px: [['2026-01-02', 5]], res: [['2026-07-01', 34.45, 33.05, 1.4, '息']], pay: [['2026-07-01', 1.4, '', 0, 0]], cut: [['2022-09-19', 80.8, 187, true]], split: [] });
+    [{ CashExDividendTradingDate: '2026-07-01', CashEarningsDistribution: 1, CashStatutorySurplus: 0.4, StockExDividendTradingDate: '', CashDividendPaymentDate: '2026-07-30' }], [{ date: '2022-09-19', ClosingPriceonTheLastTradingDay: 80.8, PostReductionReferencePrice: 187, ReasonforCapitalReduction: 'Cash refund' }], []]);
+  assert.deepEqual(r, { px: [['2026-01-02', 5]], res: [['2026-07-01', 34.45, 33.05, 1.4, '息']], pay: [['2026-07-01', 1.4, '', 0, 0, '2026-07-30']], cut: [['2022-09-19', 80.8, 187, true]], split: [] });
 });

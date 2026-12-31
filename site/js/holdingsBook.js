@@ -6,6 +6,7 @@ import * as longHistory from './longHistory.js';
 import { usStock } from './holdingsUs.js';
 import { dashSymbol } from './us.js';
 import { isUs } from './stockPages.js';
+import { YEAR_BACK } from './divcal.js';
 
 const KIND = 'holdings', KEY = 'main';
 export const load = () => H.clean(userdata.get(KIND, KEY));
@@ -42,7 +43,7 @@ export async function add(rows, replace = false) { let n = rows.length; await ch
 export function decode(buf) { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('big5').decode(buf); } }
 
 /**
- * 查每一檔從第一次買進起的收盤價和除權息，加上比較用的 0050。美股查日 K 和還原價。用的是使用者自己的 FinMind token，沒有 token 或沒在這一頁同意就不會查。
+ * 查每一檔從第一次買進起（至少一年多）的收盤價和除權息，加上比較用的 0050。美股查日 K 和還原價。用的是使用者自己的 FinMind token，沒有 token 或沒在這一頁同意就不會查。
  * FinMind 會看到查了哪些代號，不會看到股數和金額。回傳 { long: Map, bad: [代號], why: 停下來的原因 }，why 是錯誤物件。
  */
 export async function loadLong(rows, onStep = () => {}) {
@@ -52,10 +53,12 @@ export async function loadLong(rows, onStep = () => {}) {
   // 往前多抓幾天，買進那天沒開盤也有前一天的收盤價可以用
   const list = [...first], long = new Map(), bad = []; let why = null, n = 0;
   const back = d => new Date(Date.parse(d) - 14 * 864e5).toISOString().slice(0, 10);
+  // 台股至少查到一年多以前：剛買的股票，股利月曆也要看得到它去年配了多少
+  const year = back(new Date(Date.parse(today()) - YEAR_BACK * 864e5).toISOString().slice(0, 10)), since = d => (back(d) < year ? back(d) : year);
   const work = async () => {
     for (let x = list.shift(); x; x = list.shift()) {
       if (why) { bad.push(x[0]); continue; }
-      try { long.set(x[0], isUs(x[0]) ? { us: await usBars(x[0], back(x[1])) } : await longHistory.getHold(x[0], back(x[1]))); } catch (err) { bad.push(x[0]); if (err instanceof longHistory.LimitError || longHistory.needsToken(err)) why ??= err; }
+      try { long.set(x[0], isUs(x[0]) ? { us: await usBars(x[0], back(x[1])) } : await longHistory.getHold(x[0], since(x[1]))); } catch (err) { bad.push(x[0]); if (err instanceof longHistory.LimitError || longHistory.needsToken(err)) why ??= err; }
       onStep(++n, first.size);
     }
   };

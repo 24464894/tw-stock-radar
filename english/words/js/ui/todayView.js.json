@@ -95,5 +95,6 @@
  "你的瀏覽器會用你的 token 直接向 FinMind 查自選和持股裡的上市股票。以後打開這一頁會自動查，每檔每天一次，隨時可以按「不要再查」。": "Your browser will use your token to look up the TWSE stocks in your watchlist and holdings directly with FinMind. From then on it happens automatically when you open this page, once per stock per day. Press \"Stop looking this up\" any time.",
  "好，之後不會再查": "OK, it won't be looked up again",
  "只算台股，": "Taiwan stocks only, ",
- "{0}{1}　市值 {2}": "{0}{1} · value {2}"
+ "{0}{1}　市值 {2}": "{0}{1} · value {2}",
+ "股利月曆": "Dividend calendar"
 }

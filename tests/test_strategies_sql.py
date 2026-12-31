@@ -92,6 +92,40 @@ class StrategiesSqlTest(Base):
             self.admin_sql("alter table public.strategies drop constraint strategies_source_check")
             self.admin_sql("alter table public.strategies add constraint strategies_source_check check (char_length(source) between 1 and 6000)")
 
+    def test_hide_members(self):
+        """隱藏：停用、公開的東西不見、不能登入；取消後恢復。一次好幾個，權限和重跑都檢查"""
+        mig = ROOT / "supabase/migrations/009_hide_members.sql"
+        c = self.new_user("c@example.com", "本來就停用")
+        self.ok(self.boss, f"select public.admin_set_disabled('{c}', true)")
+        pub = self.share(self.a, self.add(self.a, "甲的"))
+        self.share(self.b, self.add(self.b, "乙的"))
+        self.admin_sql(f"insert into auth.sessions (user_id) values ('{self.a}')")
+        for path in (mig, ROOT / "supabase/schema.sql", mig, ROOT / "supabase/strategies.sql"):   # 任何順序重跑都可以
+            self.sql_file(path)
+        seen = "select string_agg(name, ',' order by name) from public.list_shared_strategies()"
+        state = "select string_agg(disabled::int || '' || hidden::int, ' ' order by email) from public.admin_list_users()"
+        self.assertEqual(self.ok(self.boss, state), "00 00 00 10")
+        for who in (self.a, None):
+            self.fails(who, f"select public.admin_set_hidden(array['{self.b}']::uuid[], true)", role="authenticated" if who else "anon")
+        self.assertIn("管理員不能隱藏", self.fails(self.boss, f"select public.admin_set_hidden(array['{self.a}', '{self.boss}']::uuid[], true)"))
+        self.assertEqual(self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}', '{c}']::uuid[], true)"), "2")
+        self.assertEqual(self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}', '{c}']::uuid[], true)"), "0")
+        self.assertEqual(self.ok(self.boss, state), "11 00 00 11")
+        self.assertEqual(self.ok(None, seen, role="anon"), "乙的")
+        one = f"select status from public.get_shared_strategy('{pub}')"
+        self.assertEqual(self.ok(None, one, role="anon"), "")
+        self.assertEqual(self.ok(self.b, one), "")
+        self.assertEqual(self.ok(self.boss, one), "hidden")            # 站長打得開，看得出來別人看不到
+        self.assertEqual(self.ok(self.a, "select count(*) from public.strategies"), "0")
+        self.assertEqual(self.admin_sql(f"select banned_until is not null, (select count(*) from auth.sessions where user_id = '{self.a}') from auth.users where id = '{self.a}'"), "t|0")
+        self.assertEqual(self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}', '{c}']::uuid[], false)"), "2")
+        self.assertEqual(self.ok(self.boss, state), "00 00 00 10")      # 本來就停用的還是停用
+        self.assertEqual(self.admin_sql(f"select string_agg((banned_until is null)::int::text, '' order by email) from auth.users where id in ('{self.a}', '{c}')"), "10")
+        self.assertEqual(self.ok(None, seen, role="anon"), "乙的,甲的")
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}']::uuid[], true)")
+        self.ok(self.boss, f"select public.admin_set_disabled('{self.a}', false)")   # 直接啟用，也就不再隱藏
+        self.assertEqual(self.ok(self.boss, state), "00 00 00 10")
+
     def test_disabled_and_deleted_accounts(self):
         sid = self.add(self.a)
         pub = self.share(self.a, sid)

@@ -152,7 +152,10 @@ test('回測用還原股價：股利算進報酬，查不到參考價就說從�
   await hook(page, 'st-source').fill('買進: 收盤 > 0\n'); await expect(hook(page, 'st-check')).toHaveAttribute('data-ok', 'true');
   await hook(page, 'set-universe').selectOption('single');
   await hook(page, 'set-code').fill(CODE); await hook(page, 'set-code').blur();
-  const res = hook(page, 'bt-result'), run = async () => { await hook(page, 'run-backtest').click(); await expect(hook(page, 'run-busy')).toHaveText('', { timeout: 20000 }); await expect(res).toBeVisible(); return 1 + Number(await res.getAttribute('data-return')) / 100; };
+  const res = hook(page, 'bt-result'), run = async () => {
+    if (await res.count()) await res.evaluate(e => { e.dataset.old = '1'; });           // 上一次的結果還在畫面上，要等到換成新的
+    await hook(page, 'run-backtest').click(); await expect(page.locator('[data-hook="bt-result"]:not([data-old])')).toBeVisible({ timeout: 20000 }); return 1 + Number(await res.getAttribute('data-return')) / 100;
+  };
   const raw = await run(), from = await res.getAttribute('data-from');
   await hook(page, 'set-adj').check();
   const adj = await run();

@@ -19,7 +19,7 @@ const everyShape = async page => { for (const id of ['story', 'wide', 'tall']) {
 } };
 
 test('線圖的分享圖：三種形狀、來源、存檔，原本的圖不動 @phone', async ({ page, isMobile }) => {
-  await openChart(page, '2330');
+  await openChart(page, '2330'); await expect(cell(page)).toHaveAttribute('data-from', /^\d{4}-/);      // 等圖畫好
   const before = await cell(page).getAttribute('data-from');
   await hook(page, 'share-chart').click();
   await ready(page, isMobile ? 'tall' : 'wide');

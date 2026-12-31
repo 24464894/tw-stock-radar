@@ -8,6 +8,7 @@ const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'dca'
 /** 回傳 { page, code, date, tab }。say 只有選股會有。code 只有個股、財報、季節性、定期定額、我的持股、模擬交易、美股會有，tab 和 strategy 只有模擬交易會有，date 只有盤後重點會有 */
 export function parseRoute(hash) {
   const h = hash || '#/', starts = p => h.startsWith(`#/${p}`);
+  if (starts('tour')) return { page: 'tour', part: h.match(/^#\/tour\/(\w+)$/)?.[1] || null };      // 新手導覽，#/tour/screener 從那一段開始。會馬上換成真的頁面的網址
   if (starts('account')) return { page: 'account' };
   if (starts('admin')) return { page: 'admin', ...(h.startsWith('#/admin/map') && { tab: 'map' }) };      // #/admin 會員，#/admin/map 網站地圖和連動表
   const m = h.match(/^#\/(?:chart|stock)\/([^/?]+)/);

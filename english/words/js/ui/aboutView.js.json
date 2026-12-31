@@ -66,5 +66,6 @@
  "線圖和回測的「分享圖」要給大家看，所以只放這些開放資料，圖下面會寫資料來源。你用 FinMind token 查到的歷史和美股，不會放進去；公司 logo 是各公司的商標，也不放。": "Share images of charts and backtests are meant for the public, so they only use this open data and name the source at the bottom. History from your FinMind token and US stocks are left out. So are company logos, which are trademarks of each company.",
  "財報是美國證管會（": "Financials are public filings with the US securities regulator (",
  "）的公開申報，大約一個星期更新一次。只有用美國會計準則、美元申報的公司，ETF 和台積電 ADR 這種外國公司沒有。": "), updated about once a week. Only companies that report under US GAAP in US dollars are included, not ETFs or foreign companies such as the TSMC ADR.",
- "選股、策略回測和模擬交易平常用原始股價，打開「用還原股價」才會換算。回測換算後，等於拿到股利就再買進同一檔。一次跑很多檔時，只能從本站開始存參考價那天算起。價位警示和自己下單一律用真正的成交價。": "The screener, strategy backtests and paper trading use raw prices unless you turn on Adjusted prices. An adjusted backtest treats dividends as reinvested in the same stock. Runs over many stocks can only start from the day this site began saving reference prices. Price alerts and Place orders always use real traded prices."
+ "選股、策略回測和模擬交易平常用原始股價，打開「用還原股價」才會換算。回測換算後，等於拿到股利就再買進同一檔。一次跑很多檔時，只能從本站開始存參考價那天算起。價位警示和自己下單一律用真正的成交價。": "The screener, strategy backtests and paper trading use raw prices unless you turn on Adjusted prices. An adjusted backtest treats dividends as reinvested in the same stock. Runs over many stocks can only start from the day this site began saving reference prices. Price alerts and Place orders always use real traded prices.",
+ "新手導覽": "Take a tour"
 }

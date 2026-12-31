@@ -172,7 +172,7 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
       ${foreign ? '' : '<button type="button" class="btn small share-btn" data-hook="bt-share">分享圖</button>'}
       <h3>回測結果 <span class="muted small">${esc(UNIVERSES[r.settings.universe])}${single ? ` ${esc(r.settings.code)} ${esc(nameOf(r.settings.code) || '')}` : `，${r.stocks.toLocaleString()} 檔`}，${r.dates[0]} 到 ${r.dates.at(-1)}</span></h3>
       <div class="note st-caution"><b>先看這裡</b><ul>${cautions(r).map(c => `<li>${esc(c)}</li>`).join('')}<li>過去的結果不保證未來，也不是投資建議。</li></ul></div>
-      <div class="st-tiles">
+      <div class="st-tiles" data-hook="bt-tiles">
         ${tile(many ? '平均總報酬' : '總報酬', pct(s.totalReturn), many ? `每檔各用 ${num(r.settings.capital, 0)} 元` : foreign ? `${num(s.final, 0)} 美元` : `${num(s.final, 0)} 元`, tone(s.totalReturn))}
         ${twd ? `<div data-hook="bt-twd" data-v="${twd.ret}" class="stat"><span>換成台幣</span><b class="${tone(twd.ret)}">${pct(twd.ret)}</b><small>1 美元從 ${num(twd.from)} 變 ${num(twd.to)} 元</small></div>` : ''}
         ${tile('對照：' + esc(r.bench?.name || '—'), pct(s.benchReturn), '同一段時間，不計成本', tone(s.benchReturn))}

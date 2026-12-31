@@ -42,6 +42,7 @@ export const STORES = {
   'tw-stock-radar.indicator-draft': { feature: 'indicator', why: '還沒存的草稿，關掉分頁就清掉' },
   'tw-stock-radar.simulate': { feature: 'paper', why: '上次選的策略和時段，每台裝置各記各的' },
   'tw-stock-radar.today-insti': { feature: 'today', why: '同意用自己的 token 查三大法人。token 只在這台裝置，所以同意也只記在這裡' },
+  'tw-stock-radar.tour': { feature: 'tour', why: '新手導覽看過沒有、停在哪一步。登入的人不會再被問，不用跟著帳號走' },
   'tw-stock-radar.lang': { feature: 'account', why: '這台裝置看中文還是英文' },
   'tw-stock-radar-history': { feature: 'finmind', why: '用使用者的 token 向 FinMind 查來的歷史，只是暫存在他的瀏覽器' },
   'private.finmind-token': { feature: 'finmind', why: '使用者自己的 FinMind token，只能留在他的瀏覽器' },
@@ -219,6 +220,11 @@ export const FEATURES = [
   { id: 'about', name: '資料說明', page: 'about', open: '#/about', files: ['aboutView.js'],
     links: { holdings: ok('寫了持股存在哪裡、誰看得到', { hook: 'about-holdings', to: '#/holdings' }), finmind: ok('有從註冊到接上的教學，也能從這裡管理 token', { hook: 'about-connect' }), indicator: ok('寫了 Pine 指標怎麼跑、有什麼不能用', { hook: 'about-pine' }), us: ok('寫了 IEX 和持股裡的美股怎麼算，連到美股頁', { hook: 'about-us', to: '#/us' }), chart: ok('寫了技術指標怎麼算', { hook: 'about-ta' }), fund: ok('寫了季報怎麼看', { hook: 'about-fin' }) },
     no: [['只說明資料從哪裡來', 'season watch alerts screener strategy paper recap'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
+  { id: 'tour', name: '新手導覽', open: '#/tour', files: ['tourView.js'],
+    links: { overview: ok('第一次來的人，首頁最上面會問要不要看。不用了、走完了就不再問', { at: '#/', hook: 'tour-invite' }), chart: ok('第一段在真的線圖上教 K 棒、均線、成交量和週期', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), search: ok('教他用最上面的搜尋框換一檔', { hook: 'search-input' }),
+      screener: ok('第二段在選股頁，教怎麼看結果。選股頁也有「教我怎麼用」', { test: 'tour.spec.mjs › 選股和模擬交易可以直接看那一段，按上一頁不會又回到導覽 @phone' }), plain: ok('第二段用「用一句話選股」的第一個範例', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), paper: ok('第三段在模擬交易跑一次回測。那一頁也有「教我怎麼用」', { test: 'tour.spec.mjs › 選股和模擬交易可以直接看那一段，按上一頁不會又回到導覽 @phone' }), strategy: ok('回測用的是策略範例，走完有連結去寫自己的規則', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }),
+      watch: ok('走完有連結，去把常看的股票加進自選', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), recap: ok('走完有連結到盤後重點', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), about: ok('資料頁上面有按鈕，可以再看一次', { at: '#/about', hook: 'about-tour' }), english: ok('每一步都有英文，跟著真的頁面檢查', { hook: 'tour' }) },
+    no: [['導覽只教看圖。寫指標旁邊有自己的範例和語法速查', 'indicator'], ['第一次來先看線圖，其他頁有自己的說明', 'fund season alerts holdings'], ['用台股教，美股的線圖看法一樣', 'us'], ['第一次來用本站的資料就能走完，不用先註冊', 'finmind'], ['看過沒有只記在這台裝置。登入的人不會被問', 'account'], [NO_ADMIN, 'admin']] },
 ];
 
 /** 「還原股價」那一欄：每個功能該用真正的成交價，還是還原除權息之後的價格。新功能也要在這裡回答 */
@@ -238,6 +244,7 @@ export const PRICE_BASIS = {
   indicator: ok('線圖打開「還原股價」，指標就用還原的價格算', { test: 'adjust.spec.mjs › 還原股價：自己寫的指標跟著重算' }),
   finmind: ok('接上後，除權息的參考價也一起查，可以還原到更早', { test: 'adjust.spec.mjs › 多年歷史：還原股價一起往前推，查不到除權息就說' }),
   us: why('線圖的拆股已經還原，股利沒有。要含股利的看季節性'), usOwn: why('照使用者匯入的價格畫'),
+  tour: why('用的是線圖和回測頁現在的設定，自己不算股價'),
   account: why(NO_PRICE), admin: why(NO_PRICE), about: ok('寫了怎麼換算', { hook: 'about-adjust' }),
 };
 
@@ -250,7 +257,7 @@ export const TO_TODAY = {
   chart: why('先加進自選，那裡就看得到'), search: why('找到股票先到個股頁，那裡可以加自選'), fund: why('有「加入自選」，加了那裡就看得到'), season: why('有「加入自選」，加了那裡就看得到'), screener: why('選出來的先加進自選，那裡就看得到'), chips: why('上櫃的三大法人那裡也有，看的是同一份資料'),
   mail: why('信裡寄的是警示，打開網站再看當天的整理'), strategy: why('策略的訊號設成警示，觸發了就會列在那裡'), indicator: why('指標的訊號設成警示，觸發了就會列在那裡'), adjust: why('只看當天的漲跌，用不到還原的價格'), shared: why('先複製成自己的策略，再設警示'), sharedInd: why('先加到自己的線圖，再設警示'),
   dca: why('算的是過去幾年，那裡只看最近一個交易日'), plain: why('選出來的先加進自選，那裡就看得到'), share: why('持股和自選只給自己看，不做成圖'),
-  paper: why('模擬的錢和真的買賣分開記，才不會混在一起'), usOwn: why('自己的資料是看多年歷史用的'), account: why(BY_TAB), admin: why('管理員看不到會員自己的東西'), about: why(BY_TAB),
+  paper: why('模擬的錢和真的買賣分開記，才不會混在一起'), tour: ok('走完有連結，去那裡加自選', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), usOwn: why('自己的資料是看多年歷史用的'), account: why(BY_TAB), admin: why('管理員看不到會員自己的東西'), about: why(BY_TAB),
 };
 
 /**
@@ -264,7 +271,7 @@ export const GROUPS = [
   { id: 'rules', name: '寫規則', what: '把想法寫成指標和策略，用歷史股價檢查' },
   { id: 'track', name: '追蹤', what: '買了、想買的，有變化就知道' },
   { id: 'us', name: '美股', what: '跟台股分開看，資料來源不同' },
-  { id: 'base', name: '帳號和資料', what: '登入、資料來源，和站長用的' },
+  { id: 'base', name: '帳號和資料', what: '登入、新手導覽、資料來源，和站長用的' },
 ];
 /**
  * 每個功能：[哪一群, 上方選單的哪一個 (index.html 的 data-nav，沒有就空白), 進去之後在哪裡, 做什麼用, 屬於哪個功能底下]
@@ -303,6 +310,7 @@ export const PLACE = {
   account: at('base', 'account', '', '登入後，自選、策略、持股換裝置也看得到'),
   finmind: at('base', 'about', '「多年歷史」', '接上自己的 FinMind token，看幾十年的資料', 'about'),
   about: at('base', 'about', '', '資料從哪裡來、怎麼算、有什麼限制'),
+  tour: at('base', '', '左邊下面的「新手導覽」，手機在最下面那一列', '第一次來的人跟著走一遍，看懂 K 線圖、選股和回測'),
   admin: at('base', 'admin', '', '管理會員、檢舉，和這張網站地圖'),
 };
 /** 網站地圖的一群：{ …群, features: [{ …功能, …位置, kids: [底下的功能] }] } */

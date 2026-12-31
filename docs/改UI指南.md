@@ -45,6 +45,8 @@
 | 個股按鈕（線圖、財報、季節性、定期定額、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js`。`us` 寫這一頁有沒有美股，美股頁的按鈕也從這裡來 |
 | 分享圖（線圖下面、回測結果右上角） | `ui/shareView.js`，線圖那一塊由 `ui/workbenchView.js` 重畫 | `share.js`（形狀、來源文字、哪些資料可以公開） |
 | 資料說明 | `ui/aboutView.js` | 無 |
+| 新手導覽（首頁的邀請、框和說明） | `ui/tourView.js`、`css/tour.css` | `tour.js`：走哪幾步、每一步框頁面上的哪個 `data-hook`、說什麼，改字改這裡。改版時拿掉它指著的元件，`tests/browser/tour.spec.mjs` 會失敗 |
+| ↳ 直接打開的網址 | `#/tour`（從頭）、`#/tour/screener`、`#/tour/backtest` | `route.js` |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
 
 ## 新功能要先填連動表

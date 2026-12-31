@@ -12,5 +12,6 @@
  "在策略頁存好自己的策略，就會出現在這裡。": "Save your own strategy on the Strategy page and it will appear here.",
  "{0} 這是語法範例，不是推薦。{1}": "{0} This is a syntax example, not a recommendation. {1}",
  "修改": "Edit",
- "選一個策略和一段時間，看當時照著做會賺還是賠，每一筆買賣都列出來。台股、美股都可以。": "Pick a strategy and a period to see what following it would have made or lost, trade by trade. Taiwan and US stocks both work."
+ "選一個策略和一段時間，看當時照著做會賺還是賠，每一筆買賣都列出來。台股、美股都可以。": "Pick a strategy and a period to see what following it would have made or lost, trade by trade. Taiwan and US stocks both work.",
+ "教我怎麼用": "Show me how"
 }

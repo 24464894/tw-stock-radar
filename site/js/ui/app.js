@@ -37,6 +37,7 @@ import { renderAlerts, priceDialog, strategyDialog } from './alertsView.js';
 import { renderMailCard, renderMailPage } from './alertMailView.js';
 import { renderAccount, renderAdmin } from './accountView.js';
 import { renderAbout } from './aboutView.js';
+import { setupTour, startTour, drawInvite } from './tourView.js';
 
 const $ = id => document.getElementById(id);
 const views = {
@@ -108,6 +109,7 @@ function drawSide(doc) {
 }
 // 個股頁的下單面板和下面的表，跟模擬交易頁是同一本帳
 let sideDoc = null;
+setupTour(() => sideDoc);
 const drawOrder = () => { if (sideDoc) drawTrade($('trade'), $('desk'), { doc: sideDoc, byCode, day: snapshot.date, loadStock: data.stock, exdiv: async () => (await data.events()).exdiv }); };
 
 const defaultCode = () => data.defaultSymbol(byCode, stocks);
@@ -149,7 +151,8 @@ async function openStrategy() {
 
 function route() {
   document.documentElement.classList.remove('deep');
-  const hash = location.hash, { page, code, date, tab, strategy, ind, say } = parseRoute(hash);
+  const hash = location.hash, { page, code, date, tab, strategy, ind, say, part } = parseRoute(hash);
+  if (page === 'tour') { startTour(part); return; }
   if (alerts.waiting(snapshot.date)) checkAlerts();        // 策略警示：剛剛不方便查的，換頁時再查
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
   if (page === 'holdings') { drawHoldings(code); return; }
@@ -159,10 +162,11 @@ function route() {
   const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
   ({
     overview() {
-      if (overviewReady) return;
+      if (overviewReady) { drawInvite(root); return; }
       const intro = $('site-intro');             // 網站介紹寫在 index.html，載入前先看得到，之後移到最下面
       renderOverview(root, snapshot); overviewReady = true;
       if (intro) root.querySelector('.ov').append(intro);
+      drawInvite(root);
     },
     today() { drawToday(); },
     screener() {

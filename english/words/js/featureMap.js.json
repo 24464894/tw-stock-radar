@@ -524,5 +524,9 @@
  "可以打開「用還原股價」，股利算進報酬。單一股票接上 FinMind token 有多年資料；很多檔一起跑，從本站開始存參考價的 2026-11-16 算起": "Can use adjusted prices, so returns include dividends. A single stock has many years with a FinMind token; runs over many stocks start on 2026-11-16, when this site began saving reference prices",
  "adjust.spec.mjs › 回測用還原股價：股利算進報酬，查不到參考價就說從哪天開始": null,
  "跟著選股頁的「用還原股價」": "Follows Adjusted prices on the screener",
- "跟策略頁用同一個回測，也有「用還原股價」": "Uses the same backtest as the strategy page, with Adjusted prices too"
+ "跟策略頁用同一個回測，也有「用還原股價」": "Uses the same backtest as the strategy page, with Adjusted prices too",
+ "選股頁有「用還原股價」": "The screener has Adjusted prices",
+ "回測有「用還原股價」，股利算進報酬": "Backtests have Adjusted prices, so returns include dividends",
+ "「選策略回測」也有「用還原股價」": "The backtest tab has Adjusted prices too",
+ "存條件和策略時有打開，警示也用還原的算": "Alerts use adjusted prices if the screen or strategy was saved with them on"
 }

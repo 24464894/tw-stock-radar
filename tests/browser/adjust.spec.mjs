@@ -168,3 +168,17 @@ test('回測用還原股價：股利算進報酬，查不到參考價就說從�
   await hook(page, 'bt-share').click();                          // 分享圖上寫的是用還原股價
   await expect(hook(page, 'share-image')).toBeVisible();
 });
+
+test('網頁重畫時，打到一半的股票代號不會被蓋掉 @phone', async ({ page }) => {
+  await open(page, '#/strategy');
+  await hook(page, 'set-universe').selectOption('single');
+  const code = hook(page, 'set-code');
+  await code.fill('231');
+  await page.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange')));      // 網頁載入新資料時也是這樣重畫
+  await page.evaluate(() => new Promise(r => setTimeout(r, 300)));
+  await expect(code).toHaveValue('231');
+  await code.pressSequentially('7'); await code.blur();
+  await expect(code).toHaveValue('2317');
+  await go(page, '#/'); await go(page, '#/strategy');
+  await expect(code).toHaveValue('2317');
+});

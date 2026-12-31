@@ -60,10 +60,13 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
     const name = nameOf(settings.code), foreign = isUsRun(settings);
     $('#s-code-name').textContent = foreign ? `美股${name ? ` ${name}` : us.size && !us.has(settings.code) ? '（不在本站的名單裡）' : ''}` : name || '找不到這個代號';
   }
+  let typing = null;      // 正在打字、還沒打完的那一格。網頁還在載入時會重畫，不能把剛打的蓋掉
+  controls.addEventListener('input', e => { typing = e.target; });
+  for (const done of ['change', 'focusout']) controls.addEventListener(done, () => { typing = null; }, true);
   function draw() {
-    const foreign = isUsRun(settings), set = { ...US_DEFAULTS, ...settings };
-    for (const k of ['capitalUs', 'feeUs']) $(`#s-${k}`).value = set[k];
-    for (const k of ['universe', 'code', 'capital', 'positions', 'discount', 'slippage']) $(`#s-${k}`).value = settings[k];
+    const foreign = isUsRun(settings), set = { ...US_DEFAULTS, ...settings }, put = (k, v) => { const el = $(`#s-${k}`); if (el !== typing) el.value = v; };
+    for (const k of ['capitalUs', 'feeUs']) put(k, set[k]);
+    for (const k of ['universe', 'code', 'capital', 'positions', 'discount', 'slippage']) put(k, settings[k]);
     $('#s-code-box').hidden = settings.universe !== 'single';
     const script = pine && settings.cost === 'script';
     $('#s-pos-box').hidden = pine || settings.universe === 'single';

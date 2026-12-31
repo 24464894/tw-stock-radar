@@ -184,12 +184,13 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- 看一個公開策略的內容。已下架的只有管理員看得到（處理檢舉用）。
+-- 作者被停用或隱藏的也只有管理員看得到，status 是 hidden。
 create or replace function public.get_shared_strategy(target uuid)
 returns table (id uuid, name text, description text, author text, source text, settings jsonb, lang_version int,
                status text, updated_at timestamptz, mine boolean)
 language sql stable security definer set search_path = '' as $$
   select s.id, s.name, s.description, public.public_author_name(p.display_name), s.source, s.settings, s.lang_version,
-         s.status, s.updated_at, coalesce(s.user_id = auth.uid(), false)
+         case when s.status = 'public' and p.disabled then 'hidden' else s.status end, s.updated_at, coalesce(s.user_id = auth.uid(), false)
   from public.shared_strategies s
   join public.profiles p on p.id = s.user_id
   where s.id = target

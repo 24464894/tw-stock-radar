@@ -140,8 +140,6 @@
  "管理員有按鈕到管理頁": "Admins have a button to the admin page",
  "列出會跟著帳號走的東西": "Lists what follows the account",
  "管理頁": "Admin page",
- "列出會員，可以停用": "Lists members, who can be disabled",
- "有按鈕去處理檢舉": "Has a button to handle reports",
  "管理員看不到會員自己的東西，只看得到數量": "Admins see how many items members have, not the items",
  "資料說明": "Data page",
  "寫了技術指標怎麼算": "Describes how the indicators are calculated",
@@ -528,5 +526,7 @@
  "選股頁有「用還原股價」": "The screener has Adjusted prices",
  "回測有「用還原股價」，股利算進報酬": "Backtests have Adjusted prices, so returns include dividends",
  "「選策略回測」也有「用還原股價」": "The backtest tab has Adjusted prices too",
- "存條件和策略時有打開，警示也用還原的算": "Alerts use adjusted prices if the screen or strategy was saved with them on"
+ "存條件和策略時有打開，警示也用還原的算": "Alerts use adjusted prices if the screen or strategy was saved with them on",
+ "列出會員，可以停用和隱藏": "Lists members, who can be disabled or hidden",
+ "處理檢舉。停用或隱藏會員，他公開的也一起不見": "Handles reports. Disabling or hiding a member also hides what they published"
 }

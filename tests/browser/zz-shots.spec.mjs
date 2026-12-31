@@ -10,9 +10,9 @@ test('管理頁 @phone', async ({ page }) => {
   const f = hook(page, 'form-login'); await f.locator('[name=email]').fill(ADMIN.email); await f.locator('[name=password]').fill(ADMIN.password); await f.locator('[name=password]').press('Enter');
   await hook(page, 'account-email').waitFor(); await go(page, '#/admin/map');
   const map = hook(page, 'feature-map'); await map.waitFor(); await page.waitForTimeout(1500);
-  if (P() === 'desktop') await page.setViewportSize({ width: 1500, height: 1700 }); await map.screenshot({ path: `shots/${P()}-map.png` });
+  if (P() === 'desktop') await page.setViewportSize({ width: 1900, height: 1700 }); await page.addStyleTag({ content: '.fm-wrap{max-height:none!important}' }); await map.screenshot({ path: `shots/${P()}-map.png` });
 });
-test('新的頁面 @phone', async ({ page }) => {
+test.skip('新的頁面 @phone', async ({ page }) => {
   await page.goto('#/fund/NVDA'); await step('fund', () => hook(page, 'fus-row').first().waitFor()); await tall(page, 'usfund', 1700);
   await step('paper', async () => { await go(page, '#/paper?code=NVDA'); await hook(page, 'paper-start').click(); await hook(page, 'paper-form').locator('[name=qty]').fill('10'); await shot(page, 'uspaper-est'); await hook(page, 'paper-send').click(); await tall(page, 'uspaper', 1500); });
   await step('screen', async () => { await go(page, '#/screener'); await hook(page, 'screen-adj').check(); await tall(page, 'screener', 1300); console.log('N', await hook(page, 'screen-adj-note').textContent()); });

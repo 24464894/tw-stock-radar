@@ -51,7 +51,7 @@ export function cautions(r) {
 function adjCaution(r, single) {
   if (!r.adj) return '';
   if (!single) return `還原股價要有除權息參考價才算得準，本站從 ${r.adj.since} 開始每天存，所以從那天之後才開始買賣。資料會一天一天變長。`;
-  return r.finmind ? '' : `這一檔的還原股價從 ${r.period?.since || r.dates[0]} 開始，更早的除權息本站沒有參考價。接上你的 FinMind token，就能用多年的還原股價。`;
+  return r.finmind ? '' : `這一檔的還原股價從 ${r.period?.since || r.dates[0]} 開始，更早的除權息本站沒有參考價。`;
 }
 /** 選的開始日比實際開始的早：資料還沒開始，或指標要先累積 */
 function late(r) {

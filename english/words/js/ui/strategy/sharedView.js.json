@@ -71,5 +71,7 @@
  "只找了最新公開的 {0} 個，要找更早的請用搜尋。": "This only covers the latest {0} shared. Use search to find older ones.",
  "沒有符合的公開指標。": "No shared indicators match.",
  "← 回公開指標": "← Back to shared indicators",
- "這是你公開的策略，要修改請到「我的策略」。": "You shared this. To change it, go to My strategies."
+ "這是你公開的策略，要修改請到「我的策略」。": "You shared this. To change it, go to My strategies.",
+ "作者已停用或隱藏，別人看不到這一頁，只有管理員看得到。": "The author is disabled or hidden. Only admins can see this page.",
+ "（{0}）": " ({0})"
 }

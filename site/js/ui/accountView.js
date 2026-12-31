@@ -1,6 +1,6 @@
 // 「我的帳號」和「管理後台」兩個頁面。登入、改密碼、刪帳號的動作在 account.js，會員管理在 admin.js。
 import * as account from '../account.js';
-import { adminStats, filterUsers, changeUser } from '../admin.js';
+import { adminStats, filterUsers, changeUser, canHide, hideTargets, setHidden } from '../admin.js';
 import { getWatchlist, getScreens } from '../store.js';
 import { getAll as getAlerts } from '../alerts.js';
 import { release } from '../data.js';
@@ -197,7 +197,8 @@ function bindAccount(root, st) {
 
 // ---------------------------------------------------------------- 管理後台
 
-let users = null, filter = '', loadError = null, adminTab = 'users';
+let users = null, filter = '', withHidden = false, loadError = null, adminTab = 'users';
+const picked = new Set();      // 勾選了哪些會員
 
 /** tab：'map' 是網站地圖和連動表，沒給是會員 */
 export async function renderAdmin(root, { reload = false, tab = 'users' } = {}) {
@@ -211,7 +212,7 @@ export async function renderAdmin(root, { reload = false, tab = 'users' } = {}) 
   if (tab === 'map') { drawMapTab(root); return; }
   if (!users || reload) {
     root.innerHTML = '<div class="wrap"><div class="page-head"><div><h2>管理後台</h2><p>讀取會員列表中…</p></div></div></div>';
-    try { users = await account.admin.listUsers(); loadError = null; } catch (err) { loadError = account.friendlyError(err); users = []; }
+    try { users = await account.admin.listUsers(); loadError = null; for (const id of picked) if (!users.some(u => u.id === id)) picked.delete(id); } catch (err) { loadError = account.friendlyError(err); users = []; }
     if (adminTab !== 'users') return;            // 等會員列表的時候換到地圖了
   }
   drawAdmin(root);
@@ -228,10 +229,11 @@ function drawMapTab(root) {
 function drawAdmin(root) {
   const me = account.getState().user.id;
   const s = adminStats(users);
-  const rows = filterUsers(users, filter);
+  const hide = canHide(users), rows = filterUsers(users, filter, withHidden);
+  const can = u => hide && u.id !== me && u.role !== 'admin';
   root.innerHTML = `<div class="wrap">
     <div class="page-head">
-      <div><h2>管理後台</h2><p>會員帳號管理。停用的帳號登入不了，也讀寫不到自己的資料；管理員看不到會員的自選清單、選股條件和策略內容。</p></div>
+      <div><h2>管理後台</h2><p>會員帳號管理。停用的帳號登入不了，也讀寫不到自己的資料；管理員看不到會員的自選清單、選股條件和策略內容。</p>${hide ? '<p>隱藏就是停用，再加上不列在這一頁、不算進人數。停用或隱藏的人，公開的策略和指標別人也看不到，恢復後會再出現。</p>' : ''}</div>
       ${adminTabs('users')}
     </div>
     <div class="toolbar adm-tools"><a class="btn" href="#/strategy/review" data-hook="admin-reports">公開策略檢舉</a><button class="btn" id="adm-reload" data-hook="admin-reload">重新整理</button></div>
@@ -244,21 +246,25 @@ function drawAdmin(root) {
       <div class="stat"><span>已停用</span><b>${s.disabled}</b></div>
     </div>
     <div class="card" style="padding:0">
-      <div class="toolbar pad"><input id="adm-q" data-hook="admin-find" placeholder="搜尋 Email 或名稱" value="${esc(filter)}" style="width:240px"><span class="count">${rows.length} 筆</span><span id="adm-msg"></span></div>
+      <div class="toolbar pad"><input id="adm-q" data-hook="admin-find" placeholder="搜尋 Email 或名稱" value="${esc(filter)}" style="width:240px"><span class="count">${rows.length} 筆</span>
+        ${hide ? `<button class="btn" data-hide="1" data-hook="admin-hide"></button><button class="btn" data-hide="0" data-hook="admin-unhide"></button>
+        <label class="check"><input type="checkbox" id="adm-hidden" data-hook="admin-show-hidden" ${withHidden ? 'checked' : ''}> 顯示已隱藏（${s.hidden}）</label>` : loadError ? '' : '<span class="muted small" data-hook="admin-hide-off">要隱藏會員，請先到 Supabase 執行 009_hide_members.sql</span>'}<span id="adm-msg"></span></div>
       <div class="table-wrap"><table class="grid users">
-        <thead><tr><th>Email</th><th>名稱</th><th>角色</th><th>狀態</th><th>註冊</th><th>最後登入</th><th>自選</th><th>條件</th><th>操作</th></tr></thead>
+        <thead><tr>${hide ? '<th><input type="checkbox" id="adm-all" data-hook="admin-pick-all" aria-label="全選"></th>' : ''}<th>Email</th><th>名稱</th><th>角色</th><th>狀態</th><th>註冊</th><th>最後登入</th><th>自選</th><th>條件</th><th>操作</th></tr></thead>
         <tbody>${rows.map(u => `<tr data-hook="user-row" data-id="${esc(u.id)}">
-          <td>${esc(u.email)}${u.id === me ? ' <span class="muted">（你）</span>' : ''}</td>
+          ${hide ? `<td>${can(u) ? `<input type="checkbox" data-pick data-hook="user-pick" aria-label="勾選 ${esc(u.email)}" ${picked.has(u.id) ? 'checked' : ''}>` : ''}</td>` : ''}<td>${esc(u.email)}${u.id === me ? ' <span class="muted">（你）</span>' : ''}</td>
           <td>${esc(u.display_name || '')}</td>
           <td>${u.role === 'admin' ? '<span class="badge">管理員</span>' : '會員'}</td>
-          <td>${u.disabled ? '<span class="up">已停用</span>' : '<span class="down">正常</span>'}</td>
+          <td>${u.hidden ? '<span class="muted">已隱藏</span>' : u.disabled ? '<span class="up">已停用</span>' : '<span class="down">正常</span>'}</td>
           <td>${fmtTime(u.created_at)}</td><td>${fmtTime(u.last_sign_in_at)}</td>
           <td>${u.watch_count}</td><td>${u.screen_count}</td>
-          <td class="actions">${u.id === me ? '<span class="muted">—</span>' : `
+          <td class="actions">${u.id === me ? '<span class="muted">—</span>' : u.hidden ? `
+            <button class="btn sm" data-act="unhide" data-hook="user-unhide">取消隱藏</button>
+            <button class="btn sm danger" data-act="delete" data-hook="user-delete">刪除</button>` : `
             <button class="btn sm" data-act="role" data-hook="user-role">${u.role === 'admin' ? '取消管理員' : '設為管理員'}</button>
-            <button class="btn sm" data-act="disable" data-hook="user-disable">${u.disabled ? '啟用' : '停用'}</button>
+            <button class="btn sm" data-act="disable" data-hook="user-disable">${u.disabled ? '啟用' : '停用'}</button>${can(u) ? '\n            <button class="btn sm" data-act="hide" data-hook="user-hide">隱藏</button>' : ''}
             <button class="btn sm danger" data-act="delete" data-hook="user-delete">刪除</button>`}</td>
-        </tr>`).join('') || '<tr><td colspan="9" class="muted">沒有符合的會員</td></tr>'}</tbody>
+        </tr>`).join('') || '<tr><td colspan="10" class="muted">沒有符合的會員</td></tr>'}</tbody>
       </table></div>
     </div>
   </div>`;
@@ -266,10 +272,38 @@ function drawAdmin(root) {
   root.querySelector('#adm-reload').onclick = () => renderAdmin(root, { reload: true });
   const q = root.querySelector('#adm-q');
   q.oninput = () => { filter = q.value; drawAdmin(root); const n = root.querySelector('#adm-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  // 勾選和一次隱藏很多個
+  const all = root.querySelector('#adm-all'), show = root.querySelector('#adm-hidden'), boxes = [...root.querySelectorAll('[data-pick]')];
+  const shown = () => users.filter(u => rows.includes(u));                 // 只動畫面上看得到的，搜尋掉的不算
+  const marks = () => {
+    root.querySelectorAll('[data-hide]').forEach(b => {
+      const n = hideTargets(shown(), picked, b.dataset.hide === '1', me).length;
+      b.textContent = b.dataset.hide === '1' ? `隱藏勾選的（${n}）` : `取消隱藏（${n}）`; b.disabled = !n; b.hidden = b.dataset.hide === '0' && !n;
+    });
+    if (all) all.checked = boxes.length > 0 && boxes.every(b => b.checked);
+  };
+  const pick = (b, on) => { const id = b.closest('tr').dataset.id; b.checked = on; if (on) picked.add(id); else picked.delete(id); };
+  const hideThem = async (list, value, btn) => {
+    const who = list.length === 1 ? list[0].email : `${list.length} 個會員`;
+    if (!confirm(value ? `隱藏 ${who}？對方會被停用，公開的策略和指標別人就看不到了。之後可以取消隱藏。` : `取消隱藏 ${who}？公開的策略和指標會再出現。`)) return;
+    btn.disabled = true;
+    try {
+      const n = await setHidden(list, value); list.forEach(u => picked.delete(u.id));
+      await renderAdmin(root, { reload: true });
+      msg(root.querySelector('#adm-msg'), value ? `已隱藏 ${n} 個` : `已取消隱藏 ${n} 個`);
+    } catch (err) { btn.disabled = false; msg(root.querySelector('#adm-msg'), account.friendlyError(err), 'err'); }
+  };
+  if (all) all.onchange = () => { const on = all.checked; boxes.forEach(b => pick(b, on)); marks(); };
+  boxes.forEach(b => b.onchange = () => { pick(b, b.checked); marks(); });
+  if (show) show.onchange = () => { withHidden = show.checked; drawAdmin(root); };
+  root.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const v = b.dataset.hide === '1'; hideThem(hideTargets(shown(), picked, v, me), v, b); });
+  marks();
+
   root.querySelector('tbody').addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const u = users.find(x => x.id === b.closest('tr').dataset.id); if (!u) return;
     const act = b.dataset.act;
+    if (act === 'hide' || act === 'unhide') { hideThem([u], act === 'hide', b); return; }
     const ask = {
       role: u.role === 'admin' ? `取消 ${u.email} 的管理員權限？` : `把 ${u.email} 設為管理員？管理員可以停用、刪除其他會員。`,
       disable: u.disabled ? `重新啟用 ${u.email}？` : `停用 ${u.email}？對方會被登出，也無法再登入。`,

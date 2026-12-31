@@ -72,5 +72,20 @@
  "管理分頁": "Admin tabs",
  "網站地圖": "Site map",
  "網站有哪些功能、怎麼分群、互相怎麼連。": "What the site has, how it is grouped and how the parts connect.",
- "還沒登入時，自選清單和條件存在這台裝置；第一次登入會自動帶進帳號。你在「我的持股」記的買賣也一樣，帶進帳號後別的會員看不到，但經營網站的人從資料庫後台看得到。": "Before you sign in, your watchlist and screens are saved on this device; they move into your account the first time you sign in. So do the trades you enter on the Holdings page. Once in your account, other members can't see them, but the person who runs this site can see them in the database."
+ "還沒登入時，自選清單和條件存在這台裝置；第一次登入會自動帶進帳號。你在「我的持股」記的買賣也一樣，帶進帳號後別的會員看不到，但經營網站的人從資料庫後台看得到。": "Before you sign in, your watchlist and screens are saved on this device; they move into your account the first time you sign in. So do the trades you enter on the Holdings page. Once in your account, other members can't see them, but the person who runs this site can see them in the database.",
+ "隱藏就是停用，再加上不列在這一頁、不算進人數。停用或隱藏的人，公開的策略和指標別人也看不到，恢復後會再出現。": "Hiding a member disables them and also leaves them out of this page and its counts. Nobody else can see strategies or indicators published by disabled or hidden members. They come back when you restore the member.",
+ "顯示已隱藏（{0}）": "Show hidden ({0})",
+ "要隱藏會員，請先到 Supabase 執行 009_hide_members.sql": "To hide members, first run 009_hide_members.sql in Supabase",
+ "全選": "Select all",
+ "勾選 {0}": "Select {0}",
+ "已隱藏": "Hidden",
+ "取消隱藏": "Unhide",
+ "隱藏": "Hide",
+ "隱藏勾選的（{0}）": "Hide selected ({0})",
+ "取消隱藏（{0}）": "Unhide ({0})",
+ "{0} 個會員": "{0} members",
+ "隱藏 {0}？對方會被停用，公開的策略和指標別人就看不到了。之後可以取消隱藏。": "Hide {0}? This disables them, and nobody else will see the strategies and indicators they published. You can unhide them later.",
+ "取消隱藏 {0}？公開的策略和指標會再出現。": "Unhide {0}? Their published strategies and indicators will show again.",
+ "已隱藏 {0} 個": "Hidden: {0}",
+ "已取消隱藏 {0} 個": "Unhidden: {0}"
 }

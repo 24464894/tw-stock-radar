@@ -305,7 +305,7 @@ async function init() {
   bindWatchlist(lists(), byCode, () => current, drawWatchlist);
   drawWatchlist();
   bindStockButtons(byCode, openAlert);
-  onStoreChange(() => { drawWatchlist(); drawAccountLink(); });
+  onStoreChange(() => { drawWatchlist(); drawAccountLink(); if (overviewReady && !views.overview.hidden) drawInvite(views.overview); });      // 登入要等一下才知道，會員不用問
   window.addEventListener('hashchange', route);
   data.refs().then(r => { refs = r; if (!views.chart.hidden) wb?.refresh(); });
   route();

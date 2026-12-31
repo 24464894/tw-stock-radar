@@ -81,6 +81,9 @@ test('從別的網址進來不會被打斷；已經在用的人不會被問 @pho
 test('登入的人不會被問', async ({ page }) => {
   await signIn(page); await go(page, '#/');
   await expect(hook(page, 'open-recap')).toBeVisible(); await expect(hook(page, 'tour-invite')).toHaveCount(0);
+  await page.evaluate(k => localStorage.removeItem(k), KEY); await page.reload();         // 換一台裝置：登入要等一下才讀到
+  await expect(hook(page, 'open-recap')).toBeVisible(); await expect(hook(page, 'tour-invite')).toHaveCount(0);
+  await expect.poll(() => stored(page, KEY)).toEqual({ state: 'skipped' });
 });
 
 test('走到一半去別頁：縮到旁邊，可以回去；重新整理從停的那一步接著 @phone', async ({ page }) => {

@@ -1,0 +1,21 @@
+name: tmp-pay
+on:
+  push:
+    branches: [claude/feature-links-qlgseb]
+permissions:
+  contents: read
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          python -m fetcher.fetch_daily --extras-only 2>&1 | tail -40
+          python - <<'P'
+          import json
+          e=json.load(open('site/data/events.json')); print('PAY', len(e.get('pay',[])), e.get('pay')); print('EV', {k:len(v) for k,v in e.items()})
+          m=json.load(open('site/data/meta.json')); print('META', json.dumps(m,ensure_ascii=False)[:2500])
+          P

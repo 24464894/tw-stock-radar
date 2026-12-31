@@ -14,7 +14,7 @@ export class Cloud {
   addUser(email, password, { role = 'user', name = null } = {}) {
     const id = uuid();
     this.users.push({ id, email, password });
-    this.t.profiles.push({ id, email, display_name: name, role, disabled: false, created_at: NOW });
+    this.t.profiles.push({ id, email, display_name: name, role, disabled: false, hidden: false, created_at: NOW });
     return id;
   }
   table(name) { return this.t[name]; }
@@ -94,19 +94,20 @@ export class Cloud {
 
   rpc(route, name, a, uid) {
     const p = this.t.profiles.find(x => x.id === uid), admin = p?.role === 'admin', T = this.t;
-    const pub = s => ({ ...s, author: '匿名會員', mine: s.user_id === uid });
+    const off = s => T.profiles.find(x => x.id === s.user_id)?.disabled, pub = s => ({ ...s, author: '匿名會員', mine: s.user_id === uid, status: s.status === 'public' && off(s) ? 'hidden' : s.status });
     const need = ok => { if (!ok) throw Object.assign(new Error('permission denied'), { status: 403 }); };
     const F = {
       admin_list_users: () => { need(admin); return T.profiles.map(q => ({ ...q, last_sign_in_at: NOW, watch_count: T.watchlists.find(w => w.user_id === q.id)?.codes.length || 0, screen_count: T.saved_screens.filter(s => s.user_id === q.id).length })); },
       admin_set_role: () => { need(admin); T.profiles.find(q => q.id === a.target).role = a.new_role; },
       admin_set_disabled: () => { need(admin); T.profiles.find(q => q.id === a.target).disabled = a.value; },
+      admin_set_hidden: () => { need(admin); const l = T.profiles.filter(q => a.targets.includes(q.id) && q.hidden !== a.value); l.forEach(q => { q.hidden = q.disabled = a.value; }); return l.length; },
       admin_delete_user: () => { need(admin); T.profiles = T.profiles.filter(q => q.id !== a.target); },
       delete_my_account: () => { T.profiles = T.profiles.filter(q => q.id !== uid); },
       mail_status: () => (uid ? { available: true, email: p.email, on: this.mail.on, confirmed: false, confirm_sent: false, last_sent: null, scripts: this.mail.scripts !== false } : { available: true }),
       mail_set: () => { this.mail.on = a.p_on; },
       mail_confirm: () => a.p_token.startsWith('1'), mail_off: () => a.p_token.startsWith('1'),
-      list_shared_strategies: () => T.shared.filter(s => s.status === 'public' && (!a.search || s.name.includes(a.search))).map(pub),
-      get_shared_strategy: () => T.shared.filter(s => s.id === a.target && (s.status === 'public' || admin)).map(pub),
+      list_shared_strategies: () => T.shared.filter(s => s.status === 'public' && !off(s) && (!a.search || s.name.includes(a.search))).map(pub),
+      get_shared_strategy: () => T.shared.filter(s => s.id === a.target && ((s.status === 'public' && !off(s)) || admin)).map(pub),
       my_shared_strategies: () => T.shared.filter(s => s.user_id === uid).map(s => ({ ...s })),
       publish_strategy: () => {
         const s = T.strategies.find(x => x.id === a.target && x.user_id === uid); need(s);

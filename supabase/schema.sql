@@ -23,6 +23,10 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- 隱藏：停用，而且不出現在管理後台的列表和人數裡。disabled_before_hide 記住隱藏前是不是本來就停用，取消隱藏時還原。
+alter table public.profiles add column if not exists hidden boolean not null default false;
+alter table public.profiles add column if not exists disabled_before_hide boolean not null default false;
+
 create table if not exists public.watchlists (
   user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   codes text[]                      -- null = 還沒存過（第一次登入時會帶入這台裝置的清單）
@@ -159,10 +163,11 @@ create policy "saved_screens: 只碰自己的" on public.saved_screens
 -- ---------------------------------------------------------------- 管理員函式
 -- 都是 security definer：在函式裡先檢查 is_admin()，不是管理員就拒絕。
 
-create or replace function public.admin_list_users()
+drop function if exists public.admin_list_users();   -- 多了一欄 hidden，要先刪掉舊的才能換
+create function public.admin_list_users()
 returns table (
   id uuid, email text, display_name text, role text, disabled boolean,
-  created_at timestamptz, last_sign_in_at timestamptz, watch_count int, screen_count int
+  created_at timestamptz, last_sign_in_at timestamptz, watch_count int, screen_count int, hidden boolean
 )
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -172,7 +177,7 @@ begin
   return query
     select p.id, p.email, p.display_name, p.role, p.disabled, p.created_at, u.last_sign_in_at,
            coalesce(cardinality(w.codes), 0)::int,
-           (select count(*) from public.saved_screens s where s.user_id = p.id)::int
+           (select count(*) from public.saved_screens s where s.user_id = p.id)::int, p.hidden
     from public.profiles p
     join auth.users u on u.id = p.id
     left join public.watchlists w on w.user_id = p.id
@@ -204,7 +209,7 @@ begin
   if target = auth.uid() then
     raise exception '不能停用自己' using errcode = 'check_violation';
   end if;
-  update public.profiles set disabled = value where id = target;
+  update public.profiles set disabled = value, hidden = hidden and value where id = target;   -- 啟用就不再隱藏
   if not found then raise exception '找不到這個帳號' using errcode = 'no_data_found'; end if;
   -- 停用時也擋住登入並登出所有裝置。就算這段沒有權限，上面的 disabled 也已經讓他讀寫不到資料。
   begin
@@ -217,6 +222,39 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+end $$;
+
+-- 隱藏或取消隱藏一批會員，回傳改了幾個。隱藏包含停用，所以他們公開的東西也會一起不見（公開的函式都不給看停用的人）。
+create or replace function public.admin_set_hidden(targets uuid[], value boolean) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  changed uuid[];
+begin
+  if not public.is_admin() then
+    raise exception '需要管理員權限' using errcode = 'insufficient_privilege';
+  end if;
+  if value and exists (select 1 from public.profiles where id = any (targets) and role = 'admin') then
+    raise exception '管理員不能隱藏，請先取消管理員' using errcode = 'check_violation';
+  end if;
+  with done as (
+    update public.profiles set hidden = value,
+        disabled_before_hide = value and disabled,
+        disabled = value or disabled_before_hide
+      where id = any (targets) and hidden is distinct from value
+      returning id)
+  select coalesce(array_agg(id), '{}') into changed from done;
+  -- 跟停用一樣擋住登入。就算這段沒有權限，上面的 disabled 也已經讓他們讀寫不到資料。
+  begin
+    update auth.users u
+      set banned_until = case when p.disabled then now() + interval '100 years' else null end
+      from public.profiles p where p.id = u.id and u.id = any (changed);
+    if value then
+      delete from auth.sessions where user_id = any (changed);
+    end if;
+  exception when insufficient_privilege then
+    null;
+  end;
+  return cardinality(changed);
 end $$;
 
 create or replace function public.admin_delete_user(target uuid) returns void
@@ -244,11 +282,11 @@ end $$;
 
 revoke execute on function
   public.admin_list_users(), public.admin_set_role(uuid, text), public.admin_set_disabled(uuid, boolean),
-  public.admin_delete_user(uuid), public.delete_my_account()
+  public.admin_set_hidden(uuid[], boolean), public.admin_delete_user(uuid), public.delete_my_account()
   from public, anon;
 grant execute on function
   public.admin_list_users(), public.admin_set_role(uuid, text), public.admin_set_disabled(uuid, boolean),
-  public.admin_delete_user(uuid), public.delete_my_account()
+  public.admin_set_hidden(uuid[], boolean), public.admin_delete_user(uuid), public.delete_my_account()
   to authenticated;
 -- 權限規則會用到這兩個（只回答「我自己」是不是管理員 / 沒被停用）
 grant execute on function public.is_admin(), public.is_active() to authenticated;

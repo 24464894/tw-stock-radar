@@ -39,7 +39,7 @@ export async function renderBrowse(root, kind) {
       box.innerHTML = rows.length ? `<div class="sh-grid">${rows.map(s => `<a data-hook="shared-card" class="card sh-card" href="#/strategy/public/${esc(s.id)}">
           <h3>${esc(s.name)}${s.mine ? '<span class="badge">我的</span>' : ''}</h3>
           <p>${esc(s.description) || '<span class="muted">作者沒有寫說明</span>'}</p>
-          <small>${esc(s.author)} · ${esc(day(s.updated_at))}</small></a>`).join('')}</div>
+          <small><bdi>${esc(s.author)}</bdi> · ${esc(day(s.updated_at))}</small></a>`).join('')}</div>
         <div class="toolbar">${page > 0 ? '<button class="btn" data-go="-1">上一頁</button>' : ''}${more ? '<button class="btn" data-go="1">下一頁</button>' : ''}</div>${capped && !more ? `<p class="muted small">只找了最新公開的 ${capped} 個，要找更早的請用搜尋。</p>` : ''}`
         : `<div class="card" data-hook="shared-empty"><p class="muted">${search ? (ind ? '沒有符合的公開指標。' : '沒有符合的公開策略。') : page ? '沒有更多了。' : EMPTY[kind]}</p></div>`;
       box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { page += +b.dataset.go; load(); });
@@ -69,8 +69,9 @@ export async function renderDetail(root, env, id, onCopy, onKind) {
   onKind(plots ? 'indicator' : 'strategy');
   root.innerHTML = `${back}
     <div class="card">
-      <div class="st-row"><h3 class="sh-title">${esc(s.name)}${isPine(s.source) ? '<span class="badge">Pine Script</span>' : ''}${plots ? '<span class="badge">指標</span>' : ''}</h3><span class="muted small">${esc(s.author)} · ${esc(day(s.updated_at))}</span></div>
+      <div class="st-row"><h3 class="sh-title">${esc(s.name)}${isPine(s.source) ? '<span class="badge">Pine Script</span>' : ''}${plots ? '<span class="badge">指標</span>' : ''}</h3><span class="muted small"><bdi>${esc(s.author)}</bdi> · ${esc(day(s.updated_at))}</span></div>
       ${s.status === 'removed' ? '<div class="msg err">已下架，只有管理員看得到。</div>' : ''}
+      ${s.status === 'hidden' ? '<div class="msg err" data-hook="shared-hidden">作者已停用或隱藏，別人看不到這一頁，只有管理員看得到。</div>' : ''}
       ${s.description ? `<p class="sh-desc">${esc(s.description)}</p>` : ''}
       <pre data-hook="shared-code" class="sh-code" tabindex="0" aria-label="策略內容">${highlight(s.source, c.errors)}</pre>
       ${c.ok ? c.warnings.map(w => `<div class="st-warn">⚠ ${esc(w)}</div>`).join('') : `<div class="msg err">這個策略目前的語法有錯，不能執行。第 ${c.errors[0].line} 行：${esc(c.errors[0].message)}</div>`}
@@ -190,7 +191,7 @@ export async function renderReview(root) {
   if (my !== turn) return;
   root.innerHTML = `<div class="note st-note">這裡只有「被檢舉」和「已下架」的公開策略。會員沒有公開的策略，管理員看不到。</div><div id="rv-msg" class="muted" role="status"></div>
     ${rows.map(s => `<div class="card" data-id="${esc(s.id)}">
-      <div class="st-row"><h3><a href="#/strategy/public/${esc(s.id)}">${esc(s.name)}</a></h3><span class="muted small">${esc(s.author)}（${esc(s.author_email)}）</span></div>
+      <div class="st-row"><h3><a href="#/strategy/public/${esc(s.id)}">${esc(s.name)}</a></h3><span class="muted small"><bdi>${esc(s.author)}</bdi>（${esc(s.author_email)}）</span></div>
       <p>${s.status === 'removed' ? `<span class="up">已下架</span>${s.removed_reason ? `：${esc(s.removed_reason)}` : ''}` : `被檢舉 ${s.report_count} 次`}</p>
       ${s.reasons?.length ? `<ul class="sh-desc">${s.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <div class="toolbar">${s.status === 'removed' ? '<button class="btn" data-act="restore" data-hook="review-restore">恢復公開</button>' : '<button class="btn danger" data-act="remove" data-hook="review-remove">下架</button><button class="btn" data-act="dismiss" data-hook="review-dismiss">沒問題，清掉檢舉</button>'}</div>

@@ -151,6 +151,21 @@ class AccountsJsTest(unittest.TestCase):
         self.assertIn("連不上", out["err2"])
         self.assertEqual(out["err3"], "自訂訊息")
 
+    def test_admin_hidden_members(self):
+        out = self.run_js(f"""
+        const v = await import('{(JS / 'admin.js').as_uri()}');
+        const u = (id, more) => ({{ id, email: id + '@x.com', role: 'user', disabled: false, hidden: false, created_at: '2026-12-23T00:00:00Z', ...more }});
+        const users = [u('me', {{ role: 'admin' }}), u('boss', {{ role: 'admin' }}), u('a'), u('b', {{ hidden: true, disabled: true }}), u('c')];
+        const all = new Set(users.map(x => x.id)), ids = l => l.map(x => x.id).join('');
+        out.stats = v.adminStats(users, Date.parse('2026-12-24T00:00:00Z'));
+        out.shown = ids(v.filterUsers(users, '')); out.withHidden = ids(v.filterUsers(users, '', true));
+        out.hide = ids(v.hideTargets(users, all, true, 'me')); out.show = ids(v.hideTargets(users, all, false, 'me'));
+        out.can = [v.canHide(users), v.canHide([{{ id: 'x' }}])];
+        """)
+        self.assertEqual(out["stats"], {"total": 4, "hidden": 1, "admins": 2, "disabled": 0, "newWeek": 4, "activeWeek": 0})
+        self.assertEqual([out["shown"], out["withHidden"]], ["mebossac", "mebossabc"])
+        self.assertEqual([out["hide"], out["show"], out["can"]], ["ac", "b", [True, False]])
+
     def test_admin_stats_and_filter(self):
         out = self.run_js(f"""
         const v = await import('{(JS / 'admin.js').as_uri()}');
@@ -165,7 +180,7 @@ class AccountsJsTest(unittest.TestCase):
         out.f2 = v.filterUsers(users, '小明').map(u => u.email);
         out.f3 = v.filterUsers(users, '').length;
         """)
-        self.assertEqual(out["stats"], {"total": 3, "admins": 1, "disabled": 1, "newWeek": 1, "activeWeek": 1})
+        self.assertEqual(out["stats"], {"total": 3, "hidden": 0, "admins": 1, "disabled": 1, "newWeek": 1, "activeWeek": 1})
         self.assertEqual(out["f1"], 2)
         self.assertEqual(out["f2"], ["a@x.com"])
         self.assertEqual(out["f3"], 3)

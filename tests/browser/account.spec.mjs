@@ -91,6 +91,43 @@ test('管理後台：列表、搜尋、設管理員、停用、刪除；一般�
   await expect(hook(page, 'user-row')).toHaveCount(0);
 });
 
+test('管理後台：勾選好幾個一次隱藏，公開的東西也不見；可以取消', async ({ page }) => {
+  const ids = [1, 2, 3].map(n => page.cloud.addUser(`t${n}@example.com`, 'x'.repeat(10), { name: `測試 ${n}` })), T = page.cloud;
+  const share = (id, user_id, name) => T.table('shared').push({ id, strategy_id: `s-${id}`, user_id, name, description: '', source: '買進: 收盤 > 1\n賣出: 收盤 < 1', settings: {}, version: 1, status: 'public', updated_at: '2026-12-23T04:00:00+00:00' });
+  await signIn(page, ADMIN, { role: 'admin' });
+  share('aaaaaaaa-0000-4000-8000-000000000001', ids[0], '要藏的'); share('aaaaaaaa-0000-4000-8000-000000000002', ids[2], '留著的');
+  await go(page, '#/admin');
+  await expect(hook(page, 'user-row')).toHaveCount(4);
+  await expect(hook(page, 'user-pick')).toHaveCount(3);                       // 自己不能隱藏
+  await expect(hook(page, 'admin-hide')).toBeDisabled();
+  await hook(page, 'admin-pick-all').check();
+  await expect(hook(page, 'admin-hide')).toContainText('3');
+  await hook(page, 'user-row', `[data-id="${ids[2]}"]`).locator('[data-pick]').uncheck();
+  await hook(page, 'admin-hide').click();
+  await expect(hook(page, 'user-row')).toHaveCount(2);
+  expect(T.table('profiles').filter(p => p.hidden).map(p => p.id)).toEqual(ids.slice(0, 2));
+  await go(page, '#/strategy/public');
+  await expect(hook(page, 'shared-card')).toHaveCount(1); await expect(hook(page, 'shared-card')).toContainText('留著的');
+  await expect(hook(page, 'shared-card').locator('small bdi')).toHaveText('匿名會員');   // 名字裡有反向字元也不會弄亂旁邊的日期
+  await go(page, '#/strategy/public/aaaaaaaa-0000-4000-8000-000000000001');
+  await expect(hook(page, 'shared-hidden')).toBeVisible();                    // 管理員打得開，但有寫別人看不到
+  await go(page, '#/admin');
+  await hook(page, 'admin-show-hidden').check();
+  await expect(hook(page, 'user-row')).toHaveCount(4);
+  await hook(page, 'user-row', `[data-id="${ids[0]}"]`).locator('[data-hook="user-unhide"]').click();
+  await expect.poll(() => T.table('profiles').filter(p => p.hidden).map(p => p.id)).toEqual([ids[1]]);
+  await go(page, '#/strategy/public');
+  await expect(hook(page, 'shared-card')).toHaveCount(2);
+});
+
+test('資料庫還沒跑隱藏會員的 SQL：後台照常，只是沒有隱藏', async ({ page }) => {
+  await signIn(page, ADMIN, { role: 'admin' });
+  page.cloud.addUser('old@example.com', 'x'.repeat(10)); page.cloud.table('profiles').forEach(p => { delete p.hidden; });
+  await go(page, '#/admin');
+  await expect(hook(page, 'user-row')).toHaveCount(2);
+  await expect(hook(page, 'admin-hide-off')).toBeVisible(); await expect(hook(page, 'user-pick')).toHaveCount(0); await expect(hook(page, 'user-disable')).toHaveCount(1);
+});
+
 test('一般會員打開管理後台沒有資料', async ({ page }) => {
   await signIn(page);
   await expect(hook(page, 'admin-link')).toBeHidden();

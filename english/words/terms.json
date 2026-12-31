@@ -241,5 +241,7 @@
  "NextEra 能源": "NextEra Energy",
  "金管會證期局｜基金基本資料彙總表": "Securities and Futures Bureau, FSC | Fund profiles",
  "中央銀行｜銀行間市場新臺幣對美元收盤匯率": "Central Bank | NT$/US$ interbank closing rate",
- "臺灣期貨交易所｜每日外幣參考匯率": "TAIFEX | Daily foreign exchange reference rates"
+ "臺灣期貨交易所｜每日外幣參考匯率": "TAIFEX | Daily foreign exchange reference rates",
+ "管理員不能隱藏，請先取消管理員": "Admins can't be hidden. Remove their admin role first.",
+ "請先執行 supabase/schema.sql 和 supabase/strategies.sql，再執行這一份": "Run supabase/schema.sql and supabase/strategies.sql first, then this one"
 }

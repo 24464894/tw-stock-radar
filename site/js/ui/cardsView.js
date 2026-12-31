@@ -15,7 +15,7 @@ const box = (c, x, y, w, h, r, color) => { c.fillStyle = token(color); c.beginPa
 
 /** 標題可以斷行的地方：照詞斷，不會把「通信」拆成兩行。瀏覽器不會分詞就每個字都能斷。英文、數字和後面的標點不拆開 */
 const words = globalThis.Intl?.Segmenter ? new Intl.Segmenter('zh-Hant', { granularity: 'word' }) : null;
-const KEEP = /(交易日|個股|成交值)/;                       // 分詞不認得的
+const KEEP = /(近 \d+ 個交易日|第 \d+ [高低多]|佔個股成交值)/;      // 分詞不認得、拆開很難讀的
 function pieces(text) {
   const out = [];
   const cut = t => (words ? Array.from(words.segment(t), x => x.segment) : Array.from(t));
@@ -26,16 +26,16 @@ function pieces(text) {
   return out;
 }
 const rows = (c, list, width) => { const out = ['']; for (const w of list) if (out.at(-1) && c.measureText((out.at(-1) + w).trimEnd()).width > width) out.push(w); else out[out.length - 1] += w; return out.map(t => t.trimEnd()); };
-/** 大標：從 max 那麼大開始試，三行內放得下就用。有逗號就先在逗號換行，每一行再調成差不多長 */
+/** 大標：從 max 那麼大開始試，三行內放得下就用。有逗號就先在逗號換行，每一行再調成差不多長。
+ *  逗號之間的一段放不進一行時，先縮小一兩級看看能不能不要拆 */
 function fitTitle(c, text, max) {
   const parts = text.split(/(?<=，)|(?<=, )/).map(pieces);
-  for (let size = max; ; size -= 4) {
-    c.font = face(size, 800);
-    const fits = l => l.every(t => c.measureText(t).width <= W), whole = rows(c, parts.flat(), W);
-    const even = list => { const n = rows(c, list, W).length; let lo = W / n, hi = W; while (hi - lo > 4) { const mid = (lo + hi) / 2, l = rows(c, list, mid); if (l.length > n || !fits(l)) lo = mid; else hi = mid; } return rows(c, list, hi); };
-    const lines = whole.length === 1 ? whole : parts.flatMap(even);
-    if ((lines.length <= 3 && fits(lines)) || size <= 24) return { size, lines };
-  }
+  const fits = l => l.every(t => c.measureText(t).width <= W);
+  const even = list => { const n = rows(c, list, W).length; let lo = W / n, hi = W; while (hi - lo > 4) { const mid = (lo + hi) / 2, l = rows(c, list, mid); if (l.length > n || !fits(l)) lo = mid; else hi = mid; } return rows(c, list, hi); };
+  const at = size => { c.font = face(size, 800); const whole = rows(c, parts.flat(), W); return { size, lines: whole.length === 1 ? whole : parts.flatMap(even) }; };
+  let got = at(max); while (got.size > 24 && !(got.lines.length <= 3 && fits(got.lines))) got = at(got.size - 4);
+  for (const less of [4, 8]) { if (got.lines.length <= parts.length || got.size - less < 26) break; const next = at(got.size - less); if (next.lines.length < got.lines.length && fits(next.lines)) return next; }
+  return got;
 }
 
 /** 放不下就先縮小一兩級，再不行才用「…」 */
@@ -130,7 +130,7 @@ export async function cardPicture(card, { p, sources, loadStock }) {
   title.lines.forEach((t, i) => write(c, t, L, y + step * (i + 0.5), { size: title.size, weight: 800 })); y += step * title.lines.length;
   const gap = 12 + Math.max(0, Math.min(34, room / (shown.length + 1)));
   y += gap; for (const { b, h: tall } of shown) { BLOCK[b.t].draw(c, b, y); y += tall + gap; }
-  Object.assign(canvas.dataset, { id: card.id, title: card.title, credit: from.join(''), size: title.size, room: Math.round(room), blocks: shown.map(x => x.b.t).join(' ') });
+  Object.assign(canvas.dataset, { id: card.id, title: card.title, credit: from.join(''), size: title.size, lines: title.lines.join('／'), room: Math.round(room), blocks: shown.map(x => x.b.t).join(' ') });
   return canvas;
 }
 

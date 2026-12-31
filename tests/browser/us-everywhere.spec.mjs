@@ -202,7 +202,7 @@ test('美股財報：近四季、本益比、單季和全年，沒有的會說 @
 });
 
 test('美股自己下單：另外一本美元的帳，隔天成交、算手續費，跟台股分開 @phone', async ({ page }) => {
-  const BOOK = 'tw-stock-radar.doc.paper/us', TW = 'tw-stock-radar.doc.paper/main', bars = us.stocks.find(s => s.code === 'NVDA').bars;
+  const BOOK = 'tw-stock-radar.doc.paper/main', bars = us.stocks.find(s => s.code === 'NVDA').bars;
   await page.clock.setFixedTime(new Date('2026-12-24T12:00:00+08:00'));                  // 美東 12/23 晚上：12/23 已經收盤，現在下的單要等下一個交易日
   await open(page, '#/us/NVDA');
   await hook(page, 'open-paper').click();
@@ -214,10 +214,10 @@ test('美股自己下單：另外一本美元的帳，隔天成交、算手續�
   await f.locator('[name=qty]').fill('3'); await hook(page, 'paper-send').click();
   await expect(hook(page, 'paper-wait')).toHaveCount(1);
   await fits(page);
-  const doc = await stored(page, BOOK); expect(doc).toMatchObject({ cash: 5000, fee: 0.5 }); expect(await stored(page, TW)).toBeFalsy();
+  const { us: doc, cash } = await stored(page, BOOK); expect(doc).toMatchObject({ cash: 5000, fee: 0.5 }); expect(cash, '台股那本還沒開始').toBeUndefined();
   // 當成 12/21 美東收盤後下的單：12/22 開盤成交
   const at = Date.parse('2026-12-21T22:00:00Z');
-  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [BOOK, JSON.stringify({ ...doc, at, orders: doc.orders.map(o => ({ ...o, at })) })]);
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [BOOK, JSON.stringify({ us: { ...doc, at, orders: doc.orders.map(o => ({ ...o, at })) } })]);
   await go(page, '#/paper/manual'); await page.reload();
   await hook(page, 'paper-market-us').click();
   const book = hook(page, 'paper-book'); await expect(book).toHaveAttribute('data-market', 'us');
@@ -225,9 +225,24 @@ test('美股自己下單：另外一本美元的帳，隔天成交、算手續�
   expect(Number(await book.getAttribute('data-cash'))).toBeCloseTo(5000 - cost, 1);
   expect(Number(await book.getAttribute('data-equity'))).toBeCloseTo(5000 - cost + 3 * bars[4][3], 1);
   await expect(hook(page, 'iex-credit')).toBeVisible();
-  await expect.poll(async () => (await stored(page, BOOK)).curve?.length).toBe(3);
+  await expect.poll(async () => (await stored(page, BOOK)).us.curve?.length).toBe(3);
   await hook(page, 'paper-market-tw').click();                                       // 台股那本還沒開始，不會用到美元的錢
   await expect(hook(page, 'paper-start')).toBeVisible();
   await go(page, '#/chart/2330'); await go(page, '#/paper?code=2330');
   await expect(hook(page, 'paper-market-tw')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('自己下單：已經有台股的帳也能再開美股的，登入後兩本都在，帳號裡只佔一份', async ({ page }) => {
+  const BOOK = 'tw-stock-radar.doc.paper/main', at = Date.parse('2026-12-22T18:00:00+08:00');
+  await page.clock.setFixedTime(new Date('2026-12-24T12:00:00+08:00'));
+  await open(page, '#/paper?code=NVDA', { store: { [BOOK]: { v: 1, cash: 300000, discount: 60, at, orders: [], divs: [] } } });
+  await hook(page, 'paper-start').click();
+  await expect(hook(page, 'paper-book')).toHaveAttribute('data-market', 'us');
+  expect(await stored(page, BOOK)).toMatchObject({ cash: 300000, discount: 60, us: { cash: 10000 } });
+  await signIn(page, USER);
+  const docs = () => page.cloud.table('user_docs').filter(d => d.kind === 'paper');
+  await expect.poll(() => docs().map(d => [d.key, d.data.cash, d.data.us?.cash])).toEqual([['main', 300000, 10000]]);
+  await go(page, '#/paper/manual');
+  await hook(page, 'paper-market-tw').click(); await expect(hook(page, 'paper-book')).toHaveAttribute('data-market', 'tw');
+  await hook(page, 'paper-market-us').click(); await expect(hook(page, 'paper-book')).toHaveAttribute('data-market', 'us');
 });

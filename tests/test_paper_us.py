@@ -74,6 +74,34 @@ class PaperUsTest(unittest.TestCase):
         self.assertEqual((first, s["cash"], s["fee"], s["curve"], [(o["code"], o["qty"]) for o in s["orders"]]), (10000, 100, 5, [["2026-12-01", 5]], [("BRK.B", 1)]))
         self.assertNotIn("discount", s)
 
+    def test_both_books_share_one_document(self):
+        """帳號裡模擬交易只能存一份：兩本帳放在一起，哪一本先開、登入、舊的存法，都不能弄丟另一本。"""
+        out = self.js("""
+        const u = await import(B + 'userdata.js'), K = await import(B + 'paperBook.js'), both = () => ['tw', 'us'].map(k => K.load(k)?.cash ?? null), at = Date.now();
+        K.start(300000, 60); K.start(5000, 0.5, 'us'); out.twFirst = [both(), u.keys('paper')];
+        K.start(400000, 28); out.restart = [both(), K.load('us').fee];
+        let rows = [], calls = [];
+        const be = { load: async () => structuredClone(rows), remove: async (kind, key) => { calls.push('rm ' + key); await new Promise(r => setTimeout(r, 5)); rows = rows.filter(r => r.key !== key); },
+          save: async (kind, key, data) => { calls.push('save ' + key); const old = rows.find(r => r.key === key); if (old) old.data = structuredClone(data); else { if (rows.length) throw new Error('full'); rows.push({ kind, key, data: structuredClone(data) }); } } };
+        const cloud = () => rows.map(r => [r.key, r.data.cash ?? null, r.data.us?.cash ?? null]);
+        await u.attach(be); out.login = [both(), cloud(), mem.size]; u.detach(); mem.clear();
+        K.start(9000, 0.1, 'us'); out.usFirst = both();                                             // 沒登入時只開了美股的
+        rows = [{ kind: 'paper', key: 'main', data: P.fresh(700000) }]; await u.attach(be); out.merged = [both(), cloud()]; u.detach(); mem.clear();
+        rows = [{ kind: 'paper', key: 'us', data: U.start(8000, 0.2) }]; calls = []; await u.attach(be); out.old = both();      // 剛上線時美股另外存一份
+        K.start(600000, 60); await u.flush(); out.moved = [both(), cloud(), calls]; u.detach();""")
+        self.assertEqual(out["twFirst"], [[300000, 5000], ["main"]])
+        self.assertEqual(out["restart"], [[400000, 5000], 0.5])
+        self.assertEqual(out["login"], [[400000, 5000], [["main", 400000, 5000]], 0])
+        self.assertEqual(out["usFirst"], [None, 9000])
+        self.assertEqual(out["merged"], [[700000, 9000], [["main", 700000, 9000]]])
+        self.assertEqual(out["old"], [None, 8000])
+        self.assertEqual(out["moved"], [[600000, 8000], [["main", 600000, 8000]], ["rm us", "save main"]])
+
+    def test_old_us_book_on_this_device_moves_over(self):
+        out = self.js("""
+        mem.set('tw-stock-radar.doc.paper/us', JSON.stringify(U.start(8000, 0.2)));
+        const K = await import(B + 'paperBook.js'); out.a = [K.load('tw'), K.load('us').cash, [...mem.keys()]];""")
+        self.assertEqual(out["a"], [None, 8000, ["tw-stock-radar.doc.paper/main"]])
 
 if __name__ == "__main__":
     unittest.main()

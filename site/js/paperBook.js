@@ -5,13 +5,27 @@ import * as U from './paperUs.js';
 import * as userdata from './userdata.js';
 import { term } from './i18n.js';
 
-const KEY = { tw: 'main', us: 'us' }, BENCH = { tw: '0050', us: 'SPY' }, HOUR8 = 8 * 3600e3;
+const KIND = 'paper', KEY = 'main', BENCH = { tw: '0050', us: 'SPY' }, HOUR8 = 8 * 3600e3;
 export const taipeiDay = t => new Date(t + HOUR8).toISOString().slice(0, 10);
 
-export const load = (k = 'tw') => { const s = userdata.get('paper', KEY[k]); return s ? (k === 'us' ? U : P).clean(s) : null; };
+// 帳號裡模擬交易只能存一份文件，所以兩本帳放在同一份：外層是台股的，us 是美股的。美股剛上線時存在另一份 (key 是 us)，讀到就搬過來。
+const doc = () => { const d = userdata.get(KIND, KEY), old = userdata.get(KIND, 'us'); return old ? { ...d, us: d?.us ?? old } : d; };
+const split = ({ us = null, ...tw } = {}) => ({ tw: tw.cash === undefined ? null : tw, us });
+const books = () => split(doc() ?? {});
+const join = b => ({ ...b.tw, ...(b.us ? { us: b.us } : {}) });
+function put(d) {
+  const old = userdata.get(KIND, 'us');
+  if (old) userdata.set(KIND, 'us', null, { silent: true });         // 先讓出位子
+  try { userdata.set(KIND, KEY, d, { silent: true }); } catch (err) { if (old) userdata.set(KIND, 'us', old, { silent: true }); throw err; }
+}
+try { if (userdata.get(KIND, 'us')) put(doc()); } catch { /* 搬不動就先留著，讀的時候還是讀得到 */ }
+// 登入時：兩邊都有的那一本用帳號裡的，帳號裡沒有的那一本帶進去
+userdata.onMerge(KIND, (cloud, local) => { const c = split(cloud), l = split(local); return join({ tw: c.tw ?? l.tw, us: c.us ?? l.us }); });
+
+export const load = (k = 'tw') => { const s = books()[k]; return s ? (k === 'us' ? U : P).clean(s) : null; };
 function save(s, k = 'tw') {
   const slim = { ...s, orders: s.orders.map(({ pl, plPct, ...o }) => o) };
-  userdata.set('paper', KEY[k], slim, { silent: true });
+  put(join({ ...books(), [k]: slim }));
 }
 
 /** 開始一本新的帳。rate：台股是手續費幾折，美股是手續費 % */

@@ -5,7 +5,8 @@
 // 每份文件是 (kind, key) → JSON。這個檔案不認識 Supabase，方便測試。
 
 const PREFIX = 'tw-stock-radar.doc.';
-export const MAX_BYTES = 60000;      // 跟資料庫的限制一樣
+export const MAX_BYTES = 60000;
+const ROOM = { paper: 80000 };       // 台股、美股兩本帳放在一起，要多一點。資料庫最多收 100000 個字（它存的時候會多一些空格）
 export const LIMITS = { layout: 20, drawings: 300, alerts: 1, paper: 1, holdings: 1 };
 const LATER = new Set(['paper', 'holdings']);     // 後來才加的種類，資料庫可能還不認得
 
@@ -14,6 +15,7 @@ const listeners = new Set(), pending = new Map(), mergers = new Map();
 const stay = new Set();              // 雲端還不收的種類，留在這台裝置
 const uploaded = new Set();          // 這次登入期間，雲端收過的種類
 const saving = new Set(), failed = new Set();   // 正在上傳的、上傳失敗還沒補的
+const removing = new Map();          // 正在刪的：每種份數有上限，同一種要等刪完才存新的
 const id = (kind, key) => `${kind}/${key}`;
 const notify = kind => { for (const fn of listeners) fn(kind); };
 
@@ -42,7 +44,7 @@ export function keys(kind) {
 /** 存一份文件；data 是 null 就刪掉。畫線會連續存很多次，所以上傳合併成停手 0.6 秒後一次。 */
 export function set(kind, key, data, { silent = false } = {}) {
   key = String(key).slice(0, 60);
-  if (data !== null && JSON.stringify(data).length > MAX_BYTES) throw new Error('內容太多了，請刪掉一些再存');
+  if (data !== null && JSON.stringify(data).length > (ROOM[kind] ?? MAX_BYTES)) throw new Error('內容太多了，請刪掉一些再存');
   if (data !== null && get(kind, key) === null && keys(kind).length >= LIMITS[kind]) throw new Error(`最多只能存 ${LIMITS[kind]} 份，請先刪掉一些`);
   if (inCloud(kind)) {
     if (data === null) cloud.delete(id(kind, key)); else cloud.set(id(kind, key), data);
@@ -64,7 +66,7 @@ function queue(kind, key) {
     const data = cloud?.get(k) ?? null;
     saving.add(k);
     try {
-      if (data === null) await be.remove(kind, key); else { await be.save(kind, key, data); uploaded.add(kind); }
+      if (data === null) { const gone = be.remove(kind, key); removing.set(kind, Promise.resolve(gone).catch(() => {})); await gone; } else { if (removing.has(kind)) await removing.get(kind); await be.save(kind, key, data); uploaded.add(kind); }
       lastError = null; failed.delete(k);
     } catch (err) {
       if (LATER.has(kind) && data !== null && !uploaded.has(kind) && cloud) {   // 資料庫還不認得這一種：改存這台裝置，不要弄丟

@@ -75,13 +75,17 @@ export class Cloud {
     const keep = s => { if (name === 'strategies') this.t.strategy_versions.push({ strategy_id: s.id, version: s.version, name: s.name, source: s.source, settings: s.settings, created_at: s.updated_at }); };
     if (method === 'GET') return reply(rows.filter(hit));
     if (method === 'POST') {
+      let full = false;
       const list = (Array.isArray(body) ? body : [body]).map(b => {
         const KEY = { watchlists: ['user_id'], user_docs: ['user_id', 'kind', 'key'] }[name];
         const old = KEY && rows.find(r => KEY.every(k => r[k] === b[k]));
         if (old) return Object.assign(old, b, { updated_at: stamp() });
+        const cap = name === 'user_docs' && ({ drawings: 300, layout: 20 }[b.kind] ?? 1);          // 跟資料庫的 limit_user_docs() 一樣
+        if (cap && rows.filter(r => r.user_id === uid && r.kind === b.kind).length >= cap) { full = true; return null; }
         const r = { id: uuid(), user_id: uid, version: 1, ...b, updated_at: stamp() };
         rows.push(r); keep(r); return r;
       });
+      if (full) return json(route, { code: '23514', message: '已經存滿' }, 400);
       return (req.headers().prefer || '').includes('return=representation') ? reply(list) : json(route, undefined, 201);
     }
     if (method === 'PATCH') {

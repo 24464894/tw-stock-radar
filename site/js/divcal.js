@@ -28,11 +28,11 @@ export function payDays(pays = [], long = new Map()) {
   };
 }
 
-/** 去年配過、今年還沒公告的：[{ ex 明年的同一天, cash 每股, last 去年哪一天, pay }]。events 要有一年多份 */
-export function repeats(events, day) {
+/** 去年配過、今年還沒公告的：[{ ex 明年的同一天, cash 每股, last 去年哪一天, pay }]。events 要有一年多份；known：除息日公告了、金額還沒公布的日子，那次也不用再推估 */
+export function repeats(events, day, known = []) {
   const divs = events.filter(e => e.kind === 'div' && e.cash > 0), from = shift(day, -365), old = divs.filter(e => e.d > shift(day, -YEAR_BACK) && e.d <= day);
   // 今年已經有的（最近除息的、公告了的），各自對到去年最接近的那一次，一次只能對一個
-  const now = divs.filter(e => e.d > shift(day, -SAME)), pairs = now.flatMap(a => old.filter(b => b !== a).map(b => ({ a, b, n: gap(nextYear(b.d), a.d) }))).filter(p => p.n <= SAME).sort((x, y) => x.n - y.n), done = new Set(), used = new Set();
+  const now = [...divs.filter(e => e.d > shift(day, -SAME)), ...known.map(d => ({ d }))], pairs = now.flatMap(a => old.filter(b => b !== a).map(b => ({ a, b, n: gap(nextYear(b.d), a.d) }))).filter(p => p.n <= SAME).sort((x, y) => x.n - y.n), done = new Set(), used = new Set();
   for (const { a, b } of pairs) if (!used.has(a) && !done.has(b)) { used.add(a); done.add(b); }
   return old.filter(e => !done.has(e) && e.d > from && nextYear(e.d) > day)
     .map(e => ({ ex: nextYear(e.d), last: e.d, cash: e.cash / events.filter(x => x.kind !== 'div' && x.d > e.d && x.d <= day).reduce((k, x) => k * x.mult, 1) }));
@@ -57,7 +57,7 @@ export function build({ rows, sum, exdiv = [], pays = [], long = new Map(), day 
       qty += l.shares;
     }
     for (const e of exdiv) if (e.code === s.code && e.date > day && !e.cash && !e.stock && e.type.includes('息') && !events.some(x => x.d > day && gap(x.d, e.date) <= 7)) unknown.push({ code: s.code, ex: e.date });
-    if (long.has(s.code)) for (const e of repeats(events, day)) {
+    if (long.has(s.code)) for (const e of repeats(events, day, unknown.filter(u => u.code === s.code).map(u => u.ex))) {
       const pay = payOf(s.code, e.last), cash = Math.floor(s.qty * e.cash + 1e-6);
       if (cash) items.push({ code: s.code, ex: e.ex, pay: pay && nextYear(pay), state: 'est', cash, shares: 0, per: e.cash, qty: s.qty, guess: false, own: false, last: e.last });
     }

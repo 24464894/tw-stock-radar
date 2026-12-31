@@ -86,10 +86,10 @@ function month(mo, max, name, day, x) {
 const STATE = { done: '已除息', coming: '已公告', est: '照前一年推估' };
 function item(i, name, day, x) {
   const got = [i.cash ? `${n0(i.cash)} 元` : '', i.shares ? `配 ${n0(i.shares)} 股` : ''].filter(Boolean).join('＋'), verb = i.cash ? '除息' : '除權';
-  const when = [i.state === 'est' ? `上次 ${i.last.slice(0, 4)}/${md(i.last)} 除息` : `${md(i.ex)} ${verb}`, i.cash && i.state !== 'est' ? (i.pay ? `${md(i.pay)} 發放` : '發放日查不到') : i.pay ? `約 ${md(i.pay)} 發放` : ''].filter(Boolean).join('　');
-  const how = i.own ? '自己記的' : i.per ? `每股 ${+i.per.toFixed(4)} 元${i.qty ? ` × ${n0(i.qty)} 股` : ''}` : '', bell = i.state === 'coming' && x.byCode.has(i.code);
+  const when = [i.state === 'est' ? `上次 ${i.last.slice(0, 4)}/${md(i.last)} 除息` : `${md(i.ex)} ${verb}`, i.cash && i.state !== 'est' ? (i.pay ? `${md(i.pay)} 發放` : '發放日查不到') : i.pay ? `約 ${md(i.pay)} 發放` : ''].filter(Boolean).join(' · ');
+  const how = i.own ? '自己記的' : i.per ? `每股 ${+i.per.toFixed(4)} 元${i.qty ? ` × ${n0(i.qty)} 股` : ''}` : '', bell = i.state === 'coming' && x.byCode.has(i.code) && (Date.parse(i.ex) - Date.parse(day)) / 864e5 > AHEAD;      // 七天內就除息的，提醒也沒用了
   return `<li data-hook="dv-item" data-code="${esc(i.code)}" data-ex="${i.ex}" data-pay="${i.pay || ''}" data-state="${i.state}" data-cash="${Math.round(i.cash || 0)}"><a href="${esc(stockHref(i.code))}">${logo(i.code, name(i.code), 'sm')}<b>${esc(i.code)}</b> ${esc(name(i.code))}</a><b class="dv-got">${got}</b>
-    <span class="dv-day">${when}</span><span class="tag ${i.state}">${STATE[i.state]}</span>${how || i.guess || bell ? `<small>${how}${how && i.guess ? '　' : ''}${i.guess ? '金額是推算的' : ''}${bell ? `<button class="link-btn" data-remind="${esc(i.code)}" data-hook="dv-remind" ${reminded(i.code) ? 'disabled' : ''}>${reminded(i.code) ? '已設提醒' : `除息前 ${AHEAD} 天提醒我`}</button>` : ''}</small>` : ''}</li>`;
+    <span class="dv-day">${when}</span><span class="tag ${i.state}">${STATE[i.state]}</span>${how || i.guess || bell ? `<small>${how ? `<span>${how}</span>` : ''}${i.guess ? '<span>金額是推算的</span>' : ''}${bell ? `<button class="link-btn" data-remind="${esc(i.code)}" data-hook="dv-remind" ${reminded(i.code) ? 'disabled' : ''}>${reminded(i.code) ? '已設提醒' : `除息前 ${AHEAD} 天提醒我`}</button>` : ''}</small>` : ''}</li>`;
 }
 
 function bind(root, x) {

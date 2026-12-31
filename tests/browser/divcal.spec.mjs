@@ -20,7 +20,7 @@ test('股利排進每個月：已除息、已公告分開，數字跟持股頁�
   await expect(item(month(page, '2026-12'), '2330')).toHaveAttribute('data-state', 'coming');
   await expect(item(month(page, '2026-12'), '2330')).toHaveAttribute('data-pay', '2027-01-20');
   await expect(item(month(page, '2027-01'), '1102')).toContainText(isEnglish() ? '50 new shares' : '配 50 股');
-  await expect(item(month(page, '2027-01'), '1102')).toContainText(isEnglish() ? 'Payment date unknown' : '發放日查不到');
+  await expect(item(month(page, '2027-01'), '1102')).toContainText(isEnglish() ? 'payment date unknown' : '發放日查不到');
   await expect(hook(hook(page, 'page-dividends'), 'logo')).toHaveCount(3);
   await expect(hook(page, 'finmind-credit'), '沒用到 FinMind 的資料就不寫').toHaveCount(0);
   expect(await wide(page), '整頁不能左右捲動').toBeLessThanOrEqual(0);
@@ -47,7 +47,7 @@ test('除息前提醒：按一下就在警示頁，不會重複設', async ({ pa
   const b = hook(item(month(page, '2027-01'), '1102'), 'dv-remind');
   await b.click();
   await expect(b).toBeDisabled();
-  await expect(hook(item(month(page, '2026-12'), '2330'), 'dv-remind')).toBeEnabled();
+  await expect(hook(item(month(page, '2026-12'), '2330'), 'dv-remind'), '再五天就除息，不用提醒').toHaveCount(0);
   expect((await stored(page, AL)).items).toMatchObject([{ kind: 'field', code: '1102', cond: { field: 'exdiv_in', op: '<=', value: 7 }, on: true }]);
   await go(page, '#/alerts');
   await expect(hook(page, 'alert-item')).toHaveCount(1);

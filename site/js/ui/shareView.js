@@ -10,8 +10,8 @@ import { ticks } from './miniChart.js';
 const PAD = 16, HEAD = 58, SMALL = 7.5;
 let last = null;                    // 上次選的形狀，這次打開網頁期間記得
 
-const face = (size, weight = 500) => `${weight} ${size}px ${token('--font')}`;
-function write(c, text, x, y, { size = 12, weight = 500, color = '--text', align = 'left', max = Infinity } = {}) {
+export const face = (size, weight = 500) => `${weight} ${size}px ${token('--font')}`;
+export function write(c, text, x, y, { size = 12, weight = 500, color = '--text', align = 'left', max = Infinity } = {}) {
   c.font = face(size, weight); c.fillStyle = token(color); c.textAlign = align; c.textBaseline = 'middle';
   let t = String(text);
   if (c.measureText(t).width > max) { while (t && c.measureText(`${t}…`).width > max) t = t.slice(0, -1); t += '…'; }
@@ -19,7 +19,7 @@ function write(c, text, x, y, { size = 12, weight = 500, color = '--text', align
   return c.measureText(t).width;
 }
 /** 一段文字照寬度斷行。中文每個字都能斷，英文單字和網址不拆開，句號、括號不放在一行的開頭 */
-function wrap(c, text, width) {
+export function wrap(c, text, width) {
   const out = ['']; for (const part of text.match(/(?:[\x21-\x7e]+\s*|\s+|.)[，。、；：）」］]*/gu) || []) {
     if (out.at(-1) && c.measureText((out.at(-1) + part).trimEnd()).width > width) out.push(part.trimStart()); else out[out.length - 1] += part;
   }
@@ -33,8 +33,8 @@ const pill = (c, text, x, y) => {
 };
 
 let icon = null;
-const mark = () => (icon ||= new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { icon = null; rej(new Error('標誌讀不到，請再試一次')); }; i.src = `${ROOT}img/icon.svg`; }));
-const site = () => (document.querySelector('link[rel=canonical]')?.href || location.href).replace(/^https?:\/\/|[?#].*$|\/$/g, '');
+export const mark = () => (icon ||= new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { icon = null; rej(new Error('標誌讀不到，請再試一次')); }; i.src = `${ROOT}img/icon.svg`; }));
+export const site = () => (document.querySelector('link[rel=canonical]')?.href || location.href).replace(/^https?:\/\/|[?#].*$|\/$/g, '');
 
 /** 外框：上面的標題和標誌、下面的來源。回傳 { canvas, c, top, bottom }，中間那一塊給線圖或回測畫 */
 async function frame(size, { head, sources, keys, year }) {
@@ -153,7 +153,7 @@ function plot(c, { dates, lines }, { left, right, top, bottom }) {
 }
 
 // ---------------------------------------------------------------- 視窗
-const toBlob = canvas => new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error('這個瀏覽器存不了圖片'))), 'image/png'));
+export const toBlob = canvas => new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error('這個瀏覽器存不了圖片'))), 'image/png'));
 /** 先看圖，再存檔、複製或分享。file 是檔名；note 是要先告訴使用者的話；picture(形狀) 回傳 canvas */
 export async function shareDialog({ file, note = '', picture }) {
   let blob = null, turn = 0, url = null;

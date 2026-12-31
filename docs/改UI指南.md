@@ -19,6 +19,7 @@
 | 我的今天 | `ui/todayView.js`、`css/today.css` | `today.js`（整理），資料來自自選、持股、警示、公告、行事曆 |
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
+| ↳ 影片小卡 | `ui/cardsView.js`（怎麼畫）、`css/recap.css` | `cards.js`（做哪幾張、放什麼、用到哪些資料、留多少空位給 Shorts 的按鈕）、`zip.js`（一次存好幾張） |
 | 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`adjust.js`（還原股價） |
 | 自己寫的指標（線圖旁的編輯器、指標選單的「自己寫的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）。存在策略清單裡，內容是 `indicator()` |
 | ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
@@ -140,7 +141,7 @@ python -m fetcher.logos.make 候選資料夾
 3. **`data-` 開頭的其他屬性和 `id`**：按鈕靠它們知道自己是誰。要改名的話，同一個檔案裡用到的地方一起改。
 4. **`esc()`**：別人寫的文字（策略名稱、指標算出來的標記和線的名稱、會員名稱、公告標題）放進網頁前一定要包 `esc()`，不然別人可以在你的網站上執行程式。
 5. **`Data provided by FinMind`**（`finmindCredit()`）：FinMind 規定的來源文字，用到它的資料的每一頁都要有，字不能改。也不要加「下載 FinMind 資料」的按鈕。
-6. **分享圖下面的來源文字**（`share.js` 的 `credit()`）：政府資料開放授權條款規定的，沒寫等於沒有授權。分享圖也不能放 FinMind、美股的資料和公司 logo。
+6. **分享圖和影片小卡下面的來源文字**（`share.js` 的 `credit()`）：政府資料開放授權條款規定的，沒寫等於沒有授權。這些圖也不能放 FinMind、美股的資料和公司 logo。
 7. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
 8. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
 

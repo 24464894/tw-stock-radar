@@ -217,6 +217,14 @@
    "url": "https://www.sec.gov/Archives/edgar/data/1904286/000149315226058166/0001493152-26-058166-index.htm"
   },
   {
+   "code": "SEGG",
+   "date": "2026-12-29",
+   "factor": 0.166667,
+   "form": "8-K",
+   "filed": "2026-12-31",
+   "url": "https://www.sec.gov/Archives/edgar/data/1673481/000149315226059134/0001493152-26-059134-index.htm"
+  },
+  {
    "code": "SES",
    "date": "2026-12-29",
    "factor": 0.05,
@@ -665,11 +673,6 @@
    "code": "NEXR",
    "date": "2026-12-29",
    "times": 2.1874
-  },
-  {
-   "code": "SEGG",
-   "date": "2026-12-29",
-   "times": 0.1574
   },
   {
    "code": "SGLY",

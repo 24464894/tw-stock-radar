@@ -1,0 +1,25 @@
+name: tmp-flaky
+on:
+  push:
+    branches: [claude/feature-links-qlgseb]
+permissions:
+  contents: read
+jobs:
+  flaky:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: python -m tests.browser.make_data tests/browser/.data && python -m english.build
+      - working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          T='打到一半|回測用還原股價'
+          echo "FIXED"; CI=1 npx playwright test adjust.spec -g "$T" --workers=14 --repeat-each=60 --retries=0 --reporter=line 2>&1 | grep -aE "passed|failed$|Received:" | sort | uniq -c || true
+          git -C ../.. fetch -q --depth=1 origin e5889dcbd3e4f949fc62c8ff1512518c8bba8376 && git -C ../.. checkout -q FETCH_HEAD -- site/js/ui/strategy/runPanel.js && (cd ../.. && python -m english.build)
+          echo "OLD"; CI=1 npx playwright test adjust.spec -g "打到一半" --retries=0 --reporter=line 2>&1 | grep -aE "passed|failed$|Received:" | sort | uniq -c || true

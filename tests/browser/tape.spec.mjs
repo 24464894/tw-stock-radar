@@ -1,5 +1,5 @@
 // 最上面的行情帶：自己往左跑、滑過停、可以拖、拖完不會打開股票、鍵盤也走得到。
-import { test, expect, open, go, hook, stored } from './helpers.mjs';
+import { test, expect, open, go, hook, stored, snapshot } from './helpers.mjs';
 
 const moving = { contextOptions: { reducedMotion: 'no-preference' } };
 const tape = page => hook(page, 'tape'), view = page => hook(page, 'tape-view');
@@ -10,6 +10,7 @@ const ran = (a, b) => ((b.x - a.x) % a.set + a.set) % a.set;
 /** 停著的時候完全不動 */
 async function still(page) {
   await expect(tape(page)).toHaveAttribute('data-moving', 'false');
+  await view(page).evaluate(v => v.firstElementChild.getAnimations()[0].ready);          // 瀏覽器要等下一格才真的停住
   const a = await at(page); await page.waitForTimeout(300); expect((await at(page)).x).toBeCloseTo(a.x, 1); return a;
 }
 async function runs(page) {
@@ -119,13 +120,13 @@ test.describe('會動', () => {
   });
 
   test('行情帶：加一檔自選，原本看到的留在原地', async ({ page }) => {
-    await open(page, '#/chart/2330', { store: { 'tw-stock-radar.watchlist': ['2330', '2317', '2454'] } });
+    const codes = snapshot.stocks.map(s => s.code), three = ['2330', ...codes.filter(c => c !== '2330').slice(0, 2)];
+    await open(page, '#/chart/2330', { store: { 'tw-stock-radar.watchlist': three } });
     await expect(hook(page, 'watch-row')).toHaveCount(3);
     await hook(page, 'tape-toggle').click(); await still(page);
     await jump(page, 0.4);
     const first = () => view(page).evaluate(v => { const l = v.getBoundingClientRect().left, a = [...v.querySelectorAll('a')].find(e => e.getBoundingClientRect().right > l + 1); return [a.dataset.code, Math.round(a.getBoundingClientRect().left - l)]; });
-    const was = await first(), codes = await hook(page, 'tape-item').evaluateAll(es => es.map(e => e.dataset.code));
-    const other = await page.evaluate(async skip => (await (await fetch(new URL('data/snapshot.json', location.href.split('#')[0].replace(/en\/$/, '')))).json()).stocks.map(s => s.code).find(c => !skip.includes(c)), codes);
+    const was = await first(), other = codes.find(c => !three.includes(c));
     await go(page, `#/chart/${other}`);
     await expect(hook(page, 'chart-cell')).toHaveAttribute('data-code', other);
     await hook(page, 'watch-add').click();

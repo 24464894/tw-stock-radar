@@ -11,7 +11,7 @@ try {
     await p.goto(B + url); await p.waitForSelector('[data-hook="tape-item"]'); await p.waitForTimeout(2500);
     out(n + '.jpg', await p.screenshot({ type: 'jpeg', quality: 75 }));
     if (n === 'zh-pc') {
-      for (let i = 0; i < 50; i++) { await p.evaluate(k => { const a = document.querySelector('.tape-track').getAnimations()[0]; a.pause(); a.currentTime = 4000 + k * 100; }, i); out(`f${String(i).padStart(3, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 80, clip: { x: 0, y: 0, width: 1280, height: 130 } })); }
+      for (let i = 0; i < 90; i++) { await p.evaluate(k => { const a = document.querySelector('.tape-track').getAnimations()[0]; a.pause(); a.currentTime = 4000 + k * 1000 / 15; }, i); out(`f${String(i).padStart(3, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: 1280, height: 130 } })); }
     }
     if (n === 'en-pc') {
       const cdp = await c.newCDPSession(p); await cdp.send('Performance.enable');

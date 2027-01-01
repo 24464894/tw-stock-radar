@@ -25,5 +25,6 @@ test('美股 FinMind @phone', async ({ page, isMobile }) => {
   await page.goto('#/us/NVDA'); await page.locator('[data-hook=us-canvas][data-src=finmind]').waitFor(); const c = page.locator('[data-hook=us-canvas] canvas'); await painted(c, 5);
   await c.evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(page, '3-us-start');
   const h = (await c.boundingBox()).height;
-  await drag(page, c, [0.7, 0.3], [isMobile ? -70 : -200, -h * 0.14], isMobile); await shot(page, '4-us-dragged');
+  await c.evaluate(e => { window.LOG = []; for (const t of ['mousedown', 'mousemove', 'mouseup', 'dblclick']) addEventListener(t, q => { if (window.LOG.length < 40) window.LOG.push([t, q.target.tagName + '.' + q.target.className, q.clientX | 0, q.clientY | 0, e.isConnected].join(' ')); }, true); });
+  await drag(page, c, [0.7, 0.3], [isMobile ? -70 : -200, -h * 0.14], isMobile); console.log('PROBE', P(), JSON.stringify(await c.boundingBox()), JSON.stringify(await page.evaluate(() => ({ n: window.LOG.length, log: window.LOG.slice(0, 16), auto: document.querySelector('[data-hook=us-canvas] [data-hook=chart-auto]')?.hidden })))); await shot(page, '4-us-dragged'); console.log('PROBE2', P(), await page.evaluate(() => document.querySelector('[data-hook=us-canvas] [data-hook=chart-auto]')?.hidden));
 });

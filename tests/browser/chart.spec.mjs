@@ -462,6 +462,7 @@ test('上下拖過以後：畫的線、警示的價位跟著走，多張圖各�
   const b = await canvas(page).boundingBox(), price = (await stored(page, DOC('2330'))).shapes[0].pts[0].p;
   await dragChart(page, canvas(page), [0.6, 0.15], [0, 66]);                        // 抓空白的地方，不是抓線
   await expect(auto(page)).toBeVisible();
+  await page.evaluate(() => new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); }));     // 等拖完的樣子畫好再點
   await page.mouse.click(b.x + b.width * 0.7, b.y + b.height * 0.3 + 60);
   await expect(hook(page, 'shape-bar')).toBeVisible();
   expect((await stored(page, DOC('2330'))).shapes[0].pts[0].p).toBe(price);         // 拖圖不會改到線的價位

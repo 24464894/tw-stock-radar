@@ -5,11 +5,11 @@ import { stockHref } from '../stockPages.js';
 import { esc, cls } from './html.js';
 import { logo } from './logo.js';
 import { iexCredit } from './stockNav.js';
+import { chg } from './tapeView.js';
+export { renderTape } from './tapeView.js';      // 從這裡轉出去：剛改版時瀏覽器可能還留著舊的 app.js
 
 const failed = err => alert(`自選清單沒存成功：${err.message}`);
 
-/** 漲跌幅的寫法，行情帶也用這個 */
-export const chg = s => (s.chg_pct === null || s.chg_pct === undefined ? '—' : `${s.chg_pct > 0 ? '+' : ''}${s.chg_pct.toFixed(2)}%`);
 /** 一列：logo、代號、名稱、成交值、價格、漲跌 */
 const cell = (code, s, sub) => `${logo(code, s.name)}<span class="sym"><b>${esc(code)}</b><span>${esc(s.name)}${sub}</span></span><span class="px"><b>${s.close ?? '—'}</b><span class="${cls(s.chg_pct)}">${chg(s)}</span></span>`;
 

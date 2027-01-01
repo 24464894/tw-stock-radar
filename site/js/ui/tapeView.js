@@ -4,9 +4,10 @@
 import { getList, tapeCodes } from '../watchlist.js';
 import { stockHref } from '../stockPages.js';
 import { SPEED, wants, remember, copies, wrap, anchor, rejoin, slow } from '../tape.js';
-import { chg } from './watchlistView.js';
 import { esc, cls } from './html.js';
 
+/** 漲跌幅的寫法，左邊的清單也用這個 */
+export const chg = s => (s.chg_pct === null || s.chg_pct === undefined ? '—' : `${s.chg_pct > 0 ? '+' : ''}${s.chg_pct.toFixed(2)}%`);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const ICON = { on: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10"/></svg>', off: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11l8-5.5z"/></svg>' };
 const item = (s, real) => `<a href="${esc(stockHref(s.code))}" data-code="${esc(s.code)}" ${real ? 'data-hook="tape-item"' : 'tabindex="-1"'} class="${cls(s.chg_pct)}"><b>${esc(s.name)}</b><span>${s.close ?? '—'}</span><em>${chg(s)}</em></a>`;

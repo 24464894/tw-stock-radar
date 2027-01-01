@@ -15,6 +15,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}/`, locale: 'zh-TW', timezoneId: 'Asia/Taipei',
+    contextOptions: { reducedMotion: 'reduce' },      // 上面的行情帶平常會一直跑，測試按不到會動的東西。會動的樣子在 tape.spec.mjs 測
     trace: 'on-first-retry', screenshot: 'only-on-failure',
   },
   projects: [

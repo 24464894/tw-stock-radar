@@ -24,7 +24,8 @@
 | 自己寫的指標（線圖旁的編輯器、指標選單的「自己寫的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）。存在策略清單裡，內容是 `indicator()` |
 | ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
 | 個股頁的下單面板和線圖下面的表（跟「自己下單」同一本帳） | `ui/tradeView.js` | `paperBook.js` |
-| 個股報價列和右側資訊、左邊清單、行情帶、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
+| 個股報價列和右側資訊、左邊清單、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
+| 上面會自己跑的行情帶 | `ui/tapeView.js`、`css/terminal.css` 的 `.tape` | `tape.js`（跑多快是 `SPEED`、要不要動的選擇、位置怎麼算）、`watchlist.js` 的 `tapeCodes`（放哪幾檔） |
 | 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js`。「用還原股價」的數字每晚由 `fetcher/adjusted.py` 算好，放在 `data/adj.json` |
 | ↳ 用一句話選股 | `ui/plainView.js` | `plain/`：`say.js`（範例、說明和建議的寫法，改字改這裡）、`words.js`（認得哪些說法，中英文都在這裡）、`read.js`（怎麼組成條件） |
 | ↳ 直接用一句話打開的網址 | `#/screener?say=本益比低於 15` | `route.js` |

@@ -26,6 +26,7 @@ export const COLUMN_NAME = { english: '英文版' };
 /** 存在瀏覽器或帳號裡的東西。新功能存了新的東西，就要在這裡說會不會跟著帳號走 */
 export const STORES = {
   'tw-stock-radar.watchlist': { feature: 'watch', synced: '自選清單' },
+  'tw-stock-radar.tape': { feature: 'watch', why: '上面的行情帶要不要自己捲動，每台裝置各記各的' },
   'tw-stock-radar.saved-screens': { feature: 'screener', synced: '選股條件' },
   'tw-stock-radar.strategies': { feature: 'strategy', synced: '策略和自己寫的指標' },
   'tw-stock-radar.doc.alerts': { feature: 'alerts', synced: '警示' },
@@ -77,7 +78,7 @@ const OPEN_DATA = ok('同一份政府開放資料，寫在資料頁', { at: '#/a
  */
 export const FEATURES = [
   { id: 'overview', name: '總覽', page: 'overview', open: '#/', files: ['overviewView.js'],
-    links: { chart: ok('點排行裡的股票', { hook: 'rank-row', to: '#/chart/' }), recap: ok('最上面有按鈕', { hook: 'open-recap', to: '#/recap' }), watch: ok('每一頁上面的行情帶先放自選，點了打開線圖', { hook: 'tape-item', to: '#/chart/' }), about: OPEN_DATA },
+    links: { chart: ok('點排行裡的股票', { hook: 'rank-row', to: '#/chart/' }), recap: ok('最上面有按鈕', { hook: 'open-recap', to: '#/recap' }), watch: ok('每一頁上面的行情帶先放自選，會自己慢慢跑，點了打開線圖', { hook: 'tape-item', to: '#/chart/' }), about: OPEN_DATA },
     no: [['首頁看整個市場，持股有自己一頁', 'holdings'], [OWN_DATA, 'finmind'], [IN_STOCK, 'fund season alerts strategy paper indicator'], [NAV, 'screener'], ['台股和美股的交易時間不同，分開看', 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
   { id: 'today', name: '我的今天', page: 'today', open: '#/today', files: ['todayView.js'],
     links: { chart: ok('點股票打開線圖', { hook: 'today-row', to: '#/chart/' }), fund: ok('公告連到那家公司的財報頁', { hook: 'today-news', to: '#/fund/' }), watch: ok('列出每一檔自選，也能直接加一檔', { test: 'today.spec.mjs › 第一次來先看範例，加一檔就變成自己的自選 @phone' }), holdings: ok('列出每一檔持股，賺賠跟持股頁一樣', { test: 'today.spec.mjs › 有自選和持股：漲跌、賺賠、法人、公告、除權息都跟資料一樣 @phone' }),
@@ -119,7 +120,7 @@ export const FEATURES = [
     links: { chart: ok('線圖下面有「分享圖」，畫的是你正在看的那一段，畫線和指標都在', { hook: 'share-chart' }), strategy: ok('回測結果右上角有「分享圖」', { test: 'share.spec.mjs › 回測的分享圖：策略頁和模擬交易都有，三種形狀 @phone' }), paper: ok('選策略回測的結果有同一個按鈕', { test: 'share.spec.mjs › 回測的分享圖：策略頁和模擬交易都有，三種形狀 @phone' }),
       indicator: ok('自己寫的指標也會畫進圖裡', { test: 'share.spec.mjs › 自己寫的指標、還原股價、週線都照畫面上的樣子' }), finmind: ok('FinMind 的資料只能自己看：線圖換回本站的資料，回測先問再重跑', { test: 'share.spec.mjs › 接了 FinMind：分享圖只放本站自己的資料，回測先問再重跑' }), recap: ok('盤後重點用同一套畫法做成「影片小卡」', { at: '#/recap', hook: 'recap-cards' }), about: ok('資料頁寫了哪些資料會放進去', { at: '#/about', hook: 'about-share' }), english: ok('英文版做出來的圖是英文', { hook: 'share-chart' }) },
     no: [[IN_STOCK, 'search watch'], ['要用 FinMind 的多年資料，只能自己看，不能公開', 'fund season'], ['警示價位是個人的，不會畫進圖裡', 'alerts'], ['一份股票名單做成圖，容易被當成推薦', 'screener'], ['持股是私人的', 'holdings'], ['IEX 規定附上可以按的連結，圖片做不到', 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
-  { id: 'watch', name: '自選清單', open: '#/chart/2330', files: ['watchlistView.js'],
+  { id: 'watch', name: '自選清單', open: '#/chart/2330', files: ['watchlistView.js', 'tapeView.js'],
     links: { holdings: ok('持股可以一次全部加進自選', { test: 'holdings.spec.mjs › 跟其他頁連動：全部加進自選、設警示、點股票看線圖 @phone' }), search: ok('搜尋到的股票，進個股頁就能加入', { hook: 'watch-add' }), chart: ok('點自選打開線圖', { hook: 'watch-row', to: '#/chart/' }), fund: ok('財報頁上面列出自選，可以直接換', { at: '#/fund/2330', hook: 'fund-others', to: '#/fund/' }), season: ok('季節性頁上面列出自選，可以直接換', { at: '#/season/2330', hook: 'season-others', to: '#/season/' }), dca: ok('定期定額頁上面列出自選，可以直接換', { at: '#/dca/2330', hook: 'dca-others', to: '#/dca/' }),
       alerts: ok('一個警示可以檢查整份自選', { at: '#/alerts', do: [['select', 'alert-kind', 'field'], ['check', 'alert-watch']], hook: 'alert-watch' }), screener: ok('選股可以只看自選', { at: '#/screener', hook: 'screen-only-watch' }),
       paper: ok('模擬交易可以只跑自選', { at: '#/paper', do: [['select', 'set-universe', 'watchlist']], hook: 'set-universe' }),

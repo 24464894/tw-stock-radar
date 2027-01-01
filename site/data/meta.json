@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-31",
- "generated_at": "2027-01-01T22:45:44+08:00",
+ "generated_at": "2027-01-01T23:36:04+08:00",
  "stock_count": 2378,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -184,31 +184,24 @@
    "date": "2026-12-31"
   },
   "tpex_quotes": {
-   "ok": true,
-   "rows": 988,
-   "date": "2026-12-31",
-   "change_up_down": [
-    516,
-    381
-   ]
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/aftertrading/DAILY_CLOSE_quotes/stk_quote_result.php?l=zh-tw&o=data: HTTP Error 403: Forbidden"
   },
   "tpex_margin": {
-   "ok": true,
-   "rows": 931,
-   "date": "2026-12-31"
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/margin_trading/margin_balance/margin_bal_result.php?l=zh-tw&o=data: HTTP Error 403: Forbidden"
   },
   "tpex_insti": {
-   "ok": true,
-   "rows": 875,
-   "date": "2026-12-31"
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/3insti/DAILY_TradE/3itrade_hedge_result.php?l=zh-tw&se=EW&t=D&o=data: HTTP Error 403: Forbidden"
   },
   "twse_val": {
    "ok": true,
    "rows": 1091
   },
   "tpex_val": {
-   "ok": true,
-   "rows": 903
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/aftertrading/peratio_analysis/pera_result.php?l=zh-tw&o=data: HTTP Error 403: Forbidden"
   },
   "fx_cbc": {
    "ok": true,
@@ -260,40 +253,40 @@
    "date": "2026-12-31"
   },
   "sbl_tpex": {
-   "ok": true,
-   "rows": 942
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/margin_trading/margin_sbl/margin_sbl_result.php?l=zh-tw&o=data: HTTP Error 403: Forbidden"
   },
   "brokers": {
-   "ok": true,
-   "rows": 30
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/most_active/active_BROKER_vol/rt_brk_result.php?l=zh-tw&o=data: HTTP Error 403: Forbidden"
   },
   "exdiv_twse": {
    "ok": true,
    "rows": 22
   },
   "exdiv_tpex": {
-   "ok": true,
-   "rows": 23
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/exright/preAnnounce/prepost_result.php?l=zh-tw&o=data: HTTP Error 403: Forbidden"
   },
   "exright_tpex": {
-   "ok": true,
-   "rows": 6
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/stock/exright/dailyquo/exDailyQ_result.php?l=zh-tw&o=data: HTTP Error 403: Forbidden"
   },
   "punish_twse": {
    "ok": true,
    "rows": 5
   },
   "punish_tpex": {
-   "ok": true,
-   "rows": 9
+   "ok": false,
+   "error": "下載失敗 https://www.tpex.org.tw/web/bulletin/disposal_information/disposal_information_result.php?l=zh-tw&o=data: HTTP Error 403: Forbidden"
   },
   "agm_twse": {
    "ok": true,
-   "rows": 1155
+   "rows": 8
   },
   "agm_tpex": {
    "ok": true,
-   "rows": 977
+   "rows": 2
   },
   "news_twse": {
    "ok": true,

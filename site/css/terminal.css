@@ -35,9 +35,9 @@
 /* ---------- 行情帶：自選和成交值最大的股票 ---------- */
 /* 裡面的 .tape-track 由 ui/tapeView.js 往左移。一組 (.tape-set) 的寬度要包含最後面的縫，接起來才剛好 */
 .tape { display: flex; align-items: stretch; margin-top: 2px; min-height: 36px; background: var(--surface); }
-.tape-view { flex: 1; min-width: 0; padding: var(--gap-1) 0; overflow: hidden; overflow: clip; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.tape-view { display: flex; flex: 1; min-width: 0; padding: var(--gap-1) 0; overflow: hidden; overflow: clip; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
 .tape-view.dragging, .tape-view.dragging a { cursor: grabbing; }
-.tape-track { position: relative; display: flex; width: max-content; }
+.tape-track { position: relative; flex: none; display: flex; width: max-content; }
 .tape-set { flex: none; display: flex; gap: var(--gap-1); padding-right: var(--gap-1); }
 .tape-toggle { flex: none; display: grid; place-items: center; width: 34px; padding: 0; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); } .tape-toggle:hover { color: var(--text); background: var(--surface-3); }
 .tape-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

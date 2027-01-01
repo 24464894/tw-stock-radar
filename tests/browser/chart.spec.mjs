@@ -1,5 +1,5 @@
 // 個股線圖：週期、指標、比較、畫線、多圖、回放、版面、匯出、完整歷史。
-import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind, clearOfText, candlesAt, dragChart } from './helpers.mjs';
+import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind, clearOfText, candleTop, dragChart } from './helpers.mjs';
 
 const canvas = (page, n = 0) => hook(page, 'chart-canvas').nth(n);
 const has = (page, name, word) => expect(cell(page)).toHaveAttribute(`data-${name}`, new RegExp(`(^| )${word}( |$)`));
@@ -396,12 +396,12 @@ test('滑鼠滾輪縮放、拖曳、十字線', async ({ page }) => {
 
 const auto = (page, n = 0) => hook(cell(page, n), 'chart-auto');
 /** K 棒跟原本比，上下移了多少 px */
-const movedBy = (page, was, by, n = 0) => expect.poll(async () => Math.abs(await candlesAt(canvas(page, n)) - was - by)).toBeLessThan(3);
+const movedBy = (page, was, by, n = 0) => expect.poll(async () => Math.abs(await candleTop(canvas(page, n)) - was - by)).toBeLessThan(3);
 
 test('線圖上下也能拖：K 棒跟著滑鼠走，按「自動」回到原位', async ({ page }) => {
   await openChart(page, '2330');
   await painted(canvas(page), 8);
-  const was = await candlesAt(canvas(page));
+  const was = await candleTop(canvas(page));
   await expect(auto(page)).toBeHidden();
   await dragChart(page, canvas(page), [0.5, 0.3], [0, 76]);          // 前 6 px 是手晃的範圍
   await movedBy(page, was, 70);
@@ -427,7 +427,7 @@ test('線圖上下也能拖：K 棒跟著滑鼠走，按「自動」回到原位
 test('左右拖的時候手晃一下，K 棒不會上下跑', async ({ page }) => {
   await openChart(page, '2330');
   const from = await cell(page).getAttribute('data-from');
-  await dragChart(page, canvas(page), [0.3, 0.3], [260, 18]);
+  await dragChart(page, canvas(page), [0.8, 0.3], [-260, 18]);
   await expect(cell(page)).not.toHaveAttribute('data-from', from);
   await expect(auto(page)).toBeHidden();
   const b = await canvas(page).boundingBox();                                       // 從下面的指標拖，只會左右動
@@ -441,9 +441,9 @@ test('每一種座標和線圖類型都能上下拖，換座標後還是有圖',
   for (const [type, scale] of [['candle', 'log'], ['candle', 'pct'], ['heikin', 'linear'], ['bar', 'linear'], ['renko', 'linear'], ['break', 'log']]) {
     await hook(page, 'chart-type').selectOption(type); await hook(page, 'chart-scale').selectOption(scale);
     await expect(cell(page)).toHaveAttribute('data-type', type); await expect(cell(page)).toHaveAttribute('data-scale', scale);
-    if (await auto(page).isVisible()) await auto(page).click();
+    await expect(async () => { if (await auto(page).isVisible()) await auto(page).click({ timeout: 500 }); await expect(auto(page)).toBeHidden({ timeout: 300 }); }).toPass();
     await painted(canvas(page));
-    const was = await candlesAt(canvas(page));
+    const was = await candleTop(canvas(page));
     await dragChart(page, canvas(page), [0.5, 0.3], [0, 46]);
     await movedBy(page, was, 40);
   }
@@ -479,7 +479,7 @@ test('手機上用手指上下拖線圖，按「自動」回到原位 @phone', a
   test.skip(!isMobile, '只在手機尺寸測');
   await openChart(page, '2330');
   await canvas(page).scrollIntoViewIfNeeded(); await painted(canvas(page), 8);
-  const was = await candlesAt(canvas(page)), b = await canvas(page).boundingBox(), cdp = await page.context().newCDPSession(page);
+  const was = await candleTop(canvas(page)), b = await canvas(page).boundingBox(), cdp = await page.context().newCDPSession(page);
   const x = b.x + b.width * 0.5, y = b.y + b.height * 0.25, touch = (type, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }] });
   await touch('touchStart', 0); for (let i = 1; i <= 8; i++) await touch('touchMove', i * 7); await touch('touchEnd');
   await movedBy(page, was, 50);

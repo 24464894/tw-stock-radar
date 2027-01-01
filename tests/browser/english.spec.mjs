@@ -38,6 +38,19 @@ test('英文版：打開選單和對話框也沒有中文', async ({ page }) => 
   expect(options.filter(t => /[\u3400-\u9fff]/.test(t))).toEqual([]);
 });
 
+test('英文版：兩句話接在一起時中間有空格', async ({ page }) => {
+  ONCE();
+  const joined = async (at, where) => expect((await where.innerText()).match(/[a-z0-9)]\.[A-Z][a-z]+/g), at).toBeNull();
+  await open(page, '#/strategy');
+  await hook(page, 'set-universe').selectOption('single');
+  await hook(page, 'set-code').fill('2330');
+  await expect(hook(page, 'set-range')).toContainText('To pick earlier dates');
+  await joined('可以選的資料', hook(page, 'set-range'));
+  await hook(page, 'run-backtest').click();
+  await expect(hook(page, 'bt-result')).toContainText('Connect your FinMind token', { timeout: 20000 });
+  await joined('回測結果', hook(page, 'bt-result'));
+});
+
 test('英文版：管理頁和連動表沒有中文', async ({ page }) => {
   ONCE();
   await page.route('**/data/release.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ sha: 'abcdef1234567', at: '2026-12-23T12:00:00Z', run: 'https://github.com/x/y/actions/runs/1' }) }));

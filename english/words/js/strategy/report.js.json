@@ -67,7 +67,7 @@
  "開始日之前的資料只拿來算指標，不會有買賣。": "Data before the start date is used only to calculate indicators, with no trades. ",
  "{0}結束日之後的資料完全沒有用到，結束時還沒賣的用當天收盤價估。": "{0}Nothing after the end date is used, and positions still open then are valued at that day's close.",
  "同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。": "Adjusting settings over and over on the same history, or picking only flattering periods, easily gives rules that just happen to fit the past.",
- "接上你的 FinMind token，就能用多年資料回測這一檔。": "Connect your FinMind token to backtest this stock over many years.",
+ "接上你的 FinMind token，就能用多年資料回測這一檔。": " Connect your FinMind token to backtest this stock over many years.",
  "回測季報條件要選單一股票，並接上你的 FinMind token。": "To backtest quarterly conditions, pick a single stock and connect your FinMind token.",
  "手續費 {0}%，每次買賣都收，沒有算最低收費；再加上滑價。沒有證交稅。賣出時美國證管會和 FINRA 收的零頭、台灣的海外所得稅都沒有算。": "Commission is {0}% on every buy and sell, with no minimum charge, plus slippage. There's no transaction tax. The few cents that the SEC and FINRA charge on sales, and Taiwan's tax on overseas income, aren't counted.",
  "拆股已經還原，股利沒有，所以報酬會比真的低一點，除息當天的下跌也可能觸發停損。": "Prices are adjusted for splits but not dividends, so returns look a little lower than they really were, and the drop on an ex-dividend day may trigger a stop.",

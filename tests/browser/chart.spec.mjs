@@ -455,6 +455,7 @@ test('每一種座標和線圖類型都能上下拖，換座標後還是有圖',
 
 test('上下拖過以後：畫的線、警示的價位跟著走，多張圖各拖各的', async ({ page }) => {
   await openChart(page, '2330');
+  await hook(page, 'draw-magnet').click();                                          // 關掉磁鐵，線才會剛好在點的地方
   await hook(page, 'tool-hline').click(); await tap(page, 0.4, 0.3);
   await expect(cell(page)).toHaveAttribute('data-shapes', '1');
   await page.keyboard.press('Escape');

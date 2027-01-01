@@ -1,0 +1,31 @@
+name: tmp-shots
+on:
+  push:
+    branches: [claude/chart-vertical-pan-8l2a1l]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: |
+          git worktree add ../before origin/main
+          for d in . ../before; do (cd $d && python3 -m fetcher.bundle && python3 -m fetcher.iex.build site/data/us && python -m english.build) & done; wait
+          python -m tests.browser.make_data tests/browser/.data
+      - working-directory: tests/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          sudo apt-get install -y -qq fonts-noto-cjk
+          R=$GITHUB_WORKSPACE
+          WHEN=before SITE=$R/../before/site DATA=$R/../before/site/data npx playwright test zz-shots --retries=0 || true
+          WHEN=after DATA=$R/site/data npx playwright test zz-shots --retries=0 || true
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: tests/browser/shots, retention-days: 3 }

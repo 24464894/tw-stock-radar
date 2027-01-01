@@ -758,7 +758,7 @@ export class KChart {
           drag.sep.height = Math.max(48, Math.min(this.h * 0.6, drag.h + drag.y - y));
         } else if (drag?.axis) {      // 拖價格軸：拉高或壓扁主圖
           const k = Math.exp((y - drag.y) / 160);
-          if (drag.range) this.range = stretch(drag.range, k, ...this._span(this.mainPane(), ...this.visibleRange())); else this.yZoom = Math.max(0.2, Math.min(8, drag.z * k));
+          if (drag.range) { const m = this.mainPane(); if (m?.sc) this.range = stretch(drag.range, k, ...this._span(m, ...this.visibleRange())); } else this.yZoom = Math.max(0.2, Math.min(8, drag.z * k));
         } else if (drag) this._pan(drag, x, y); else if (this.overlay?.move(this, x, y, e)) { /* 畫線工具接手 */ }
         c.style.cursor = drag ? '' : this._sepAt(y) && x < this.plotRight ? 'row-resize' : x > this.plotRight ? 'ns-resize' : this.overlay?.cursor || '';
         this.hover = { x, y };
@@ -851,13 +851,13 @@ export class KChart {
   _hold(x, y) { const m = this.mainPane(); return { x, y, end: this.end, upDown: Boolean(this.free && m?.sc && this.bars.length && y < m.bottom), range: null }; }
   _pan(drag, x, y) {
     this.end = drag.end + (drag.x - x) / this.spacing;
-    if (!drag.upDown) return;
+    const m = this.mainPane();
+    if (!drag.upDown || !m?.sc) return;      // 拖到一半資料換了、還沒重畫
     if (!drag.range) {             // 還沒開始上下拖：只是左右拖的時候晃到就不算
       const over = upDown(x - drag.x, y - drag.y);
       if (!over) return;
       drag.range = this._grab(); drag.y = y - over;
     }
-    const m = this.mainPane();
     this.range = shift(drag.range, y - drag.y, m.sc.bot - m.top);
   }
 

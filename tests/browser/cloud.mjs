@@ -9,7 +9,8 @@ const NOW = '2026-12-23T04:00:00+00:00';
 export class Cloud {
   constructor() {
     this.users = []; this.calls = []; this.mail = { on: false };
-    this.t = { profiles: [], watchlists: [], saved_screens: [], user_docs: [], strategies: [], strategy_versions: [], shared: [], reports: [] };
+    this.t = { profiles: [], watchlists: [], saved_screens: [], user_docs: [], strategies: [], strategy_versions: [], shared: [], reports: [], uses: [] };
+    this.ranking = true;          // false：站長還沒執行 010_shared_ranking.sql
   }
   addUser(email, password, { role = 'user', name = null } = {}) {
     const id = uuid();
@@ -111,6 +112,14 @@ export class Cloud {
       mail_set: () => { this.mail.on = a.p_on; },
       mail_confirm: () => a.p_token.startsWith('1'), mail_off: () => a.p_token.startsWith('1'),
       list_shared_strategies: () => T.shared.filter(s => s.status === 'public' && !off(s) && (!a.search || s.name.includes(a.search))).map(pub),
+      ...(this.ranking && {
+        list_shared_ranked: () => {
+          const users = s => T.uses.filter(u => u.shared_id === s.id && !off(u)).length, at = s => s.published_at || s.updated_at;
+          return T.shared.filter(s => s.status === 'public' && !off(s) && (!a.search || s.name.includes(a.search))).map(s => ({ ...pub(s), published_at: at(s), users: users(s), counted_since: '2026-12-20T04:00:00+00:00' }))
+            .sort((x, y) => (a.sort === 'used' ? y.users - x.users : 0) || (at(x) < at(y) ? 1 : at(x) > at(y) ? -1 : 0)).slice((a.page || 0) * 30, ((a.page || 0) + 1) * 30);
+        },
+        use_shared_strategy: () => { need(uid); const s = T.shared.find(x => x.id === a.target); if (s && s.user_id !== uid && !T.uses.some(u => u.shared_id === s.id && u.user_id === uid)) T.uses.push({ shared_id: s.id, user_id: uid }); },
+      }),
       get_shared_strategy: () => T.shared.filter(s => s.id === a.target && ((s.status === 'public' && !off(s)) || admin)).map(pub),
       my_shared_strategies: () => T.shared.filter(s => s.user_id === uid).map(s => ({ ...s })),
       publish_strategy: () => {

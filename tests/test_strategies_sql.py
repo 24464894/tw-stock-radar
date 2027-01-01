@@ -188,6 +188,53 @@ class StrategiesSqlTest(Base):
         self.assertEqual([count(""), count("null, 1"), count("null, -5"), count("'kd'"), count("'0%_測'"), count("'%'"), count("'沒有'")],
                          ["30", "1", "30", "1", "30", "30", "0"])
 
+    # ------------------------------------------------------------ 排行
+
+    def test_ranking_counts_people_once(self):
+        """人數：一人一次，作者和沒登入的不算，停用或隱藏的扣掉；誰用過什麼讀不到。重跑不會歸零"""
+        mig = ROOT / "supabase/migrations/010_shared_ranking.sql"
+        old, mid, new = (self.share(self.a, self.add(self.a, n)) for n in ("舊", "中", "新"))
+        for i, x in enumerate((old, mid, new)):
+            self.admin_sql(f"update public.shared_strategies set published_at = '2026-12-0{i + 1}' where id = '{x}'")
+        order = lambda sort, who=None: self.ok(who, f"select string_agg(name || users, ' ') from public.list_shared_ranked(null, 0, '{sort}')", role="authenticated" if who else "anon")  # noqa: E731
+        use = lambda who, x: self.ok(who, f"select public.use_shared_strategy('{x}')")  # noqa: E731
+        self.assertEqual((order("new"), order("used"), order("亂打")), ("新0 中0 舊0",) * 3)      # 都沒有人用：新的在前面
+        for _ in range(3):
+            use(self.b, old)
+        use(self.boss, old); use(self.b, mid); use(self.a, new); use(self.a, old)            # 作者自己不算
+        use(self.b, "00000000-0000-4000-8000-000000000000")                                    # 不存在的不報錯
+        self.assertIn("permission denied", self.fails(None, f"select public.use_shared_strategy('{new}')", role="anon"))
+        self.assertEqual((order("used"), order("new")), ("舊2 中1 新0", "新0 中1 舊2"))
+        since = self.admin_sql("select since from public.shared_uses_since")
+        for path in (mig, ROOT / "supabase/strategies.sql", mig):
+            self.sql_file(path)
+        self.assertEqual((order("used"), self.admin_sql("select since from public.shared_uses_since")), ("舊2 中1 新0", since))
+        for who, role in ((None, "anon"), (self.a, "authenticated"), (self.boss, "authenticated")):
+            for table in ("shared_uses", "shared_uses_since"):
+                self.assertIn("permission denied", self.fails(who, f"select * from public.{table}", role=role))
+        self.assertIn("permission denied", self.fails(self.b, f"insert into public.shared_uses (shared_id, user_id) values ('{new}', '{self.a}')"))
+        row = self.ok(None, "select row_to_json(t) from public.list_shared_ranked('舊') t", role="anon")
+        self.assertEqual(len(row.splitlines()), 1)
+        for leak in ("a@example.com", self.a, self.b, self.boss):
+            self.assertNotIn(leak, row)
+        # 隱藏灌人數的帳號，人數就扣回來；他自己也不能再記
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.b}']::uuid[], true)")
+        use(self.b, new)
+        self.assertEqual(order("used"), "舊1 新0 中0")
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.b}']::uuid[], false)")
+        self.assertEqual(order("used"), "舊2 中1 新0")
+        # 更新內容不會跑到「最新」的最前面；下架、作者隱藏的不在任何排行裡
+        self.ok(self.a, f"select public.publish_strategy((select strategy_id from public.my_shared_strategies() where id = '{old}'), '改過')")
+        self.assertEqual(order("new"), "新0 中1 舊2")
+        self.ok(self.boss, f"select public.admin_set_shared_removed('{old}', true, 'x')")
+        use(self.boss, old)
+        self.assertEqual((order("used"), order("new")), ("中1 新0", "新0 中1"))
+        self.assertEqual(self.admin_sql("select count(*) from public.shared_uses"), "3")
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}']::uuid[], true)")
+        self.assertEqual((order("used"), order("new")), ("", ""))
+        self.ok(self.b, "select public.delete_my_account()")
+        self.assertEqual(self.admin_sql("select count(*) from public.shared_uses"), "1")
+
     # ------------------------------------------------------------ 檢舉、下架
 
     def test_report_and_takedown(self):

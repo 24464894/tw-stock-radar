@@ -34,8 +34,37 @@ jobs:
     uses: ./.github/workflows/tests.yml
     with:
       ref: ${{ needs.pick.outputs.sha }}
+  # 公開策略的回測排行 (ranker/rank.mjs)。會員寫的程式只在沒有網路的容器裡跑；這個工作沒有任何密碼，也不能改 repo 或發佈。
+  # 跟測試同時跑。算不出來也不擋發佈，那一版的網頁會說還沒算好
+  ranks:
+    needs: pick
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python3 -m fetcher.bundle
+      - run: docker pull --quiet node:22-slim
+      - run: node ranker/rank.mjs ranks.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ranks
+          path: ranks.json
+          retention-days: 3
   deploy:
-    needs: [pick, test]
+    needs: [pick, test, ranks]
+    # 測試一定要過；排行失敗沒關係
+    if: ${{ !cancelled() && needs.pick.result == 'success' && needs.test.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -49,6 +78,12 @@ jobs:
       # 美股頁的檔案也是，從 us-data/ 重新產生。做不出來只影響美股頁，不擋其他頁
       - run: python3 -m fetcher.iex.build site/data/us
         continue-on-error: true
+      # 公開策略的排行。沒有算出來就不放，不擋其他頁
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ranks
+          path: site/data
       # 英文版：從中文版和 english/ 的英文產生 site/en/
       - run: python3 -m english.build
       # 管理頁的連動表會顯示這一版的檢查結果。走到這裡代表 test 全部通過

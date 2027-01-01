@@ -120,6 +120,17 @@ GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 2
 - 管理員不能在後台停用、隱藏、降級或刪除自己，避免把自己鎖在外面。
 - `site/vendor/supabase.js` 是 [supabase-js](https://github.com/supabase/supabase-js) 2.121.0（MIT 授權），直接放在 repo 裡，不依賴 CDN。
 
+## 公開策略的排行
+
+公開策略有三種排法，公開指標只有前兩種：
+
+- **最新**：照第一次公開的時間。更新內容不會跑到最前面。
+- **最多人用**：有幾個會員複製或加到 K 線圖。一人一次，作者自己不算；停用或隱藏的會員不算，所以灌人數的帳號隱藏掉，人數就扣回來。2027-01-02 以前就開好的資料庫，要先跑 [`010_shared_ranking.sql`](supabase/migrations/010_shared_ranking.sql)，還沒跑之前只是沒有這一種。誰用過什麼，會員和作者都讀不到。
+- **回測表現**：每次發佈前 `pages.yml` 的 `ranks` 工作執行 `ranker/rank.mjs`，寫出 `data/ranks.json`（不存進 git）。每個策略都用同一段時間、全部上市股票、同樣的本金和成本，每一檔分開跑再平均，規則在 `site/js/strategy/ranks.js`。
+  - 會員的程式一律在沒有網路的 Docker 容器裡跑（跟警示寄信同一個 `mailer/box.mjs`），這個工作也沒有任何密碼。容器只回傳買賣，價格會檢查，損益重新算。
+  - 偷看後面股價的不排名次：把後面的資料拿掉再跑一次，前面的買賣如果不一樣就是偷看。買賣太少、幾乎沒進場的也不排。
+  - 一個 Pine 策略大約 20 秒，全部最多跑 8 分鐘。跑不完的那次先不排，每天換順序。算不出來不會擋到發佈。
+
 ## 警示寄信
 
 每晚資料更新完，`alert-mail` 會把符合的警示寄給有打開寄信的會員。**沒設定 Secrets 之前什麼都不做**，網站上也不會出現開關。
@@ -316,7 +327,8 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   bundle.py         把全部歷史打包成 history.json 給回測用
   english_names.py  公司和 ETF 的官方英文名稱（英文版用）
 english/            英文版：build.py（產生 site/en/）、words/（中文對英文）、files/（英文版專用的檔案）
-mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）
+mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）、scan.mjs / box.mjs（在隔離的容器裡跑會員的程式）
+ranker/             公開策略的回測排行：rank.mjs（發佈前跑，用 mailer/ 的容器）
 site/               網站（直接發佈這個資料夾）
   index.html
   css/theme.css     全部的顏色、字級、間距、圓角；其他 css 只用變數
@@ -328,7 +340,7 @@ site/               網站（直接發佈這個資料夾）
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、
                     worker.js / runner.js（背景執行與時間限制）、editing.js（編輯中的策略）、report.js（執行和結果整理）、
-                    alertScan.js（策略警示）、fromScreen.js（選股條件換成策略）、handoff.js（從別頁帶東西過來）、reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
+                    alertScan.js（策略警示）、fromScreen.js（選股條件換成策略）、handoff.js（從別頁帶東西過來）、reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）、ranks.js（回測排行）
   js/indicator/     自己寫的指標：examples.js（範例）、editing.js（編輯）、live.js（在隔離區算）、clean.js（檢查結果）、build.js（換成線圖要畫的）、list.js（存好的清單）、key.js
   js/strategy/pine/ Pine Script：lint.js（檢查與錯誤說明）、sandbox.js（隔離區）、guest.js（隔離區裡執行 PineTS）、
                     market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、examples.js

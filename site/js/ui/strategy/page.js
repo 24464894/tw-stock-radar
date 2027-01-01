@@ -17,7 +17,7 @@ export function renderStrategy(root, env) {
       <div id="st-mine-page"></div><div id="st-public-page"></div></div>`;
     mine = root.querySelector('#st-mine-page'); pub = root.querySelector('#st-public-page');
   }
-  const { tab, id, edit, kind } = parseStrategyRoute(location.hash), isMine = tab === 'mine';
+  const { tab, id, edit, kind, sort } = parseStrategyRoute(location.hash), isMine = tab === 'mine';
   const head = k => root.querySelectorAll('[data-head]').forEach(el => { el.hidden = el.dataset.head !== k; });
   head(kind || 'strategy');
   mine.hidden = !isMine; pub.hidden = isMine;
@@ -34,8 +34,10 @@ export function renderStrategy(root, env) {
   if (id) {
     return renderDetail(pub, env, id, item => {
       renderEditor(mine, env);
-      if (openCopy(item)) location.hash = '#/strategy';
+      const taken = openCopy(item);
+      if (taken) location.hash = '#/strategy';
+      return taken;
     }, k => { head(k); markNav(strategyNav({ tab, kind: k })); });
   }
-  return renderBrowse(pub, kind);
+  return renderBrowse(pub, kind, sort, env.base);
 }

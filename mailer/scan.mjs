@@ -22,8 +22,8 @@ export const command = name => ['docker', 'run', '--rm', '-i', '--pull=never', `
   '--user=65534:65534', '--memory=2g', '--memory-swap=2g', '--cpus=1', '--pids-limit=64', '--ipc=none', '--log-driver=none',
   '-v', `${ROOT}site:/app/site:ro`, '-v', `${ROOT}mailer/box.mjs:/app/mailer/box.mjs:ro`, '-w', '/app', '--entrypoint=node', IMAGE, '--max-old-space-size=1600', '/app/mailer/box.mjs'];
 
-/** 跑一個，回傳它說的東西；逾時、當掉、太長都是 null。make 測試時可以換掉 */
-export function runBox(job, { limit = ONE, make = command } = {}) {
+/** 跑一個，回傳它說的東西；逾時、當掉、太長都是 null。make 測試時可以換掉，most 是最多收幾個字 */
+export function runBox(job, { limit = ONE, make = command, most = MOST } = {}) {
   return new Promise(resolve => {
     const name = `alert-${randomBytes(8).toString('hex')}`, [cmd, ...args] = make(name);
     const env = { PATH: process.env.PATH, HOME: process.env.HOME };
@@ -35,7 +35,7 @@ export function runBox(job, { limit = ONE, make = command } = {}) {
       child.kill('SIGKILL');
     };
     const timer = setTimeout(stop, limit);
-    child.stdout.on('data', b => { out += b; if (out.length > MOST) stop(); });
+    child.stdout.on('data', b => { out += b; if (out.length > most) stop(); });
     child.stdin.on('error', () => {});
     child.on('error', () => { clearTimeout(timer); resolve(null); });
     child.on('close', code => { clearTimeout(timer); if (over || code !== 0) { resolve(null); return; } try { resolve(JSON.parse(out)); } catch { resolve(null); } });

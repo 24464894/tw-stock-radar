@@ -40,12 +40,14 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
  *   #/strategy               我的策略      { tab: 'mine' }。#/strategy?edit=<編號> 直接打開那一個，多一個 edit
  *   #/strategy/public        公開策略清單   { tab: 'public', id: null, kind: 'strategy' }
  *   #/indicators             公開指標清單   { tab: 'public', id: null, kind: 'indicator' }
+ *                           兩個清單都可以加 ?sort=used 最多人用、?sort=test 回測表現，多一個 sort
  *   #/strategy/public/<編號>  一個公開的策略或指標 { tab: 'public', id }，讀到內容才知道是哪一種
  *   #/strategy/review        管理員處理檢舉 { tab: 'review' }
  */
 export function parseStrategyRoute(hash) {
-  const [path, query] = hash.split('?'), [, , sub, id] = path.split('/'), edit = new URLSearchParams(query || '').get('edit');
-  if (path.startsWith('#/indicators')) return { tab: 'public', id: null, kind: 'indicator' };
+  const [path, query] = hash.split('?'), [, , sub, id] = path.split('/'), q = new URLSearchParams(query || ''), edit = q.get('edit'), sort = ['used', 'test'].includes(q.get('sort')) && { sort: q.get('sort') };
+  if (path.startsWith('#/indicators')) return { tab: 'public', id: null, kind: 'indicator', ...sort };
   if (sub === 'review') return { tab: 'review' };
-  return sub === 'public' ? { tab: 'public', id: id && UUID.test(id) ? id : null, kind: 'strategy' } : { tab: 'mine', ...(edit && { edit }) };
+  if (sub === 'public' && id && UUID.test(id)) return { tab: 'public', id, kind: 'strategy' };
+  return sub === 'public' ? { tab: 'public', id: null, kind: 'strategy', ...sort } : { tab: 'mine', ...(edit && { edit }) };
 }

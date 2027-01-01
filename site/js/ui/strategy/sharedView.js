@@ -1,11 +1,13 @@
 // 公開策略的畫面：清單、單一策略、作者的「公開」面板、管理員處理檢舉。
 // 名稱、說明、作者、策略內容都是別人寫的，放進網頁前一律用 esc() 處理，網址也不會變成可以點的連結。
-import { esc } from '../html.js';
+import { esc, cls as tone } from '../html.js';
+import { num, numPct as pct } from '../../format.js';
 import * as account from '../../account.js';
 import { highlight } from './editor.js';
 import { createRunPanel } from './runPanel.js';
 import { isPine } from '../../strategy/compileAny.js';
 import * as api from '../../strategy/shared.js';
+import { MIN_TRADES, MIN_USED, facts } from '../../strategy/ranks.js';
 import { isIndicator, adopt } from '../../indicator/list.js';
 
 const day = t => new Date(t).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -16,30 +18,72 @@ let turn = 0;
 
 // ---------------------------------------------------------------- 清單
 
-let search = '', page = 0, last = null;
+let search = '', page = 0, last = null, lastSort = 'new';
+const SORT = { new: '最新', used: '最多人用', test: '回測表現' };
+/** 清單的網址。沒說哪一種排法，就回到剛剛看的那一種 */
+const listHref = (kind, sort = kind === last ? lastSort : 'new') => `${kind === 'indicator' ? '#/indicators' : '#/strategy/public'}${sort === 'new' ? '' : `?sort=${sort}`}`;
+// 回測排行裡沒有名次的原因
+const BAD = { few: `賣掉的不到 ${MIN_TRADES} 筆，太少了`, idle: `大部分時間沒有進場（資金平均用不到 ${MIN_USED}%）`, ahead: '程式用到還沒發生的股價，數字不真實', error: '照排行的設定跑不出來', slow: '算太久，停下來了', edited: '作者剛改過，下次更新資料時重算', wait: '還沒算到，下次更新資料時會算' };
 // 還沒有人公開時，說怎麼讓自己的出現在這裡
 const EMPTY = {
   strategy: '還沒有人公開策略。登入後寫好自己的策略並儲存，按「公開」就會出現在這裡。<a href="#/strategy">寫策略</a>',
   indicator: '還沒有人公開指標。登入後在線圖旁邊寫好指標並儲存，按「更多」、「到策略頁」，再按「公開」，就會出現在這裡。<a href="#/chart?ind=new" data-hook="shared-write">寫指標</a>',
 };
 
-/** kind：'strategy' 只列策略，'indicator' 只列指標 */
-export async function renderBrowse(root, kind) {
+/** 一張卡片。sort 是 'test' 時多放回測的數字，有名次的寫第幾名 */
+function card(s, sort, place) {
+  const t = sort === 'test' ? s.test : null, cell = (label, value, cls = '') => `<div><dt>${label}</dt><dd class="${cls}">${value}</dd></div>`;
+  return `<a data-hook="shared-card" data-id="${esc(s.id)}" class="card sh-card" href="#/strategy/public/${esc(s.id)}">
+          <h3>${place ? `<span class="sh-place" data-hook="shared-place">${place}</span>` : ''}${esc(s.name)}${s.mine ? '<span class="badge">我的</span>' : ''}</h3>
+          <p>${esc(s.description) || '<span class="muted">作者沒有寫說明</span>'}</p>
+          ${!t ? '' : t.bad ? `<div class="sh-bad" data-hook="shared-bad" data-why="${t.bad}">${BAD[t.bad]}</div>` : `<dl class="sh-nums" data-hook="shared-nums" data-ret="${t.ret}">${cell('平均報酬', pct(t.ret), tone(t.ret))}${cell('最大回落', pct(t.dd))}${cell('賣掉幾筆', num(t.trades, 0))}${cell('資金平均用了', `${num(t.used, 0)}%`)}</dl>`}
+          <small><bdi>${esc(s.author)}</bdi> · ${esc(day(s.published_at ?? s.updated_at))}${s.users ? ` · <span data-hook="shared-users">${s.users.toLocaleString()} 人用過</span>` : ''}</small></a>`;
+}
+/** 這個排法怎麼算的 */
+function explain(sort, { rows, since, ranks }) {
+  if (sort === 'used') return `<p class="muted small" data-hook="sort-note">有幾個會員複製或加到 K 線圖。一個人只算一次，作者自己和沒登入的人不算${since ? `，從 ${esc(day(since))} 開始算` : ''}。${rows.some(s => s.users) ? '' : '現在還沒有人用過，先照發表時間排。'}</p>`;
+  if (sort !== 'test') return '';
+  if (!ranks) return '<p class="muted small" data-hook="sort-note">回測還沒算好，先照發表時間排。</p>';
+  const f = facts(ranks);
+  return `<div class="sh-note" data-hook="sort-note"><p>從 ${f.from} 到 ${f.to}，在全部 ${f.stocks} 檔上市股票和 ETF 上各用 ${f.capital} 元照規則買賣，再平均。同一段時間，每一檔都一直抱著是 <b class="${tone(f.hold)}">${pct(f.hold)}</b>。</p>
+      <details data-hook="sort-how"><summary>怎麼排的、要注意什麼</summary><ul>
+        <li>這是過去的成績，不保證未來，不是推薦，也不是買賣建議。</li>
+        <li>看過這段股價才寫的規則，也可能排在前面。換一段時間再跑一次，比較看得出來。</li>
+        <li>時段、股票、本金、手續費和滑價，每個策略都一樣，不管作者自己怎麼設定。你自己按進去跑，設定不同，數字就會不一樣。</li>
+        <li>賣掉的少於 ${MIN_TRADES} 筆，或資金平均用不到 ${MIN_USED}% 的，不排名次：幾乎沒有買賣，碰巧就會排在前面。</li>
+        <li>每天更新資料後重算。用真正的成交價，股利沒有算進去。上櫃股票的歷史還不夠長，沒有放進來。</li>
+        <li>開盤就鎖漲停的當作買不到，一次最多買當天成交量的 10%。Pine 程式裡寫的借錢放大、用收盤價成交，這裡不算。</li>
+      </ul></details></div>`;
+}
+
+/** kind：'strategy' 只列策略，'indicator' 只列指標。want 是網址上的排法，沒寫就是最新。base 是資料夾網址 */
+export async function renderBrowse(root, kind, want = 'new', base = '') {
   const my = ++turn, ind = kind === 'indicator';
-  if (kind !== last) { last = kind; search = ''; page = 0; }
+  if (kind !== last) { search = ''; page = 0; }
+  if (want !== lastSort) page = 0;
+  last = kind; lastSort = want;
   root.innerHTML = `<div class="note st-note">${ind ? IND_DISCLAIMER : DISCLAIMER}</div>
-    <form class="toolbar sh-search"><input id="sh-q" data-hook="shared-find" maxlength="40" placeholder="搜尋名稱或說明" aria-label="${ind ? '搜尋公開指標' : '搜尋公開策略'}" value="${esc(search)}"><button class="btn">搜尋</button></form>
+    <div class="sh-bar"><form class="toolbar sh-search"><input id="sh-q" data-hook="shared-find" maxlength="40" placeholder="搜尋名稱或說明" aria-label="${ind ? '搜尋公開指標' : '搜尋公開策略'}" value="${esc(search)}"><button class="btn">搜尋</button></form>
+      <nav class="sh-sorts" id="sh-sorts" aria-label="排序"></nav></div>
     <div id="sh-list"><p class="muted">讀取中…</p></div>`;
   root.querySelector('form').onsubmit = e => { e.preventDefault(); search = root.querySelector('#sh-q').value.trim(); page = 0; load(); };
+  /** 現在真的照哪一種排：指標沒有回測，還沒開始算人數時沒有最多人用 */
+  const real = () => (api.sortsOf(kind).includes(want) ? want : 'new');
+  function drawSorts() {
+    const now = real();
+    root.querySelector('#sh-sorts').innerHTML = api.sortsOf(kind).map(k => `<a class="chip-btn${k === now ? ' active' : ''}" data-hook="sort-${k}" href="${listHref(kind, k)}"${k === now ? ' aria-current="true"' : ''}>${SORT[k]}</a>`).join('');
+  }
   async function load() {
     const box = root.querySelector('#sh-list');
     try {
-      const { rows, more, capped } = await api.listKind(kind, search, page);
+      const got = await api.listKind(kind, search, page, { sort: real(), base }), { rows, more, capped } = got;
       if (my !== turn) return;
-      box.innerHTML = rows.length ? `<div class="sh-grid">${rows.map(s => `<a data-hook="shared-card" class="card sh-card" href="#/strategy/public/${esc(s.id)}">
-          <h3>${esc(s.name)}${s.mine ? '<span class="badge">我的</span>' : ''}</h3>
-          <p>${esc(s.description) || '<span class="muted">作者沒有寫說明</span>'}</p>
-          <small><bdi>${esc(s.author)}</bdi> · ${esc(day(s.updated_at))}</small></a>`).join('')}</div>
+      drawSorts();
+      const sort = real(), ranked = (sort === 'test' && Boolean(got.ranks)) || sort === 'used', first = rows.findIndex(s => s.test?.bad);
+      const place = (s, i) => (!ranked || search ? 0 : sort === 'test' ? s.test.place : s.users ? page * api.PAGE + i + 1 : 0);      // 搜尋時只列一部分，不寫第幾名
+      const grid = (list, from) => (list.length ? `<div class="sh-grid">${list.map((s, i) => card(s, ranked ? sort : 'new', place(s, from + i))).join('')}</div>` : '');
+      const split = sort === 'test' && ranked && first >= 0 ? first : rows.length;
+      box.innerHTML = rows.length ? `${explain(sort, got)}${grid(rows.slice(0, split), 0)}${split < rows.length ? `<h3 class="sh-rest" data-hook="shared-rest">沒有排名次的</h3>${grid(rows.slice(split), split)}` : ''}
         <div class="toolbar">${page > 0 ? '<button class="btn" data-go="-1">上一頁</button>' : ''}${more ? '<button class="btn" data-go="1">下一頁</button>' : ''}</div>${capped && !more ? `<p class="muted small">只找了最新公開的 ${capped} 個，要找更早的請用搜尋。</p>` : ''}`
         : `<div class="card" data-hook="shared-empty"><p class="muted">${search ? (ind ? '沒有符合的公開指標。' : '沒有符合的公開策略。') : page ? '沒有更多了。' : EMPTY[kind]}</p></div>`;
       box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { page += +b.dataset.go; load(); });
@@ -47,6 +91,7 @@ export async function renderBrowse(root, kind) {
       if (my === turn) box.innerHTML = `<div class="card"><p class="muted">${esc(api.friendly(err))}</p></div>`;
     }
   }
+  drawSorts();
   await load();
 }
 
@@ -56,7 +101,7 @@ export async function renderBrowse(root, kind) {
 export async function renderDetail(root, env, id, onCopy, onKind) {
   const my = ++turn;
   root.innerHTML = '<div class="card"><p class="muted">讀取中…</p></div>';
-  let back = '<p><a href="#/strategy/public">← 回公開策略</a></p>';
+  let back = `<p><a href="${listHref('strategy')}" data-hook="shared-back">← 回公開策略</a></p>`;
   let s;
   try { s = await api.get(id); } catch (err) {
     if (my === turn) root.innerHTML = `${back}<div class="card"><p class="muted">${esc(api.friendly(err))}</p></div>`;
@@ -65,7 +110,7 @@ export async function renderDetail(root, env, id, onCopy, onKind) {
   if (my !== turn) return;
   if (!s) { root.innerHTML = `${back}<div class="card"><h3>找不到這個策略</h3><p class="muted">作者可能已經取消公開，或被下架了。</p></div>`; return; }
   const c = s.checked, plots = c.ok && isIndicator(s.source), admin = account.isAdmin();
-  if (plots) back = '<p><a href="#/indicators" data-hook="shared-back">← 回公開指標</a></p>';
+  if (plots) back = `<p><a href="${listHref('indicator')}" data-hook="shared-back">← 回公開指標</a></p>`;
   onKind(plots ? 'indicator' : 'strategy');
   root.innerHTML = `${back}
     <div class="card">
@@ -93,10 +138,10 @@ export async function renderDetail(root, env, id, onCopy, onKind) {
     <div id="sh-result"></div>`;
   const $ = q => root.querySelector(q), say = t => { const el = $('#sh-msg'); if (el) el.textContent = t; };      // 等伺服器的時候可能已經換頁
   if (c.ok) { const p = createRunPanel($('#sh-panel'), $('#sh-result'), { getEnv: () => env, getSource: () => s.source, getName: () => `${s.name}（${s.author}）` }); p.setKind(Boolean(c.pine)); p.set(s.settings); }
-  $('#sh-copy').onclick = () => onCopy(api.copyOf(s));
+  $('#sh-copy').onclick = () => { if (onCopy(api.copyOf(s))) api.used(s); };
   // 指標：複製一份成自己的，直接打開線圖看
   if (plots) $('#sh-chart').onclick = async () => {
-    try { location.hash = `#/chart?ind=${encodeURIComponent(await adopt(api.copyOf(s)))}`; } catch (err) { say(err.message); }
+    try { const id = await adopt(api.copyOf(s)); api.used(s); location.hash = `#/chart?ind=${encodeURIComponent(id)}`; } catch (err) { say(err.message); }
   };
   $('#sh-link').onclick = async () => {
     try { await navigator.clipboard.writeText(api.linkOf(s.id)); say('網址已複製'); } catch { say(`網址：${api.linkOf(s.id)}`); }

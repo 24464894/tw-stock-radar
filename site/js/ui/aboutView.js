@@ -77,6 +77,12 @@ export function renderAbout(root, meta) {
             <p class="muted">遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。</p>
             <p><a href="#/chart?ind=new">開始寫指標</a></p>
           </div>
+          <div class="card" data-hook="about-ranks">
+            <h3>公開策略怎麼排行</h3>
+            <p class="muted"><b>最多人用</b>：登入的會員把別人公開的策略或指標複製、加到 K 線圖時，本站記一筆，只用來算人數。作者和別的會員看不到是誰，刪掉帳號就一起刪掉。</p>
+            <p class="muted"><b>回測表現</b>：每個策略都用近半年、全部上市股票和 ETF、同樣的本金和成本去跑，每一檔分開算再平均，每天更新資料後重算。會員寫的程式在沒有網路的隔離區裡跑。這是過去的成績，不保證未來，也不是推薦。</p>
+            <p><a href="#/strategy/public?sort=test">看回測表現排行</a></p>
+          </div>
         </div>
         <div>
           <div class="card" data-hook="about-fin">

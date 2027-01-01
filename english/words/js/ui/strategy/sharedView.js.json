@@ -68,7 +68,6 @@
  "還沒有人公開指標。登入後在線圖旁邊寫好指標並儲存，按「更多」、「到策略頁」，再按「公開」，就會出現在這裡。": "No one has shared an indicator yet. Sign in, write and save one next to the chart, open it on the Strategies page from the More menu, then press Share and it will appear here. ",
  "寫指標": "Write an indicator",
  "搜尋公開指標": "Search shared indicators",
- "只找了最新公開的 {0} 個，要找更早的請用搜尋。": "This only covers the latest {0} shared. Use search to find older ones.",
  "沒有符合的公開指標。": "No shared indicators match.",
  "← 回公開指標": "← Back to shared indicators",
  "這是你公開的策略，要修改請到「我的策略」。": "You shared this. To change it, go to My strategies.",
@@ -102,5 +101,6 @@
  "每天更新資料後重算。用真正的成交價，股利沒有算進去。上櫃股票的歷史還不夠長，沒有放進來。": "Recalculated after each daily data update, using real traded prices without dividends. TPEx stocks aren't included because their history is still too short.",
  "開盤就鎖漲停的當作買不到，一次最多買當天成交量的 10%。Pine 程式裡寫的借錢放大、用收盤價成交，這裡不算。": "Stocks locked limit-up at the open can't be bought, and one order can take at most 10% of the day's volume. Leverage and fills at the closing price written in Pine code are ignored here.",
  "排序": "Sort",
- "沒有排名次的": "Not ranked"
+ "沒有排名次的": "Not ranked",
+ "只列出前 {0} 個，要找其他的請用搜尋。": "Only the first {0} are listed. Use search to find others."
 }

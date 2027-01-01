@@ -84,7 +84,7 @@ export async function renderBrowse(root, kind, want = 'new', base = '') {
       const grid = (list, from) => (list.length ? `<div class="sh-grid">${list.map((s, i) => card(s, ranked ? sort : 'new', place(s, from + i))).join('')}</div>` : '');
       const split = sort === 'test' && ranked && first >= 0 ? first : rows.length;
       box.innerHTML = rows.length ? `${explain(sort, got)}${grid(rows.slice(0, split), 0)}${split < rows.length ? `<h3 class="sh-rest" data-hook="shared-rest">沒有排名次的</h3>${grid(rows.slice(split), split)}` : ''}
-        <div class="toolbar">${page > 0 ? '<button class="btn" data-go="-1">上一頁</button>' : ''}${more ? '<button class="btn" data-go="1">下一頁</button>' : ''}</div>${capped && !more ? `<p class="muted small">只找了最新公開的 ${capped} 個，要找更早的請用搜尋。</p>` : ''}`
+        <div class="toolbar">${page > 0 ? '<button class="btn" data-go="-1">上一頁</button>' : ''}${more ? '<button class="btn" data-go="1">下一頁</button>' : ''}</div>${capped && !more ? `<p class="muted small">只列出前 ${capped} 個，要找其他的請用搜尋。</p>` : ''}`
         : `<div class="card" data-hook="shared-empty"><p class="muted">${search ? (ind ? '沒有符合的公開指標。' : '沒有符合的公開策略。') : page ? '沒有更多了。' : EMPTY[kind]}</p></div>`;
       box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { page += +b.dataset.go; load(); });
     } catch (err) {

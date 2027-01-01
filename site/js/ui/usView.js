@@ -119,8 +119,9 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
     try { const got = await finmindOwn(now.code); if (!still()) return; fm = got ? { state: 'on', got } : { state: 'off' }; } catch (err) { if (!still()) return; fm = { state: 'failed', error: err.message, needsToken: needsToken(err) }; }
     await changed(null);
   };
+  // 線圖外框也有 data-tf、data-src（給測試看的），所以只認按鈕，不然拖完線圖一放開就會重畫、彈回原位
   root.onclick = e => {
-    const s = e.target.closest('[data-sort]'), t = e.target.closest('[data-tf]'), r = e.target.closest('[data-us]'), q = e.target.closest('[data-src]'), p = e.target.closest('[data-span]'), a = e.target.closest('[data-a="studies"]');
+    const s = e.target.closest('[data-sort]'), t = e.target.closest('button[data-tf]'), r = e.target.closest('[data-us]'), q = e.target.closest('button[data-src]'), p = e.target.closest('[data-span]'), a = e.target.closest('[data-a="studies"]');
     if (s) { st.sort = s.dataset.sort; drawList(root, now.code); }
     if (t) { st[st.src === 'iex' ? 'tf' : 'ownTf'] = t.dataset.tf; drawChart(root, at); }
     if (r) location.hash = `#/us/${encodeURIComponent(r.dataset.us)}`;

@@ -1,6 +1,6 @@
 // 美股（試用）：排行、篩選、搜尋、換股票、30 分 K 和日 K，還有條款規定要放的文字。
 import { readFileSync } from 'node:fs';
-import { test, expect, open, hook, painted, isEnglish, candlesAt, dragChart } from './helpers.mjs';
+import { test, expect, open, hook, painted, finmind, isEnglish, candlesAt, dragChart } from './helpers.mjs';
 
 const doc = JSON.parse(readFileSync(new URL('./.data/us/daily.json', import.meta.url), 'utf8'));
 const chg = s => (s.bars[4][3] / s.bars[3][3] - 1) * 100;
@@ -144,4 +144,21 @@ test('美股的線圖也能上下拖，按「自動」回到原位，換日 K �
   await dragChart(page, canvas, [0.5, 0.5], [0, -46]); await moved(-40);
   await hook(page, 'us-tf-day').click(); await expect(box).toHaveAttribute('data-n', '5');
   await expect(auto).toBeHidden();
+});
+
+test('美股的線圖拖完放開滑鼠，不會自己彈回原位', async ({ page }) => {
+  await finmind(page, 'NVDA');
+  await open(page, '#/us/NVDA');
+  const box = hook(page, 'us-canvas'), canvas = box.locator('canvas');
+  for (const src of ['finmind', 'iex']) {
+    await hook(page, `us-src-${src}`).click(); await expect(box).toHaveAttribute('data-src', src); await painted(canvas);
+    const shot = () => canvas.evaluate(c => c.toDataURL());
+    await page.mouse.move(2, 2); await page.waitForTimeout(300); const was = await shot();
+    await canvas.evaluate(c => { c.same = true; });
+    await dragChart(page, canvas, [0.7, 0.4], [-180, 40]);
+    await page.mouse.move(2, 2); await page.waitForTimeout(500);
+    expect(await canvas.evaluate(c => c.same), '還是同一張圖').toBe(true);
+    expect(await shot()).not.toBe(was);
+    await expect(hook(box, 'chart-auto')).toBeVisible();
+  }
 });

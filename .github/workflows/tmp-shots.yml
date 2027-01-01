@@ -25,8 +25,9 @@ jobs:
           npx playwright install --with-deps --only-shell chromium
           sudo apt-get install -y -qq fonts-noto-cjk
           R=$GITHUB_WORKSPACE
-          WHEN=before SITE=$R/../before/site DATA=$R/../before/site/data npx playwright test zz-shots --retries=0 --project=desktop --project=phone -g 美股 || true
-          WHEN=after DATA=$R/site/data npx playwright test zz-shots --retries=0 --project=desktop --project=phone -g 美股 || true
+          WHEN=before SITE=$R/../before/site DATA=$R/../before/site/data npx playwright test zz-shots --retries=0 || true
+          npx playwright test us.spec chart.spec adjust.spec share.spec indicator.spec finmind.spec --retries=0 || true
+          WHEN=after DATA=$R/site/data npx playwright test zz-shots --retries=0 || true
       - working-directory: tests/browser
         run: |
           pip -q install pillow

@@ -88,3 +88,19 @@ export async function signIn(page, who = USER, { role = 'user', add = true } = {
   await expect(hook(page, 'account-email')).toHaveText(who.email);
   return id;
 }
+/** 主圖的 K 棒現在畫在多高：漲跌兩種顏色（成交量是半透明的，不算）最上面和最下面的平均，單位是畫面上的 px */
+export const candlesAt = canvas => canvas.evaluate(c => {
+  const css = getComputedStyle(document.documentElement), rgb = n => css.getPropertyValue(n).match(/\d+/g).slice(0, 3).map(Number), want = [rgb('--up-rgb'), rgb('--down-rgb')];
+  const box = c.getBoundingClientRect(), k = c.width / box.width, sub = [...c.parentElement.querySelectorAll('.kchart-legend')].find(l => !l.classList.contains('main'));
+  const w = Math.floor((box.width - 70) * k), h = Math.floor((sub ? sub.offsetTop - 6 : box.height - 26) * k), d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let top = h, bottom = 0;
+  for (let i = 0; i < d.length; i += 4) if (want.some(q => Math.abs(q[0] - d[i]) + Math.abs(q[1] - d[i + 1]) + Math.abs(q[2] - d[i + 2]) < 6)) { const y = Math.floor(i / 4 / w); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+  return (top + bottom) / 2 / k;
+});
+/** 從 (x, y) 拖 (dx, dy) 像素。x、y 是佔寬、高的比例 */
+export async function dragChart(page, canvas, [x, y], [dx, dy]) {
+  const b = await canvas.boundingBox(), px = b.x + b.width * x, py = b.y + b.height * y;
+  await page.mouse.move(px, py); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(px + dx * i / 8, py + dy * i / 8);
+  await page.mouse.up();
+}

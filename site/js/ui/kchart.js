@@ -1,5 +1,6 @@
 // 尋牛 TradeNiu 自製的 K 線圖引擎 (canvas)。
 // 一張 canvas 畫全部分窗，所以時間軸天生對齊；支援十字線、滑鼠滾輪縮放、拖曳平移、觸控、鍵盤左右鍵。
+// free: true 的圖，主圖上下也能拖；拖過以後範圍固定 (priceRange.js)，右下角出現「自動」，按了就回到自己找高低點。
 //
 // 分窗 (pane) 設定：
 //   { key, weight | height, fixed: [min, max], levels: [..], legend(i) => html, series: [...] }
@@ -17,6 +18,7 @@
 //   gap     本站缺資料的日子，在兩根 K 棒中間畫虛線：items: [{ i 缺口後面那一根, text }]
 // 主圖座標 scaleMode：'linear' | 'log' | 'pct'。overlay 是畫線工具 (drawings.js)。
 import { paint, token } from './theme.js';
+import { grab, shift, stretch, keepIn, axis, upDown } from '../priceRange.js';
 
 // 顏色和字型都在 css/theme.css
 const THEME = Object.fromEntries(Object.entries({
@@ -47,7 +49,7 @@ const pctText = (v, base) => { const q = (v / base - 1) * 100; return `${q > 0 ?
 const LINE_STYLES = ['line', 'markers', 'step', 'area', 'hlc', 'baseline'];
 
 export class KChart {
-  constructor(container, { onHover, onView, onPaneResize, ratio } = {}) {
+  constructor(container, { onHover, onView, onPaneResize, ratio, free = false } = {}) {
     this.el = container;
     this.ratio = ratio;      // 放大幾倍畫，平常跟螢幕一樣；分享圖要固定大小
     this.onHover = onHover;
@@ -55,6 +57,8 @@ export class KChart {
     this.onPaneResize = onPaneResize;
     this.scaleMode = 'linear';
     this.yZoom = 1;          // 拖曳價格軸：>1 壓扁、<1 拉高
+    this.free = free;        // 主圖能不能上下拖
+    this.range = null;       // 上下拖過以後固定看的價格範圍，null 是自動
     this.overlay = null;     // 畫線工具：接手滑鼠和觸控 (drawings.js)
     this.drawOverlay = null; // 把畫線工具的圖形畫出來 (drawingsView.js)
     this.syncTime = null;    // 其他圖的十字線停在哪一天
@@ -64,6 +68,13 @@ export class KChart {
     this.legendLayer = document.createElement('div');
     this.legendLayer.className = 'kchart-legends';
     container.append(this.canvas, this.legendLayer);
+    if (free) {
+      this.autoBtn = document.createElement('button');
+      Object.assign(this.autoBtn, { type: 'button', className: 'kchart-auto', hidden: true, textContent: '↕ 自動', title: '上下回到自動的位置。在右邊的價格上點兩下也可以' });
+      this.autoBtn.dataset.hook = 'chart-auto';
+      this.autoBtn.onclick = () => { this.autoRange(); this.draw(); };
+      container.append(this.autoBtn);
+    }
     this.ctx = this.canvas.getContext('2d');
     this.spacing = 9;
     this.end = 0;
@@ -100,7 +111,7 @@ export class KChart {
     const plotW = Math.max(50, (this.w || 800) - AXIS_W);
     this.spacing = Math.max(4, Math.min(26, plotW / Math.min(Math.max(n + 6, this.byPrice ? 16 : 36), 140)));
     this.end = n - 1 + 3;
-    this.yZoom = 1;
+    this.autoRange();
     this.draw();
   }
 
@@ -109,7 +120,7 @@ export class KChart {
     const plotW = Math.max(50, (this.w || 800) - AXIS_W), room = Math.max(1, Math.round(n * 0.02));
     this.spacing = Math.min(40, plotW / (n + room + 0.5));
     this.end = this.bars.length - 1 + room;
-    this.yZoom = 1;
+    this.autoRange();
     this.draw();
   }
 
@@ -117,9 +128,11 @@ export class KChart {
   showRange(from, to) {
     this.spacing = Math.min(40, Math.max(50, (this.w || 800) - AXIS_W) / (to - from + 1));
     this.end = to;
-    this.yZoom = 1;
+    this.autoRange();
     this.draw();
   }
+  /** 上下回到自動：不拉高、不壓扁，也不固定範圍 */
+  autoRange() { this.yZoom = 1; this.range = null; }
   /** 不等下一個畫面，馬上畫好。說明文字換行後會變高，圖要再讓開一次 */
   flush() { for (let i = 0; i < 3; i++) { cancelAnimationFrame(this._raf); this._raf = 0; this._draw(); } }
 
@@ -178,6 +191,7 @@ export class KChart {
     const [from, to] = this.visibleRange();
 
     for (const p of this.panes) this._drawPane(p, from, to);
+    if (this.autoBtn) this.autoBtn.hidden = !this.range && this.yZoom === 1;
     this._drawTimeAxis(from, to);
     this.drawOverlay?.(this);
     this._drawCrosshair();
@@ -188,7 +202,7 @@ export class KChart {
   mainPane() { return this.panes.find(p => p.key === 'main'); }
   /** 主圖：價格 → y、y → 價格 */
   yOf(price) { return this.mainPane()?.sc?.y(price) ?? 0; }
-  priceAt(y) { return this.mainPane()?.sc?.inv(y) ?? 0; }
+  priceAt(y) { const v = this.mainPane()?.sc?.inv(y); return v === undefined ? 0 : Math.max(v, 0.01); }
 
   _scale(p, from, to) {
     let lo = Infinity, hi = -Infinity;
@@ -225,6 +239,8 @@ export class KChart {
     let top = p.top + PAD_TOP + (p.key === 'main' ? this._headroom(p) : 18); const bottom = p.bottom - (p.key === 'main' ? 6 : 4);
     const volBand = p.series.some(s => s.type === 'vol') ? (bottom - top) * 0.2 : 0;
     let bot = bottom - volBand;
+    if (p.key === 'main' && this.range && this.range.log !== (this.scaleMode === 'log')) this.range = null;      // 普通和對數座標的範圍不能互換
+    if (p.key === 'main' && this.range) return this._fixed(p, from, to, { head: top, foot: bot, bottom, volBand });
     if (p.key === 'main') [top, bot] = this._markRoom(p, from, to, lo, hi, top, bot);
     if (p.key === 'main' && this.scaleMode === 'log') {
       const a = Math.log(lo), z = Math.log(hi);
@@ -235,6 +251,21 @@ export class KChart {
     return { lo, hi, top, bot: bottom, priceBot: bot, volBand, base,
       y: v => bot - (v - lo) / (hi - lo) * (bot - top), inv: yy => lo + (bot - yy) / (bot - top) * (hi - lo) };
   }
+
+  /** 畫面上的 K 棒最低和最高到哪裡 */
+  _span(p, from, to) {
+    let lo = Infinity, hi = -Infinity;
+    const src = p.series.find(s => s.type === 'candle')?.bars || this.bars;
+    for (let i = from; i <= to; i++) { lo = Math.min(lo, src[i][3]); hi = Math.max(hi, src[i][2]); }
+    return [lo, hi];
+  }
+  /** 上下拖過的主圖：用固定的範圍，從最上緣畫到最下緣，K 棒可以移到說明文字和成交量的位置 */
+  _fixed(p, from, to, { head, foot, bottom, volBand }) {
+    const top = p.top + PAD_TOP, range = keepIn(this.range, ...this._span(p, from, to)), { y, inv } = axis(range, p.top, bottom);
+    return { lo: inv(bottom), hi: inv(top), top, head, foot, bot: bottom, priceBot: bottom, volBand, base: this.scaleMode === 'pct' ? this._base(from, to) : null, range, y, inv };
+  }
+  /** 現在看到的價格範圍，用來接著拖 */
+  _grab() { const p = this.mainPane(), { sc } = p; return sc.range || grab(sc.inv, p.top, sc.bot, this.scaleMode === 'log'); }
 
   /** K 棒上下的標記也要留位置：上面的不碰到說明文字，下面的不碰到成交量。各最多讓四分之一 */
   _markRoom(p, from, to, lo, hi, top0, bot0) {
@@ -274,9 +305,11 @@ export class KChart {
     // 格線與價格刻度
     const want = Math.max(2, Math.floor((sc.priceBot - sc.top) / 42));
     ctx.fillStyle = THEME.axisText; ctx.textAlign = 'left';
+    let lastY = Infinity;
     const tick = (v, text) => {
       const yy = Math.round(sc.y(v)) + 0.5;
-      if (yy < sc.top - 4 || yy > sc.priceBot + 2) return;
+      if (yy < sc.top - 4 || yy > sc.priceBot + 2 || lastY - yy < 14 || (sc.range && v < 0)) return;      // 股價沒有負的；對數座標上面會擠在一起
+      lastY = yy;
       ctx.strokeStyle = THEME.grid; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(R, yy); ctx.stroke();
       ctx.fillText(text, R + 8, yy);
@@ -520,8 +553,8 @@ export class KChart {
       for (const { i, text } of s.items) {
         if (i <= from || i > to) continue;
         const x = Math.round(this.xOf(i) - this.spacing / 2) + 0.5;
-        ctx.globalAlpha = 0.6; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x, sc.top + 14); ctx.lineTo(x, sc.bot); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-        if (this.spacing >= 3) ctx.fillText(text, x, sc.top + 6);
+        ctx.globalAlpha = 0.6; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x, (sc.head ?? sc.top) + 14); ctx.lineTo(x, sc.bot); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        if (this.spacing >= 3) ctx.fillText(text, x, (sc.head ?? sc.top) + 6);
       }
       return true;
     }
@@ -574,7 +607,7 @@ export class KChart {
       for (const m of s.items) {
         if (m.i < from || m.i > to) continue;
         const b = this.bars[m.i], key = `${m.i}${m.at || m.below}`, k = seen[key] = (seen[key] || 0) + 1, x = this.xOf(m.i);
-        const y = m.at === 'at' ? sc.y(m.y) : m.at === 'top' ? sc.top + 12 * k - 4 : m.at === 'bottom' ? sc.priceBot - 12 * k + 4 : m.below ? sc.y(b[3]) + 12 * k : sc.y(b[2]) - 12 * k;
+        const y = m.at === 'at' ? sc.y(m.y) : m.at === 'top' ? (sc.head ?? sc.top) + 12 * k - 4 : m.at === 'bottom' ? (sc.foot ?? sc.priceBot) - 12 * k + 4 : m.below ? sc.y(b[3]) + 12 * k : sc.y(b[2]) - 12 * k;
         ctx.font = `bold 10px ${token('--chart-font-cjk')}`; ctx.fillStyle = paint(m.color);
         ctx.fillText(m.text, x, y);
         if (m.label) { seen[key]++; ctx.fillText(m.label, x, m.at === 'bottom' || m.at === 'above' ? y - 12 : m.at === 'at' || m.at === 'top' || m.below ? y + 12 : y - 12); }
@@ -661,7 +694,7 @@ export class KChart {
     if (p && p.sc) {
       const sc = p.sc;
       const v = sc.inv(y);
-      if (y <= sc.priceBot) this._tag(this.plotRight + 1, y, sc.base ? pctText(v, sc.base) : fmtNum(v, niceStep(sc.hi - sc.lo, 6) / 10), THEME.tagBg, THEME.tagText);
+      if (y <= sc.priceBot && !(sc.range && v < 0)) this._tag(this.plotRight + 1, y, sc.base ? pctText(v, sc.base) : fmtNum(v, niceStep(sc.hi - sc.lo, 6) / 10), THEME.tagBg, THEME.tagText);
     }
     // 日期標籤
     const t = this.times[i];
@@ -724,8 +757,9 @@ export class KChart {
         if (drag?.sep) {              // 拖分隔線：調整下面那個分窗的高度
           drag.sep.height = Math.max(48, Math.min(this.h * 0.6, drag.h + drag.y - y));
         } else if (drag?.axis) {      // 拖價格軸：拉高或壓扁主圖
-          this.yZoom = Math.max(0.2, Math.min(8, drag.z * Math.exp((y - drag.y) / 160)));
-        } else if (drag) { this.end = drag.end + (drag.x - x) / this.spacing; } else if (this.overlay?.move(this, x, y, e)) { /* 畫線工具接手 */ }
+          const k = Math.exp((y - drag.y) / 160);
+          if (drag.range) this.range = stretch(drag.range, k, ...this._span(this.mainPane(), ...this.visibleRange())); else this.yZoom = Math.max(0.2, Math.min(8, drag.z * k));
+        } else if (drag) this._pan(drag, x, y); else if (this.overlay?.move(this, x, y, e)) { /* 畫線工具接手 */ }
         c.style.cursor = drag ? '' : this._sepAt(y) && x < this.plotRight ? 'row-resize' : x > this.plotRight ? 'ns-resize' : this.overlay?.cursor || '';
         this.hover = { x, y };
         this.draw();
@@ -736,9 +770,9 @@ export class KChart {
         const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
         const sep = this._sepAt(y);
         if (sep && x < this.plotRight && !this.overlay?.busy) { drag = { sep, y, h: sep.height }; return; }
-        if (x > this.plotRight) { const m = this.mainPane(); if (m && y < m.bottom) drag = { axis: true, y, z: this.yZoom }; return; }
+        if (x > this.plotRight) { const m = this.mainPane(); if (m && y < m.bottom) drag = { axis: true, y, z: this.yZoom, range: this.range && this._grab() }; return; }
         if (this.overlay?.down(this, x, y, e)) { this.draw(); return; }
-        drag = { x, end: this.end }; c.classList.add('grabbing');
+        drag = this._hold(x, y); c.classList.add('grabbing');
       },
       up: () => {
         if (drag?.sep && this.onPaneResize) this.onPaneResize(drag.sep.key, drag.sep.height);
@@ -754,7 +788,7 @@ export class KChart {
       },
       dbl: e => {
         const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-        if (x > this.plotRight) { this.yZoom = 1; this.draw(); return; }
+        if (x > this.plotRight) { this.autoRange(); this.draw(); return; }
         if (this.overlay?.dbl(this, x, y)) return;
         this.resetView();
       },
@@ -770,7 +804,7 @@ export class KChart {
         if (e.touches.length === 1) {
           const x = e.touches[0].clientX - r.left, y = e.touches[0].clientY - r.top;
           if (this.overlay?.down(this, x, y, e)) { this._touchDraw = true; e.preventDefault(); this.hover = { x, y }; this.draw(); return; }
-          drag = { x, end: this.end };
+          drag = this._hold(x, y);
         }
         if (e.touches.length === 2) { pinch = { d: Math.abs(e.touches[0].clientX - e.touches[1].clientX), s: this.spacing }; drag = null; }
       },
@@ -788,9 +822,9 @@ export class KChart {
           this._zoomTo(Math.min(mid, this.plotRight), pinch.s * d / (pinch.d || 1));
         } else if (drag && e.touches.length === 1) {
           e.preventDefault();
-          const x = e.touches[0].clientX - r.left;
-          this.end = drag.end + (drag.x - x) / this.spacing;
-          this.hover = { x, y: e.touches[0].clientY - r.top };
+          const x = e.touches[0].clientX - r.left, y = e.touches[0].clientY - r.top;
+          this._pan(drag, x, y);
+          this.hover = { x, y };
           this.draw();
         }
       },
@@ -811,6 +845,20 @@ export class KChart {
   _unbind() {
     window.removeEventListener('mouseup', this._h.up);
     window.removeEventListener('keydown', this._h.key);
+  }
+
+  // 抓住圖：左右一定能拖；從主圖抓的，上下也能拖
+  _hold(x, y) { const m = this.mainPane(); return { x, y, end: this.end, upDown: Boolean(this.free && m?.sc && this.bars.length && y < m.bottom), range: null }; }
+  _pan(drag, x, y) {
+    this.end = drag.end + (drag.x - x) / this.spacing;
+    if (!drag.upDown) return;
+    if (!drag.range) {             // 還沒開始上下拖：只是左右拖的時候晃到就不算
+      const over = upDown(x - drag.x, y - drag.y);
+      if (!over) return;
+      drag.range = this._grab(); drag.y = y - over;
+    }
+    const m = this.mainPane();
+    this.range = shift(drag.range, y - drag.y, m.sc.bot - m.top);
   }
 
   // 滑鼠是不是在某個副圖的上緣 (分隔線)；只有固定高度的分窗能拖

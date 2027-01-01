@@ -1,6 +1,6 @@
 // 美股（試用）：排行、篩選、搜尋、換股票、30 分 K 和日 K，還有條款規定要放的文字。
 import { readFileSync } from 'node:fs';
-import { test, expect, open, hook, painted, isEnglish } from './helpers.mjs';
+import { test, expect, open, hook, painted, isEnglish, candlesAt, dragChart } from './helpers.mjs';
 
 const doc = JSON.parse(readFileSync(new URL('./.data/us/daily.json', import.meta.url), 'utf8'));
 const chg = s => (s.bars[4][3] / s.bars[3][3] - 1) * 100;
@@ -132,4 +132,16 @@ for (const on of [false, true]) test(`美股：匯入自己的 CSV，重新整�
   await page.getByRole('button', { name: isEnglish() ? 'Import' : '匯入', exact: true }).click();
   await expect(hook(page, 'own-file-state')).toContainText(isEnglish() ? /2024-01-02 to 2024-01-03.*2/ : '2024-01-02 到 2024-01-03，2 天');
   expect(await page.evaluate(() => window.bad)).toBeUndefined(); expect(outside).toEqual([]);
+});
+
+test('美股的線圖也能上下拖，按「自動」回到原位，換日 K 從自動開始', async ({ page }) => {
+  await open(page, '#/us/NVDA');
+  const box = hook(page, 'us-canvas'), canvas = box.locator('canvas'), auto = hook(box, 'chart-auto');
+  await expect(box).toHaveAttribute('data-n', '65'); await painted(canvas);
+  const was = await candlesAt(canvas), moved = by => expect.poll(async () => Math.abs(await candlesAt(canvas) - was - by)).toBeLessThan(3);
+  await dragChart(page, canvas, [0.5, 0.5], [0, 46]); await moved(40);
+  await auto.click(); await moved(0); await expect(auto).toBeHidden();
+  await dragChart(page, canvas, [0.5, 0.5], [0, -46]); await moved(-40);
+  await hook(page, 'us-tf-day').click(); await expect(box).toHaveAttribute('data-n', '5');
+  await expect(auto).toBeHidden();
 });

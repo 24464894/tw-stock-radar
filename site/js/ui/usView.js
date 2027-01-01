@@ -179,7 +179,7 @@ async function drawChart(root, at) {
     : `<li data-kind="jump"><b>${m.day} 原因不明的大跳動：</b>${m.text}。沒有查到拆股公告，價格照原樣顯示。</li>`)).join('');
   dropChart();
   box.dataset.tf = used; box.dataset.n = bars.length; box.dataset.src = 'iex'; box.dataset.marks = marks.length;
-  chart = new UsChart(box);
+  chart = new UsChart(box, { free: true });
   chart.marks = new Map(marks.map(m => [bars.findIndex(b => b[0].startsWith(m.day)), m]));
   const up = paint('var(--up)/.5'), down = paint('var(--down)/.5');
   const legend = i => { const b = bars[i]; return b ? `<div class="lg-ohlc"><span class="date">${esc(b[0])}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(b[4] - b[1])}"><em>收</em>${fmt(b[4])}</span><span><em>IEX 量</em>${b[5].toLocaleString()} 股</span></div>` : ''; };
@@ -193,7 +193,7 @@ function drawOwn(box, own, name) {
   const x = makeContext(toDoc(own, name), st.ownTf);
   dropChart();
   box.dataset.tf = st.ownTf; box.dataset.n = x.bars.length; box.dataset.src = own.kind; box.dataset.marks = 0;
-  chart = new UsChart(box); chart.own = true;
+  chart = new UsChart(box, { free: true }); chart.own = true;
   live = new Live(() => repaint?.()); repaint = () => { if (live) paintOwn(box, x, true); };
   paintOwn(box, x);
   chart.showLast(spanBars(x.times, 12));

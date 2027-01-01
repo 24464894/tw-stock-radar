@@ -331,7 +331,7 @@ export class KChart {
     ctx.save();
     ctx.beginPath(); ctx.rect(0, p.top + 1, R, p.bottom - p.top - 1); ctx.clip();
     const bw = Math.max(1, Math.min(this.spacing * 0.7, this.spacing - 1.5));
-    const under = { bg: 0, profile: 1, band: 1 }, order = [...p.series].sort((a, b) => (under[a.type] ?? 2) - (under[b.type] ?? 2));
+    const under = { bg: 0, profile: 1, band: 1, vol: 1 }, order = [...p.series].sort((a, b) => (under[a.type] ?? 2) - (under[b.type] ?? 2));
     for (const s of order) {
       if (this._drawExtra(s, sc, from, to, bw)) continue;
       if (s.type === 'vol') {

@@ -1,7 +1,7 @@
 {
  "demo": false,
  "latest_trading_date": "2026-12-31",
- "generated_at": "2027-01-01T05:32:48+08:00",
+ "generated_at": "2027-01-02T05:27:49+08:00",
  "stock_count": 2378,
  "license": {
   "name": "政府資料開放授權條款-第1版",
@@ -215,8 +215,8 @@
    "rows": 4720
   },
   "fx_taifex": {
-   "ok": true,
-   "rows": 43
+   "ok": false,
+   "error": "下載失敗 https://www.taifex.com.tw/data_gov/taifex_open_data.asp?data_name=DailyForeignExchangeRates: HTTP Error 403: Forbidden"
   },
   "profile_twse": {
    "ok": true,
@@ -289,19 +289,19 @@
   },
   "agm_twse": {
    "ok": true,
-   "rows": 1155
+   "rows": 8
   },
   "agm_tpex": {
    "ok": true,
-   "rows": 977
+   "rows": 2
   },
   "news_twse": {
    "ok": true,
-   "rows": 142
+   "rows": 4
   },
   "news_tpex": {
    "ok": true,
-   "rows": 75
+   "rows": 11
   },
   "index": {
    "ok": true,

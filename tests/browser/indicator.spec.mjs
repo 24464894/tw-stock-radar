@@ -94,7 +94,6 @@ test('標籤、線、框、表格：畫得出來，標籤跟著 K 棒走，表�
   const canvas = cell(page).locator('canvas').first(), at = c => spot(canvas, c);
   await openChart(page, '2330', ready([row('local-o', '圖形', DRAW)])); await drawn(page);
   await expect.poll(() => at(PINK)).not.toBeNull(); expect(await at(LIME)).not.toBeNull(); expect(await at(CYAN)).not.toBeNull();
-  await clearOfText(canvas, '看圖');
   if (!isMobile) {
     const [a, t] = [await at(PINK), await at(CYAN)];
     await dragChart(page, canvas, [0.4, 0.5], [-60, 40]); await page.mouse.move(0, 0);

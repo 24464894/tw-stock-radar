@@ -187,7 +187,7 @@ ul.sh-desc { white-space: normal; padding-left: var(--gap-8); }
 .tn-row label { display: flex; flex-direction: column; gap: var(--gap-1); color: var(--muted); font-size: var(--fs-3); min-width: 0; } .tn-row input:not([type=checkbox]), .tn-row select { background: var(--surface); }
 .tn-what { flex: 0 1 260px; } .tn-what select { width: 100%; }
 .tn-range { display: flex; gap: var(--gap-4); } .tn-range input { width: 84px; }
-.tn-row .check { flex-direction: row; align-items: center; padding-bottom: var(--gap-3); color: var(--text-2); } .tn-row .check[hidden] { display: none; }
+.tn-row .check { flex-direction: row; align-items: center; padding-bottom: var(--gap-3); color: var(--text-2); white-space: normal; } .tn-row .check[hidden] { display: none; }
 /* 結果：兩張格子圖並排 */
 .tn-parts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-4); } .tn-parts .stat { background: var(--bg-2); } .tn-parts small { display: block; color: var(--muted); font-size: var(--fs-2); }
 .tn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap-4); margin-bottom: var(--gap-5); } .tn-bar label { color: var(--muted); font-size: var(--fs-3); display: flex; align-items: center; gap: var(--gap-3); }

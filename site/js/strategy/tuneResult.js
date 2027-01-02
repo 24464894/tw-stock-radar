@@ -54,9 +54,10 @@ export function findings(knobs, r, j) {
   if (top.a.ret <= 0) out.push(`連挑選段第 1 名（${sayAll(knobs, top.v)}）都沒有賺錢，問題不在數字，換數字救不了這套規則。`);
   else out.push(first + (top.flags.includes('loss') ? '換一段時間就賠錢，前面的好成績很可能只是湊巧。' : top.flags.includes('drop') ? '換一段時間就掉到後半，前面的好成績可能只是湊巧。' : '換一段時間還在前半，只代表多過了一關，不代表以後也會這樣。'));
   if (top.flags.includes('lonely')) out.push(`它旁邊的數字在挑選段大約只有 ${pct(top.near)}，差很多。數字改一點點成績就變樣，通常是湊巧。`);
-  if (j.agree !== null && j.agree < 0.2) out.push('兩段的名次幾乎沒有關係：挑選段排前面的，驗證段不一定好。這次照過去的成績挑數字，跟隨便選差不多。');
+  const loose = j.agree !== null && j.agree < 0.2;
+  if (loose) out.push('兩段的名次幾乎沒有關係：挑選段排前面的，驗證段不一定好。這次照過去的成績挑數字，跟隨便選差不多。');
   const best = list.slice(0, TOP).filter(x => x.a.ret > 0), lost = best.filter(x => x.b.ret <= 0).length;
-  if (n > TOP && best.length === TOP && lost > 1) out.push(`挑選段前 ${TOP} 名，有 ${lost} 組在驗證段賠錢。`);
+  if (!loose && n > TOP && best.length === TOP && lost > 1) out.push(`挑選段前 ${TOP} 名，有 ${lost} 組在驗證段賠錢。`);
   const few = list.filter(x => x.flags.includes('few')).length;
   if (few) out.push(`${few === n ? '每一組的交易都太少' : `有 ${few} 組的交易太少`}（挑選段不到 ${FEW[0]} 筆，或驗證段不到 ${FEW[1]} 筆），輸贏很可能只是運氣。`);
   if (late.days < SHORT) out.push(`驗證段只有 ${late.days} 個交易日，太短了。只看得出明顯不行的，看不出真的有用的。${r.settings?.universe === 'single' && !r.finmind ? '接上你的 FinMind token，就能用多年資料試這一檔。' : ''}`);

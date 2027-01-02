@@ -59,6 +59,7 @@ test('換頁：名次接著往下排', async ({ page }) => {
   await ranks(page, Array.from({ length: 35 }, (_, i) => row(i + 1, i + 1)));
   await open(page, '#/strategy/public?sort=test');
   await expect(hook(page, 'shared-card')).toHaveCount(30); expect((await names(page))[0]).toBe('S35');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), '清單很長時，整頁外面不能再多一條捲軸').toBeLessThanOrEqual(0);
   await page.locator('[data-go="1"]').click();
   await expect(hook(page, 'shared-card')).toHaveCount(5); expect(await hook(page, 'shared-place').allTextContents()).toEqual(['31', '32', '33', '34', '35']);
   await hook(page, 'sort-used').click(); await expect(hook(page, 'shared-card')).toHaveCount(30);  // 換排法就回到第一頁

@@ -121,7 +121,7 @@
 .sh-head, .sh-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--gap-2) var(--gap-7); padding: var(--gap-5) var(--gap-8); }
 .numbered .sh-head, .numbered .sh-row { grid-template-columns: 64px minmax(0, 1fr) auto; }
 .sh-head { padding-block: var(--gap-3); color: var(--muted); font-size: var(--fs-3); background: var(--bg-2); } .numbered .sh-head > :first-child { text-align: center; }
-.sh-row { color: var(--text); transition: background .15s; } .sh-row + .sh-row, .sh-head + .sh-row { border-top: 1px solid var(--line); }
+.sh-row { position: relative; color: var(--text); transition: background .15s; } .sh-row + .sh-row, .sh-head + .sh-row { border-top: 1px solid var(--line); }
 .sh-row:hover { background: var(--surface-3); text-decoration: none; }
 .sh-nums { display: grid; grid-template-columns: repeat(4, 108px); align-items: center; gap: var(--gap-3); margin: 0; text-align: right; } [data-cols="2"] .sh-nums { grid-template-columns: repeat(2, 108px); } [data-cols="1"] .sh-nums { grid-template-columns: 108px; }
 .sh-nums dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

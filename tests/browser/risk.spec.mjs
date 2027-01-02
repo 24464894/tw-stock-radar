@@ -1,5 +1,5 @@
 // 持股分析：佔比、產業、跟 0050 比的波動，沒有的資料要說。持股和 token 都是編的。
-import { test, expect, open, go, hook, stock, daily, finmind, pasteToken, isEnglish } from './helpers.mjs';
+import { test, expect, open, go, hook, stock, daily, finmind, pasteToken } from './helpers.mjs';
 
 const KEY = 'tw-stock-radar.doc.holdings/main', seed = doc => ({ store: { [KEY]: { v: 1, discount: 60, rows: [], ...doc } } });
 const n = (page, name, k = 'n') => hook(page, name).getAttribute(`data-${k}`).then(Number);
@@ -35,7 +35,7 @@ test('持股分析：佔比、產業、跟 0050 比的數字都對，點股票�
 test('持股分析：美股沒接 token 會說，接上就算進去 @phone', async ({ page }) => {
   await finmind(page, '2330', { token: false });
   await open(page, '#/holdings/analysis', seed({ rows: [['2026-12-22', '0050', 'i', 20000, 50, 0, 0]], us: [['2024-01-02', 'NVDA', 'b', 1, 100, 0, 0]] }));
-  await expect(hook(page, 'rk-left')).toContainText(isEnglish() ? 'NVDA' : '測試輝');
+  await expect(hook(page, 'rk-left')).toContainText('測試輝');
   await expect(hook(page, 'rk-usd')).toBeVisible(); await expect(hook(page, 'rk-group', '[data-key=us]')).toBeVisible();
   await expect(hook(page, 'rk-part')).toHaveCount(1);
   expect(await n(page, 'rk-beta')).toBeCloseTo(1, 5);

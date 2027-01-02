@@ -8,6 +8,7 @@ const wide = page => page.evaluate(() => document.documentElement.scrollWidth - 
 
 test('並排的數字跟其他頁一樣，沒有的寫原因 @phone', async ({ page }) => {
   await open(page, '#/compare/2330,6488,0050'); await codes(page, '2330,6488,0050');
+  await expect(hook(hook(page, 'page-compare'), 'logo')).toHaveCount(3);
   const s = stock('2330'), o = stock('6488');
   await expect(cellOf(page, 'chg20', '2330')).toContainText(`${s.chg20 > 0 ? '+' : ''}${s.chg20.toFixed(2)}%`);
   await expect(cellOf(page, 'foreign5', '6488')).toContainText(Math.round(o.foreign_5d).toLocaleString());

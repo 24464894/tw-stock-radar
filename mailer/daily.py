@@ -57,7 +57,7 @@ def section(r: dict, day: str, site: str) -> tuple[list[str], str]:
     lines = [intro, *(f"{k}：{who(x)}　{pct(x['chg'])}" for k, x in ends), "", "■ 我的自選"]
     page = [f"<p style='margin:0 0 4px;color:#3d4964'>{esc(intro)}</p>"]
     if ends:
-        page.append("<p style='margin:0 0 4px'>" + "　".join(f"{k} {esc(who(x))} <b style='color:{_color(x['chg'])};white-space:nowrap'>{pct(x['chg'])}</b>" for k, x in ends) + "</p>")
+        page.append("<p style='margin:0 0 4px'>" + "".join(f"<span style='display:inline-block;margin-right:16px'>{k} {esc(who(x))} <b style='color:{_color(x['chg'])}'>{pct(x['chg'])}</b></span>" for k, x in ends) + "</p>")
 
     cells = []
     for x in r["rows"]:

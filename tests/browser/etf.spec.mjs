@@ -35,6 +35,7 @@ test('ETF 專區：分類、排序、並排比較，數字跟資料一樣 @phone
   await hook(page, 'etf-compare-head').first().locator('a').click();
   await expect(hook(hook(page, 'page-fund'), 'etf-facts')).toContainText(official['0050'].index);
   await hook(page, 'open-etf').click();
+  await expect(hook(page, 'etf-compare-head')).toHaveCount(1);       // 換頁後資料讀好才重畫，先等舊的兩檔換掉
   await expect(hook(page, 'etf-compare-head')).toHaveAttribute('data-code', '0050');
   await hook(page, 'etf-clear').click();
   await expect(hook(page, 'etf-compare')).toHaveCount(0);

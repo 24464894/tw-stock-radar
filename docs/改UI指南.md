@@ -40,8 +40,8 @@
 | ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |
 | 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js`。美股另外一本美元的帳，規則在 `paperUs.js`。兩本帳存在同一份文件裡（帳號裡模擬交易只能存一份），改存法時兩本都要顧到 |
 | 策略 | `ui/strategy/` | `strategy/` |
-| ↳ 公開策略和指標的排行 | `ui/strategy/sharedView.js`（排法的按鈕、卡片、說明文字） | `strategy/shared.js`（讀清單、記人數）、`strategy/ranks.js`（回測排行的規則和門檻，改數字改這裡）。數字在發佈前由 `ranker/rank.mjs` 算好，放在 `data/ranks.json`；會員寫的程式只在隔離的容器裡跑，不要搬到外面 |
-| ↳ 直接打開的網址 | `#/strategy/public?sort=test`（回測表現）、`?sort=used`（最多人用）、`#/indicators?sort=used` | `route.js` |
+| ↳ 公開策略和指標的排行 | `ui/strategy/sharedView.js`（排法的按鈕、每一種排法列哪幾欄在 `COLS`、一列長什麼樣子在 `line()`、說明文字），樣子在 `css/strategy.css` 的「排行榜」，前三名的顏色是 `theme.css` 的 `--medal-1`～`3` | `strategy/shared.js`（讀清單、記人數）、`strategy/ranks.js`（回測排行的規則和門檻，改數字改這裡）。數字在發佈前由 `ranker/rank.mjs` 算好，放在 `data/ranks.json`；會員寫的程式只在隔離的容器裡跑，不要搬到外面 |
+| ↳ 直接打開的網址 | `#/strategy/public?sort=test`（回測表現）、`?sort=used`（最多人用）、`?sort=new`（最新）、`#/indicators?sort=used`。沒寫的話，策略先看回測表現；指標有人用過就先看最多人用，都沒人用就先看最新 | `route.js` |
 | 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
 | 接 FinMind token（多年歷史），好幾頁共用 | `ui/longDialog.js` | `finmindToken.js`（放哪裡）、`longHistory.js`（查詢） |
 | 帳號、管理後台 | `ui/accountView.js`、`ui/siteMapView.js`（網站地圖）、`ui/featureMapView.js`（功能連動表）。後兩個在 `#/admin/map` | `account.js`、`admin.js`、`featureMap.js` |

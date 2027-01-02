@@ -50,7 +50,7 @@ export const sortsOf = kind => ['new', ...(counting ? ['used'] : []), ...(kind =
 let walk = null;
 /**
  * 公開的策略或指標，一頁 PAGE 個。kind 是 'strategy' 或 'indicator'，sort 是 sortsOf() 裡的一種。
- * 回傳 { rows, more 還有下一頁, capped 太多了，只找了這麼多個, since 人數從哪天開始算, ranks 回測排行的說明 }。回測排行的 rows 多一個 test，見 ranks.js
+ * 回傳 { rows 每一個多一個 place 第幾名, top 排第一的有幾個人用過, more 還有下一頁, capped 太多了，只找了這麼多個, since 人數從哪天開始算, ranks 回測排行的說明 }。回測排行的 rows 多一個 test，見 ranks.js
  */
 export async function listKind(kind, search, page, { sort = 'new', base = '' } = {}) {
   const test = sort === 'test', order = test ? 'new' : sort;
@@ -66,7 +66,9 @@ export async function listKind(kind, search, page, { sort = 'new', base = '' } =
     if (!full || w.raw >= RAW_MAX) { w.done = true; w.capped = full ? RAW_MAX * PAGE : 0; }
   }
   const all = test ? arrange(w[kind], ranks) : w[kind];
-  return { rows: all.slice(page * PAGE, (page + 1) * PAGE), more: all.length > (page + 1) * PAGE, capped: w.capped, since: all[0]?.counted_since ?? null, ranks };
+  // 第幾名。人數一樣就同一名，0 人沒有名次；搜尋時只有一部分，也不寫
+  const place = s => (search ? 0 : test ? s.test.place ?? 0 : sort === 'used' && s.users ? 1 + all.filter(x => x.users > s.users).length : 0);
+  return { rows: all.slice(page * PAGE, (page + 1) * PAGE).map(s => ({ ...s, place: place(s) })), top: all[0]?.users ?? 0, more: all.length > (page + 1) * PAGE, capped: w.capped, since: all[0]?.counted_since ?? null, ranks };
 }
 /** 登入的會員複製或加到 K 線圖：記一筆，只用來算人數。記不到不影響使用者，所以不等也不報錯 */
 export function used(s) { if (counting && !s.mine && account.getState().user) rpc('use_shared_strategy', { target: s.id }).catch(() => {}); }

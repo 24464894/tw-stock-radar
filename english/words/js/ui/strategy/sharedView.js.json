@@ -89,7 +89,6 @@
  "資金平均用了": "Capital used (avg)",
  "{0} 人用過": "Used by {0}",
  "，從 {0} 開始算": ", counting since {0}",
- "現在還沒有人用過，先照發表時間排。": "Nobody has used any yet, so the newest come first.",
  "有幾個會員複製或加到 K 線圖。一個人只算一次，作者自己和沒登入的人不算{0}。{1}": "How many members copied it or added it to a chart. Each person counts once. Authors and visitors who aren't signed in don't count{0}. {1}",
  "回測還沒算好，先照發表時間排。": "The backtests aren't ready yet, so the newest come first.",
  "從 {0} 到 {1}，在全部 {2} 檔上市股票和 ETF 上各用 {3} 元照規則買賣，再平均。同一段時間，每一檔都一直抱著是": "Each strategy trades all {2} TWSE-listed stocks and ETFs from {0} to {1}, with NT${3} for each one, and the results are averaged. Holding every one of them over the same period returned",
@@ -102,5 +101,15 @@
  "開盤就鎖漲停的當作買不到，一次最多買當天成交量的 10%。Pine 程式裡寫的借錢放大、用收盤價成交，這裡不算。": "Stocks locked limit-up at the open can't be bought, and one order can take at most 10% of the day's volume. Leverage and fills at the closing price written in Pine code are ignored here.",
  "排序": "Sort",
  "沒有排名次的": "Not ranked",
- "只列出前 {0} 個，要找其他的請用搜尋。": "Only the first {0} are listed. Use search to find others."
+ "只列出前 {0} 個，要找其他的請用搜尋。": "Only the first {0} are listed. Use search to find others.",
+ "名次": "Rank",
+ "策略": "Strategy",
+ "發表日期": "Published",
+ "用過的人數": "Used by",
+ "{0} 人": "{0}",
+ "找到的這些還沒有人用過。": "Nobody has used any of these yet.",
+ "現在每一個都是 0 人，所以還沒有名次": "Every count is 0 right now, so there are no ranks yet",
+ "，先照發表時間排。": ". The newest come first.",
+ "搜尋時只列出一部分，不寫名次。": "A search shows only part of the list, so ranks are hidden.",
+ "還沒有人用過的": "Not used yet"
 }

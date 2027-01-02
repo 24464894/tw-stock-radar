@@ -18,10 +18,10 @@ let turn = 0;
 
 // ---------------------------------------------------------------- 清單
 
-let search = '', page = 0, last = null, lastSort = 'new';
+let search = '', page = 0, last = null, lastSort;
 const SORT = { new: '最新', used: '最多人用', test: '回測表現' };
 /** 清單的網址。沒說哪一種排法，就回到剛剛看的那一種 */
-const listHref = (kind, sort = kind === last ? lastSort : 'new') => `${kind === 'indicator' ? '#/indicators' : '#/strategy/public'}${sort === 'new' ? '' : `?sort=${sort}`}`;
+const listHref = (kind, sort = kind === last ? lastSort : '') => `${kind === 'indicator' ? '#/indicators' : '#/strategy/public'}${sort ? `?sort=${sort}` : ''}`;
 // 回測排行裡沒有名次的原因
 const BAD = { few: `賣掉的不到 ${MIN_TRADES} 筆，太少了`, idle: `大部分時間沒有進場（資金平均用不到 ${MIN_USED}%）`, ahead: '程式用到還沒發生的股價，數字不真實', error: '照排行的設定跑不出來', slow: '算太久，停下來了', edited: '作者剛改過，下次更新資料時重算', wait: '還沒算到，下次更新資料時會算' };
 // 還沒有人公開時，說怎麼讓自己的出現在這裡
@@ -30,18 +30,31 @@ const EMPTY = {
   indicator: '還沒有人公開指標。登入後在線圖旁邊寫好指標並儲存，按「更多」、「到策略頁」，再按「公開」，就會出現在這裡。<a href="#/chart?ind=new" data-hook="shared-write">寫指標</a>',
 };
 
-/** 一張卡片。sort 是 'test' 時多放回測的數字，有名次的寫第幾名 */
-function card(s, sort, place) {
-  const t = sort === 'test' ? s.test : null, cell = (label, value, cls = '') => `<div><dt>${label}</dt><dd class="${cls}">${value}</dd></div>`;
-  return `<a data-hook="shared-card" data-id="${esc(s.id)}" class="card sh-card" href="#/strategy/public/${esc(s.id)}">
-          <h3>${place ? `<span class="sh-place" data-hook="shared-place">${place}</span>` : ''}${esc(s.name)}${s.mine ? '<span class="badge">我的</span>' : ''}</h3>
-          <p>${esc(s.description) || '<span class="muted">作者沒有寫說明</span>'}</p>
-          ${!t ? '' : t.bad ? `<div class="sh-bad" data-hook="shared-bad" data-why="${t.bad}">${BAD[t.bad]}</div>` : `<dl class="sh-nums" data-hook="shared-nums" data-ret="${t.ret}">${cell('平均報酬', pct(t.ret), tone(t.ret))}${cell('最大回落', pct(t.dd))}${cell('賣掉幾筆', num(t.trades, 0))}${cell('資金平均用了', `${num(t.used, 0)}%`)}</dl>`}
-          <small><bdi>${esc(s.author)}</bdi> · ${esc(day(s.published_at ?? s.updated_at))}${s.users ? ` · <span data-hook="shared-users">${s.users.toLocaleString()} 人用過</span>` : ''}</small></a>`;
+// 每一種排法右邊列哪幾欄，每一欄：[標題, 一個策略 → 內容]。第一欄就是照著排的那個數字
+const users = s => `<span data-hook="shared-users">${Number(s.users ?? 0).toLocaleString()} 人</span>`, born = s => esc(day(s.published_at ?? s.updated_at));
+const COLS = {
+  test: () => [['平均報酬', s => `<span class="${tone(s.test.ret)}">${pct(s.test.ret)}</span>`], ['最大回落', s => pct(s.test.dd)], ['賣掉幾筆', s => num(s.test.trades, 0)], ['資金平均用了', s => `${num(s.test.used, 0)}%`]],
+  used: () => [['用過的人數', users], ['發表日期', born]],
+  new: () => [['發表日期', born], ...(api.counts() ? [['用過的人數', users]] : [])],
+};
+/** 排行榜的一列。numbered：這張表有沒有名次那一欄 */
+function line(s, mode, cols, numbered) {
+  const n = s.place, bad = mode === 'test' && s.test.bad;
+  return `<a data-hook="shared-card" data-id="${esc(s.id)}" class="sh-row${n && n <= 3 ? ` sh-top sh-top-${n}` : ''}" href="#/strategy/public/${esc(s.id)}">
+          ${numbered ? `<span class="sh-place"${n ? ' data-hook="shared-place"' : ''}>${n || ''}</span>` : ''}
+          <div class="sh-what"><h3>${esc(s.name)}${s.mine ? '<span class="badge">我的</span>' : ''}</h3>
+            <small><bdi>${esc(s.author)}</bdi>${mode === 'test' ? ` · ${born(s)}${s.users ? ` · <span data-hook="shared-users">${s.users.toLocaleString()} 人用過</span>` : ''}` : ''}</small>
+            <p>${esc(s.description) || '<span class="muted">作者沒有寫說明</span>'}</p></div>
+          ${bad ? `<div class="sh-bad" data-hook="shared-bad" data-why="${bad}">${BAD[bad]}</div>` : `<dl class="sh-nums" data-hook="shared-nums"${mode === 'test' ? ` data-ret="${s.test.ret}"` : ''}>${cols.map(([label, value]) => `<div><dt>${label}</dt><dd>${value(s)}</dd></div>`).join('')}</dl>`}</a>`;
+}
+/** 一張排行榜。電腦上標題在最上面一列，手機上寫在每個數字上面 */
+function board(rows, mode, { ind, numbered, head = true }) {
+  const cols = COLS[mode]();
+  return !rows.length ? '' : `<div class="sh-board${numbered ? ' numbered' : ''}" data-cols="${cols.length}" data-hook="shared-board">${head ? `<div class="sh-head" aria-hidden="true">${numbered ? '<span>名次</span>' : ''}<span>${ind ? '指標' : '策略'}</span><div class="sh-nums">${cols.map(([label]) => `<span>${label}</span>`).join('')}</div></div>` : ''}${rows.map(s => line(s, mode, cols, numbered)).join('')}</div>`;
 }
 /** 這個排法怎麼算的 */
-function explain(sort, { rows, since, ranks }) {
-  if (sort === 'used') return `<p class="muted small" data-hook="sort-note">有幾個會員複製或加到 K 線圖。一個人只算一次，作者自己和沒登入的人不算${since ? `，從 ${esc(day(since))} 開始算` : ''}。${rows.some(s => s.users) ? '' : '現在還沒有人用過，先照發表時間排。'}</p>`;
+function explain(sort, { top, since, ranks }) {
+  if (sort === 'used') return `<p class="muted small" data-hook="sort-note">有幾個會員複製或加到 K 線圖。一個人只算一次，作者自己和沒登入的人不算${since ? `，從 ${esc(day(since))} 開始算` : ''}。${top ? '' : search ? '找到的這些還沒有人用過。' : '<b>現在每一個都是 0 人，所以還沒有名次</b>，先照發表時間排。'}</p>`;
   if (sort !== 'test') return '';
   if (!ranks) return '<p class="muted small" data-hook="sort-note">回測還沒算好，先照發表時間排。</p>';
   const f = facts(ranks);
@@ -56,8 +69,11 @@ function explain(sort, { rows, since, ranks }) {
       </ul></details></div>`;
 }
 
-/** kind：'strategy' 只列策略，'indicator' 只列指標。want 是網址上的排法，沒寫就是最新。base 是資料夾網址 */
-export async function renderBrowse(root, kind, want = 'new', base = '') {
+/**
+ * kind：'strategy' 只列策略，'indicator' 只列指標。base 是資料夾網址。
+ * want 是網址上的排法。沒寫的話，策略先看回測表現；指標有人用過就先看最多人用，都還沒有人用就先看最新
+ */
+export async function renderBrowse(root, kind, want, base = '') {
   const my = ++turn, ind = kind === 'indicator';
   if (kind !== last) { search = ''; page = 0; }
   if (want !== lastSort) page = 0;
@@ -67,8 +83,9 @@ export async function renderBrowse(root, kind, want = 'new', base = '') {
       <nav class="sh-sorts" id="sh-sorts" aria-label="排序"></nav></div>
     <div id="sh-list"><p class="muted">讀取中…</p></div>`;
   root.querySelector('form').onsubmit = e => { e.preventDefault(); search = root.querySelector('#sh-q').value.trim(); page = 0; load(); };
+  let pick = want ?? (ind ? null : 'test');
   /** 現在真的照哪一種排：指標沒有回測，還沒開始算人數時沒有最多人用 */
-  const real = () => (api.sortsOf(kind).includes(want) ? want : 'new');
+  const real = () => (api.sortsOf(kind).includes(pick ?? 'used') ? pick ?? 'used' : 'new');
   function drawSorts() {
     const now = real();
     root.querySelector('#sh-sorts').innerHTML = api.sortsOf(kind).map(k => `<a class="chip-btn${k === now ? ' active' : ''}" data-hook="sort-${k}" href="${listHref(kind, k)}"${k === now ? ' aria-current="true"' : ''}>${SORT[k]}</a>`).join('');
@@ -78,12 +95,12 @@ export async function renderBrowse(root, kind, want = 'new', base = '') {
     try {
       const got = await api.listKind(kind, search, page, { sort: real(), base }), { rows, more, capped } = got;
       if (my !== turn) return;
+      pick ??= got.top ? 'used' : 'new';
       drawSorts();
-      const sort = real(), ranked = (sort === 'test' && Boolean(got.ranks)) || sort === 'used', first = rows.findIndex(s => s.test?.bad);
-      const place = (s, i) => (!ranked || search ? 0 : sort === 'test' ? s.test.place : s.users ? page * api.PAGE + i + 1 : 0);      // 搜尋時只列一部分，不寫第幾名
-      const grid = (list, from) => (list.length ? `<div class="sh-grid">${list.map((s, i) => card(s, ranked ? sort : 'new', place(s, from + i))).join('')}</div>` : '');
-      const split = sort === 'test' && ranked && first >= 0 ? first : rows.length;
-      box.innerHTML = rows.length ? `${explain(sort, got)}${grid(rows.slice(0, split), 0)}${split < rows.length ? `<h3 class="sh-rest" data-hook="shared-rest">沒有排名次的</h3>${grid(rows.slice(split), split)}` : ''}
+      const sort = real(), mode = sort === 'test' && !got.ranks ? 'new' : sort, none = mode === 'test' ? s => s.test.bad : mode === 'used' && got.top ? s => !s.users : () => false;      // none：沒有名次的放在另一張表
+      const first = rows.findIndex(none), split = first < 0 ? rows.length : first, numbered = rows.some(s => s.place);
+      box.innerHTML = rows.length ? `${explain(sort, got)}${search && mode !== 'new' ? '<p class="muted small" data-hook="no-place">搜尋時只列出一部分，不寫名次。</p>' : ''}${board(rows.slice(0, split), mode, { ind, numbered })}
+        ${split < rows.length ? `<h3 class="sh-rest" data-hook="shared-rest">${mode === 'test' ? '沒有排名次的' : '還沒有人用過的'}</h3>${board(rows.slice(split), mode, { ind, numbered, head: false })}` : ''}
         <div class="toolbar">${page > 0 ? '<button class="btn" data-go="-1">上一頁</button>' : ''}${more ? '<button class="btn" data-go="1">下一頁</button>' : ''}</div>${capped && !more ? `<p class="muted small">只列出前 ${capped} 個，要找其他的請用搜尋。</p>` : ''}`
         : `<div class="card" data-hook="shared-empty"><p class="muted">${search ? (ind ? '沒有符合的公開指標。' : '沒有符合的公開策略。') : page ? '沒有更多了。' : EMPTY[kind]}</p></div>`;
       box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { page += +b.dataset.go; load(); });

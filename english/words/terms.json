@@ -122,6 +122,8 @@
  "不能改自己的角色（避免把自己鎖在外面）": "You can't change your own role, so you don't lock yourself out",
  "今天檢舉太多次了，請明天再試": "You've sent too many reports today. Please try again tomorrow",
  "參數不對": "The settings aren't valid",
+ "每晚自選日報的名額滿了，有人關掉就會空出來": "The nightly watchlist report is full. A place opens up when someone turns it off",
+ "請先跑 supabase/schema.sql 和 supabase/migrations/005_alert_mail.sql": "Run supabase/schema.sql and supabase/migrations/005_alert_mail.sql first",
  "寄信功能還沒開放": "Email alerts aren't available yet",
  "寄信金鑰不對": "The email key isn't right",
  "找不到這個策略": "This strategy can't be found",

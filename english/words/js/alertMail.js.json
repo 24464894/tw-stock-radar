@@ -14,5 +14,14 @@
  "已經停止寄信。想再收的話，到「警示」頁打開就好。": "Emails are off. To get them again, turn them on from the Alerts page.",
  "找不到這個連結。請從最近一封信打開，或到「警示」頁關掉。": "That link wasn't found. Open it from your most recent email, or turn emails off on the Alerts page.",
  "設了警示的策略和指標，寄信程式每晚會讀它的內容來檢查，一晚最多 10 個。": "For strategies and indicators with an alert, the mailer reads their code each night to check them, up to 10 a night.",
- "策略和指標的警示還不會寄，只在打開網站時檢查。": "Strategy and indicator alerts are not emailed yet. They are only checked when you open the site."
+ "策略和指標的警示還不會寄，只在打開網站時檢查。": "Strategy and indicator alerts are not emailed yet. They are only checked when you open the site.",
+ "開始收自選日報": "Start the watchlist report",
+ "按下面的按鈕，之後每個交易日晚上會寄一封信，整理你的自選股當天的漲跌、公告和快到的除權息。": "Press the button below to get one email every trading-day evening summing up your watchlist: the day's price changes, company news and upcoming ex-dividend dates. The email is in Chinese.",
+ "好了，下一個交易日晚上就會寄給你。": "Done. Your first report comes on the next trading-day evening.",
+ "停止自選日報": "Stop the watchlist report",
+ "按下面的按鈕，我們就不再寄自選日報給你。警示信不受影響。": "Press the button below and we'll stop sending you the watchlist report. Alert emails are not affected.",
+ "停止日報": "Stop the report",
+ "已經停止日報。想再收的話，到「警示」頁打開就好。": "The report is off. To get it again, turn it on from the Alerts page.",
+ "按下面的按鈕，我們就不再寄警示信和自選日報給你。網站上的警示和自選都會留著。": "Press the button below and we'll stop sending you both alert emails and the watchlist report. Your alerts and watchlist on the site stay.",
+ "兩種都停": "Stop both"
 }

@@ -39,13 +39,24 @@ const PAGES = {
     ok: '好了，下一次有警示符合時就會寄信給你。', bad: '這個連結已經用過，或是過期了。請到「警示」頁看目前的狀態。', call: t => account.mail.confirm(t) },
   'mail-off': { title: '停止警示信', ask: '按下面的按鈕，我們就不再寄警示信給你。網站上的警示會留著。', button: '停止寄信',
     ok: '已經停止寄信。想再收的話，到「警示」頁打開就好。', bad: '找不到這個連結。請從最近一封信打開，或到「警示」頁關掉。', call: t => account.mail.off(t) },
+  'daily-on': { title: '開始收自選日報', ask: '按下面的按鈕，之後每個交易日晚上會寄一封信，整理你的自選股當天的漲跌、公告和快到的除權息。', button: '開始收信',
+    ok: '好了，下一個交易日晚上就會寄給你。', bad: '這個連結已經用過，或是過期了。請到「警示」頁看目前的狀態。', call: t => account.dailyMail.confirm(t) },
+  'daily-off': { title: '停止自選日報', ask: '按下面的按鈕，我們就不再寄自選日報給你。警示信不受影響。', button: '停止日報',
+    ok: '已經停止日報。想再收的話，到「警示」頁打開就好。', bad: '找不到這個連結。請從最近一封信打開，或到「警示」頁關掉。', call: t => account.dailyMail.off(t) },
+  // 警示和日報合在一封時，信箱上面的「取消訂閱」要兩種都停
+  both: { title: '停止寄信', ask: '按下面的按鈕，我們就不再寄警示信和自選日報給你。網站上的警示和自選都會留著。', button: '兩種都停',
+    ok: '已經停止寄信。想再收的話，到「警示」頁打開就好。', bad: '找不到這個連結。請從最近一封信打開，或到「警示」頁關掉。', call: async (t, d) => { const got = [await account.mail.off(t), await account.dailyMail.off(d)]; return got.some(Boolean); } },
 };
-export const isMailPage = h => Object.hasOwn(PAGES, h.slice(2).split('?')[0]);
+export const isMailPage = h => h.slice(2).split('?')[0] !== 'both' && Object.hasOwn(PAGES, h.slice(2).split('?')[0]);
 
-/** 信裡的連結 → { page 頁面文字, token, valid 連結格式對不對 } */
+const TOKEN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/** 信裡的連結 → { page 頁面文字, token, daily 兩種都停時日報的代碼, valid 連結格式對不對 } */
 export function mailPage(hash) {
-  const [name, query = ''] = hash.slice(2).split('?'), token = new URLSearchParams(query).get('t') || '';
-  return { page: PAGES[name], token, valid: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(token) };
+  const [name, query = ''] = hash.slice(2).split('?'), q = new URLSearchParams(query), token = q.get('t') || '', daily = name === 'mail-off' && TOKEN.test(q.get('d') || '') ? q.get('d') : '';
+  return { page: PAGES[daily ? 'both' : name], token, daily, valid: TOKEN.test(token) };
 }
 /** 按下信裡連結的按鈕。回傳有沒有成功 */
-export async function answerMail(page, token) { const ok = await page.call(token); cache = null; return ok; }
+export async function answerMail(page, token, daily = '') { const ok = await page.call(token, daily); cache = null; for (const fn of answered) fn(); return ok; }
+const answered = new Set();
+/** 按過信裡的連結以後，手上的狀態就舊了（日報的在 dailyMail.js） */
+export const onAnswer = fn => { answered.add(fn); };

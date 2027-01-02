@@ -14,6 +14,7 @@ import { subnav } from './marketView.js';
 import { iexCredit } from './stockNav.js';
 import { dialog, toast } from './widgets.js';
 import { askLong, finmindCredit } from './longDialog.js';
+import { renderDailyCard } from './dailyMailView.js';
 
 const NEWS = 8, DATES = 8, NONE = { by: new Map(), why: null };
 let sort = 'mine', drawn = 0;
@@ -101,10 +102,10 @@ function draw(root, x) {
       ${tile('today-news-n', '當天的公告', `${todayNews.length}<small> 則</small>`, todayNews.length ? `來自 ${new Set(todayNews.map(a => a.code)).size} 家公司` : '這些公司沒有新公告', '', todayNews.length)}
       ${div ? tile('today-div', '最近的除權息', `${md(div.d)}<small> 週${week(div.d)}</small>`, `${esc(name(div.code))}${div.per ? `　每股 ${+div.per.toFixed(4)} 元` : ''}`) : tile('today-div', '最近的除權息', '—', '目前沒有已公布的')}</section>
     ${hold?.early ? `<p class="muted small td-early" data-hook="today-early">有 ${hold.early} 檔持股還沒算進買進以後的配股和分割，賺賠可能跟實際不一樣。<a href="#/holdings">到我的持股看怎麼補</a></p>` : ''}
-    <div class="td-main"><div>${list(m, x, hold)}${usCard(m.us)}</div><div>${hitCard(m, byCode)}${dateCard(m, name)}${newsCard(m, name)}</div></div>
+    <div class="td-main"><div>${list(m, x, hold)}${usCard(m.us)}</div><div>${hitCard(m, byCode)}${dateCard(m, name)}${newsCard(m, name)}<div data-daily-card data-hook="daily-card"></div></div></div>
     <p class="muted small">漲跌、法人、公告和除權息都是 ${esc(m.day)} 收盤後的資料，每個交易日晚上更新，不是即時行情。${x.mayAsk && longHistory.hasToken() && m.ask.length ? `上市股票的三大法人：${finmindCredit()}。<button class="link-btn" data-a="stop" data-hook="today-stop">不要再查</button>　` : ''}這裡只整理資料，不是投資建議。</p>`}</div>`;
   const input = root.querySelector('[data-hook="today-find"]'); if (input && typed) input.value = typed;
-  bind(root, x);
+  bind(root, x); renderDailyCard(root.querySelector('[data-daily-card]'));
 }
 
 const addForm = () => '<form class="td-add" data-hook="today-add"><input name="code" list="td-codes" autocomplete="off" spellcheck="false" placeholder="代號或名稱" aria-label="加一檔到自選" data-hook="today-find" required><datalist id="td-codes"></datalist><button class="btn sm" data-hook="today-add-ok">加自選</button></form>';

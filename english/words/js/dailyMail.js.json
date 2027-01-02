@@ -1,0 +1,8 @@
+{
+ "現在名額滿了，有人關掉就會空出來。": "It's full right now. A place opens up when someone turns it off.",
+ "每個交易日晚上一封：每一檔自選的收盤價和漲跌、公司公告、快到的除權息。": "One email every trading-day evening: the close and price change of each watchlist stock, company news and upcoming ex-dividend dates. The email is in Chinese.",
+ "你的自選裡還沒有台股，加進去以後才會寄。": "There are no Taiwan stocks on your watchlist yet. Emails start once you add some.",
+ "寄到 {0}，目前有 {1} 檔。當天也有警示符合的話，會合成一封。": "Sent to {0}, covering {1|stock|stocks}. If alerts also matched that day, both come in one email.",
+ "確認信已經寄到 {0}，打開信裡的網址、按「開始收信」，才會開始寄日報。收件匣找不到的話，看看垃圾信匣，並回報為非垃圾郵件。": "A confirmation email has been sent to {0}. Open the link in it and press the button to start getting the report. The email is in Chinese. If it isn't in your inbox, check spam and mark it as not spam.",
+ "下一次寄信時，會先寄一封確認信到 {0}。打開信裡的網址、按「開始收信」，才會開始寄日報。收件匣找不到的話，看看垃圾信匣。": "The next time emails go out, a confirmation email will first be sent to {0}. Open the link in it and press the button to start getting the report. The email is in Chinese. If it isn't in your inbox, check spam."
+}

@@ -35,14 +35,14 @@ export async function renderMailCard(el) {
 
 /** 要按按鈕才會生效：有些信箱會自動先打開信裡的連結做安全檢查，不能因此就幫人關掉或打開。 */
 export function renderMailPage(root, hash) {
-  const { page: p, token, valid } = mailPage(hash);
+  const { page: p, token, daily, valid } = mailPage(hash);
   root.innerHTML = `<div class="wrap narrow"><div class="card"><h2>${p.title}</h2><div id="mp-body" data-hook="mail-page" data-state="ask">${valid
     ? `<p>${p.ask}</p><button class="btn primary" data-hook="mail-page-go">${p.button}</button><div class="form-msg" role="alert"></div>` : `<p>${p.bad}</p><a class="btn" href="#/alerts">到警示頁</a>`}</div></div></div>`;
   const b = root.querySelector('button'); if (!b) return;
   b.onclick = async () => {
     b.disabled = true;
     try {
-      const ok = await answerMail(p, token);
+      const ok = await answerMail(p, token, daily);
       root.querySelector('#mp-body').dataset.state = ok ? 'done' : 'bad'; root.querySelector('#mp-body').innerHTML = `<p>${ok ? p.ok : p.bad}</p><a class="btn" href="#/alerts">到警示頁</a>`;
     } catch (err) { b.disabled = false; root.querySelector('.form-msg').innerHTML = `<div class="msg err">${esc(account.friendlyError(err))}</div>`; }
   };

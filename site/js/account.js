@@ -219,6 +219,12 @@ export const mail = {
   confirm: token => call('mail_confirm', { p_token: token }), off: token => call('mail_off', { p_token: token }),
 };
 
+/** 每晚自選日報 (supabase/migrations/012_daily_mail.sql)，跟上面那四個一樣的用法 */
+export const dailyMail = {
+  status: () => call('mail_daily_status'), set: on => call('mail_daily_set', { p_on: on }),
+  confirm: token => call('mail_daily_confirm', { p_token: token }), off: token => call('mail_daily_off', { p_token: token }),
+};
+
 export function isAdmin() { return state.profile?.role === 'admin' && !state.profile.disabled; }
 
 export const admin = {

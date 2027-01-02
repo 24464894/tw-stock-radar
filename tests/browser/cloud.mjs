@@ -8,7 +8,7 @@ const NOW = '2026-12-23T04:00:00+00:00';
 
 export class Cloud {
   constructor() {
-    this.users = []; this.calls = []; this.mail = { on: false };
+    this.users = []; this.calls = []; this.mail = { on: false }; this.daily = { on: false };
     this.t = { profiles: [], watchlists: [], saved_screens: [], user_docs: [], strategies: [], strategy_versions: [], shared: [], reports: [], uses: [] };
     this.ranking = true;          // false：站長還沒執行 010_shared_ranking.sql
   }
@@ -110,6 +110,8 @@ export class Cloud {
       delete_my_account: () => { T.profiles = T.profiles.filter(q => q.id !== uid); },
       mail_status: () => (uid ? { available: true, email: p.email, on: this.mail.on, confirmed: false, confirm_sent: false, last_sent: null, scripts: this.mail.scripts !== false } : { available: true }),
       mail_set: () => { this.mail.on = a.p_on; },
+      mail_daily_status: () => (uid ? { available: true, email: p.email, on: this.daily.on, confirmed: false, confirm_sent: false, last_sent: null, full: Boolean(this.daily.full) } : { available: true }),
+      mail_daily_set: () => { this.daily.on = a.p_on; }, mail_daily_confirm: () => a.p_token.startsWith('1'), mail_daily_off: () => a.p_token.startsWith('1'),
       mail_confirm: () => a.p_token.startsWith('1'), mail_off: () => a.p_token.startsWith('1'),
       list_shared_strategies: () => T.shared.filter(s => s.status === 'public' && !off(s) && (!a.search || s.name.includes(a.search))).map(pub),
       ...(this.ranking && {

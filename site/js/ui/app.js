@@ -36,6 +36,7 @@ import { renderToday } from './todayView.js';
 import { renderChips } from './chipsView.js';
 import { renderAlerts, priceDialog, strategyDialog } from './alertsView.js';
 import { renderMailCard, renderMailPage } from './alertMailView.js';
+import { renderDailyCard, redrawDailyCards } from './dailyMailView.js';
 import { renderAccount, renderAdmin } from './accountView.js';
 import { renderAbout } from './aboutView.js';
 import { setupTour, startTour, drawInvite } from './tourView.js';
@@ -227,7 +228,7 @@ function drawPaper(code = null) {
 function drawAlerts() {
   let us = [];
   data.usQuotes().then(q => { us = q.list; });
-  renderAlerts(views.alerts, { byCode, snapshot, find: q => findAll(stocks, us, q), mailCard: renderMailCard, strategies: strategyAlerts.saved, onStrategies: strategyAlerts.onSaved, us: data.usQuotes, news: data.news });
+  renderAlerts(views.alerts, { byCode, snapshot, find: q => findAll(stocks, us, q), mailCard: renderMailCard, dailyCard: renderDailyCard, strategies: strategyAlerts.saved, onStrategies: strategyAlerts.onSaved, us: data.usQuotes, news: data.news });
 }
 function drawHoldings(code = null) {
   if (code) history.replaceState(null, '', '#/holdings');      // 代號只用來填表單，不留在網址
@@ -290,6 +291,7 @@ account.onAuthChange(() => {
   if (h.startsWith('#/admin')) renderAdmin(views.admin, { reload: true, tab: parseRoute(h).tab });
   const mc = document.getElementById('al-mail');
   if (mc) renderMailCard(mc);      // 只換寄信那一塊，填到一半的表單不要被清掉
+  redrawDailyCards();
 });
 
 bindNav($('main-nav'));

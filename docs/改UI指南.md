@@ -31,6 +31,8 @@
 | ↳ 直接用一句話打開的網址 | `#/screener?say=本益比低於 15` | `route.js` |
 | 籌碼 | `ui/chipsView.js` | `chips.js` |
 | 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js`。每晚真的寄信的是 `mailer/`；會員寫的策略和指標只在隔離的容器裡跑（`mailer/box.mjs`），不要搬到外面 |
+| ↳ 每晚自選日報（開關在「警示」和「我的今天」兩頁） | `ui/dailyMailView.js` | `dailyMail.js`（開關的文字）。信的數字在 `mailer/daily.mjs`，跟「我的今天」用同一份 `today.js`；信長什麼樣子改 `mailer/daily.py`；寄的順序和上限在 `mailer/send.py`、`supabase/migrations/012_daily_mail.sql` |
+| ↳ 信裡連結打開的頁面 | `#/mail-on`、`#/mail-off`、`#/daily-on`、`#/daily-off` | `alertMail.js` 的 `PAGES`。已經寄出去的信會一直連過來，不要改掉網址 |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
 | ↳ 美股的財報 | `ui/fundUsView.js` | `fundUs.js`，數字來自美國 SEC（`fetcher/iex/fin.py` 每週更新） |
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js`。美股也走這一頁，月份報酬在 `monthlyUs` |

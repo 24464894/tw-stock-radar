@@ -1,0 +1,8 @@
+{
+ "上次寄信：{0}。": "Last email: {0}.",
+ "管理員：{0} 人打開，最多 {1} 人。": "Admin: {0} turned on, {1} at most.",
+ "每晚寄自選日報給我": "Email me the watchlist report",
+ "只整理盤後資料，不是買賣建議。打開後，寄信程式每晚會讀你的自選清單，不會讀持股。": "After-hours data only, not advice to buy or sell. Once it's on, the mailer reads your watchlist each night, never your holdings.",
+ "登入後，可以每個交易日晚上收一封信，整理你的自選股。": "Once you're signed in, you can get one email every trading-day evening summing up your watchlist.",
+ "每晚自選日報": "Nightly watchlist report"
+}

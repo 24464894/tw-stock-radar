@@ -30,7 +30,7 @@ export async function strategyDialog(row, date) {
 }
 
 /** strategies()：可以設警示的策略；onStrategies(fn)：清單變了叫 fn；us()：美股的價格；news()：公告 */
-export function renderAlerts(root, { byCode, snapshot, find, mailCard, strategies, onStrategies, us, news }) {
+export function renderAlerts(root, { byCode, snapshot, find, mailCard, dailyCard, strategies, onStrategies, us, news }) {
   const all = alerts.getAll(), read = root.dataset.read ? Number(root.dataset.read) : alerts.readAt();
   root.dataset.read = read;
   const hits = alerts.hitLog(all);
@@ -62,9 +62,9 @@ export function renderAlerts(root, { byCode, snapshot, find, mailCard, strategie
           <div class="form-msg" role="alert"></div><button class="btn primary" data-hook="alert-add">加入</button>
         </form>
         <div class="note">「價位」會補查你沒開網站的那幾天。「條件」、「選股」和「策略」只看最新一天，而且只提醒新出現的。「公告」只提醒加入以後才有的。自己寫的指標要有 alertcondition() 才選得到。美股只有 IEX 一家交易所的價格，也只補查最近幾天。</div>
-      </div><div id="al-mail" data-hook="mail-card"></div></div>
+      </div><div id="al-mail" data-hook="mail-card"></div><div data-daily-card data-hook="daily-card"></div></div>
     </div></div>`;
-  mailCard?.(root.querySelector('#al-mail'));
+  mailCard?.(root.querySelector('#al-mail')); dailyCard?.(root.querySelector('[data-daily-card]'));
   const f = root.querySelector('#al-form'), msg = f.querySelector('.form-msg');
   const sync = () => {
     f.querySelectorAll('[data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(f.kind.value); });

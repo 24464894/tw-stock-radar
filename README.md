@@ -151,6 +151,15 @@ GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 2
 4. Actions → alert-mail → Run workflow，選 `check`：只檢查設定，不寄信。
 5. 一開始只有管理員能用。要開放給所有會員：`update mailer.config set open = true;`。全部停寄：`update mailer.config set key_hash = null;`。
 
+### 每晚自選日報
+
+會員可以另外打開「每晚自選日報」（預設關閉）：每個交易日晚上一封，整理自選裡每一檔台股的收盤價和漲跌、上一封之後的公告、兩週內的除權息和股東會。
+
+- **打開前要先執行** [`012_daily_mail.sql`](supabase/migrations/012_daily_mail.sql)。沒執行的話網站和警示信照常，只是看不到開關。
+- **一個會員一晚最多一封**：當天也有警示符合，日報就放在警示信下面。信裡兩種可以分開停，信箱的「取消訂閱」兩種都停。
+- **上限**：Gmail 個人帳號一天 500 封，網站自己設 300 封 (`mailer.config.daily_cap`)，其餘留給註冊和重設密碼的信。警示信先寄；用到三分之二時日報就停，沒輪到的隔天排第一個。日報最多 150 人 (`mailer.daily_config.seats`)，滿了就不能再打開。
+- **信裡不放**：FinMind 的資料（只能給使用者自己在瀏覽器看）、美股的價格、持股、買賣建議。
+
 換寄信服務：在同一頁的 Variables 設 `SMTP_HOST`、`SMTP_PORT`（465 或 587）、`MAIL_FROM`，再換掉 Secrets。網站改名或換網址時，設 `MAIL_FROM_NAME`、`SITE_URL`。
 
 ## 會員自己寫的策略
@@ -329,7 +338,7 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   bundle.py         把全部歷史打包成 history.json 給回測用
   english_names.py  公司和 ETF 的官方英文名稱（英文版用）
 english/            英文版：build.py（產生 site/en/）、words/（中文對英文）、files/（英文版專用的檔案）
-mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）、scan.mjs / box.mjs（在隔離的容器裡跑會員的程式）
+mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）、daily.mjs / daily.py（自選日報的數字和排版）、scan.mjs / box.mjs（在隔離的容器裡跑會員的程式）
 ranker/             公開策略的回測排行：rank.mjs（發佈前跑，用 mailer/ 的容器）
 site/               網站（直接發佈這個資料夾）
   index.html

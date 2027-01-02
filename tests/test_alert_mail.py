@@ -85,13 +85,16 @@ class AlertMailDbTest(unittest.TestCase):
 
     # 跟真的一樣：用 anon 身分呼叫，只多帶一把寄信金鑰
     def rpc(self, name, **args):
-        out = self.ok(None, f"select public.{name}({', '.join(f'{k} => {lit(v)}' for k, v in {'p_key': self.key, **args}.items())})", role="anon")
+        good, out = self.as_user(None, f"select public.{name}({', '.join(f'{k} => {lit(v)}' for k, v in {'p_key': self.key, **args}.items())})", role="anon")
+        if "does not exist" in out and name not in ("mail_due", "mail_claim", "mail_release"):
+            raise send.Missing("還沒執行那一份 SQL")                                        # 跟真的資料庫回 404 一樣
+        self.assertTrue(good, out)
         try:
             return json.loads(out) if out else None
         except json.JSONDecodeError:
             return out
 
-    def go(self, day=DAY, alerts=None):
+    def go(self, day=DAY, alerts=None, **more):
         """alerts：{信箱: [警示]}；不給就每個人都有一個。"""
         self.seen = []
 
@@ -103,7 +106,7 @@ class AlertMailDbTest(unittest.TestCase):
                 hit = [{"text": "2330 台積電 股價漲到 2000", "more": 0, "label": "當天最高", "rows": [{"code": "2330", "name": "台積電", "d": day, "v": 2130.0}]}]
                 out[m["ref"]] = {"ref": m["ref"], "state": {"x": {"last": day}}, "alerts": hit if alerts is None else alerts.get(mail, [])}
             return out
-        return send.run(self, self.smtp.open, ("選股雷達", "radar@example.com"), day, pause=0, evaluate=ev)
+        return send.run(self, self.smtp.open, ("選股雷達", "radar@example.com"), day, pause=0, evaluate=ev, **more)
 
     def join(self, uid, confirm=True):
         self.ok(uid, "select public.mail_set(true)")

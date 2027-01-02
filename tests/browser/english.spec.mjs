@@ -9,8 +9,8 @@ const HOME = '/', EN = '/en/';
 // 連動表 (featureMap.js) 裡的每一頁都要有英文版，再加幾個同一頁但內容不同的
 const PAGES = [...new Set([...FEATURES.map(f => f.open), '#/fund/6488', '#/us', '#/mail', '#/paper/manual'])];
 
-// 測試資料自己編的名字，沒有官方英文（「測」是沒有 logo 時圓圈裡的第一個字）
-const MADE_UP = /^([甲乙丙]券商|測試積 ADR|測試輝|測)$/;
+// 測試資料自己編的名字，沒有官方英文（還沒上市的公司官方也沒有英文名；「測」是沒有 logo 時圓圈裡的第一個字）
+const MADE_UP = /^([甲乙丙]券商|測試積 ADR|測試輝|測試[新創櫃興]|測)$/;
 
 for (const hash of PAGES) {
   test(`沒有中文：${hash} @phone`, async ({ page }) => {

@@ -1,0 +1,27 @@
+/* 股票比一比 */
+.cmp-cards { list-style: none; margin: 0 0 var(--gap-6); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--gap-6); }
+.cmp-cards li { position: relative; display: grid; gap: var(--gap-3); padding: var(--gap-5) var(--gap-7); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.cmp-cards a { display: flex; align-items: center; gap: var(--gap-4); color: var(--text); min-width: 0; padding-right: 20px; } .cmp-cards a:hover { text-decoration: none; } .cmp-cards a:hover b { color: var(--accent); }
+.cmp-cards a > span:last-child { min-width: 0; } .cmp-cards b { display: block; font-size: var(--fs-6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cmp-cards small { color: var(--muted); }
+.cmp-cards em { font-style: normal; font-weight: 700; font-size: var(--fs-9); font-variant-numeric: tabular-nums; } .cmp-cards em.up { color: var(--up); } .cmp-cards em.down { color: var(--down); }
+.cmp-cards .rm { position: absolute; top: var(--gap-2); right: var(--gap-2); width: 28px; height: 28px; border: 0; background: none; color: var(--dim); border-radius: var(--r-sm); } .cmp-cards .rm:hover { background: var(--surface-3); color: var(--text); }
+.cmp-dot { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: var(--gap-3); }
+.cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-4) var(--gap-8); margin-bottom: var(--gap-7); } .cmp-add form { display: flex; gap: var(--gap-3); } .cmp-add form[hidden] { display: none; } .cmp-add input { width: 220px; } .cmp-add [data-more] { display: flex; flex-wrap: wrap; gap: var(--gap-3) var(--gap-8); min-width: 0; } .cmp-add .chips { align-items: center; } .cmp-add p { margin: 0; }
+.cmp .card > header.row { flex-wrap: wrap; gap: var(--gap-4); } .cmp .seg-row { align-items: center; }
+.cmp-chart { min-height: 300px; } .cmp-chart .lc-legend { flex-wrap: wrap; gap: var(--gap-1) var(--gap-7); }
+.cmp-notes { color: var(--text-2); } .cmp-notes p { margin: var(--gap-3) 0 0; }
+.cmp-long { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-3) var(--gap-5); margin-top: var(--gap-5); }
+.cmp .card.flush .table-wrap { max-height: none; } .cmp-table { border-collapse: collapse; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.cmp-table[data-n="3"] { min-width: 486px; } .cmp-table[data-n="4"] { min-width: 604px; } .cmp-table[data-n="5"] { min-width: 722px; }      /* 一檔至少 118px，放不下就在表格裡左右捲 */
+.cmp-table th, .cmp-table td { padding: var(--gap-3) var(--gap-5); text-align: right; border-top: 1px solid var(--line); vertical-align: top; }
+.cmp-table th:first-child { position: sticky; left: 0; z-index: 1; width: 132px; text-align: left; background: var(--surface); color: var(--muted); font-weight: 400; }
+.cmp-table .cmp-head th { border-top: 0; padding-top: var(--gap-7); color: var(--text-2); font-weight: 600; font-size: var(--fs-3); vertical-align: bottom; } .cmp-head span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } .cmp-table .cmp-head th:first-child { color: var(--text); font-size: var(--fs-6); font-weight: 700; }
+.cmp-table b { font-weight: 600; } .cmp-table b.up { color: var(--up); } .cmp-table b.down { color: var(--down); } .cmp-table small { display: block; color: var(--dim); } .cmp-table .no span { color: var(--dim); font-size: var(--fs-3); }
+.cmp-top { display: inline-block; margin-left: var(--gap-2); padding: 0 4px; border: 1px solid var(--line-2); border-radius: var(--r-tag); color: var(--text-2); font-style: normal; font-size: var(--fs-1); line-height: 15px; } .cmp-top.lo { color: var(--dim); }
+.cmp-table .cmp-say td { text-align: left; } .cmp-say p { position: sticky; left: var(--gap-5); display: inline-block; margin: 0 0 var(--gap-3); max-width: min(100%, calc(100vw - 60px)); color: var(--muted); font-size: var(--fs-3); } .cmp-say b { color: var(--accent); }
+@media (max-width: 760px) {
+  .cmp-cards { grid-template-columns: 1fr 1fr; gap: var(--gap-3); } .cmp-cards li { padding: var(--gap-4); gap: var(--gap-2); } .cmp-cards em { font-size: var(--fs-7); } .cmp-cards .ico { width: 26px; height: 26px; } .cmp-cards a { gap: var(--gap-3); }
+  .cmp-add form, .cmp-add input { width: 100%; min-width: 0; } .cmp-add form .btn { flex: none; }
+  .cmp-table[data-n="3"] { min-width: 338px; } .cmp-table[data-n="4"] { min-width: 422px; } .cmp-table[data-n="5"] { min-width: 506px; } .cmp-table th:first-child { width: 86px; } .cmp-table th, .cmp-table td { padding: var(--gap-3) var(--gap-2); } .cmp-table th:first-child { padding-left: var(--gap-4); } .cmp-table td:last-child, .cmp-table .cmp-head th:last-child { padding-right: var(--gap-4); } .cmp-table .cmp-say td { padding-left: var(--gap-4); } .cmp-say p { left: var(--gap-4); }
+  .cmp-head .cmp-dot { display: table; margin: 0 0 var(--gap-1) auto; } .cmp-top { display: table; margin: 2px 0 0 auto; }
+}

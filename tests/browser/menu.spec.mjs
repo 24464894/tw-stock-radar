@@ -5,7 +5,7 @@ const nav = page => page.locator('#main-nav'), item = (page, id) => nav(page).lo
 const group = (page, id) => nav(page).locator('details', { has: page.locator(`[data-nav="${id}"]`) });
 const openGroups = page => nav(page).locator('details[open]');
 /** 選單的每一項：打開哪一頁 */
-const ITEMS = { overview: 'overview', chart: 'chart', screener: 'screener', chips: 'chips', strategy: 'strategy', shared: 'strategy', indicator: 'chart', 'shared-ind': 'strategy', paper: 'paper', holdings: 'holdings', dividends: 'dividends', alerts: 'alerts', us: 'us' };
+const ITEMS = { overview: 'overview', chart: 'chart', screener: 'screener', chips: 'chips', compare: 'compare', strategy: 'strategy', shared: 'strategy', indicator: 'chart', 'shared-ind': 'strategy', paper: 'paper', holdings: 'holdings', dividends: 'dividends', alerts: 'alerts', us: 'us' };
 
 test('每一項都按得到，按了選單會收起來 @phone', async ({ page }) => {
   await open(page, '#/about');

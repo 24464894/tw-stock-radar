@@ -58,5 +58,7 @@
  "還原股價的資料還沒準備好，先用原始股價": "Adjusted prices are not ready yet, so raw prices are used",
  "除權息參考價本站從 {0} 開始存，有 {1} 檔還不夠 60 天，60 日的條件先當作不符合；MACD 要 35 天。": " This site has saved ex-dividend reference prices since {0}. {1} stocks do not have 60 days yet, so 60-day conditions count as not met for them. MACD needs 35 days.",
  "均線、KD、漲跌幅這些改用還原股價算，跟線圖的「還原股價」一樣。{0}": "Averages, KD, price changes and so on now use adjusted prices, the same as Adjusted on the chart.{0}",
- "教我怎麼用": "Show me how"
+ "教我怎麼用": "Show me how",
+ "用現在的排序": "Uses the current sort order",
+ "前 {0} 檔比一比": "Compare the top {0}"
 }

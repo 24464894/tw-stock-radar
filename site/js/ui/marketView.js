@@ -9,6 +9,7 @@ import { term } from '../i18n.js';
 import { KChart } from './kchart.js';
 import { toast } from './widgets.js';
 import * as alerts from '../alerts.js';
+import { MAX, href } from '../compare.js';
 
 export const SUBNAV = [['', '今日'], ['today', '我的今天'], ['recap', '盤後重點'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆'], ['news', '公告']];
 export const subnav = on => `<nav class="subnav" aria-label="市場" data-hook="subnav">${SUBNAV.map(([k, t]) => `<a href="#/${k}" data-hook="tab-${k}" class="${k === on ? 'active' : ''}">${t}</a>`).join('')}</nav>`;
@@ -24,7 +25,7 @@ export function renderHeatmap(root, { snapshot }) {
   root.innerHTML = `<div class="wrap wide">${subnav('heatmap')}
     <div class="toolbar heat-bar"><label>方塊大小 <select data-hook="heat-size" data-k="size">${opt(SIZE, heat.size)}</select></label><label>顏色 <select data-hook="heat-color" data-k="color">${opt(COLOR, heat.color)}</select></label>
       <label>市場 <select data-hook="heat-market" data-k="market">${opt([['all', '上市＋上櫃'], ['TWSE', '上市'], ['TPEx', '上櫃']], heat.market)}</select></label>
-      <label>產業 <select data-hook="heat-ind" data-k="ind"><option value="">全部</option>${inds.map(i => `<option value="${esc(i)}" ${i === heat.ind ? 'selected' : ''}>${esc(term(i))}</option>`).join('')}</select></label><span class="spacer"></span><span class="heat-legend" id="heat-legend"></span></div>
+      <label>產業 <select data-hook="heat-ind" data-k="ind"><option value="">全部</option>${inds.map(i => `<option value="${esc(i)}" ${i === heat.ind ? 'selected' : ''}>${esc(term(i))}</option>`).join('')}</select></label><a class="btn sm" data-hook="heat-compare" hidden>最大的 ${MAX} 檔比一比</a><span class="spacer"></span><span class="heat-legend" id="heat-legend"></span></div>
     ${rows.length ? '<div class="heat"><canvas data-hook="heat-canvas"></canvas><div class="heat-tip" hidden></div></div><p class="muted small">點產業名稱放大，點股票看線圖。每個產業最多畫 40 檔，其餘太小就不畫。</p>' : '<div class="card"><p class="muted">還沒有產業資料，等下一次每日更新後就會出現。</p></div>'}</div>`;
   if (!rows.length) return;
   const box = root.querySelector('.heat'), cv = box.querySelector('canvas'), tip = box.querySelector('.heat-tip'), ctx = cv.getContext('2d');
@@ -35,7 +36,8 @@ export function renderHeatmap(root, { snapshot }) {
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = token('--bg'); ctx.fillRect(0, 0, W, H);
     const [, , max] = COLOR.find(c => c[0] === heat.color), size = r => r[heat.size] || 0;
-    const groups = heatGroups(rows, heat);
+    const groups = heatGroups(rows, heat), cmp = root.querySelector('[data-hook="heat-compare"]'), top = heat.ind ? groups[0]?.list.slice(0, MAX).map(r => r.code) || [] : [];
+    cmp.hidden = top.length < 2; if (!cmp.hidden) cmp.href = href(top);
     cells = []; heads = [];
     for (const g of treemap(groups, x => x.sum, 0, 0, W, H)) {
       const head = g.w > 46 && g.h > 34 ? 17 : 0;

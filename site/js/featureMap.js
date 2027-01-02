@@ -69,7 +69,7 @@ const US_HOLD = 'us-everywhere.spec.mjs › 美股持股：美元記帳、照當
 
 // 看一檔股票的頁面都用同一排按鈕 (stockPages.js)，加一個就全部有
 const go = (id, label) => ok(`有「${label}」按鈕`, { hook: `open-${id}`, to: `#/${id}` });
-const FUND = go('fund', '財報與估值'), SEASON = go('season', '季節性'), DCA = go('dca', '定期定額'), TEST = ok('有「回測」按鈕，股票先選好，再挑自己的策略和時段', { hook: 'open-simulate', to: '#/paper/test?code=' }), PAPER = go('paper', '模擬下單');
+const FUND = go('fund', '財報與估值'), SEASON = go('season', '季節性'), DCA = go('dca', '定期定額'), TEST = ok('有「回測」按鈕，股票先選好，再挑自己的策略和時段', { hook: 'open-simulate', to: '#/paper/test?code=' }), PAPER = go('paper', '模擬下單'), COMPARE = ok('有「比一比」按鈕，先放這一檔，再加別的', { hook: 'open-versus', to: '#/compare/' });
 const OPEN_DATA = ok('同一份政府開放資料，寫在資料頁', { at: '#/about', hook: 'about-open' });
 
 /**
@@ -106,7 +106,7 @@ export const FEATURES = [
     no: [[VIA_WATCH, 'holdings'], [OWN_DATA, 'finmind'], ['先到財報頁，那裡有線圖和其他按鈕', 'chart season strategy paper indicator'], ['公告是文字，不能當條件', 'screener'], ['盤後重點會放重點股票的公告', 'recap'], ['只有台股公司的公告', 'us'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
 
   { id: 'chart', name: '個股線圖', page: 'chart', open: '#/chart/2330', files: ['workbenchView.js', 'kchart.js', 'drawingsView.js', 'detailsView.js'],
-    links: { holdings: HOLD, finmind: ok('沒接 token 時可以從線圖接上，接上就有多年歷史', { hook: 'long-open' }), indicator: ok('上方有「寫指標」，寫好直接畫在圖上', { hook: 'write-indicator' }), fund: FUND, season: SEASON, dca: DCA, strategy: TEST, paper: ok('線圖右邊可以直接模擬下單，也有「模擬下單」按鈕', { hook: 'open-paper', to: '#/paper' }), watch: ok('旁邊有自選清單和加入', { hook: 'watch-add' }), alerts: ok('線圖上方有「警示」，圖上也能按右鍵', { hook: 'open-alert' }),
+    links: { holdings: HOLD, finmind: ok('沒接 token 時可以從線圖接上，接上就有多年歷史', { hook: 'long-open' }), indicator: ok('上方有「寫指標」，寫好直接畫在圖上', { hook: 'write-indicator' }), fund: FUND, season: SEASON, compare: COMPARE, dca: DCA, strategy: TEST, paper: ok('線圖右邊可以直接模擬下單，也有「模擬下單」按鈕', { hook: 'open-paper', to: '#/paper' }), watch: ok('旁邊有自選清單和加入', { hook: 'watch-add' }), alerts: ok('線圖上方有「警示」，圖上也能按右鍵', { hook: 'open-alert' }),
       account: ok('畫線和版面跟著帳號走', { store: 'tw-stock-radar.doc.drawings' }), about: ok('資料頁寫了官方資料和 FinMind', { at: '#/about', hook: 'about-finmind' }) },
     no: [['選股是找股票，這裡是看一檔', 'screener'], [RECAP_AUTO, 'recap'], ['美股有自己的線圖', 'us'], [PRIVATE, 'admin']] },
   { id: 'adjust', name: '還原股價', open: '#/chart/2330', files: [],
@@ -137,15 +137,15 @@ export const FEATURES = [
       us: ok('清單和標題都有，沒抓到的放文字', { test: LOGO }), overview: ok('排行每一檔都有', { test: LOGO }), chips: ok('表格每一檔都有', { test: LOGO }), calendar: ok('每一檔都有', { test: LOGO }), news: ok('每一則都有', { test: LOGO }), about: ok('資料頁寫了從哪裡來、商標屬於誰、要拿掉找誰', { at: '#/about', hook: 'about-logo' }), english: ok('跟個股頁一起檢查', { test: LOGO }) },
     no: [['指標不是公司', 'indicator'], ['歷史資料沒有圖', 'finmind'], [SAVES_NOTHING, 'account'], ['要拿掉哪一家，改 fetcher/logos/review.json', 'admin']] },
   { id: 'fund', name: '財報與估值', page: 'fund', open: '#/fund/2330', files: ['fundView.js', 'fundUsView.js', 'miniChart.js'],
-    links: { holdings: HOLD, finmind: ok('沒接 token 時有按鈕接上', { hook: 'fund-open-long' }), chart: go('chart', '線圖'), season: SEASON, dca: DCA, strategy: TEST, paper: PAPER, watch: ok('有「加入自選」', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), news: ok('列出這家公司最近的公告', { hook: 'fund-news' }), about: ok('資料頁寫了官方資料和 FinMind', { at: '#/about', hook: 'about-finmind' }),
+    links: { holdings: HOLD, finmind: ok('沒接 token 時有按鈕接上', { hook: 'fund-open-long' }), chart: go('chart', '線圖'), season: SEASON, dca: DCA, compare: COMPARE, strategy: TEST, paper: PAPER, watch: ok('有「加入自選」', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), news: ok('列出這家公司最近的公告', { hook: 'fund-news' }), about: ok('資料頁寫了官方資料和 FinMind', { at: '#/about', hook: 'about-finmind' }),
       screener: ok('選股可以用 EPS、毛利率、營收成長', { at: '#/screener', hook: 'quick-eps_ytd' }), us: ok('美股也有財報，用美國證管會的公開申報，不用接 token', { test: US_FUND }) },
     no: [['指標畫在 K 線圖上，按「線圖」過去', 'indicator'], [RECAP_AUTO, 'recap'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
   { id: 'season', name: '季節性', page: 'season', open: '#/season/2330', files: ['seasonView.js'],
-    links: { holdings: HOLD, finmind: ok('沒接 token 時有按鈕接上', { hook: 'season-open-long' }), chart: go('chart', '線圖'), fund: FUND, dca: DCA, strategy: TEST, paper: PAPER, watch: ok('有「加入自選」', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), about: ok('資料頁寫了 FinMind', { at: '#/about', hook: 'about-finmind' }),
+    links: { holdings: HOLD, finmind: ok('沒接 token 時有按鈕接上', { hook: 'season-open-long' }), chart: go('chart', '線圖'), fund: FUND, dca: DCA, compare: COMPARE, strategy: TEST, paper: PAPER, watch: ok('有「加入自選」', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), about: ok('資料頁寫了 FinMind', { at: '#/about', hook: 'about-finmind' }),
       us: ok('美股也能看，要接 FinMind token', { test: US_SEASON }) },
     no: [['指標畫在 K 線圖上，按「線圖」過去', 'indicator'], ['要多年股價，選股頁只有最近的資料', 'screener'], [RECAP_AUTO, 'recap'], [SAVES_NOTHING, 'account'], [NO_ADMIN, 'admin']] },
   { id: 'dca', name: '定期定額試算', page: 'dca', open: '#/dca/2330', files: ['dcaView.js'],
-    links: { holdings: HOLD, finmind: ok('沒接 token 時有按鈕接上，接上就用過去的股價和股利算', { hook: 'dca-open-long' }), chart: go('chart', '線圖'), fund: FUND, season: SEASON, strategy: TEST, paper: PAPER, watch: ok('有「加入自選」，上面也列出自選，可以直接換', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), about: ok('資料頁寫了 FinMind，和股利怎麼換算', { at: '#/about', hook: 'about-adjust' }), logo: ok('標題旁邊有', { test: LOGO }),
+    links: { holdings: HOLD, finmind: ok('沒接 token 時有按鈕接上，接上就用過去的股價和股利算', { hook: 'dca-open-long' }), chart: go('chart', '線圖'), fund: FUND, season: SEASON, compare: COMPARE, strategy: TEST, paper: PAPER, watch: ok('有「加入自選」，上面也列出自選，可以直接換', { hook: 'stock-star' }), alerts: ok('有「＋ 警示」', { hook: 'stock-alert' }), about: ok('資料頁寫了 FinMind，和股利怎麼換算', { at: '#/about', hook: 'about-adjust' }), logo: ok('標題旁邊有', { test: LOGO }),
       us: ok('美股也能算：照每一天的匯率換成台幣，股利扣掉美國的稅再買進，要接 FinMind token', { test: 'dca.spec.mjs › 美股定期定額：照每天的匯率換成台幣，股利扣稅再買進 @phone' }) },
     no: [['指標畫在 K 線圖上，按「線圖」過去', 'indicator'], ['一次算一檔，不拿來挑股票', 'screener'], [RECAP_AUTO, 'recap'], ['填的數字只留到關掉網頁，沒有存起來', 'account'], [NO_ADMIN, 'admin']] },
 
@@ -153,6 +153,12 @@ export const FEATURES = [
     links: { plain: ok('最上面可以用一句話設條件', { hook: 'plain-text' }), chart: ok('點一列打開線圖', { do: [['fill', 'quick-eps_ytd', '-99'], ['click', 'quick-run']], hook: 'screen-row', to: '#/chart/' }), watch: ok('可以只看自選', { hook: 'screen-only-watch' }), alerts: ok('有新股票符合就提醒', { hook: 'screen-alert' }), strategy: ok('條件可以直接拿去回測', { do: [['fill', 'quick-eps_ytd', '-99'], ['click', 'quick-run']], hook: 'screen-test', to: '#/strategy' }),
       account: ok('存好的條件跟著帳號走', { store: 'tw-stock-radar.saved-screens' }), about: OPEN_DATA },
     no: [[VIA_WATCH, 'holdings'], ['選股要看全市場，FinMind 一次只能查一檔', 'finmind'], ['自己的指標在策略頁選股，寫一行 alertcondition 就可以', 'indicator'], [IN_STOCK, 'fund season paper'], [RECAP_AUTO, 'recap'], ['美股頁有自己的篩選', 'us'], [PRIVATE, 'admin']] },
+  { id: 'compare', name: '股票比一比', page: 'compare', open: '#/compare/2330,2317,0050', files: ['compareView.js'],
+    links: { chart: ok('點股票打開線圖；線圖的「比較」選單也能過來，帶著正在比的那幾檔', { at: '#/chart/2330', do: [['click', 'open-compare']], hook: 'compare-page', to: '#/compare/2330' }), fund: ok('估值和季報跟財報頁同一份數字，每一檔都有連結過去', { hook: 'cmp-fund', to: '#/fund/' }),
+      watch: ok('沒指定時先放自選的前三檔，也列出自選可以直接加', { test: 'compare.spec.mjs › 加一檔、拿掉一檔、換期間，都寫在網址裡 @phone' }), screener: ok('選股結果上面有按鈕，照現在的排序帶前幾檔過來', { at: '#/screener', do: [['click', 'plain-example']], hook: 'screen-compare', to: '#/compare/' }), heatmap: ok('選一個產業，就有按鈕比最大的幾檔', { at: '#/heatmap', do: [['select', 'heat-ind', '半導體業']], hook: 'heat-compare', to: '#/compare/' }),
+      holdings: ok('持股頁有按鈕，帶市值最大的幾檔過來', { test: 'compare.spec.mjs › 從持股過來；美股和找不到的代號會說 @phone' }), chips: ok('籌碼用同一份數字，上市沒有三大法人會寫出來', { test: 'compare.spec.mjs › 並排的數字跟其他頁一樣，沒有的寫原因 @phone' }), calendar: ok('列出下次除權息，有連結到行事曆', { hook: 'cmp-calendar', to: '#/calendar' }), logo: ok('每一檔都有', { hook: 'logo' }),
+      finmind: ok('接上後可以比到 10 年，也有上市的三大法人和每年的股利', { test: 'compare.spec.mjs › 接上 token：可以比更久，多了上市的三大法人和每年股利，寫明來源' }), about: OPEN_DATA },
+    no: [[IN_STOCK, 'season alerts strategy paper indicator'], ['盤後重點是每天自動產生的，不挑股票來比', 'recap'], ['美股免費的股價只有最近幾天，也沒有籌碼和除權息，幣別和收盤時間都不同，排在一起容易看錯', 'us'], ['選了哪幾檔寫在網址裡，沒有存起來', 'account'], [NO_ADMIN, 'admin']] },
   { id: 'plain', name: '白話選股', open: '#/screener', files: ['plainView.js'],
     links: { screener: ok('一句話換成選股頁的條件，下面可以再改', { test: 'plain.spec.mjs › 一句話設好條件：檔數對，看不懂的會說 @phone' }), search: ok('上方搜尋框找不到股票、但看得懂是條件時，可以直接拿去選股', { at: '#/', do: [['fill', 'search-input', '市值大於 100 億']], hook: 'search-say', to: '#/screener' }), chart: ok('點選出來的股票打開線圖', { do: [['click', 'plain-example']], hook: 'screen-row', to: '#/chart/' }), watch: ok('句子裡寫「自選」就只看自選', { test: 'plain.spec.mjs › 市場、自選、產業和排序也能用說的' }),
       alerts: ok('設好的條件可以直接按「有新股票就提醒我」，名字先填好那句話', { test: 'plain.spec.mjs › 設好的條件照樣能存、能提醒、能回測' }), strategy: ok('設好的條件可以直接拿去回測', { do: [['fill', 'plain-text', 'KD 黃金交叉'], ['click', 'plain-run']], hook: 'screen-test', to: '#/strategy' }), account: ok('存好的條件跟著帳號走', { store: 'tw-stock-radar.saved-screens' }), english: ok('中英文的句子都讀得懂', { test: 'plain.spec.mjs › 中文版和英文版都讀得懂兩種語言' }),
@@ -247,6 +253,7 @@ export const PRICE_BASIS = {
   holdings: why(`損益${REAL}，股利、配股和分割另外算進去，美股也一樣`),
   divcal: why('算的是每股配多少，沒有用到股價'),
   today: why(DAY_ONLY), overview: why(DAY_ONLY), recap: why(DAY_ONLY), heatmap: why(DAY_ONLY), breadth: why('漲跌用官方的漲跌幅平均，已經扣掉除權息'),
+  compare: ok('走勢和漲跌都可以打開「用還原股價」', { hook: 'cmp-adj' }),
   calendar: why('預告的是還沒除權息的日子，過了以後線圖會做記號'), news: why(NO_PRICE), watch: why(DAY_ONLY), search: why(NO_PRICE), chips: why(NO_PRICE),
   chart: ok('線圖上方有「還原股價」', { hook: 'toggle-adj' }), dca: ok('含股利的用還原的價格算，也列出不含股利是多少', { test: 'dca.spec.mjs › 定期定額：接上 token 後用過去的股價算，數字對得起來 @phone' }), season: ok('有含股利和不含股利兩種', { test: 'season.spec.mjs › 季節性：選月份、換成不含股利，數字一致' }),
   fund: why('本益比和殖利率要用當時真正的股價'), alerts: ok(`價位警示${REAL}。選股條件和策略存的時候有打開「用還原股價」，警示就照樣算`, { unit: 'test_adjusted.py › test_saved_screens_and_alerts_remember' }), mail: ok('跟警示頁一樣', { unit: 'test_adjusted.py › test_saved_screens_and_alerts_remember' }),
@@ -272,7 +279,7 @@ export const TO_TODAY = {
   alerts: ok('當天觸發的會列在那裡', { test: 'today.spec.mjs › 當天觸發的警示會列出來，舊的不會' }), us: ok('自選裡的美股會列在那裡', { test: 'today.spec.mjs › 自選有美股：另外列一塊，附上來源' }), finmind: ok('接上後，那裡的上市股票也有三大法人', { test: 'today.spec.mjs › 上市的法人：沒接 token 說清楚，同意後才查，可以反悔 @phone' }), logo: ok('每一檔都有', { at: '#/today', hook: 'logo' }),
   chart: why('先加進自選，那裡就看得到'), search: why('找到股票先到個股頁，那裡可以加自選'), fund: why('有「加入自選」，加了那裡就看得到'), season: why('有「加入自選」，加了那裡就看得到'), screener: why('選出來的先加進自選，那裡就看得到'), chips: why('上櫃的三大法人那裡也有，看的是同一份資料'),
   mail: why('信裡寄的是警示，打開網站再看當天的整理'), strategy: why('策略的訊號設成警示，觸發了就會列在那裡'), indicator: why('指標的訊號設成警示，觸發了就會列在那裡'), adjust: why('只看當天的漲跌，用不到還原的價格'), shared: why('先複製成自己的策略，再設警示'), ranks: why('排的是別人公開的策略，那裡只看自己的股票'), sharedInd: why('先加到自己的線圖，再設警示'),
-  dca: why('算的是過去幾年，那裡只看最近一個交易日'), plain: why('選出來的先加進自選，那裡就看得到'), share: why('持股和自選只給自己看，不做成圖'), cards: why('那裡是自己的股票，只給自己看。小卡只放整個市場的'),
+  compare: why('那裡整理自己的股票當天的事，要比哪幾檔由使用者自己挑'), dca: why('算的是過去幾年，那裡只看最近一個交易日'), plain: why('選出來的先加進自選，那裡就看得到'), share: why('持股和自選只給自己看，不做成圖'), cards: why('那裡是自己的股票，只給自己看。小卡只放整個市場的'),
   divcal: ok('那裡的「接下來的日子」列出同一批除權息，有按鈕過來', { at: '#/today', hook: 'today-divcal', to: '#/dividends' }),
   paper: why('模擬的錢和真的買賣分開記，才不會混在一起'), tour: ok('走完有連結，去那裡加自選', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), usOwn: why('自己的資料是看多年歷史用的'), account: why(BY_TAB), admin: why('管理員看不到會員自己的東西'), about: why(BY_TAB),
 };
@@ -303,6 +310,7 @@ export const PLACE = {
   calendar: at('market', 'overview', '分頁「行事曆」', '除權息、股東會、財報公布期限', 'overview'),
   news: at('market', 'overview', '分頁「公告」', '公司發的重大訊息', 'overview'),
   screener: at('find', 'screener', '', '用價格、指標、籌碼、季報當條件挑股票'),
+  compare: at('find', 'compare', '', '幾檔股票或 ETF 並排看走勢、估值、季報、籌碼和股利'),
   plain: at('find', 'screener', '最上面「用一句話選股」', '打「本益比低於 15、殖利率大於 5%」就設好條件', 'screener'),
   chips: at('find', 'chips', '', '融資融券、集保大戶、上櫃三大法人'),
   search: at('find', '', '每一頁最上面的搜尋框', '用代號或名稱找一檔'),

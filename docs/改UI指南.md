@@ -29,6 +29,8 @@
 | 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js`。「用還原股價」的數字每晚由 `fetcher/adjusted.py` 算好，放在 `data/adj.json` |
 | ↳ 用一句話選股 | `ui/plainView.js` | `plain/`：`say.js`（範例、說明和建議的寫法，改字改這裡）、`words.js`（認得哪些說法，中英文都在這裡）、`read.js`（怎麼組成條件） |
 | ↳ 直接用一句話打開的網址 | `#/screener?say=本益比低於 15` | `route.js` |
+| 股票比一比 | `ui/compareView.js`、`css/compare.css` | `compare.js`：比哪些項目、沒有資料時寫什麼原因、同一天起算的走勢（跟線圖的「比較」同一種算法）、最多幾檔 (`MAX`) |
+| ↳ 直接打開的網址 | `#/compare/2330,2317,0050`，後面可以加 `?p=6m`（期間：1m、3m、6m、1y、3y、5y、10y、all）和 `adj=1`（用還原股價） | `route.js` |
 | 籌碼 | `ui/chipsView.js` | `chips.js` |
 | 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js`。每晚真的寄信的是 `mailer/`；會員寫的策略和指標只在隔離的容器裡跑（`mailer/box.mjs`），不要搬到外面 |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |

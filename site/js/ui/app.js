@@ -3,6 +3,7 @@ import * as data from '../data.js';
 import { parseRoute, parseStrategyRoute } from '../route.js';
 import { getList, getUsList } from '../watchlist.js';
 import { findStocks, findAll } from '../search.js';
+import { freshRows } from '../screener.js';
 import { isUs, US_CODE } from '../stockPages.js';
 import * as alerts from '../alerts.js';
 import * as userdata from '../userdata.js';
@@ -26,6 +27,7 @@ import { renderFund, destroyRiver } from './fundView.js';
 import { renderFundUs } from './fundUsView.js';
 import { renderSeason } from './seasonView.js';
 import { renderDca } from './dcaView.js';
+import { renderCompare } from './compareView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
 import { renderHoldings, destroyHoldings } from './holdingsView.js';
 import { renderDivCal } from './divCalView.js';
@@ -44,7 +46,7 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), today: $('view-today'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
-  news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), dca: $('view-dca'), holdings: $('view-holdings'), dividends: $('view-dividends'), paper: $('view-paper'), us: $('view-us'),
+  news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), dca: $('view-dca'), compare: $('view-compare'), holdings: $('view-holdings'), dividends: $('view-dividends'), paper: $('view-paper'), us: $('view-us'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
@@ -152,7 +154,7 @@ async function openStrategy() {
 
 function route() {
   document.documentElement.classList.remove('deep');
-  const hash = location.hash, { page, code, date, tab, strategy, ind, say, part } = parseRoute(hash);
+  const hash = location.hash, ask = parseRoute(hash), { page, code, date, tab, strategy, ind, say, part } = ask;
   if (page === 'tour') { startTour(part); return; }
   if (alerts.waiting(snapshot.date)) checkAlerts();        // 策略警示：剛剛不方便查的，換頁時再查
   document.title = '尋牛 TradeNiu｜台股盤後看盤與選股';   // 個股頁讀完資料會再換成股票名稱
@@ -198,6 +200,9 @@ function route() {
       const draw = name => renderDca(root, { code: c, name, byCode, find: q => findAll(stocks, us, q), loadStock: data.stock, refs: data.refs, fx: data.fx, others: bothLists() });
       if (byCode.has(c)) { draw(byCode.get(c).name); data.usQuotes().then(q => { us = q.list; }); }
       else data.usQuotes().then(q => { us = q.list; if (location.hash === hash) draw(q.by.get(c)?.name || c); });
+    },
+    compare() {
+      renderCompare(root, { ask, byCode, rows: freshRows(snapshot.stocks), day: snapshot.date, watch: watchCodes(), find: q => findStocks(stocks, q), loadStock: data.stock, events: data.events, refs: data.refs, loadAdj: data.adj, holdersDate: ctx.holdersDate });
     },
     us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours, byCode, watch: getUsList }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },

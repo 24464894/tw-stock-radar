@@ -18,6 +18,7 @@ import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
 import { mineMenu, inputsDialog, IndicatorDock } from './indicatorView.js';
 import { chartKeys, chartFile, sameView } from '../share.js';
 import { shareDialog, chartPicture } from './shareView.js';
+import { MAX, href } from '../compare.js';
 
 const ICON = {
   cursor: 'M4 2l10 8-5 .6L12 16l-2 1-3-5.4L4 15z', trend: 'M3 15L15 3M3 15h.01M15 3h.01', ray: 'M3 15L16 4M3 15h.01M9 10h.01', extend: 'M1 17L17 1M6 12h.01M12 6h.01', arrow: 'M3 15L15 3M8 3h7v7',
@@ -292,6 +293,7 @@ export class Workbench {
     const draw = el => {
       el.innerHTML = `<div class="pop-head"><input data-hook="compare-find" type="search" placeholder="加一檔股票：代號或名稱" aria-label="加入比較"></div><ul class="pop-list" data-found></ul>
         <div class="pop-title">大盤與產業</div>${INDEXES.map(([k, t, d]) => `<div class="study ${this.s.compare.includes(k) ? 'on' : ''}"><button data-hook="compare-${k}" data-c="${k}"><span class="ck">${this.s.compare.includes(k) ? '✓' : ''}</span><span><b>${t}</b><small>${d}</small></span></button></div>`).join('')}
+        <div class="pop-title"><a href="${href([this.cell().code, ...this.s.compare.filter(c => c[0] !== '@')].slice(0, MAX))}" data-hook="compare-page">並排看估值、財報和籌碼</a></div>
         ${this.s.compare.some(c => c[0] !== '@') ? `<div class="pop-title">已加入</div>${this.s.compare.filter(c => c[0] !== '@').map(c => `<div class="study on"><button data-hook="compare-${c}" data-c="${c}"><span class="ck">✕</span><span><b>${esc(c)}</b> ${esc(this.compareName(c))}</span></button></div>`).join('')}` : ''}`;
       const input = el.querySelector('input'), found = el.querySelector('[data-found]');
       input.oninput = () => { found.innerHTML = input.value.trim() ? this.ctx.find(input.value).slice(0, 8).map(s => `<li><button data-hook="compare-hit" data-c="${esc(s.code)}"><b>${esc(s.code)}</b> ${esc(s.name)}</button></li>`).join('') : ''; };

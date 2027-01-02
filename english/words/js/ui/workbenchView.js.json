@@ -145,5 +145,6 @@
  "還原股價只到 {0}。": "Adjusted prices only go back to {0}. ",
  "你的警示價位不會放進去。": "Your alert prices are left out.",
  "歷史回放": "Replay",
- "{0}{1}（{2}{3}%）": "{0}{1} ({2}{3}%)"
+ "{0}{1}（{2}{3}%）": "{0}{1} ({2}{3}%)",
+ "並排看估值、財報和籌碼": "Valuation, results and positioning side by side"
 }

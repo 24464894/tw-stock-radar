@@ -10,6 +10,7 @@ import { esc, cls } from './html.js';
 import { logo } from './logo.js';
 import { downloadCSV, toast } from './widgets.js';
 import { plainBox } from './plainView.js';
+import { MAX, href } from '../compare.js';
 
 function fmt(v, key) {
   if (v === null || v === undefined) return '<span class="muted">—</span>';
@@ -89,7 +90,7 @@ export function renderScreener(root, snapshot, meta, opts) {
         ${s.twseInstiMissing ? '<div class="note">上市股票目前沒有三大法人個股資料（找不到合法免費的開放資料來源），用三大法人條件時只會篩到上櫃股票。</div>' : ''}
       </div>
       <div class="card" style="padding:0">
-        <div class="toolbar pad"><div class="seg" id="colsets" role="group" aria-label="表格欄位">${COLUMN_SETS.map(c => `<button data-hook="screen-cols-${c.key}" data-cols="${c.key}">${c.name}</button>`).join('')}</div><span class="spacer"></span><button id="export" data-hook="screen-csv" class="btn sm">下載 CSV</button></div>
+        <div class="toolbar pad"><div class="seg" id="colsets" role="group" aria-label="表格欄位">${COLUMN_SETS.map(c => `<button data-hook="screen-cols-${c.key}" data-cols="${c.key}">${c.name}</button>`).join('')}</div><span class="spacer"></span><a class="btn sm" id="compare" data-hook="screen-compare" title="用現在的排序">前 ${MAX} 檔比一比</a><button id="export" data-hook="screen-csv" class="btn sm">下載 CSV</button></div>
         <div class="table-wrap" data-hook="screen-table"><table id="results" data-hook="screen-results" class="grid"></table></div>
       </div>
     </div>`;
@@ -219,7 +220,8 @@ export function renderScreener(root, snapshot, meta, opts) {
   drawSaved();
 
   function drawTable() {
-    const shown = s.columns(), cols = ['code', 'name', ...shown], sorted = s.sorted();
+    const shown = s.columns(), cols = ['code', 'name', ...shown], sorted = s.sorted(), cmp = root.querySelector('#compare');
+    cmp.hidden = sorted.length < 2; cmp.href = href(sorted.slice(0, MAX).map(r => r.code));
     root.querySelectorAll('[data-cols]').forEach(b => b.classList.toggle('active', b.dataset.cols === s.colSet));
     root.querySelector('#results').innerHTML = `
       <thead><tr>${cols.map(k => `<th data-hook="sort-${k}" data-sort="${k}" title="${fieldLabel(k)}">${columnLabel(k)}${k === s.sortKey ? (s.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>

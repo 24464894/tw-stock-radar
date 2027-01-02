@@ -14,6 +14,7 @@ export const STOCK_PAGES = [
   { id: 'fund', us: 'both', label: '財報與估值', href: c => `#/fund/${at(c)}` },
   { id: 'season', us: 'both', label: '季節性', href: c => `#/season/${at(c)}` },
   { id: 'dca', us: 'both', label: '定期定額', href: c => `#/dca/${at(c)}` },
+  { id: 'versus', feature: 'compare', label: '比一比', href: c => `#/compare/${at(c)}` },
   { id: 'simulate', us: 'both', feature: 'strategy', label: '回測', href: c => `#/paper/test?code=${at(c)}` },
   { id: 'holdings', us: 'both', label: '記持股', href: c => `#/holdings?code=${at(c)}` },
   { id: 'paper', us: 'both', label: '模擬下單', href: c => `#/paper?code=${at(c)}` },

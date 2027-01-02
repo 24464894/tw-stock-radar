@@ -41,7 +41,6 @@
  "每天漲跌的資料還沒準備好，所以先不算跟 0050 比的部分。明天再來看看。": "The daily price moves aren't ready yet, so the comparison with 0050 is left out for now. Please check back tomorrow.",
  "沒有算進去的：{0}。": "Left out: {0}.",
  "下面的波動只算到市值的 {0}。沒有算進去的：{1}。": "The swings below cover {0} of your market value. Left out: {1}.",
- "用你自己的 FinMind token（免費註冊就有）查，美股和剛上櫃資料比較短的也能算。": "With your own FinMind token (free to sign up), US stocks and stocks with a short history here can be included too.",
  "到我的持股打開": "Turn it on in my holdings",
  "{0} 沒查到歷史資料。": "No past data found for {0}.",
  "到我的持股再查一次": "Try again in my holdings",
@@ -73,7 +72,6 @@
  "佔波動": "Share of swings",
  "平均一天": "Average day",
  "0050 動 1%": "0050 moves 1%",
- "「佔波動」比「佔市值」高，代表這一檔讓整體晃得比它的份量多。負的代表它常跟其他持股反方向，讓整體晃得少一點。": "When the share of swings is higher than the share of value, the stock moves your total more than its size suggests. A negative number means it often moves against your other holdings and steadies the total a little.",
  "和": "and",
  "約 {0} 元，0050 {1}": "about NT${0}; 0050 {1}",
  "金額照現在的市值換算，是同樣的事今天再發生一次會差多少。": "Amounts use today's market value: what the same day would mean if it happened again now.",
@@ -81,5 +79,8 @@
  "跌最多的幾天": "Worst days",
  "最不一起動": "Least together",
  "最常一起漲跌": "Most often move together",
- "數字是同步程度：1 是每天一起漲跌，0 是沒有關係，負的是常反方向。": "The number is the correlation: 1 means moving together every day, 0 means unrelated, and negative means often moving in opposite directions."
+ "數字是同步程度：1 是每天一起漲跌，0 是沒有關係，負的是常反方向。": "The number is the correlation: 1 means moving together every day, 0 means unrelated, and negative means often moving in opposite directions.",
+ "用你自己的 FinMind token（免費註冊就有）查，美股和本站資料太短的股票也能算。": "With your own FinMind token (free to sign up), US stocks and stocks with a short history here can be included too.",
+ "「佔波動」比「佔市值」高，代表這一檔讓整體晃得比它的份量多。負的代表它常跟其他持股反方向，讓整體晃得少一點。{0}": "When the share of swings is higher than the share of value, the stock moves your total more than its size suggests. A negative number means it often moves against your other holdings and steadies the total a little. {0}",
+ "這裡的佔市值只在能算波動的股票裡面分，所以跟上面的不一樣。": "The shares of value here count only the stocks with enough price history, so they differ from the ones above."
 }

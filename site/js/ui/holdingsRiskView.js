@@ -82,7 +82,7 @@ function notes({ s, r, x, early, names, loading }) {
   if (loading) out.push('<span data-hook="rk-loading">用你的 FinMind token 查歷史股價…</span>');
   else if (!r.ok) out.push(`<span data-hook="rk-thin">${x.doc ? `能算波動的只佔市值 ${p1(r.cover)}，太少了，所以先不算跟 0050 比的部分。` : '每天漲跌的資料還沒準備好，所以先不算跟 0050 比的部分。明天再來看看。'}${why && x.doc ? `沒有算進去的：${why}。` : ''}</span>`);
   else if (why) out.push(`<span data-hook="rk-left">下面的波動只算到市值的 ${p1(r.cover)}。沒有算進去的：${why}。</span>`);
-  if (!loading && r.left.some(o => o.why !== 'none') && !x.look) out.push('用你自己的 FinMind token（免費註冊就有）查，美股和剛上櫃資料比較短的也能算。<a class="btn sm" href="#/holdings" data-hook="rk-long">到我的持股打開</a>');
+  if (!loading && r.left.some(o => o.why !== 'none') && !x.look) out.push('用你自己的 FinMind token（免費註冊就有）查，美股和本站資料太短的股票也能算。<a class="btn sm" href="#/holdings" data-hook="rk-long">到我的持股打開</a>');
   if (!loading && x.look && long.bad.length) out.push(`${names(long.bad)} 沒查到歷史資料。<a class="btn sm" href="#/holdings">到我的持股再查一次</a>`);
   if (early.length && !loading) out.push(`<span data-hook="rk-early">${names(early)} 買進以後的配股和分割還沒算進去，股數和佔比可能不對。<a href="#/holdings">到我的持股看怎麼補</a></span>`);
   return out.length ? `<div class="note dv-note" data-hook="rk-note">${out.map(t => `<p>${t}</p>`).join('')}</div>` : '';
@@ -110,7 +110,7 @@ function swingCard(r, names, otc) {
 
 function partCard(r, name) {
   return `<div class="card flush"><header><h3>每一檔讓整體晃多少</h3></header><div class="table-wrap"><table class="grid rk-part"><thead><tr><th>股票</th><th>佔市值</th><th>佔波動</th><th>平均一天</th><th>0050 動 1%</th></tr></thead><tbody>${r.rows.map(u => `<tr data-hook="rk-part" data-code="${esc(u.code)}" data-part="${has(u.part) ? u.part.toFixed(2) : ''}"><td><a href="${esc(stockHref(u.code))}">${logo(u.code, u.name, 'sm')}${esc(name(u.code))}</a></td><td>${p1(u.w)}</td><td><b>${p1(u.part)}</b></td><td>${p1(u.move)}</td><td>${has(u.beta) ? p2(u.beta) : '—'}</td></tr>`).join('')}</tbody></table></div>
-    <p class="muted small pad-x">「佔波動」比「佔市值」高，代表這一檔讓整體晃得比它的份量多。負的代表它常跟其他持股反方向，讓整體晃得少一點。</p></div>`;
+    <p class="muted small pad-x">「佔波動」比「佔市值」高，代表這一檔讓整體晃得比它的份量多。負的代表它常跟其他持股反方向，讓整體晃得少一點。${r.cover < 99.95 ? '這裡的佔市值只在能算波動的股票裡面分，所以跟上面的不一樣。' : ''}</p></div>`;
 }
 
 function pairCard(r, name) {

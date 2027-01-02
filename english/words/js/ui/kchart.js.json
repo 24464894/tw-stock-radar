@@ -2,5 +2,7 @@
  "{0}億": "{0:yi}",
  "{0}萬": "{0:wan}",
  "{0}月": "{0:mon}",
- "尋牛 TradeNiu · 盤後資料 · 不構成投資建議": "TradeNiu · End-of-day data · Not investment advice"
+ "尋牛 TradeNiu · 盤後資料 · 不構成投資建議": "TradeNiu · End-of-day data · Not investment advice",
+ "↕ 自動": "↕ Auto",
+ "上下回到自動的位置。在右邊的價格上點兩下也可以": "Fit the price range automatically again. Double-clicking the prices on the right does the same."
 }

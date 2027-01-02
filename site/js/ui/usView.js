@@ -7,7 +7,7 @@ import { logo } from './logo.js';
 import { KChart } from './kchart.js';
 import { onChange as onStore } from '../store.js';
 import { popover } from './widgets.js';
-import { starButton, alertButton } from './stockNav.js';
+import { starButton, alertButton, stockLinks } from './stockNav.js';
 import { renderOwn } from './usOwnView.js';
 import { ownData, finmindOwn, toDoc, PROVIDERS } from '../usOwn.js';
 import { isOn, needsToken, CREDIT as FM_CREDIT } from '../longHistory.js';
@@ -84,7 +84,7 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
         ${lost ? `<p class="warn-text" data-hook="us-lost">${esc(lost)} 在 IEX 成交太少，或不是美股代號，先給你看 ${esc(now.code)}。</p>` : ''}
         <header class="row"><div class="with-logo">${logo(now.code, now.name, 'lg')}<div><h3>${esc(now.code)} <small class="muted">${esc(now.name)}</small></h3>
           <div class="q-price ${cls(now.diff)}" data-hook="us-price" data-code="${esc(now.code)}">${fmt(now.close)}<small>${has(now.diff) ? `${now.diff > 0 ? '+' : ''}${fmt(now.diff)}　${pct(now.chg)}` : ''}</small></div></div></div>
-          <div class="us-tools">${starButton(byCode, now.code)}${alertButton(now.code)}<div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
+          <div class="us-tools">${starButton(byCode, now.code)}${alertButton(now.code)}${stockLinks(now.code, 'us')}<div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
         <div class="us-canvas" data-hook="us-canvas"></div>
         <div class="us-spans seg" data-hook="us-spans" hidden>${SPANS.map(([k, t, n]) => `<button type="button" data-span="${n}" data-hook="us-span-${k}">${t}</button>`).join('')}</div>
         <p class="muted small" data-hook="us-tip"></p>
@@ -119,8 +119,9 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
     try { const got = await finmindOwn(now.code); if (!still()) return; fm = got ? { state: 'on', got } : { state: 'off' }; } catch (err) { if (!still()) return; fm = { state: 'failed', error: err.message, needsToken: needsToken(err) }; }
     await changed(null);
   };
+  // 線圖外框也有 data-tf、data-src（給測試看的），所以只認按鈕，不然拖完線圖一放開就會重畫、彈回原位
   root.onclick = e => {
-    const s = e.target.closest('[data-sort]'), t = e.target.closest('[data-tf]'), r = e.target.closest('[data-us]'), q = e.target.closest('[data-src]'), p = e.target.closest('[data-span]'), a = e.target.closest('[data-a="studies"]');
+    const s = e.target.closest('[data-sort]'), t = e.target.closest('button[data-tf]'), r = e.target.closest('[data-us]'), q = e.target.closest('button[data-src]'), p = e.target.closest('[data-span]'), a = e.target.closest('[data-a="studies"]');
     if (s) { st.sort = s.dataset.sort; drawList(root, now.code); }
     if (t) { st[st.src === 'iex' ? 'tf' : 'ownTf'] = t.dataset.tf; drawChart(root, at); }
     if (r) location.hash = `#/us/${encodeURIComponent(r.dataset.us)}`;
@@ -179,7 +180,7 @@ async function drawChart(root, at) {
     : `<li data-kind="jump"><b>${m.day} 原因不明的大跳動：</b>${m.text}。沒有查到拆股公告，價格照原樣顯示。</li>`)).join('');
   dropChart();
   box.dataset.tf = used; box.dataset.n = bars.length; box.dataset.src = 'iex'; box.dataset.marks = marks.length;
-  chart = new UsChart(box);
+  chart = new UsChart(box, { free: true });
   chart.marks = new Map(marks.map(m => [bars.findIndex(b => b[0].startsWith(m.day)), m]));
   const up = paint('var(--up)/.5'), down = paint('var(--down)/.5');
   const legend = i => { const b = bars[i]; return b ? `<div class="lg-ohlc"><span class="date">${esc(b[0])}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(b[4] - b[1])}"><em>收</em>${fmt(b[4])}</span><span><em>IEX 量</em>${b[5].toLocaleString()} 股</span></div>` : ''; };
@@ -193,7 +194,7 @@ function drawOwn(box, own, name) {
   const x = makeContext(toDoc(own, name), st.ownTf);
   dropChart();
   box.dataset.tf = st.ownTf; box.dataset.n = x.bars.length; box.dataset.src = own.kind; box.dataset.marks = 0;
-  chart = new UsChart(box); chart.own = true;
+  chart = new UsChart(box, { free: true }); chart.own = true;
   live = new Live(() => repaint?.()); repaint = () => { if (live) paintOwn(box, x, true); };
   paintOwn(box, x);
   chart.showLast(spanBars(x.times, 12));

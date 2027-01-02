@@ -10,12 +10,13 @@ const NOW = '2026-12-23T04:00:00+00:00';
 export class Cloud {
   constructor() {
     this.users = []; this.calls = []; this.mail = { on: false };
-    this.t = { profiles: [], watchlists: [], saved_screens: [], user_docs: [], strategies: [], strategy_versions: [], shared: [], reports: [] };
+    this.t = { profiles: [], watchlists: [], saved_screens: [], user_docs: [], strategies: [], strategy_versions: [], shared: [], reports: [], uses: [] };
+    this.ranking = true;          // false：站長還沒執行 010_shared_ranking.sql
   }
   addUser(email, password, { role = 'user', name = null } = {}) {
     const id = uuid();
     this.users.push({ id, email, password });
-    this.t.profiles.push({ id, email, display_name: name, role, disabled: false, created_at: NOW });
+    this.t.profiles.push({ id, email, display_name: name, role, disabled: false, hidden: false, created_at: NOW });
     return id;
   }
   table(name) { return this.t[name]; }
@@ -76,13 +77,17 @@ export class Cloud {
     const keep = s => { if (name === 'strategies') this.t.strategy_versions.push({ strategy_id: s.id, version: s.version, name: s.name, source: s.source, settings: s.settings, created_at: s.updated_at }); };
     if (method === 'GET') return reply(rows.filter(hit));
     if (method === 'POST') {
+      let full = false;
       const list = (Array.isArray(body) ? body : [body]).map(b => {
         const KEY = { watchlists: ['user_id'], user_docs: ['user_id', 'kind', 'key'] }[name];
         const old = KEY && rows.find(r => KEY.every(k => r[k] === b[k]));
         if (old) return Object.assign(old, b, { updated_at: stamp() });
+        const cap = name === 'user_docs' && ({ drawings: 300, layout: 20 }[b.kind] ?? 1);          // 跟資料庫的 limit_user_docs() 一樣
+        if (cap && rows.filter(r => r.user_id === uid && r.kind === b.kind).length >= cap) { full = true; return null; }
         const r = { id: uuid(), user_id: uid, version: 1, ...b, updated_at: stamp() };
         rows.push(r); keep(r); return r;
       });
+      if (full) return json(route, { code: '23514', message: '已經存滿' }, 400);
       return (req.headers().prefer || '').includes('return=representation') ? reply(list) : json(route, undefined, 201);
     }
     if (method === 'PATCH') {
@@ -95,19 +100,28 @@ export class Cloud {
 
   rpc(route, name, a, uid) {
     const p = this.t.profiles.find(x => x.id === uid), admin = p?.role === 'admin', T = this.t;
-    const pub = s => ({ ...s, author: '匿名會員', mine: s.user_id === uid });
+    const off = s => T.profiles.find(x => x.id === s.user_id)?.disabled, pub = s => ({ ...s, author: '匿名會員', mine: s.user_id === uid, status: s.status === 'public' && off(s) ? 'hidden' : s.status });
     const need = ok => { if (!ok) throw Object.assign(new Error('permission denied'), { status: 403 }); };
     const F = {
       admin_list_users: () => { need(admin); return T.profiles.map(q => ({ ...q, last_sign_in_at: NOW, watch_count: T.watchlists.find(w => w.user_id === q.id)?.codes.length || 0, screen_count: T.saved_screens.filter(s => s.user_id === q.id).length })); },
       admin_set_role: () => { need(admin); T.profiles.find(q => q.id === a.target).role = a.new_role; },
       admin_set_disabled: () => { need(admin); T.profiles.find(q => q.id === a.target).disabled = a.value; },
+      admin_set_hidden: () => { need(admin); const l = T.profiles.filter(q => a.targets.includes(q.id) && q.hidden !== a.value); l.forEach(q => { q.hidden = q.disabled = a.value; }); return l.length; },
       admin_delete_user: () => { need(admin); T.profiles = T.profiles.filter(q => q.id !== a.target); },
       delete_my_account: () => { T.profiles = T.profiles.filter(q => q.id !== uid); },
-      mail_status: () => (uid ? { available: true, email: p.email, on: this.mail.on, confirmed: false, confirm_sent: false, last_sent: null } : { available: true }),
+      mail_status: () => (uid ? { available: true, email: p.email, on: this.mail.on, confirmed: false, confirm_sent: false, last_sent: null, scripts: this.mail.scripts !== false } : { available: true }),
       mail_set: () => { this.mail.on = a.p_on; },
       mail_confirm: () => a.p_token.startsWith('1'), mail_off: () => a.p_token.startsWith('1'),
-      list_shared_strategies: () => T.shared.filter(s => s.status === 'public' && (!a.search || s.name.includes(a.search))).map(pub),
-      get_shared_strategy: () => T.shared.filter(s => s.id === a.target && (s.status === 'public' || admin)).map(pub),
+      list_shared_strategies: () => T.shared.filter(s => s.status === 'public' && !off(s) && (!a.search || s.name.includes(a.search))).map(pub),
+      ...(this.ranking && {
+        list_shared_ranked: () => {
+          const users = s => T.uses.filter(u => u.shared_id === s.id && !off(u)).length, at = s => s.published_at || s.updated_at;
+          return T.shared.filter(s => s.status === 'public' && !off(s) && (!a.search || s.name.includes(a.search))).map(s => ({ ...pub(s), published_at: at(s), users: users(s), counted_since: '2026-12-20T04:00:00+00:00' }))
+            .sort((x, y) => (a.sort === 'used' ? y.users - x.users : 0) || (at(x) < at(y) ? 1 : at(x) > at(y) ? -1 : 0)).slice((a.page || 0) * 30, ((a.page || 0) + 1) * 30);
+        },
+        use_shared_strategy: () => { need(uid); const s = T.shared.find(x => x.id === a.target); if (s && s.user_id !== uid && !T.uses.some(u => u.shared_id === s.id && u.user_id === uid)) T.uses.push({ shared_id: s.id, user_id: uid }); },
+      }),
+      get_shared_strategy: () => T.shared.filter(s => s.id === a.target && ((s.status === 'public' && !off(s)) || admin)).map(pub),
       my_shared_strategies: () => T.shared.filter(s => s.user_id === uid).map(s => ({ ...s })),
       publish_strategy: () => {
         const s = T.strategies.find(x => x.id === a.target && x.user_id === uid); need(s);
@@ -127,6 +141,8 @@ export class Cloud {
 
 /** 測試用的假 token，FinMind 不認得 */
 export const FM_TOKEN = 'fake-finmind-token-for-tests.0123456789';
+/** 假美股每 63 個交易日除息一次，每次配前一天收盤價的 0.5%：這是第 i 天「還原收盤價 ÷ 收盤價」 */
+const US_ADJ = i => 0.995 ** (22 - Math.floor((i + 23) / 63));
 /**
  * 假的 FinMind：六年的日 K、法人、融資券、季報、月營收、股利和本益比，加上美股。沒帶 token 或 token 不對就跟真的一樣：
  * 真的會回 400 但不給跨網域標頭，瀏覽器只看得到連線失敗，所以這裡直接斷線（2026-12-28 用真的 FinMind 和錯的 token 試過）。
@@ -148,7 +164,7 @@ export async function installFinMind(page, { snapshotClose }) {
       TaiwanStockMarginPurchaseShortSale: () => days.slice(-300).map((date, i) => ({ date, MarginPurchaseTodayBalance: 9000 + i, MarginPurchaseYesterdayBalance: 8999 + i, ShortSaleTodayBalance: 100, ShortSaleYesterdayBalance: 90 })),
       TaiwanStockPER: () => days.map((date, i) => ({ date, PER: 10 + 5 * Math.sin(i / 100) + 5, PBR: 2 + Math.sin(i / 100) * 0.5, dividend_yield: 3 })),
       TaiwanStockFinancialStatements: () => fin, TaiwanStockMonthRevenue: () => rev,
-      USStockPrice: () => days.map((date, i) => ({ date, stock_id: code, Open: px(i), High: px(i) * 1.01, Low: px(i) * 0.99, Close: px(i), Adj_Close: px(i) * 0.9, Volume: 3e6 + i })),
+      USStockPrice: () => days.map((date, i) => ({ date, stock_id: code, Open: px(i), High: px(i) * 1.01, Low: px(i) * 0.99, Close: px(i), Adj_Close: px(i) * US_ADJ(i), Volume: 3e6 + i })),
       TaiwanStockDividend: () => [2021, 2022, 2023, 2024, 2025].map((y, i) => ({ year: `${y - 1911}年`, CashEarningsDistribution: 2 + i * 0.5 })),
     }[set]?.() ?? [];
     await json(route, { status: 200, data: data.filter(r => !r.date || r.date >= from) });

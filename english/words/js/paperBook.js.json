@@ -16,5 +16,7 @@
  "（等待中）": "(waiting)",
  "（取消）": "(cancelled)",
  "（沒成交）": "(not filled)",
- "除權息": "Ex-dividend / ex-rights"
+ "除權息": "Ex-dividend / ex-rights",
+ "1 股": "1 share",
+ "10 股": "10 shares"
 }

@@ -23,7 +23,7 @@ export function renderAbout(root, meta) {
     `<li>${esc(k)}：${s.ok ? (s.skipped ? `略過（${esc(s.skipped)}）` : `成功 ${s.rows} 筆`) : `失敗（${esc(s.error)}）`}</li>`).join('') : '';
   root.innerHTML = `
     <div class="wrap">
-      <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div></div>
+      <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div><a class="btn tour-open" href="#/tour" data-hook="about-tour">新手導覽</a></div>
       <div class="about-grid">
         <div>
           <div class="card" data-hook="about-finmind">
@@ -39,12 +39,21 @@ export function renderAbout(root, meta) {
             <p class="muted">只使用政府資料開放平臺上的盤後開放資料，依「<a href="${esc(meta?.license?.url || 'https://data.gov.tw/license')}" target="_blank" rel="noopener">${esc(term(meta?.license?.name || '政府資料開放授權條款-第1版'))}</a>」使用：</p>
             <ul>${(meta?.sources || []).map(s => `<li>${esc(term(s.name))}（<a href="${esc(s.dataset)}" target="_blank" rel="noopener">${esc(s.dataset)}</a>）</li>`).join('')}</ul>
             <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
+            <p class="muted" data-hook="about-share">線圖和回測的「分享圖」，還有盤後重點的「影片小卡」，要給大家看，所以只放這些開放資料，圖下面會寫資料來源。你用 FinMind token 查到的歷史和美股，不會放進去；公司 logo 是各公司的商標，也不放。</p>
           </div>
           ${backfill(meta)}
           <div class="card" data-hook="about-us">
             <h3>美股（試用）</h3>
-            <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單和價位警示。</p>
+            <p class="muted">價格和成交量只有 IEX 一家交易所的，不是全市場，也不是官方收盤價。用在<a href="#/us">美股頁</a>、搜尋、自選清單、價位警示，和持股裡美股的現價。</p>
+            <p class="muted">季節性、模擬交易和持股要用多年的美股股價，得接上你自己的 FinMind token。</p>
+            <p class="muted" data-hook="about-us-fin">財報是美國證管會（<a href="https://www.sec.gov/search-filings" target="_blank" rel="noopener noreferrer">SEC EDGAR</a>）的公開申報，大約一個星期更新一次。只有用美國會計準則、美元申報的公司，ETF 和台積電 ADR 這種外國公司沒有。</p>
             ${iexCredit()}
+          </div>
+          <div class="card" data-hook="about-us-holdings">
+            <h3>持股裡的美股怎麼算</h3>
+            <p class="muted">用美元記帳，再照每一天的匯率換成台幣。匯率是中央銀行公布的銀行間收盤匯率，從 2008 年起；跟你的券商或銀行換匯的匯率會差一點，可以自己填。</p>
+            <p class="muted">股利是從 FinMind 的「還原收盤價」和「收盤價」反推出來的：兩個的比例在除息那天會跳一下，跳多少就是配多少。美國大公司每季的股利算得準，但一次配不到股價萬分之一的會漏掉，子公司分拆會被當成配很多股利。算出來先扣美國 30% 的稅，不對的可以自己改。</p>
+            <p class="muted">拆股也是推算的：拿你填的成交價，跟那天換算過拆股的股價比。台灣的海外所得稅、匯費沒有算。</p>
           </div>
           <div class="card" data-hook="about-logo">
             <h3>公司 logo</h3>
@@ -60,13 +69,19 @@ export function renderAbout(root, meta) {
             <h3>還原股價怎麼算</h3>
             <p class="muted">以現在的價格為準，每次除權息以前的價格都乘上「參考價 ÷ 前一天收盤價」。例如收盤 47.1 元、除息 2.4 元，參考價是 44.7 元，以前的價格就都乘上 0.949。這樣每天的漲跌幅是對的，但以前的價格不是當天真正的成交價。減資和分割也一起換算，成交量換成現在的股數。</p>
             <p class="muted">參考價是交易所公布的。多年的要接上 FinMind token，由你的瀏覽器去查，大約從 2003 年開始有；本站自己從 2026-11-16 起每天存，上市股票的是用交易所預告的股利照公式算。查不到參考價的地方，還原股價就停在那一天，不用猜的補。</p>
-            <p class="muted">選股、警示、策略回測和模擬交易仍然用原始股價。</p>
+            <p class="muted">選股、策略回測和模擬交易平常用原始股價，打開「用還原股價」才會換算。回測換算後，等於拿到股利就再買進同一檔。一次跑很多檔時，只能從本站開始存參考價那天算起。價位警示和自己下單一律用真正的成交價。</p>
           </div>
           <div class="card" data-hook="about-pine">
             <h3>自己寫的指標和策略</h3>
             <p class="muted">用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的 <a href="https://github.com/LuxAlgo/PineTS" target="_blank" rel="noopener">PineTS</a> 在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。</p>
             <p class="muted">遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。</p>
             <p><a href="#/chart?ind=new">開始寫指標</a></p>
+          </div>
+          <div class="card" data-hook="about-ranks">
+            <h3>公開策略怎麼排行</h3>
+            <p class="muted"><b>最多人用</b>：登入的會員把別人公開的策略或指標複製、加到 K 線圖時，本站記一筆，只用來算人數。作者和別的會員看不到是誰，刪掉帳號就一起刪掉。</p>
+            <p class="muted"><b>回測表現</b>：每個策略都用近半年、全部上市股票和 ETF、同樣的本金和成本去跑，每一檔分開算再平均，每天更新資料後重算。會員寫的程式在沒有網路的隔離區裡跑。這是過去的成績，不保證未來，也不是推薦。</p>
+            <p><a href="#/strategy/public?sort=test">看回測表現排行</a></p>
           </div>
         </div>
         <div>
@@ -78,7 +93,12 @@ export function renderAbout(root, meta) {
           <div class="card" data-hook="about-holdings">
             <h3>你記的持股存在哪裡</h3>
             <p class="muted">沒登入時只存在你這台裝置的瀏覽器。登入後，連同登入前記的，都會存到你的帳號：不會公開，別的會員和網站的管理頁看不到，但經營這個網站的人從資料庫後台看得到。不想讓任何人看到的話，不要登入就好。你可以隨時在<a href="#/holdings">持股頁</a>匯出或全部刪除，刪除帳號時會一起刪掉。</p>
-            <p class="muted">在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。</p>
+            <p class="muted">在持股頁接上自己的 FinMind token，或按了「查股利和歷史股價」後，瀏覽器才會用你的 token 直接向 FinMind 查你記過的股票，台股、美股都一樣。它看得到股票代號、你的 token 和 IP，看不到股數、成本和金額。</p>
+          </div>
+          <div class="card" data-hook="about-divcal">
+            <h3>股利月曆的日期從哪裡來</h3>
+            <p class="muted">除息日和每股金額是證交所、櫃買中心公布的除權息預告。現金股利發放日是從公司訂除息基準日的重大訊息裡讀出來的，從有這一頁那天起每晚收集，更早的沒有；ETF 的發放日不在這份資料裡。接上你自己的 FinMind token 後，查不到的會再用它補。都沒有的就寫查不到，不會猜。</p>
+            <p class="muted">「照前一年推估」是假設公司跟前一年同一天、配一樣多，實際可能不同，所以跟已經公告的分開算。<a href="#/dividends">看股利月曆</a></p>
           </div>
           <div class="card" data-hook="about-community">
             <h3>交流區的單是真的嗎</h3>

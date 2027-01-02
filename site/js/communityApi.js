@@ -1,4 +1,4 @@
-// 交流區的讀寫。全部走資料庫函式 (RPC)，權限、上限和擋廣告都在 supabase/migrations/008_community.sql 裡把關。
+// 交流區的讀寫。全部走資料庫函式 (RPC)，權限、上限和擋廣告都在 supabase/migrations/011_community.sql 裡把關。
 import { rpc, friendlyError } from './account.js';
 import { cleanPost, shown, fromHoldings, fromPaper } from './community.js';
 import * as holdingsBook from './holdingsBook.js';

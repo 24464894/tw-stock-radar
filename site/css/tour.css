@@ -1,0 +1,35 @@
+/* 新手導覽：首頁的邀請、框住東西的亮框、旁邊的說明。亮框外面稍微變暗，但都還能按。 */
+.tour-invite { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-5) var(--gap-7); margin-bottom: var(--gap-6); padding: var(--gap-5) var(--gap-8); background: var(--surface); border: 1px solid var(--accent-40); border-radius: var(--radius); }
+.tour-invite b { font-size: var(--fs-7); } .tour-invite p { margin: 2px 0 0; color: var(--text-2); }
+.tour-invite span { display: flex; flex: none; gap: var(--gap-3); }
+
+.tour-ring { position: fixed; z-index: 29; border: 2px solid var(--accent); border-radius: var(--radius); box-shadow: 0 0 0 9999px var(--shade-50); pointer-events: none; }
+.tour-ring[hidden] { display: none; }
+
+.tour { position: fixed; z-index: 55; width: 348px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto; padding: var(--gap-5) var(--gap-7) var(--gap-7); background: var(--surface-2); border: 1px solid var(--accent-50); border-radius: var(--r-panel); box-shadow: 0 18px 50px var(--shade-60); font-size: var(--fs-5); line-height: 1.65; }
+.tour header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--gap-3); }
+.tour-parts { display: flex; gap: var(--gap-1); }
+.tour-parts button { padding: 3px var(--gap-4); border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: var(--fs-3); font-weight: 600; }
+.tour-parts button:hover { color: var(--text); } .tour-parts button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.tour-x { padding: 4px 8px; border: 0; background: none; color: var(--muted); } .tour-x:hover { color: var(--text); }
+.tour h3 { margin: 0 0 var(--gap-3); font-size: var(--fs-8); font-weight: 800; line-height: 1.4; } .tour h3:focus { outline: none; }
+.tour p { margin: 0 0 var(--gap-3); color: var(--text-2); } .tour .tour-small { color: var(--muted); font-size: var(--fs-3); }
+.tour dl { margin: 0 0 var(--gap-3); } .tour dl div { display: grid; grid-template-columns: 5em 1fr; padding: var(--gap-2) 0; border-top: 1px solid var(--line-2); } .tour dt { font-weight: 700; } .tour dd { margin: 0; color: var(--text-2); }
+.tour ul { margin: 0 0 var(--gap-4); padding-left: 1.3em; } .tour li { margin: var(--gap-2) 0; }
+.tour-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap-3); margin-top: var(--gap-5); } .tour-foot span { margin-right: auto; color: var(--muted); font-size: var(--fs-3); }
+.tour.end { left: 50%; top: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 9999px var(--shade-50); }
+.tour.away { left: auto; right: var(--gap-5); bottom: 44px; width: auto; } .tour.away h3 { margin: 0; font-size: var(--fs-5); } .tour.away .tour-foot { margin-top: var(--gap-3); }
+
+.tour-candle { display: block; width: 100%; margin: 0 0 var(--gap-3); }
+.tour-candle text { fill: var(--text-2); font-size: 11.5px; } .tour-candle path { stroke: currentColor; stroke-width: 2; } .tour-candle rect { fill: currentColor; }
+.tour-candle .up { color: var(--up); } .tour-candle .down { color: var(--down); } .tour-candle .cut { color: var(--line-2); stroke-width: 1; }
+
+@media (max-width: 760px) {
+  .tour-invite { flex-direction: column; align-items: stretch; padding: var(--gap-5); } .tour-invite .btn { flex: 1; }
+  .tour, .tour.end, .tour.away { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 52vh; transform: none; padding-bottom: max(var(--gap-5), env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--r-panel) var(--r-panel) 0 0; }
+  .tour-foot .btn { min-height: 40px; } .tour-x { padding: 8px 12px; margin-right: -8px; } .tour-parts button { padding: 7px var(--gap-5); }
+  .tour-candle { max-width: 340px; margin-left: auto; margin-right: auto; }
+  .touring .view::after { content: ""; display: block; height: 52vh; }   /* 最下面的東西也捲得到說明上面 */
+}
+.tour-open { flex: none; color: var(--text); } .tour-open:hover { text-decoration: none; }
+@media (max-width: 760px) { .statusbar { column-gap: var(--gap-3); } }   /* 多了「新手導覽」，還是排成一行 */

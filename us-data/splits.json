@@ -89,6 +89,14 @@
    "url": "https://www.sec.gov/Archives/edgar/data/1640384/000119312526503276/0001193125-26-503276-index.htm"
   },
   {
+   "code": "TRNR",
+   "date": "2026-12-22",
+   "factor": 0.045455,
+   "form": "8-K",
+   "filed": "2026-12-30",
+   "url": "https://www.sec.gov/Archives/edgar/data/1785056/000119312526515418/0001193125-26-515418-index.htm"
+  },
+  {
    "code": "BMGL",
    "date": "2026-12-23",
    "factor": 0.1,
@@ -209,6 +217,14 @@
    "url": "https://www.sec.gov/Archives/edgar/data/1904286/000149315226058166/0001493152-26-058166-index.htm"
   },
   {
+   "code": "SEGG",
+   "date": "2026-12-29",
+   "factor": 0.166667,
+   "form": "8-K",
+   "filed": "2026-12-31",
+   "url": "https://www.sec.gov/Archives/edgar/data/1673481/000149315226059134/0001493152-26-059134-index.htm"
+  },
+  {
    "code": "SES",
    "date": "2026-12-29",
    "factor": 0.05,
@@ -231,6 +247,30 @@
    "form": "8-K",
    "filed": "2026-12-23",
    "url": "https://www.sec.gov/Archives/edgar/data/1411685/000162828026081038/0001628280-26-081038-index.htm"
+  },
+  {
+   "code": "ONCY",
+   "date": "2026-12-30",
+   "factor": 0.025,
+   "form": "8-K",
+   "filed": "2026-12-28",
+   "url": "https://www.sec.gov/Archives/edgar/data/1129928/000112992826000094/0001129928-26-000094-index.htm"
+  },
+  {
+   "code": "TDTH",
+   "date": "2026-12-30",
+   "factor": 0.01,
+   "form": "6-K",
+   "filed": "2026-12-23",
+   "url": "https://www.sec.gov/Archives/edgar/data/1983550/000121390026132145/0001213900-26-132145-index.htm"
+  },
+  {
+   "code": "VRAX",
+   "date": "2026-12-30",
+   "factor": 0.25,
+   "form": "6-K",
+   "filed": "2026-12-28",
+   "url": "https://www.sec.gov/Archives/edgar/data/1885827/000119312526509291/0001193125-26-509291-index.htm"
   }
  ],
  "unknown": [
@@ -435,11 +475,6 @@
    "times": 2.242
   },
   {
-   "code": "TRNR",
-   "date": "2026-12-22",
-   "times": 0.0562
-  },
-  {
    "code": "VRAX",
    "date": "2026-12-22",
    "times": 1.3261
@@ -640,11 +675,6 @@
    "times": 2.1874
   },
   {
-   "code": "SEGG",
-   "date": "2026-12-29",
-   "times": 0.1574
-  },
-  {
    "code": "SGLY",
    "date": "2026-12-29",
    "times": 0.7378
@@ -658,6 +688,56 @@
    "code": "XRPI",
    "date": "2026-12-29",
    "times": 0.1012
+  },
+  {
+   "code": "ANGHW",
+   "date": "2026-12-30",
+   "times": 2.5
+  },
+  {
+   "code": "BCI",
+   "date": "2026-12-30",
+   "times": 1.3082
+  },
+  {
+   "code": "BGLWW",
+   "date": "2026-12-30",
+   "times": 2.3077
+  },
+  {
+   "code": "DUO",
+   "date": "2026-12-30",
+   "times": 0.1329
+  },
+  {
+   "code": "LGHL",
+   "date": "2026-12-30",
+   "times": 0.0956
+  },
+  {
+   "code": "LNKS",
+   "date": "2026-12-30",
+   "times": 1.9191
+  },
+  {
+   "code": "MQQQ",
+   "date": "2026-12-30",
+   "times": 1.2456
+  },
+  {
+   "code": "OMSW",
+   "date": "2026-12-30",
+   "times": 0.7763
+  },
+  {
+   "code": "SGLY",
+   "date": "2026-12-30",
+   "times": 0.7474
+  },
+  {
+   "code": "WXM",
+   "date": "2026-12-30",
+   "times": 1.8981
   }
  ]
 }

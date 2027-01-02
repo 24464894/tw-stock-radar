@@ -2,9 +2,9 @@
 import { test, expect, open, go, hook, snapshot, stock, painted, stored } from './helpers.mjs';
 
 const PAGES = [
-  ['overview', '#/', 'rank-row'], ['chart', '#/chart/2330', 'chart-canvas'], ['screener', '#/screener', 'screen-count'], ['chips', '#/chips', 'chips-scatter'],
-  ['alerts', '#/alerts', 'alert-form'], ['strategy', '#/strategy', 'st-source'], ['paper', '#/paper', 'sim-strategy'], ['holdings', '#/holdings', 'holdings-add'], ['heatmap', '#/heatmap', 'heat-canvas'],
-  ['breadth', '#/breadth', 'chart-canvas'], ['calendar', '#/calendar', 'cal-exdiv'], ['news', '#/news', 'news-row'], ['recap', '#/recap', 'recap-pick'], ['fund', '#/fund/2330', 'fund-peers'], ['season', '#/season/2330', 'season-body'],
+  ['overview', '#/', 'rank-row'], ['today', '#/today', 'today-row'], ['chart', '#/chart/2330', 'chart-canvas'], ['screener', '#/screener', 'screen-count'], ['chips', '#/chips', 'chips-scatter'],
+  ['alerts', '#/alerts', 'alert-form'], ['strategy', '#/strategy', 'st-source'], ['paper', '#/paper', 'sim-strategy'], ['holdings', '#/holdings', 'holdings-add'], ['dividends', '#/dividends', 'dv-holdings'], ['heatmap', '#/heatmap', 'heat-canvas'],
+  ['breadth', '#/breadth', 'chart-canvas'], ['calendar', '#/calendar', 'cal-exdiv'], ['news', '#/news', 'news-row'], ['recap', '#/recap', 'recap-pick'], ['fund', '#/fund/2330', 'fund-peers'], ['season', '#/season/2330', 'season-body'], ['dca', '#/dca/2330', 'dca-value'],
   ['us', '#/us', 'us-canvas'], ['community', '#/community', 'cm-empty'], ['about', '#/about', null], ['account', '#/account', 'form-login'], ['admin', '#/admin', null],
 ];
 
@@ -85,6 +85,7 @@ test('網站介紹：載入後在總覽最下面，連結都能用 @phone', asyn
   for (const href of links) {
     await go(page, '#/');
     await intro.locator(`a[href="${href}"]`).click();
+    if (href === '#/tour') { await expect(hook(page, 'tour')).toHaveAttribute('data-step', 'candle'); await hook(page, 'tour-end').click(); continue; }      // 導覽沒有自己的頁面，會在線圖頁開始
     await expect(hook(page, `page-${href.slice(2)}`)).toBeVisible();
   }
 });

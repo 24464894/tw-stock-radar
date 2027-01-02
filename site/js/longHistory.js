@@ -113,8 +113,8 @@ export function mergeDoc(doc, long) {
   };
 }
 
-/** 美股日 K [日期, 開, 高, 低, 收, 股數]。價格已還原拆股，沒有還原股利 */
-export const toUs = rows => rows.filter(r => r.Close > 0).map(r => [r.date, r.Open, r.High, r.Low, r.Close, r.Volume]);
+/** 美股日 K [日期, 開, 高, 低, 收, 股數, 連股利也還原的收盤]。前面的價格已還原拆股，沒有還原股利；股利從最後一格反推 (usDividends.js) */
+export const toUs = rows => rows.filter(r => r.Close > 0).map(r => [r.date, r.Open, r.High, r.Low, r.Close, r.Volume, r.Adj_Close > 0 ? r.Adj_Close : null]);
 
 // ---------- 瀏覽器暫存 ----------
 let dbp = null;
@@ -250,24 +250,27 @@ async function load(code) {
   }
 }
 /** 美股一檔的多年日 K。symbol 是 FinMind 的代號 (BRK-B)。回傳 toUs 的格式 */
-export function getUs(symbol) {
-  const key = `${symbol}#us`;
-  if (!pending.has(key)) pending.set(key, loadUs(symbol, key).finally(() => pending.delete(key)));
+export const getUs = symbol => usOnce(symbol, `${symbol}#us`, US_START);
+/** 「我的持股」用：從 from 起。跟上面分開存，因為暫存的代號看得出持有過什麼，登出時要清掉 (forgetHolds) */
+export const getUsHold = (symbol, from) => usOnce(symbol, `${symbol}#us#hold`, from);
+function usOnce(symbol, key, start) {
+  if (!pending.has(key)) pending.set(key, loadUs(symbol, key, start).finally(() => pending.delete(key)));
   return pending.get(key);
 }
-async function loadUs(symbol, key) {
+async function loadUs(symbol, key, start) {
   let old = null;
   try { old = await tx('stock', 'readonly', s => s.get(key)); } catch { /* 沒有暫存 */ }
+  if (old && ((old.from ?? US_START) > start || old.bars[0]?.length < 7)) old = null;      // 後來要看更早的，或是還沒存還原價的舊格式
   if (old && Date.now() - old.at < STALE) return old.bars;
   try {
-    const last = old?.bars.at(-1);
-    let bars = toUs(await query(US, symbol, last?.[0] ?? US_START));
-    if (last) {      // 接續的那一天價格不一樣，代表中間拆股、以前的價格都重算過了，整份重抓
-      const again = bars.find(b => b[0] === last[0]);
-      bars = again && Math.abs(again[4] / last[4] - 1) < 0.001 ? union(old.bars, bars) : toUs(await query(US, symbol, US_START));
+    const last = old?.bars.at(-1), from = old?.from ?? start;
+    let bars = toUs(await query(US, symbol, last?.[0] ?? from));
+    if (last) {      // 接續的那一天價格或還原價不一樣，代表中間拆股或配息、以前的都重算過了，整份重抓
+      const again = bars.find(b => b[0] === last[0]), same = k => again[k] === last[k] || Math.abs(again[k] / last[k] - 1) < 0.00002;
+      bars = again && same(4) && same(6) ? union(old.bars, bars) : toUs(await query(US, symbol, from));
     }
     if (!bars.length) throw new Error('FinMind 沒有這檔的歷史');
-    remember({ code: key, at: Date.now(), bars });
+    remember({ code: key, at: Date.now(), from, bars });
     return bars;
   } catch (err) {
     if (old) return old.bars;
@@ -321,7 +324,7 @@ async function loadActs(code, key) {
 /**
  * 「我的持股」用：從買進那天起的收盤價，和每次除權息、減資、分割的登記。算成股利和股數在 holdings.js。
  * { from, px: [[日期, 收盤]], res: [[除權息日, 前一天收盤, 參考價, 權值加息值, 權｜息｜權息]],
- *   pay: [[除息日, 每股現金, 除權日, 股票股利（元）, 現金增資認股率]], cut: [[日期, 前一天收盤, 參考價, 是不是退還現金]], split: [[日期, 前一天收盤, 參考價]] }
+ *   pay: [[除息日, 每股現金, 除權日, 股票股利（元）, 現金增資認股率, 現金股利發放日]], cut: [[日期, 前一天收盤, 參考價, 是不是退還現金]], split: [[日期, 前一天收盤, 參考價]] }
  */
 export function getHold(code, from) {
   const key = `${code}#hold`;
@@ -331,7 +334,7 @@ export function getHold(code, from) {
 export const toHold = ([price, res, pay, cut, split]) => ({
   px: price.filter(r => r.close > 0).map(r => [r.date, r.close]),
   res: res.filter(r => r.before_price > 0 && r.after_price > 0).map(r => [r.date, r.before_price, r.after_price, r.stock_and_cache_dividend, r.stock_or_cache_dividend]).sort(byDate),
-  pay: pay.map(r => [r.CashExDividendTradingDate || '', (r.CashEarningsDistribution || 0) + (r.CashStatutorySurplus || 0), r.StockExDividendTradingDate || '', (r.StockEarningsDistribution || 0) + (r.StockStatutorySurplus || 0), r.CashIncreaseSubscriptionRate || 0]),
+  pay: pay.map(r => [r.CashExDividendTradingDate || '', (r.CashEarningsDistribution || 0) + (r.CashStatutorySurplus || 0), r.StockExDividendTradingDate || '', (r.StockEarningsDistribution || 0) + (r.StockStatutorySurplus || 0), r.CashIncreaseSubscriptionRate || 0, r.CashDividendPaymentDate || '']),
   cut: cut.filter(r => r.ClosingPriceonTheLastTradingDay > 0 && r.PostReductionReferencePrice > 0).map(r => [r.date, r.ClosingPriceonTheLastTradingDay, r.PostReductionReferencePrice, /cash|現金|退還/i.test(r.ReasonforCapitalReduction)]),
   split: split.filter(r => r.before_price > 0 && r.after_price > 0).map(r => [r.date, r.before_price, r.after_price]) });
 async function loadHold(code, key, from) {
@@ -353,3 +356,25 @@ export async function forgetHolds() {
   try { for (const k of await tx('stock', 'readonly', s => s.getAllKeys())) if (k.endsWith('#hold')) await tx('stock', 'readwrite', s => s.delete(k)); } catch { /* 沒有暫存 */ }
 }
 export const extend = async doc => mergeDoc(doc, await getLong(doc.code));
+
+// ---------- 「我的今天」：好幾檔在同一天的三大法人 ----------
+const DAY = 'today#hold';           // 存成一筆。名稱用 #hold 結尾，登出時 forgetHolds 會跟持股的暫存一起清掉
+const asked = new Map();            // 查過但還沒有那天資料的，過一陣子再問
+/**
+ * codes 在 day 那天的買賣超（張）：{ by: Map(代號 → [外資, 投信, 自營, 合計]), why: 停下來的原因 }。一檔查一次，查到的同一天不用再查。
+ * FinMind 會看到查了哪些代號，所以要使用者在那一頁同意過才能叫 (today.js)。
+ */
+export async function getDay(codes, day, onStep = () => {}) {
+  let rec = null, why = null, n = 0;
+  try { rec = await tx('stock', 'readonly', s => s.get(DAY)); } catch { /* 沒有暫存 */ }
+  const by = rec?.day === day ? { ...rec.by } : {}, list = codes.filter(c => !by[c] && !(Date.now() - asked.get(`${c} ${day}`) < REST)), of = list.length;
+  const work = async () => {
+    for (let c = list.shift(); c && !why; c = list.shift()) {
+      try { const r = toInsti(await query(SETS.insti, c, day)).find(x => x[0] === day); if (r) by[c] = r.slice(1); else asked.set(`${c} ${day}`, Date.now()); } catch (err) { why ??= err; }
+      onStep(++n, of);
+    }
+  };
+  if (of) { await Promise.all([work(), work(), work()]); await remember({ code: DAY, at: Date.now(), day, by }); }
+  return { by: new Map(codes.filter(c => by[c]).map(c => [c, by[c]])), why };
+}
+export async function forgetDay() { asked.clear(); try { await tx('stock', 'readwrite', s => s.delete(DAY)); } catch { /* 沒有暫存 */ } }

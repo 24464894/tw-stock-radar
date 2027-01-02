@@ -1,5 +1,5 @@
 // 警示寄信的開關，和信裡兩個連結打開的頁面。狀態和文字在 alertMail.js。
-import { load, known, synced, setMail, mailText, mailPage, answerMail } from '../alertMail.js';
+import { load, known, synced, setMail, mailText, scriptText, mailPage, answerMail } from '../alertMail.js';
 import * as account from '../account.js';
 import { esc } from './html.js';
 
@@ -14,7 +14,7 @@ function draw(el, s) {
   else {
     const a = s.admin;
     body = `<label class="mail-row"><span class="switch"><input type="checkbox" id="mail-on" data-hook="mail-switch" ${s.on ? 'checked' : ''}><i></i></span><b>每晚寄信給我</b></label>
-      <p class="muted small">${esc(mailText(s))}${s.on && s.last_sent ? `上次寄信：${esc(day(s.last_sent))}。` : ''}</p><div class="form-msg" role="alert"></div>
+      <p class="muted small">${esc(mailText(s))}${s.on && s.last_sent ? `上次寄信：${esc(day(s.last_sent))}。` : ''}</p><p class="muted small" data-hook="mail-scripts">${scriptText(s)}</p><div class="form-msg" role="alert"></div>
       ${a ? `<p class="muted small mail-admin">管理員：${a.key ? (a.last_run ? `寄信程式上次執行 ${esc(day(a.last_run))}` : '寄信程式還沒跑過') : '還沒產生寄信金鑰'}，${a.open ? '已開放給所有會員' : '目前只有管理員能用'}。${a.members} 人打開，今天寄了 ${a.sent_today}／${a.cap} 封。</p>` : ''}`;
   }
   el.innerHTML = `<div class="card"><h3>寄信通知</h3>${body}</div>`;

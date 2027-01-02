@@ -19,3 +19,5 @@ main select { max-width: 100%; }
 @media (max-width: 760px) { .chart-toolbar > select:first-of-type { width: 96px; } }
 .watchlist .line-tabs { gap: var(--gap-2); padding: 0 var(--gap-3); } .watchlist .line-tabs button { font-size: var(--fs-2); }
 @media (min-width: 761px) and (max-width: 900px) { .brand-name { display: none; } .tabs > a, .nav-group > summary { padding: 7px var(--gap-1); } }
+.tour dl div { grid-template-columns: 7.5em 1fr; }
+.rail a { text-align: center; } .rail a[data-rail="tour"] { white-space: normal; }

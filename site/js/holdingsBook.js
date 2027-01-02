@@ -3,6 +3,10 @@
 import * as H from './holdings.js';
 import * as userdata from './userdata.js';
 import * as longHistory from './longHistory.js';
+import { usStock } from './holdingsUs.js';
+import { dashSymbol } from './us.js';
+import { isUs } from './stockPages.js';
+import { YEAR_BACK } from './divcal.js';
 
 const KIND = 'holdings', KEY = 'main';
 export const load = () => H.clean(userdata.get(KIND, KEY));
@@ -39,7 +43,7 @@ export async function add(rows, replace = false) { let n = rows.length; await ch
 export function decode(buf) { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('big5').decode(buf); } }
 
 /**
- * 查每一檔從第一次買進起的收盤價和除權息，加上比較用的 0050。用的是使用者自己的 FinMind token，沒有 token 或沒在這一頁同意就不會查。
+ * 查每一檔從第一次買進起（至少一年多）的收盤價和除權息，加上比較用的 0050。美股查日 K 和還原價。用的是使用者自己的 FinMind token，沒有 token 或沒在這一頁同意就不會查。
  * FinMind 會看到查了哪些代號，不會看到股數和金額。回傳 { long: Map, bad: [代號], why: 停下來的原因 }，why 是錯誤物件。
  */
 export async function loadLong(rows, onStep = () => {}) {
@@ -49,10 +53,12 @@ export async function loadLong(rows, onStep = () => {}) {
   // 往前多抓幾天，買進那天沒開盤也有前一天的收盤價可以用
   const list = [...first], long = new Map(), bad = []; let why = null, n = 0;
   const back = d => new Date(Date.parse(d) - 14 * 864e5).toISOString().slice(0, 10);
+  // 台股至少查到一年多以前：剛買的股票，股利月曆也要看得到它去年配了多少
+  const year = back(new Date(Date.parse(today()) - YEAR_BACK * 864e5).toISOString().slice(0, 10)), since = d => (back(d) < year ? back(d) : year);
   const work = async () => {
     for (let x = list.shift(); x; x = list.shift()) {
       if (why) { bad.push(x[0]); continue; }
-      try { long.set(x[0], await longHistory.getHold(x[0], back(x[1]))); } catch (err) { bad.push(x[0]); if (err instanceof longHistory.LimitError || longHistory.needsToken(err)) why ??= err; }
+      try { long.set(x[0], isUs(x[0]) ? { us: await usBars(x[0], back(x[1])) } : await longHistory.getHold(x[0], since(x[1]))); } catch (err) { bad.push(x[0]); if (err instanceof longHistory.LimitError || longHistory.needsToken(err)) why ??= err; }
       onStep(++n, first.size);
     }
   };
@@ -60,18 +66,29 @@ export async function loadLong(rows, onStep = () => {}) {
   return { long, bad, why };
 }
 
-export const summary = (s, ctx) => H.summarize(s, ctx);
+async function usBars(code, from) {
+  const symbol = dashSymbol(code); if (!symbol) throw new Error(`FinMind 查不了 ${code} 這種代號`);
+  return longHistory.getUsHold(symbol, from);
+}
+/** ctx: summarize 要的，再加 us: data.usQuotes() 的結果、fx: fx.js 的 rates()。沒有美股時這兩個可以不給 */
+export function summary(s, { us, fx, ...ctx }) {
+  const by = new Map(); s.rows.forEach((r, i) => { if (isUs(r.code)) by.set(r.code, [...(by.get(r.code) || []), { ...r, i }]); });
+  const list = [...by].map(([code, rows]) => usStock(code, rows, { quote: us?.by.get(code), date: us?.date, splits: us?.splits, bars: ctx.long?.get(code)?.us ?? null, fx }));
+  return H.summarize(s, { ...ctx, us: list });
+}
 
 /** 記一筆時的試算和提醒。bar 是那天的 K 線（本站有的日子才有） */
-export function estimate(state, form, { byCode, bar, known }) {
-  const code = String(form.code || '').trim().toUpperCase(), qty = Number(form.qty), px = Number(form.px), warn = [];
-  const x = byCode.get(code), c = qty > 0 && px > 0 ? H.costs(form.k, code, qty, px, form.discount, form.d) : { fee: 0, tax: 0 };
-  if (code.length >= 4 && !x) warn.push('網站沒有這檔的現價，可能打錯，或是已經下市、還在興櫃。還是可以記。');
+export function estimate(state, form, { byCode, bar, known, us, fx }) {
+  const code = String(form.code || '').trim().toUpperCase(), foreign = isUs(code), qty = Number(form.qty), px = Number(form.px), warn = [];
+  const x = foreign ? us?.by.get(code) : byCode.get(code), c = qty > 0 && px > 0 ? H.costs(form.k, code, qty, px, form.discount, form.d) : { fee: 0, tax: 0 };
+  if (foreign ? code && us && !x : code.length >= 4 && !x) warn.push('網站沒有這檔的現價，可能打錯，或是已經下市、還在興櫃。還是可以記。');
   if (H.isDay(form.d) && H.isWeekend(form.d)) warn.push('那天是週末，確認一下日期。');
   if (bar && px > 0 && form.k !== 'i' && form.k !== 'a' && (px > bar[2] * 1.001 || px < bar[3] * 0.999)) warn.push(`那天的價格在 ${bar[3]} 到 ${bar[2]} 之間，確認一下成交價。`);
   if (form.k === 's' && x && qty > 0 && known !== null && qty > known) warn.push(known > 0 ? `算到那天的庫存是 ${known.toLocaleString()} 股，賣得比較多。` : '那天之前沒有這檔的買進紀錄。');
+  const rate = foreign ? Number(form.fx) || (H.isDay(form.d) && fx?.at(form.d)) || null : null;
+  if (foreign && H.isDay(form.d) && fx && !rate) warn.push(fx.first && form.d < fx.first ? `${fx.first.slice(0, 4)} 年以前的匯率查不到，請自己填。` : '查不到那天的匯率，請自己填。');
   if (state.rows.length >= H.LIMIT_ROWS && !form.old) warn.push(`已經記滿 ${H.LIMIT_ROWS} 筆。`);
-  return { ...c, name: x?.name || '', amount: qty > 0 && px >= 0 ? qty * px : null, warn };
+  return { ...c, us: foreign, rate, name: x?.name || '', amount: qty > 0 && px >= 0 ? qty * px : null, warn };
 }
 /** 到 day 那天賣出前，算得到的庫存。old 是正在修改的那一筆，不算進去 */
 export function stockOn(state, code, day, { exdiv, long, old = null }) {

@@ -2,6 +2,9 @@
 // 沒有打包檔時（例如本機剛 clone 下來）可以改讀單檔的 daily/<代號>.json。
 
 import { isOn, extend, getFund } from '../longHistory.js';
+import { finmindOwn, testDoc } from '../usOwn.js';
+import { dayBars } from '../us.js';
+import { isUs } from '../stockPages.js';
 import { localize } from '../i18n.js';
 import { seenFin, seenRev, docReports, fundReports, joinReports } from './reports.js';
 
@@ -37,7 +40,7 @@ export function unpack(p) {
     code: p.c, name: p.n, market: p.m, n, day, close,
     open: rel(p.o), high: rel(p.h), low: rel(p.l), volume: column(n, p.v), chg: column(n, p.g, v => v / 100),
     foreign: column(n, p.f), trust: column(n, p.t), dealer: column(n, p.e), insti: column(n, p.i),
-    margin, marginPrev, short, shortPrev, reports: { fin: seenFin(p.q), rev: seenRev(p.r) },
+    margin, marginPrev, short, shortPrev, reports: { fin: seenFin(p.q), rev: seenRev(p.r) }, unsaid: p.u || [],
   };
 }
 
@@ -54,6 +57,7 @@ export function fromDaily(doc, dayIndex) {
     chg: column(n, bars.map((b, i) => (b.length > 6 ? b[6] : i > 0 && b[4] / bars[i - 1][4] >= 0.8 && b[4] / bars[i - 1][4] <= 1.25 ? b[4] - bars[i - 1][4] : null))),
     foreign: from(insti, 1), trust: from(insti, 2), dealer: from(insti, 3), insti: from(insti, 4),
     margin: from(margin, 1), marginPrev: from(margin, 2), short: from(margin, 3), shortPrev: from(margin, 4), reports: withFund(docReports(doc), doc),
+    unsaid: bars.flatMap((b, i) => (b.length > 6 ? [] : [i, i + 1])),      // 沒有官方漲跌的是哪幾根，還原股價要知道
   };
 }
 
@@ -77,8 +81,8 @@ export function sinceFirst(data) {
   if (!(k > 0 && k < Infinity)) return data;
   const dates = data.dates.slice(k);
   const stocks = data.stocks.map(s => {
-    const i0 = s.day.findIndex(d => d >= k), cut = Object.fromEntries(Object.entries(s).map(([key, v]) => [key, ArrayBuffer.isView(v) ? v.slice(i0 < 0 ? s.n : i0) : v]));
-    return { ...cut, n: cut.day.length, day: cut.day.map(d => d - k), dates };
+    const i0 = s.day.findIndex(d => d >= k), from = i0 < 0 ? s.n : i0, cut = Object.fromEntries(Object.entries(s).map(([key, v]) => [key, ArrayBuffer.isView(v) ? v.slice(from) : v]));
+    return { ...cut, unsaid: (s.unsaid || []).map(i => Math.max(0, i - from)), n: cut.day.length, day: cut.day.map(d => d - k), dates };
   }).filter(s => s.n);
   return { ...data, dates, stocks, trading: Object.fromEntries(Object.entries(data.trading).map(([m, cal]) => [m, cal.slice(k)])) };
 }
@@ -97,7 +101,7 @@ export function fromDailyDocs(docs) {
 
 /**
  * 讀歷史資料。base 是資料夾網址；codes = null 代表全部。
- * 打包檔只抓一次，之後都從記憶體拿。needReports：策略用到季報或營收，單一股票時順便查多年的。
+ * 打包檔只抓一次，之後都從記憶體拿。needReports：策略用到季報或營收，單一股票時順便查多年的。siteOnly：只用本站的資料。
  */
 export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
   let bundle = null;
@@ -113,8 +117,22 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
       return docs.some(Boolean) ? { ...fromDailyDocs(docs), finmind: true } : null;
     } catch { return null; }   // 查不到就用本站的資料
   }
-  return async (codes, needReports = false) => {
-    const long = await longRun(codes, needReports);
+  /** 美股一次只跑一檔。接了 token 用 FinMind 的多年日 K，沒接就用本站 IEX 的，只有最近幾天 */
+  async function foreign(code) {
+    const long = typeof indexedDB === 'undefined' ? null : await finmindOwn(code);
+    if (long) return { ...fromDailyDocs([{ ...testDoc(long), code }]), finmind: true };
+    const r = await get(`${base}us/daily.json`), doc = r.ok ? await r.json() : null, bars = doc ? dayBars(doc, code) : [];
+    if (!bars.length) throw new Error(`本站沒有 ${code} 的股價。接上你的 FinMind token 再試一次`);
+    const own = { code, bars: bars.map((b, i) => [...b, i ? b[4] - bars[i - 1][4] : null]) };
+    return { ...fromDailyDocs([{ ...testDoc(own), code }]), iex: true };
+  }
+  /** siteOnly：只用本站的台股資料，分享圖用。美股不能放進分享圖，所以不給 */
+  return async (codes, needReports = false, siteOnly = false) => {
+    if (codes?.length && isUs(codes[0])) {
+      if (siteOnly) throw new Error('美股不能做成分享圖');
+      return foreign(codes[0]);
+    }
+    const long = siteOnly ? null : await longRun(codes, needReports);
     if (long) return long;
     bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await localize(await r.json())) : null));
     let all;

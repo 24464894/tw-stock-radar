@@ -1,14 +1,15 @@
 // 自選清單的畫面。清單本身在 watchlist.js 和 store.js。
-import { getList, getUsList, addTo, removeFrom, ranking, tapeCodes } from '../watchlist.js';
+import { getList, getUsList, addTo, removeFrom, ranking } from '../watchlist.js';
 import { fmt } from '../format.js';
 import { stockHref } from '../stockPages.js';
 import { esc, cls } from './html.js';
 import { logo } from './logo.js';
 import { iexCredit } from './stockNav.js';
+import { chg } from './tapeView.js';
+export { renderTape } from './tapeView.js';      // 從這裡轉出去：剛改版時瀏覽器可能還留著舊的 app.js
 
 const failed = err => alert(`自選清單沒存成功：${err.message}`);
 
-const chg = s => (s.chg_pct === null || s.chg_pct === undefined ? '—' : `${s.chg_pct > 0 ? '+' : ''}${s.chg_pct.toFixed(2)}%`);
 /** 一列：logo、代號、名稱、成交值、價格、漲跌 */
 const cell = (code, s, sub) => `${logo(code, s.name)}<span class="sym"><b>${esc(code)}</b><span>${esc(s.name)}${sub}</span></span><span class="px"><b>${s.close ?? '—'}</b><span class="${cls(s.chg_pct)}">${chg(s)}</span></span>`;
 
@@ -29,9 +30,6 @@ export function renderLists({ tabs, note, watch, rank }, stocks, current) {
   note.textContent = NOTE[tab];
   watch.hidden = tab !== 'watch'; rank.hidden = tab === 'watch';
   if (tab !== 'watch') rank.innerHTML = ranking(stocks, tab).map(s => `<li data-hook="list-row" data-code="${esc(s.code)}" class="${s.code === current ? 'active' : ''}">${cell(s.code, s, ` · ${fmt(s.value, 1)} 億`)}</li>`).join('');
-}
-export function renderTape(el, byCode, stocks) {
-  el.innerHTML = tapeCodes(getList(byCode), stocks).map(c => byCode.get(c)).map(s => `<a href="${esc(stockHref(s.code))}" data-hook="tape-item" class="${cls(s.chg_pct)}"><b>${esc(s.name)}</b><span>${s.close ?? '—'}</span><em>${chg(s)}</em></a>`).join('');
 }
 
 export function bindWatchlist({ tabs, watch: ul, rank }, byCode, getCurrent, redraw) {

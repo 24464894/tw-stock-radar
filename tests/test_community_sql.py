@@ -1,11 +1,11 @@
-"""supabase/migrations/008_community.sql：交流區的權限、上限、檢舉、封鎖和站長的管理。"""
+"""supabase/migrations/011_community.sql：交流區的權限、上限、檢舉、封鎖和站長的管理。"""
 
 import json
 import re
 
 from tests.test_supabase_schema import ROOT, SupabaseSchemaTest as Base
 
-SQL = ROOT / "supabase/migrations/008_community.sql"
+SQL = ROOT / "supabase/migrations/011_community.sql"
 TABLES = ("community_posts", "community_comments", "community_reports", "community_blocks", "community_usage", "community_bans")
 WRITES = ("select public.community_post('2330', 'manual', 'open', '2026-12-01', 3, 5)", "select public.community_comment('{p}', '嗨')", "select public.community_delete('post', '{p}')",
           "select public.community_report('post', '{p}', '廣告')", "select public.community_block('post', '{p}')", "select * from public.community_blocked()",
@@ -18,6 +18,9 @@ class CommunitySqlTest(Base):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # 正式的資料庫已經跑過這些，交流區要能接在後面
+        for f in ("supabase/strategies.sql", "supabase/migrations/009_hide_members.sql", "supabase/migrations/010_shared_ranking.sql"):
+            cls.sql_file(ROOT / f)
         cls.sql_file(SQL)
         cls.sql_file(SQL)  # 要能重複執行
 
@@ -73,6 +76,33 @@ class CommunitySqlTest(Base):
         self.assertEqual(self.feed()[0]["comments"], 0)
         self.ok(self.a, f"select public.community_delete('post', '{pid}')")
         self.assertEqual(self.feed(), [])
+
+    def test_hidden_member_disappears(self):
+        """管理後台按「隱藏」：貼文、留言、留言數、檢舉都不算，取消隱藏就回來"""
+        pid, other = self.post(self.a, body="我的單"), self.post(self.c, "2317")
+        self.say(self.a, other, "同意你")
+        self.ok(self.d, f"select public.community_report('post', '{pid}', '廣告')")
+        self.assertEqual(self.ok(self.boss, "select count(*) from public.admin_community()"), "1")
+        self.assertEqual(self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}']::uuid[], true)"), "1")
+        for uid in (None, self.c, self.d, self.boss):
+            self.assertEqual([(r["code"], r["comments"]) for r in self.feed(uid)], [("2317", 0)])
+            self.assertEqual([r["body"] for r in self.thread(uid, other)], ["同意你"] if uid == self.boss else [])
+        for uid in (None, self.c, self.a):
+            self.assertEqual(self.feed(uid, f"p_id => '{pid}'"), [])
+        self.assertEqual(self.feed(self.boss, f"p_id => '{pid}'")[0]["status"], "author")      # 站長打得開，會寫別人看不到
+        self.assertEqual(self.thread(self.boss, other)[0]["status"], "author")
+        self.assertEqual(self.ok(self.boss, "select count(*) from public.admin_community()"), "0")
+        for sql in WRITES[:4]:
+            self.assertIn("請先登入", self.fails(self.a, sql.format(p=other)))
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}']::uuid[], false)")
+        self.assertEqual([(r["code"], r["comments"]) for r in self.feed()], [("2317", 1), ("2330", 0)])
+        self.assertEqual(self.ok(self.boss, "select count(*) from public.admin_community()"), "1")
+
+    def test_earlier_functions_still_work(self):
+        """接在隱藏會員、排行後面跑，原本的函式和權限都沒有動到"""
+        self.ok(None, "select * from public.list_shared_ranked()", role="anon")
+        self.ok(self.boss, "select * from public.admin_list_users()")
+        self.assertIn("需要管理員權限", self.fails(self.a, "select * from public.admin_list_users()"))
 
     def test_account_delete_takes_everything(self):
         pid = self.post(self.a)

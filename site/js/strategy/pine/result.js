@@ -2,7 +2,7 @@
 //
 // 送回來的東西當作不可信：每個數字都要是合理的數字、日期要在範圍內，文字截短，股票代號要在清單裡。
 // 進出場的價格和股數由 PineTS 決定（規則跟 TradingView 一樣）；損益、手續費、稅、資產曲線都在這裡自己算。
-import { COST, VOLUME_CAP, cleanSettings, stats, taxRate, lockedUp, lockedDown, lateMarket } from '../backtest.js';
+import { VOLUME_CAP, runSettings, feeOf, stats, taxRate, lockedUp, lockedDown, lateMarket } from '../backtest.js';
 import { firstOn } from '../period.js';
 import { adjusted, spanOf } from './market.js';
 
@@ -37,14 +37,14 @@ function reason(why) {
 }
 
 export function summarize(whole, settings, rows, mode) {
-  const set = { ...cleanSettings(settings), codes: settings?.codes };
+  const set = runSettings(settings);
   const { data, stocks, from, period } = spanOf(whole, set, mode);
   const dates = data.dates.slice(from), D = dates.length;                 // 時段內的日子。第 d 天在 data.dates 裡是 from + d
   const dayOf = (s, i) => data.dates[s.day[i]];
   const byCode = new Map(stocks.map(s => [s.code, s]));
   const script = set.cost === 'script';
-  const fee = COST.fee * set.discount / 100, slip = script ? 0 : set.slippage / 100;
-  const charge = amount => (script || fee === 0 ? 0 : Math.max(COST.minFee, Math.floor(amount * fee)));
+  const fee = feeOf(set), slip = script ? 0 : set.slippage / 100;
+  const charge = amount => (script ? 0 : fee.of(amount));
   if (mode === 'screen') return screen(data, byCode, rows);
 
   const seen = new Set(), trades = [], open = [], perStock = [], failed = [], warnings = new Set();

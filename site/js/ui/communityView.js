@@ -55,9 +55,9 @@ const STATE = { open: '持有中', closed: '已賣出' };
 function card(p, byCode, { preview = false, full = false } = {}) {
   const name = byCode.get(p.code)?.name || '', sold = p.state === 'closed', facts = [has(p.days) ? `抱了 ${p.days} 天` : '', sold ? `${p.day} 賣出` : `算到 ${p.day} 收盤`].filter(Boolean).join('，');
   const money = [has(p.cost) ? `成本 ${fmt(p.cost)}，${sold ? '賣' : '現價'} ${fmt(p.price)}` : '', has(p.qty) ? shares(p.qty) : ''].filter(Boolean).join('，');
-  const gone = { hidden: '檢舉的人比較多，先隱藏起來等站長看。別人現在看不到。', removed: `已經下架，別人看不到。${p.removed_reason ? `原因：${esc(p.removed_reason)}` : ''}` }[p.status];
+  const gone = { hidden: '檢舉的人比較多，先隱藏起來等站長看。別人現在看不到。', author: '作者被停用、隱藏或禁止發言，別人現在看不到。', removed: `已經下架，別人看不到。${p.removed_reason ? `原因：${esc(p.removed_reason)}` : ''}` }[p.status];
   return `<article class="card cm-post" data-hook="${preview ? 'cm-preview' : 'cm-post'}" data-kind="post" data-id="${esc(p.id || '')}" data-code="${esc(p.code)}" data-ret="${p.ret}" data-source="${p.source}">
-    ${gone ? `<div class="msg err" data-hook="cm-gone">${gone}</div>` : ''}
+    ${gone ? `<div class="msg err" data-hook="cm-gone" data-status="${esc(p.status)}">${gone}</div>` : ''}
     <header>${logo(p.code, name)}<a class="cm-stock" href="${esc(stockHref(p.code))}" data-hook="cm-stock"><b>${esc(name || p.code)}</b> <span>${esc(p.code)}</span></a><span class="tag">${STATE[p.state] || ''}</span><b class="cm-ret ${cls(p.ret)}" data-hook="cm-ret">${pct(p.ret)}</b></header>
     <p class="cm-facts">${facts}${money ? `<br><span data-hook="cm-money">${money}</span>` : ''}</p>
     ${p.body ? `<p class="cm-body" data-hook="cm-body">${esc(p.body)}</p>` : ''}
@@ -137,7 +137,7 @@ async function drawPost(x) {
   const may = p.status === 'public';
   main.innerHTML = `${BACK}${card(p, byCode, { full: true })}
     <div class="card cm-talk" data-hook="cm-talk"><h3>留言 <small class="muted">${rows.filter(r => r.status === 'public').length} 則</small></h3>
-      ${rows.map(r => `<div class="cm-comment" data-hook="cm-comment" data-kind="comment" data-id="${esc(r.id)}">${r.status !== 'public' ? `<p class="warn-text">${r.status === 'removed' ? `已經下架${r.removed_reason ? `：${esc(r.removed_reason)}` : ''}` : '檢舉的人比較多，先隱藏起來等站長看'}</p>` : ''}<p class="cm-body">${esc(r.body)}</p>${foot(r, buttons(r))}</div>`).join('') || '<p class="muted">還沒有人留言。</p>'}
+      ${rows.map(r => `<div class="cm-comment" data-hook="cm-comment" data-kind="comment" data-id="${esc(r.id)}">${r.status !== 'public' ? `<p class="warn-text">${r.status === 'removed' ? `已經下架${r.removed_reason ? `：${esc(r.removed_reason)}` : ''}` : r.status === 'author' ? '作者被停用、隱藏或禁止發言，別人現在看不到' : '檢舉的人比較多，先隱藏起來等站長看'}</p>` : ''}<p class="cm-body">${esc(r.body)}</p>${foot(r, buttons(r))}</div>`).join('') || '<p class="muted">還沒有人留言。</p>'}
       ${!may ? '' : !signedIn() ? `<p class="muted">登入後才能留言。</p>${LOGIN}` : WHY[me?.why] ? `<p class="muted" data-hook="cm-cannot">${WHY[me.why](me.reason)}</p>`
         : `<form class="cm-form" data-hook="cm-form"><label class="cm-field">用「${esc(term(me?.name))} #${esc(me?.tag)}」留言<textarea name="t" rows="3" maxlength="${C.COMMENT_MAX}" required></textarea></label><div class="form-msg" role="alert"></div><button class="btn primary" data-hook="cm-send">留言</button></form>`}</div>`;
   const f = main.querySelector('.cm-form'); if (!f) return;

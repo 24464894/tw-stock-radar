@@ -286,11 +286,11 @@ export class Desk {
     }));
     return failed;
   }
-  /** Map(日期 → 值)，沒有就是 null */
-  compareSeries(code, own) {
+  /** Map(日期 → 值)，沒有就是 null。siteOnly：只用本站自己的資料（分享圖） */
+  compareSeries(code, own, siteOnly = false) {
     if (code[0] !== '@') {      // 主圖還原的話，比較的那一檔也要還原，不然是拿含股利的跟不含股利的比
       const c = this.cache.get(code); if (!c) return null;
-      return (c.lines[this.s.adj] ||= new Map(prices(c.doc, { on: this.s.adj, fin: c.fin, refs: this.ctx.refs?.() }).doc.bars.map(b => [b[0], b[4]])));
+      return (c.lines[`${this.s.adj} ${siteOnly}`] ||= new Map(prices(siteOnly ? c.doc.own || c.doc : c.doc, { on: this.s.adj, fin: siteOnly ? null : c.fin, refs: this.ctx.refs?.() }).doc.bars.map(b => [b[0], b[4]])));
     }
     const m = this.market; if (!m) return null;
     if (code === '@TAIEX') return new Map((m.taiex || []).map(r => [r[0], r[4]]));
@@ -300,9 +300,9 @@ export class Desk {
   }
 
   /** 目前這格要畫的比較線：[{ code, k 第幾個, values }] */
-  compareLines(own, x) {
+  compareLines(own, x, siteOnly = false) {
     if (!canCompare(this.s.type)) return [];
-    return this.s.compare.map((code, k) => ({ code, k, map: this.compareSeries(code, own) })).filter(c => c.map && c.code !== own)
+    return this.s.compare.map((code, k) => ({ code, k, map: this.compareSeries(code, own, siteOnly) })).filter(c => c.map && c.code !== own)
       .map(({ code, k, map }) => ({ code, k, values: x.group([...map], g => g[g.length - 1][1]) }));
   }
 

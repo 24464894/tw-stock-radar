@@ -23,7 +23,7 @@ class FeatureMapTest(unittest.TestCase):
     def setUpClass(cls):
         js = f"""globalThis.localStorage = {{ getItem: () => null, setItem() {{}}, removeItem() {{}}, key: () => null, length: 0 }};
         const m = await import('{(JS / "featureMap.js").as_uri()}'), r = await import('{(JS / "route.js").as_uri()}'), u = await import('{(JS / "userdata.js").as_uri()}'), p = await import('{(JS / "stockPages.js").as_uri()}');
-        console.log(JSON.stringify({{ groups: m.GROUPS, place: m.PLACE, tree: m.tree().map(g => [g.id, g.features.flatMap(f => [f.id, ...f.kids.map(k => k.id)])]), related: Object.fromEntries(m.FEATURES.map(f => [f.id, m.related(f.id).map(r => r.id)])), features: m.FEATURES, columns: m.COLUMNS, columnName: m.COLUMN_NAME, stores: m.STORES, shared: m.SHARED_FILES, kinds: Object.keys(u.LIMITS), stockPages: p.STOCK_PAGES.map(x => x.feature || x.id),
+        console.log(JSON.stringify({{ groups: m.GROUPS, place: m.PLACE, tree: m.tree().map(g => [g.id, g.features.flatMap(f => [f.id, ...f.kids.map(k => k.id)])]), related: Object.fromEntries(m.FEATURES.map(f => [f.id, m.related(f.id).map(r => r.id)])), features: m.FEATURES, columns: m.COLUMNS, columnName: m.COLUMN_NAME, stores: m.STORES, shared: m.SHARED_FILES, kinds: Object.keys(u.LIMITS), stockPages: p.pagesOf('2330').map(x => x.feature || x.id),
           routes: Object.fromEntries(m.FEATURES.map(f => [f.id, r.parseRoute(f.open).page])), cells: Object.fromEntries(m.FEATURES.map(f => [f.id, m.cells(f)])) }}));"""
         cls.map = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True).stdout)
         cls.ids = {f["id"] for f in cls.map["features"]}
@@ -98,7 +98,7 @@ class FeatureMapTest(unittest.TestCase):
             if c["state"] != "ok":
                 continue
             check = c.get("check") or {}
-            kinds = [k for k in ("hook", "test", "store", "english") if k in check]
+            kinds = [k for k in ("hook", "test", "unit", "store", "english") if k in check]
             self.assertEqual(len(kinds), 1, f"{where} 沒有寫怎麼檢查（或寫了兩種）")
             for hook in [check.get("hook"), *(h for _, h, *_ in check.get("do", []))]:
                 if hook:
@@ -107,6 +107,9 @@ class FeatureMapTest(unittest.TestCase):
                 self.assertIn(action, ACTIONS, where)
             if "store" in check:
                 self.assertTrue(self.map["stores"].get(check["store"], {}).get("synced"), f"{where}：{check['store']} 沒有跟著帳號走")
+            if "unit" in check:
+                name, title = check["unit"].split(" › ")
+                self.assertIn(f"def {title}(", (ROOT / "tests" / name).read_text("utf-8"), f"{where}：找不到這個測試，改了測試名稱要一起改")
             if "test" in check:
                 name, title = check["test"].split(" › ")
                 self.assertIn(f"test('{title}'", (BROWSER / name).read_text("utf-8"), f"{where}：找不到這個測試，改了測試名稱要一起改")
@@ -140,7 +143,7 @@ class FeatureMapTest(unittest.TestCase):
     def test_stock_pages_have_the_shared_buttons(self):
         """看一檔股票的頁面都用同一排按鈕，不能自己另外寫一份"""
         for f in self.map["features"]:
-            if f["id"] in ("chart", "fund", "season"):
+            if f["id"] in ("chart", "fund", "season", "dca"):
                 self.assertTrue(any("stockLinks(" in (JS / "ui" / x).read_text("utf-8") for x in f["files"]), f"{f['id']} 沒有用 stockNav.js 的按鈕")
                 for page in self.map["stockPages"]:
                     if page != f["id"]:

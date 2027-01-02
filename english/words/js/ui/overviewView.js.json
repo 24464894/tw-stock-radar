@@ -36,5 +36,6 @@
  "{0} 家下跌": "{0} down",
  "漲停 {0} 家、跌停 {1} 家。上市 {2} 漲 {3} 跌，上櫃 {4} 漲 {5} 跌。": "{0} limit up, {1} limit down. TWSE: {2} up, {3} down. TPEx: {4} up, {5} down.",
  "漲跌幅分布": "Distribution of daily changes",
- "家數，每格 1%": "Stocks per 1% step"
+ "家數，每格 1%": "Stocks per 1% step",
+ "看我的自選和持股": "See my watchlist and holdings"
 }

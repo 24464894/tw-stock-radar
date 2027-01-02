@@ -3,6 +3,7 @@ import * as account from '../account.js';
 import { compileAny, MAX_SOURCE } from './compileAny.js';
 import { cleanSettings } from './backtest.js';
 import { isIndicator } from '../indicator/list.js';
+import { loadRanks, arrange } from './ranks.js';
 
 /** 站長還沒跑 strategies.sql，函式不存在 */
 export function isMissing(err) { return ['PGRST202', 'PGRST205', '42883', '42P01'].includes(err?.code); }
@@ -26,29 +27,51 @@ async function rpc(name, args) {
 }
 
 export const PAGE = 30;
-const list = (search, page) => rpc('list_shared_strategies', { search: search || null, page });
+// 站長還沒執行 migrations/010_shared_ranking.sql 之前沒有人數，退回舊的清單（照更新時間），只是不能照「最多人用」排
+let counting = true;
+/** 現在有沒有在算人數。第一次讀過清單才知道 */
+export const counts = () => counting;
+async function list(search, page, sort) {
+  const ask = { search: search || null, page };
+  if (counting) {
+    try { return await rpc('list_shared_ranked', { ...ask, sort }); } catch (err) { if (!isMissing(err)) throw err; counting = false; }
+  }
+  return rpc('list_shared_strategies', ask);
+}
 // 資料庫的清單沒有說哪一個是指標，要讀內容才知道。看過的記住，內容更新了才重讀
-const RAW_MAX = 10, AT_ONCE = 6, kinds = new Map();
+const RAW_MAX = 10, AT_ONCE = 6, kinds = new Map(), stamp = s => `${s.id} ${s.updated_at}`;
 async function kindOf(s) {
-  const at = `${s.id} ${s.updated_at}`;
+  const at = stamp(s);
   if (!kinds.has(at)) { const row = (await rpc('get_shared_strategy', { target: s.id }))?.[0]; kinds.set(at, !row ? null : isIndicator(String(row.source ?? '').slice(0, MAX_SOURCE)) ? 'indicator' : 'strategy'); }
   return kinds.get(at);
 }
+/** 排法：最新、最多人用、回測表現。指標沒有買賣，不能比回測 */
+export const sortsOf = kind => ['new', ...(counting ? ['used'] : []), ...(kind === 'strategy' ? ['test'] : [])];
 let walk = null;
-/** 公開的策略或指標，一頁 PAGE 個。kind 是 'strategy' 或 'indicator'。回傳 { rows, more 還有下一頁, capped 太多了，只找了最新的這麼多個 } */
-export async function listKind(kind, search, page) {
-  if (!page || walk?.search !== search) walk = { search, raw: 0, done: false, capped: 0, seen: new Set(), strategy: [], indicator: [] };
-  const w = walk;
-  while (!w.done && w[kind].length <= (page + 1) * PAGE) {
-    const rows = await list(search, w.raw++), full = rows.length === PAGE;
+/**
+ * 公開的策略或指標，一頁 PAGE 個。kind 是 'strategy' 或 'indicator'，sort 是 sortsOf() 裡的一種。
+ * 回傳 { rows 每一個多一個 place 第幾名, top 排第一的有幾個人用過, more 還有下一頁, capped 太多了，只找了這麼多個, since 人數從哪天開始算, ranks 回測排行的說明 }。回測排行的 rows 多一個 test，見 ranks.js
+ */
+export async function listKind(kind, search, page, { sort = 'new', base = '' } = {}) {
+  const test = sort === 'test', order = test ? 'new' : sort;
+  if (!page || walk?.search !== search || walk.order !== order) walk = { search, order, raw: 0, done: false, capped: 0, seen: new Set(), strategy: [], indicator: [] };
+  const w = walk, ranks = test ? await loadRanks(base) : null;
+  while (!w.done && (test || w[kind].length <= (page + 1) * PAGE)) {
+    const rows = await list(search, w.raw++, order), full = rows.length === PAGE;
+    for (const s of rows) if (ranks?.by.get(s.id)?.at === s.updated_at) kinds.set(stamp(s), 'strategy');      // 有回測成績的一定是策略，不用再讀內容
     for (let i = 0; i < rows.length; i += AT_ONCE) {
       const part = rows.slice(i, i + AT_ONCE), got = await Promise.all(part.map(kindOf));
       part.forEach((s, j) => { if (got[j] && !w.seen.has(s.id)) { w.seen.add(s.id); w[got[j]].push(s); } });
     }
     if (!full || w.raw >= RAW_MAX) { w.done = true; w.capped = full ? RAW_MAX * PAGE : 0; }
   }
-  return { rows: w[kind].slice(page * PAGE, (page + 1) * PAGE), more: w[kind].length > (page + 1) * PAGE, capped: w.capped };
+  const all = test ? arrange(w[kind], ranks) : w[kind];
+  // 第幾名。人數一樣就同一名，0 人沒有名次；搜尋時只有一部分，也不寫
+  const place = s => (search ? 0 : test ? s.test.place ?? 0 : sort === 'used' && s.users ? 1 + all.filter(x => x.users > s.users).length : 0);
+  return { rows: all.slice(page * PAGE, (page + 1) * PAGE).map(s => ({ ...s, place: place(s) })), top: all[0]?.users ?? 0, more: all.length > (page + 1) * PAGE, capped: w.capped, since: all[0]?.counted_since ?? null, ranks };
 }
+/** 登入的會員複製或加到 K 線圖：記一筆，只用來算人數。記不到不影響使用者，所以不等也不報錯 */
+export function used(s) { if (counting && !s.mine && account.getState().user) rpc('use_shared_strategy', { target: s.id }).catch(() => {}); }
 export const mine = () => rpc('my_shared_strategies');
 export const publish = (id, description) => rpc('publish_strategy', { target: id, new_description: description });
 export const unpublish = id => rpc('unpublish_strategy', { target: id });

@@ -80,7 +80,7 @@ function build(root, env) {
   });
 
   const panel = createRunPanel($('#st-panel'), $('#st-result'), {
-    getEnv: () => self.env,
+    getEnv: () => self.env, getName: () => ed.name,
     getSource: () => {   // 有錯就不跑，直接跳到錯的地方
       clearTimeout(timer);
       if (check()) return ed.source;

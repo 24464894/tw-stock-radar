@@ -92,6 +92,40 @@ class StrategiesSqlTest(Base):
             self.admin_sql("alter table public.strategies drop constraint strategies_source_check")
             self.admin_sql("alter table public.strategies add constraint strategies_source_check check (char_length(source) between 1 and 6000)")
 
+    def test_hide_members(self):
+        """隱藏：停用、公開的東西不見、不能登入；取消後恢復。一次好幾個，權限和重跑都檢查"""
+        mig = ROOT / "supabase/migrations/009_hide_members.sql"
+        c = self.new_user("c@example.com", "本來就停用")
+        self.ok(self.boss, f"select public.admin_set_disabled('{c}', true)")
+        pub = self.share(self.a, self.add(self.a, "甲的"))
+        self.share(self.b, self.add(self.b, "乙的"))
+        self.admin_sql(f"insert into auth.sessions (user_id) values ('{self.a}')")
+        for path in (mig, ROOT / "supabase/schema.sql", mig, ROOT / "supabase/strategies.sql"):   # 任何順序重跑都可以
+            self.sql_file(path)
+        seen = "select string_agg(name, ',' order by name) from public.list_shared_strategies()"
+        state = "select string_agg(disabled::int || '' || hidden::int, ' ' order by email) from public.admin_list_users()"
+        self.assertEqual(self.ok(self.boss, state), "00 00 00 10")
+        for who in (self.a, None):
+            self.fails(who, f"select public.admin_set_hidden(array['{self.b}']::uuid[], true)", role="authenticated" if who else "anon")
+        self.assertIn("管理員不能隱藏", self.fails(self.boss, f"select public.admin_set_hidden(array['{self.a}', '{self.boss}']::uuid[], true)"))
+        self.assertEqual(self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}', '{c}']::uuid[], true)"), "2")
+        self.assertEqual(self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}', '{c}']::uuid[], true)"), "0")
+        self.assertEqual(self.ok(self.boss, state), "11 00 00 11")
+        self.assertEqual(self.ok(None, seen, role="anon"), "乙的")
+        one = f"select status from public.get_shared_strategy('{pub}')"
+        self.assertEqual(self.ok(None, one, role="anon"), "")
+        self.assertEqual(self.ok(self.b, one), "")
+        self.assertEqual(self.ok(self.boss, one), "hidden")            # 站長打得開，看得出來別人看不到
+        self.assertEqual(self.ok(self.a, "select count(*) from public.strategies"), "0")
+        self.assertEqual(self.admin_sql(f"select banned_until is not null, (select count(*) from auth.sessions where user_id = '{self.a}') from auth.users where id = '{self.a}'"), "t|0")
+        self.assertEqual(self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}', '{c}']::uuid[], false)"), "2")
+        self.assertEqual(self.ok(self.boss, state), "00 00 00 10")      # 本來就停用的還是停用
+        self.assertEqual(self.admin_sql(f"select string_agg((banned_until is null)::int::text, '' order by email) from auth.users where id in ('{self.a}', '{c}')"), "10")
+        self.assertEqual(self.ok(None, seen, role="anon"), "乙的,甲的")
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}']::uuid[], true)")
+        self.ok(self.boss, f"select public.admin_set_disabled('{self.a}', false)")   # 直接啟用，也就不再隱藏
+        self.assertEqual(self.ok(self.boss, state), "00 00 00 10")
+
     def test_disabled_and_deleted_accounts(self):
         sid = self.add(self.a)
         pub = self.share(self.a, sid)
@@ -153,6 +187,53 @@ class StrategiesSqlTest(Base):
         count = lambda q: self.ok(None, f"select count(*) from public.list_shared_strategies({q})", role="anon")  # noqa: E731
         self.assertEqual([count(""), count("null, 1"), count("null, -5"), count("'kd'"), count("'0%_測'"), count("'%'"), count("'沒有'")],
                          ["30", "1", "30", "1", "30", "30", "0"])
+
+    # ------------------------------------------------------------ 排行
+
+    def test_ranking_counts_people_once(self):
+        """人數：一人一次，作者和沒登入的不算，停用或隱藏的扣掉；誰用過什麼讀不到。重跑不會歸零"""
+        mig = ROOT / "supabase/migrations/010_shared_ranking.sql"
+        old, mid, new = (self.share(self.a, self.add(self.a, n)) for n in ("舊", "中", "新"))
+        for i, x in enumerate((old, mid, new)):
+            self.admin_sql(f"update public.shared_strategies set published_at = '2026-12-0{i + 1}' where id = '{x}'")
+        order = lambda sort, who=None: self.ok(who, f"select string_agg(name || users, ' ') from public.list_shared_ranked(null, 0, '{sort}')", role="authenticated" if who else "anon")  # noqa: E731
+        use = lambda who, x: self.ok(who, f"select public.use_shared_strategy('{x}')")  # noqa: E731
+        self.assertEqual((order("new"), order("used"), order("亂打")), ("新0 中0 舊0",) * 3)      # 都沒有人用：新的在前面
+        for _ in range(3):
+            use(self.b, old)
+        use(self.boss, old); use(self.b, mid); use(self.a, new); use(self.a, old)            # 作者自己不算
+        use(self.b, "00000000-0000-4000-8000-000000000000")                                    # 不存在的不報錯
+        self.assertIn("permission denied", self.fails(None, f"select public.use_shared_strategy('{new}')", role="anon"))
+        self.assertEqual((order("used"), order("new")), ("舊2 中1 新0", "新0 中1 舊2"))
+        since = self.admin_sql("select since from public.shared_uses_since")
+        for path in (mig, ROOT / "supabase/strategies.sql", mig):
+            self.sql_file(path)
+        self.assertEqual((order("used"), self.admin_sql("select since from public.shared_uses_since")), ("舊2 中1 新0", since))
+        for who, role in ((None, "anon"), (self.a, "authenticated"), (self.boss, "authenticated")):
+            for table in ("shared_uses", "shared_uses_since"):
+                self.assertIn("permission denied", self.fails(who, f"select * from public.{table}", role=role))
+        self.assertIn("permission denied", self.fails(self.b, f"insert into public.shared_uses (shared_id, user_id) values ('{new}', '{self.a}')"))
+        row = self.ok(None, "select row_to_json(t) from public.list_shared_ranked('舊') t", role="anon")
+        self.assertEqual(len(row.splitlines()), 1)
+        for leak in ("a@example.com", self.a, self.b, self.boss):
+            self.assertNotIn(leak, row)
+        # 隱藏灌人數的帳號，人數就扣回來；他自己也不能再記
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.b}']::uuid[], true)")
+        use(self.b, new)
+        self.assertEqual(order("used"), "舊1 新0 中0")
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.b}']::uuid[], false)")
+        self.assertEqual(order("used"), "舊2 中1 新0")
+        # 更新內容不會跑到「最新」的最前面；下架、作者隱藏的不在任何排行裡
+        self.ok(self.a, f"select public.publish_strategy((select strategy_id from public.my_shared_strategies() where id = '{old}'), '改過')")
+        self.assertEqual(order("new"), "新0 中1 舊2")
+        self.ok(self.boss, f"select public.admin_set_shared_removed('{old}', true, 'x')")
+        use(self.boss, old)
+        self.assertEqual((order("used"), order("new")), ("中1 新0", "新0 中1"))
+        self.assertEqual(self.admin_sql("select count(*) from public.shared_uses"), "3")
+        self.ok(self.boss, f"select public.admin_set_hidden(array['{self.a}']::uuid[], true)")
+        self.assertEqual((order("used"), order("new")), ("", ""))
+        self.ok(self.b, "select public.delete_my_account()")
+        self.assertEqual(self.admin_sql("select count(*) from public.shared_uses"), "1")
 
     # ------------------------------------------------------------ 檢舉、下架
 

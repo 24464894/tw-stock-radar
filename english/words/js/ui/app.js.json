@@ -12,5 +12,7 @@
  "我的持股讀取失敗": "Your holdings couldn't be loaded",
  "雲端沒有存成功，先不要關掉網頁，等一下再改一次會重新上傳": "The cloud save failed. Keep this page open and make another change in a moment to upload again",
  "最新的資料沒有載入，請重新整理再試一次。": "The latest data did not load. Please reload the page and try again.",
- "{0} 個警示還沒看": "{0|unseen alert|unseen alerts}"
+ "{0} 個警示還沒看": "{0|unseen alert|unseen alerts}",
+ "我的今天讀取失敗": "My day couldn't be loaded",
+ "股利月曆讀取失敗": "The dividend calendar didn't load"
 }

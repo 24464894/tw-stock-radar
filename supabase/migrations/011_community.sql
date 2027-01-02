@@ -10,7 +10,7 @@
 --   * 會員只能刪自己的貼文和留言。貼出後不能改內容，避免先貼正常的、有人留言後再換成廣告。
 --   * 對外只有顯示名稱和一個五碼的識別碼，不會回傳 Email 或會員編號。
 --   * 網站沒辦法核對真的買賣，所以沒有「已驗證」這種欄位；source 只是說數字從哪裡帶進來。
---   * 停用、被禁止發言的人，貼文和留言會一起藏起來。
+--   * 停用、隱藏、被禁止發言的人，貼文和留言會一起藏起來，他們的檢舉也不算。管理後台按「隱藏」就是停用。
 --   * 沒有價格、付款、訂閱或分潤的欄位。免費分享跟收費薦股在法規上差很多，加之前先問律師。
 --
 -- 上限：註冊滿一天才能發言；每人每天 5 篇貼文、30 則留言、20 次檢舉；三個會員檢舉就先隱藏，等站長看。
@@ -167,6 +167,13 @@ language sql stable security definer set search_path = '' as $$
       or exists (select 1 from public.community_blocks k where k.user_id = auth.uid() and k.blocked = uid);
 $$;
 
+/* 給看得到的人（站長、作者自己）看的狀態：本來公開，但作者被停用、隱藏或禁止發言，別人其實看不到，就寫 author */
+create or replace function public.community_shown(status text, uid uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select case when $1 = 'public' and (exists (select 1 from public.profiles p where p.id = $2 and p.disabled)
+                                      or exists (select 1 from public.community_bans b where b.user_id = $2)) then 'author' else $1 end;
+$$;
+
 /* 能不能發言。不能就回傳原因：login 沒登入、banned 被禁止、new 註冊不到一天 */
 create or replace function public.community_why_not() returns text
 language sql stable security definer set search_path = '' as $$
@@ -211,7 +218,7 @@ language sql stable security definer set search_path = '' as $$
   select s.id, s.code, s.source, s.state, s.day, s.days, s.ret, s.cost, s.price, s.qty, s.body,
          public.community_name(p.display_name, p.role = 'admin'), public.community_tag(s.user_id), p.role = 'admin', coalesce(s.user_id = auth.uid(), false),
          (select count(*) from public.community_comments c where c.post_id = s.id and c.status = 'public' and not public.community_author_hidden(c.user_id))::int,
-         s.status, s.removed_reason, s.created_at
+         public.community_shown(s.status, s.user_id), s.removed_reason, s.created_at
   from public.community_posts s
   join public.profiles p on p.id = s.user_id
   where (p_id is null or s.id = p_id)
@@ -229,7 +236,7 @@ create or replace function public.community_thread(p_post uuid)
 returns table (id uuid, body text, author text, tag text, staff boolean, mine boolean, status text, removed_reason text, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select c.id, c.body, public.community_name(p.display_name, p.role = 'admin'), public.community_tag(c.user_id), p.role = 'admin',
-         coalesce(c.user_id = auth.uid(), false), c.status, c.removed_reason, c.created_at
+         coalesce(c.user_id = auth.uid(), false), public.community_shown(c.status, c.user_id), c.removed_reason, c.created_at
   from public.community_comments c
   join public.profiles p on p.id = c.user_id
   where c.post_id = p_post
@@ -372,7 +379,8 @@ language sql security definer set search_path = '' as $$ delete from public.comm
 
 -- ---------------------------------------------------------------- 站長
 
-/* 被檢舉、被隱藏、已下架的貼文和留言，等著處理的在前面。不會說是誰檢舉的 */
+/* 被檢舉、被隱藏、已下架的貼文和留言，等著處理的在前面。不會說是誰檢舉的。
+   作者已經被停用或隱藏的不列：那些早就沒有人看得到，恢復帳號後會再出現 */
 create or replace function public.admin_community()
 returns table (kind text, id uuid, post_id uuid, code text, body text, author text, tag text, author_email text, banned boolean,
                status text, removed_reason text, report_count int, reasons text[], created_at timestamptz)
@@ -388,7 +396,7 @@ begin
     join public.profiles p on p.id = x.user_id
     left join lateral (select count(*) as n, (array_agg(y.reason order by y.created_at desc))[1:20] as why
                        from public.community_reports y where y.post_id = x.id or y.comment_id = x.id) r on true
-    where r.n > 0 or x.status <> 'public'
+    where (r.n > 0 or x.status <> 'public') and not p.disabled
     order by (x.status <> 'removed') desc, r.n desc, x.created_at desc
     limit 200;
 end $$;
@@ -453,6 +461,9 @@ begin
 end $$;
 
 commit;
+
+-- 讓網頁的 API 馬上認得新函式
+notify pgrst, 'reload schema';
 
 -- 跑完會看到這一行
 select '交流區已就緒' as 結果;

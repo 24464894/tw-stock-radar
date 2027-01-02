@@ -9,10 +9,10 @@ import json
 import math
 import random
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
-from fetcher import bundle, recap
+from fetcher import adjusted, bundle, recap
 from fetcher.demo import trading_days
 from fetcher.fetch_daily import write_outputs
 from fetcher.iex.build import index
@@ -43,6 +43,12 @@ def us(out: Path, rng: random.Random) -> None:
     (out / "daily.json").write_text(json.dumps(daily, ensure_ascii=False), encoding="utf-8")
     (out / "index.json").write_text(json.dumps(index(daily), ensure_ascii=False), encoding="utf-8")
     (out / "m30.json").write_text(json.dumps({"days": days, "stocks": m30}), encoding="utf-8")
+    # 財報：NVDA 10 季、3 年，每季營收 100 億起、每季多 5%，每年一月底那季是推算的。其他檔沒有
+    ends = ["2024-07-28", "2024-10-27", "2025-01-26", "2025-04-27", "2025-07-27", "2025-10-26", "2026-01-25", "2026-04-26", "2026-07-26", "2026-10-25"]
+    q = [[e, r := round(1e10 * 1.05 ** i), round(r * 0.7), round(r * 0.5), round(r * 0.4), round(r * 0.4 / 5e9, 2), round(3e10 + i * 1e9), *([1] if i % 4 == 2 else [])] for i, e in enumerate(ends)]
+    y = [[e, 4 * 10**10 * k, None, 2 * 10**10 * k, 10**10 * k, 2.0 * k, 3 * 10**10] for k, e in ((1, "2024-01-28"), (2, "2025-01-26"), (3, "2026-01-25"))]
+    (out / "fin").mkdir(exist_ok=True)
+    (out / "fin/NVDA.json").write_text(json.dumps({"code": "NVDA", "cik": 1045810, "date": "2026-12-20", "q": q, "y": y}), encoding="utf-8")
 
 
 def codes() -> list[tuple[str, str, str]]:
@@ -92,6 +98,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write("index.json", [[d, 0, 0, 0, 27000 + 10 * i] for i, d in enumerate(days[-20:])])
     write("events.json", {
         "exdiv": [{"code": "2330", "name": "測試積電", "date": "2026-12-28", "type": "息", "cash": 6.0, "stock": None}, {"code": "1102", "name": "測試股002", "date": "2027-01-06", "type": "權息", "cash": 1.0, "stock": 0.05}],
+        "pay": [{"code": "2330", "date": "2026-12-28", "pay": "2027-01-20"}],
         "disposal": [{"code": "1105", "name": "測試股005", "from": "2026-12-20", "to": "2027-01-05", "reason": "連續三次"}],
         "agm": [{"code": "2317", "name": "測試海", "date": "2027-01-20", "type": "臨時會", "elect": True}]})
     write("refs.json", {"since": {"TWSE": days[0], "TPEx": days[0]}, "rows": {}})
@@ -102,8 +109,11 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write_outputs(data_dir, {"twse_quotes": {"ok": True, "rows": 80, "date": days[-1]}, "holders": {"ok": True, "rows": 124, "date": "2026-12-18"}})
     write("names_en.json", {c: f"TEST {c}" for c, _, _ in codes()})        # 英文版的公司名稱
     write("history.json", bundle.build(data_dir))
+    write("adj.json", adjusted.build(bundle.load(data_dir), json.loads((data_dir / "refs.json").read_text(encoding="utf-8"))))
     write("logos.json", {"own": ["2330", "2317", "NVDA"], "same": {"TSM": "2330"}, "etf": {"測試": "2330"}, "before": ["主動"]})        # 圖在 site/img/logos/
     us(data_dir / "us", rng)
+    day0 = date(2008, 1, 2)         # 匯率：每天都有，慢慢往上加一點波動
+    write("fx.json", {"pair": "USD/TWD", "rows": [[(day0 + timedelta(d)).isoformat(), round(30 + d / 3000 + math.sin(d / 90), 3)] for d in range((LAST - day0).days + 1) if (day0 + timedelta(d)).weekday() < 5]})
     recap.run(data_dir, past=5)
     meta = json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))
     write("meta.json", meta | {"generated_at": "2026-12-23T22:35:00+08:00", "backfill": {"since": {"TWSE": days[0], "TPEx": days[0]}}})

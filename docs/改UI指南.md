@@ -16,30 +16,42 @@
 | --- | --- | --- |
 | 整個網站的骨架 | `ui/app.js` | `route.js`（網址）、`data.js`（讀資料） |
 | 總覽 | `ui/overviewView.js` | `overview.js` |
+| 我的今天 | `ui/todayView.js`、`css/today.css` | `today.js`（整理），資料來自自選、持股、警示、公告、行事曆 |
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
-| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`adjust.js`（還原股價） |
+| ↳ 影片小卡 | `ui/cardsView.js`（怎麼畫）、`css/recap.css` | `cards.js`（做哪幾張、放什麼、用到哪些資料、留多少空位給 Shorts 的按鈕）、`zip.js`（一次存好幾張） |
+| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`priceRange.js`（上下拖過以後的價格範圍）、`adjust.js`（還原股價） |
 | 自己寫的指標（線圖旁的編輯器、指標選單的「自己寫的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）。存在策略清單裡，內容是 `indicator()` |
 | ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
 | 個股頁的下單面板和線圖下面的表（跟「自己下單」同一本帳） | `ui/tradeView.js` | `paperBook.js` |
-| 個股報價列和右側資訊、左邊清單、行情帶、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
-| 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js` |
+| 個股報價列和右側資訊、左邊清單、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |
+| 上面會自己跑的行情帶 | `ui/tapeView.js`、`css/terminal.css` 的 `.tape` | `tape.js`（跑多快是 `SPEED`、要不要動的選擇、位置怎麼算）、`watchlist.js` 的 `tapeCodes`（放哪幾檔） |
+| 選股（含季報選股） | `ui/screenerView.js` | `screener.js`、`fields.js`。「用還原股價」的數字每晚由 `fetcher/adjusted.py` 算好，放在 `data/adj.json` |
+| ↳ 用一句話選股 | `ui/plainView.js` | `plain/`：`say.js`（範例、說明和建議的寫法，改字改這裡）、`words.js`（認得哪些說法，中英文都在這裡）、`read.js`（怎麼組成條件） |
+| ↳ 直接用一句話打開的網址 | `#/screener?say=本益比低於 15` | `route.js` |
 | 籌碼 | `ui/chipsView.js` | `chips.js` |
-| 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js` |
+| 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js`。每晚真的寄信的是 `mailer/`；會員寫的策略和指標只在隔離的容器裡跑（`mailer/box.mjs`），不要搬到外面 |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
-| 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js` |
-| 我的持股 | `ui/holdingsView.js` | `holdings.js`（計算）、`holdingsBook.js`（存檔） |
-| 交流區（曬單、留言、檢舉、管理員處理檢舉） | `ui/communityView.js`、`css/community.css`。網址 `#/community`、`#/community?code=2330`（只看一檔）、`#/community/post/編號`（一則）、`#/community/new`（曬單）、`#/community/review`（處理檢舉） | `community.js`（從持股、模擬交易帶出可以曬的單，算報酬率，決定公開什麼）、`communityApi.js`（連資料庫）。版規和擋字在 `supabase/migrations/008_community.sql`，改了要請站長重新執行 |
-| 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算） |
+| ↳ 美股的財報 | `ui/fundUsView.js` | `fundUs.js`，數字來自美國 SEC（`fetcher/iex/fin.py` 每週更新） |
+| 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js`。美股也走這一頁，月份報酬在 `monthlyUs` |
+| 我的持股 | `ui/holdingsView.js` | `holdings.js`（計算）、`holdingsBook.js`（存檔）。美股另外用 `holdingsUs.js`（拆股、一檔的算法）、`usDividends.js`（從還原股價反推股利）、`fx.js`（美元匯率） |
+| 定期定額試算 | `ui/dcaView.js` | `dca.js`、`longHistory.js`。美股也走這一頁，照每天的匯率換成台幣 |
+| 交流區（曬單、留言、檢舉、管理員處理檢舉） | `ui/communityView.js`、`css/community.css`。網址 `#/community`、`#/community?code=2330`（只看一檔）、`#/community/post/編號`（一則）、`#/community/new`（曬單）、`#/community/review`（處理檢舉） | `community.js`（從持股、模擬交易帶出可以曬的單，算報酬率，決定公開什麼）、`communityApi.js`（連資料庫）。版規和擋字在 `supabase/migrations/011_community.sql`，改了要請站長重新執行 |
+| 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算）、`strategy/adjusted.js`（用還原股價） |
 | ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |
-| 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js` |
+| 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js`。美股另外一本美元的帳，規則在 `paperUs.js`。兩本帳存在同一份文件裡（帳號裡模擬交易只能存一份），改存法時兩本都要顧到 |
 | 策略 | `ui/strategy/` | `strategy/` |
+| ↳ 公開策略和指標的排行 | `ui/strategy/sharedView.js`（排法的按鈕、每一種排法列哪幾欄在 `COLS`、一列長什麼樣子在 `line()`、說明文字），樣子在 `css/strategy.css` 的「排行榜」，前三名的顏色是 `theme.css` 的 `--medal-1`～`3` | `strategy/shared.js`（讀清單、記人數）、`strategy/ranks.js`（回測排行的規則和門檻，改數字改這裡）。數字在發佈前由 `ranker/rank.mjs` 算好，放在 `data/ranks.json`；會員寫的程式只在隔離的容器裡跑，不要搬到外面 |
+| ↳ 直接打開的網址 | `#/strategy/public?sort=test`（回測表現）、`?sort=used`（最多人用）、`?sort=new`（最新）、`#/indicators?sort=used`。沒寫的話，策略先看回測表現；指標有人用過就先看最多人用，都沒人用就先看最新 | `route.js` |
 | 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |
 | 接 FinMind token（多年歷史），好幾頁共用 | `ui/longDialog.js` | `finmindToken.js`（放哪裡）、`longHistory.js`（查詢） |
 | 帳號、管理後台 | `ui/accountView.js`、`ui/siteMapView.js`（網站地圖）、`ui/featureMapView.js`（功能連動表）。後兩個在 `#/admin/map` | `account.js`、`admin.js`、`featureMap.js` |
 | 股票的圓圈（公司 logo，沒有就放文字），每一頁共用 | `ui/logo.js`，大小在 `css/style.css` 的 `.ico` | `logos.js`（哪一檔用哪一張） |
-| 個股按鈕（線圖、財報、季節性、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js` |
+| 個股按鈕（線圖、財報、季節性、定期定額、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js`。`us` 寫這一頁有沒有美股，美股頁的按鈕也從這裡來 |
+| 分享圖（線圖下面、回測結果右上角） | `ui/shareView.js`，線圖那一塊由 `ui/workbenchView.js` 重畫 | `share.js`（形狀、來源文字、哪些資料可以公開） |
 | 資料說明 | `ui/aboutView.js` | 無 |
+| 新手導覽（首頁的邀請、框和說明） | `ui/tourView.js`、`css/tour.css` | `tour.js`：走哪幾步、每一步框頁面上的哪個 `data-hook`、說什麼，改字改這裡。改版時拿掉它指著的元件，`tests/browser/tour.spec.mjs` 會失敗 |
+| ↳ 直接打開的網址 | `#/tour`（從頭）、`#/tour/screener`、`#/tour/backtest` | `route.js` |
 | 彈出選單、對話框、提示 | `ui/widgets.js`、`ui/html.js` | 無 |
 
 ## 新功能要先填連動表
@@ -49,12 +61,12 @@
 加新功能時：
 
 1. **先填表**：在 `FEATURES` 加一列，每一欄（搜尋、線圖、自己寫指標、財報、季節性、自選、警示、選股、策略、模擬交易、我的持股、交流區、盤後重點、美股、FinMind 多年歷史、帳號、英文版、資料頁、管理頁）都要回答一種：
-   - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。
+   - `ok('怎麼連', 檢查)`：連上了。檢查寫出要按哪裡、會到哪一頁，測試會真的去按。網頁上看不到的（例如寄出去的信）寫 `{ unit: '測試檔 › 測試名稱' }`。
    - `todo('為什麼')`：該連，但還沒做。管理頁會列在最上面。
    - 寫在 `no` 裡：故意不連，和原因。
 2. **放進網站地圖**：在 `PLACE` 加一列，寫它屬於哪一群（`GROUPS`）、在哪個選單、頁面上的哪裡、做什麼。覺得哪一群都不合適，就是該想想分群的時候。
 3. **反過來也想一次**：舊功能要不要連到新的？要的話，在 `COLUMNS` 加新功能當一欄，每個舊功能就都要回答。
-4. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。
+4. 有用到股價的話，在 `PRICE_BASIS` 寫它用真正的成交價，還是還原除權息之後的價格。在 `TO_TODAY` 寫要不要連到「我的今天」。
 5. 新的畫面檔案寫進那一列的 `files`，新存的資料寫進 `STORES`，並說會不會跟著帳號走。
 6. 看一檔股票的新頁面，加進 `stockPages.js` 一行，線圖、財報、季節性就都有按鈕過去；自己的頁面用 `stockNav.js` 的按鈕。
 
@@ -135,8 +147,9 @@ python -m fetcher.logos.make 候選資料夾
 3. **`data-` 開頭的其他屬性和 `id`**：按鈕靠它們知道自己是誰。要改名的話，同一個檔案裡用到的地方一起改。
 4. **`esc()`**：別人寫的文字（策略名稱、指標算出來的標記和線的名稱、會員名稱、公告標題）放進網頁前一定要包 `esc()`，不然別人可以在你的網站上執行程式。
 5. **`Data provided by FinMind`**（`finmindCredit()`）：FinMind 規定的來源文字，用到它的資料的每一頁都要有，字不能改。也不要加「下載 FinMind 資料」的按鈕。
-6. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
-7. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
+6. **分享圖和影片小卡下面的來源文字**（`share.js` 的 `credit()`）：政府資料開放授權條款規定的，沒寫等於沒有授權。這些圖也不能放 FinMind、美股的資料和公司 logo。
+7. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
+8. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
 
 ## 不要放進 `ui/` 的
 

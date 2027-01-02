@@ -39,6 +39,7 @@ TAIPEI = timezone(timedelta(hours=8))
 SOURCE = "資料來源：臺灣證券交易所、證券櫃檯買賣中心等政府開放資料"
 MAX_BAD = 5          # 連續失敗幾封就停，免得一直撞
 PAUSE = 1.0          # 每封之間停一下（秒）
+SCAN = 900           # 一次最多花幾秒跑會員的策略。跑不完的下次再查，其他警示照寄
 
 
 class Stop(Exception):
@@ -125,6 +126,15 @@ def confirm_mail(to: str, token: str, sender) -> EmailMessage:
     return _message(to, f"{brand}：請確認要收警示信", "\n\n".join(lines) + "\n", page, sender)
 
 
+def _credit(alerts: list[dict]) -> tuple[str, str] | None:
+    """美股用到 IEX 的資料，條款規定要附這段文字和連結。文字在 site/js/us.js，不能改"""
+    got = next((a["credit"] for a in alerts if a.get("credit")), None)
+    if not got:
+        return None
+    say, link, url = got
+    return f"{say}{link}: {url}", f"{html.escape(say)}<a href='{html.escape(url)}' style='color:#66718a'>{html.escape(link)}</a>"
+
+
 def digest_mail(to: str, token: str, day: str, alerts: list[dict], sender) -> EmailMessage:
     off, more = _link("mail-off", token), f"{SITE}#/alerts"
     lines, blocks = [f"{_md(day)} 收盤後，你設的警示有 {len(alerts)} 個符合：", ""], []
@@ -135,6 +145,8 @@ def digest_mail(to: str, token: str, day: str, alerts: list[dict], sender) -> Em
             s = f"{r['code']} {r['name']}".strip()
             if r["v"] is not None:
                 s += f"　{a['label']} {_num(r['v'])}" if a["label"] else f"　{_num(r['v'])}"
+            if r.get("t"):
+                s += f"　{r['t']}"
             if r["d"] != day:
                 s += f"（{_md(r['d'])}）"
             items.append(s)
@@ -144,10 +156,11 @@ def digest_mail(to: str, token: str, day: str, alerts: list[dict], sender) -> Em
         blocks.append(f"<div style='border-top:1px solid #e4e8f0;padding:12px 0'><b>{html.escape(a['text'])}</b>"
                       + "".join(f"<div style='color:#3d4964'>{html.escape(s)}</div>" for s in items) + "</div>")
     note = "這是盤後資料的整理，只說明你設的條件有沒有符合，不是買賣建議。"
-    lines += [f"看全部警示：{more}", "", note, SOURCE, "", f"不想再收到：{off}", ""]
+    credit = _credit(alerts)
+    lines += [f"看全部警示：{more}", "", note, SOURCE, *([credit[0]] if credit else []), "", f"不想再收到：{off}", ""]
     page = _html([f"<h2 style='margin:0 0 12px;font-size:19px'>{html.escape(lines[0].rstrip('：'))}</h2>", *blocks,
                   f"<p><a href='{more}' style='color:#1c62c4'>看全部警示</a></p>",
-                  f"<p style='color:#66718a;font-size:12px;border-top:1px solid #e4e8f0;padding-top:12px'>{note}<br>{SOURCE}<br>"
+                  f"<p style='color:#66718a;font-size:12px;border-top:1px solid #e4e8f0;padding-top:12px'>{note}<br>{SOURCE}<br>{credit[1] + '<br>' if credit else ''}"
                   f"<a href='{off}' style='color:#66718a'>停止寄信</a></p>"])
     return _message(to, f"{sender[0]}：{_md(day)} 有 {len(alerts)} 個警示符合", "\n".join(lines), page, sender, off)
 
@@ -155,9 +168,13 @@ def digest_mail(to: str, token: str, day: str, alerts: list[dict], sender) -> Em
 # ---------------------------------------------------------------- 流程
 
 
-def evaluate(day: str, members: list[dict]) -> dict[str, dict]:
-    res = subprocess.run(["node", str(ROOT / "mailer/evaluate.mjs")], input=json.dumps({"date": day, "members": members}),
-                         capture_output=True, text=True, timeout=300)
+def evaluate(day: str, members: list[dict], until: float | None = None) -> dict[str, dict]:
+    """until：到幾點（epoch 秒）就不再開新的策略，沒查到的下次再查"""
+    until = until or time.time() + SCAN
+    # 只給它找得到 node 和 docker 的設定，寄信密碼和金鑰都不傳進去
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "DOCKER_HOST") if k in os.environ}
+    res = subprocess.run(["node", str(ROOT / "mailer/evaluate.mjs")], input=json.dumps({"date": day, "members": members, "until": until * 1000}),
+                         capture_output=True, text=True, timeout=max(0, until - time.time()) + 300, env=env)
     if res.returncode:
         raise Stop("計算警示時出錯")          # 不印 stderr，裡面可能有會員的警示內容
     return {r["ref"]: r for r in json.loads(res.stdout)}
@@ -180,10 +197,21 @@ def connect(host: str, port: int, user: str, password: str) -> smtplib.SMTP:
     return smtp
 
 
+def alive(smtp, open_smtp):
+    """跑會員的策略可能要好幾分鐘，寄信伺服器會先斷線。斷了才寄會變成「不知道有沒有寄出去」，所以先確認，斷了就重連"""
+    try:
+        if smtp.noop()[0] == 250:
+            return smtp
+    except (smtplib.SMTPException, OSError):
+        pass
+    return open_smtp()
+
+
 def run(db, open_smtp, sender: tuple[str, str], day: str, pause: float = PAUSE, evaluate=evaluate) -> dict:
     """回傳各種數量。只給測試用，不要印出來。"""
     n = {"sent": 0, "confirm": 0, "quiet": 0, "refused": 0, "unknown": 0, "capped": 0}
     smtp, tried, bad = open_smtp(), set(), 0       # 先登入，密碼錯的話一封都還沒登記
+    until = time.time() + SCAN
     try:
         while True:
             batch = [m for m in db.rpc("mail_due", p_date=day, p_limit=100) if m["ref"] not in tried]
@@ -191,7 +219,9 @@ def run(db, open_smtp, sender: tuple[str, str], day: str, pause: float = PAUSE, 
                 return n
             tried.update(m["ref"] for m in batch)
             digests = [m for m in batch if m["kind"] == "digest"]
-            result = evaluate(day, [{k: m[k] for k in ("ref", "items", "codes", "state")} for m in digests]) if digests else {}
+            result = evaluate(day, [{**{k: m[k] for k in ("ref", "items", "codes", "state")}, "strategies": m.get("strategies")} for m in digests], until) if digests else {}
+            if digests:
+                smtp = alive(smtp, open_smtp)
             for m in batch:
                 r = result.get(m["ref"], {"state": {}, "alerts": []})
                 if m["kind"] == "confirm":

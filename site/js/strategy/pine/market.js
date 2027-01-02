@@ -1,9 +1,11 @@
 // 把台股資料整理成 Pine 看得懂的樣子（在我們自己的背景執行緒跑，不是隔離區）。
-import { COST, taxRate, cleanSettings, inPeriod } from '../backtest.js';
+import { taxRate, isUsRun, runSettings, feeOf, inPeriod } from '../backtest.js';
+import { isUs } from '../../stockPages.js';
 import { firstOn } from '../period.js';
 
-/** 升降單位：股票看價位，ETF 等 0 開頭的只有兩級 */
+/** 升降單位：股票看價位，ETF 等 0 開頭的只有兩級；美股是 1 美分，1 美元以下更細 */
 export function tickOf(code, price) {
+  if (isUs(code)) return price < 1 ? 0.0001 : 0.01;
   if (/^0/.test(code)) return price < 50 ? 0.01 : 0.05;
   return price < 10 ? 0.01 : price < 50 ? 0.05 : price < 100 ? 0.1 : price < 500 ? 0.5 : price < 1000 ? 1 : 5;
 }
@@ -36,19 +38,21 @@ export function adjusted(s) {
  * 不這樣做的話，交易幾百次以後 Pine 以為的錢會比真的多很多倍。結果頁的成本另外照實算，不用這個數字。
  */
 export function costPct(code, set) {
-  const fee = COST.fee * set.discount / 100;
-  return ((fee ? Math.max(fee, COST.minFee / set.capital) : 0) + set.slippage / 100 + taxRate(code) / 2) * 100;
+  const { rate, min } = feeOf(set);
+  return ((rate ? Math.max(rate, min / set.capital) : 0) + set.slippage / 100 + taxRate(code) / 2) * 100;
 }
 
 /** 蓋掉程式裡 strategy() 寫的本金和成本。twCost：每一檔改用 costPct */
 export const costJob = (settings, indicator) => (indicator || settings.cost === 'script' ? { override: {} }
-  : { override: { initial_capital: settings.capital, slippage: 0, commission_type: 'percent' }, twCost: true });
+  : { override: { initial_capital: runSettings(settings).capital, slippage: 0, commission_type: 'percent' }, twCost: true });
 
 /** 選股只看今天，不管時段 */
 export const spanOf = (data, set, mode) => inPeriod(data, mode === 'screen' ? { ...set, period: 'all' } : set);
 
 /** 給隔離區的資料。每檔的 from 是第幾根 K 線之後才准下單，之前的只拿來算指標 */
 export function prepare(whole, settings, mode) {
-  const set = { ...cleanSettings(settings), codes: settings?.codes }, { data, stocks, from } = spanOf(whole, set, mode);
-  return { days: data.dates.map(d => Date.parse(`${d}T00:00:00+08:00`)), stocks: stocks.map(s => ({ ...adjusted(s), from: firstOn(s.day, from), pct: costPct(s.code, set) })) };
+  const set = runSettings(settings), { data, stocks, from } = spanOf(whole, set, mode);
+  // 隔離區會把這個時間加 9 小時當開盤。美股用紐約時區，要落在當天的盤中，日期才不會少一天
+  const zero = isUsRun(set) ? 'T05:30:00Z' : 'T00:00:00+08:00';
+  return { days: data.dates.map(d => Date.parse(d + zero)), stocks: stocks.map(s => ({ ...adjusted(s), from: firstOn(s.day, from), pct: costPct(s.code, set) })) };
 }

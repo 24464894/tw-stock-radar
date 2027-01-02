@@ -1,5 +1,5 @@
 // 警示寄信的開關，和信裡「確認信箱」「停止寄信」兩個連結打開的頁面。
-// 真正寄信的是 mailer/send.py（每晚在 GitHub Actions 跑），資料表和權限在 supabase/migrations/005_alert_mail.sql。
+// 真正寄信的是 mailer/send.py（每晚在 GitHub Actions 跑），資料表和權限在 supabase/migrations/005_alert_mail.sql 和 007_mail_strategies.sql。
 // 站長還沒跑那份 SQL，或還沒開放時，開關不會出現。畫面在 ui/alertMailView.js。
 import * as account from './account.js';
 import * as userdata from './userdata.js';
@@ -16,6 +16,8 @@ export async function load(force = false) {
   return status;
 }
 
+/** 策略警示寄不寄，要讓人知道寄信程式會讀策略的內容 */
+export const scriptText = s => (s.scripts ? '設了警示的策略和指標，寄信程式每晚會讀它的內容來檢查，一晚最多 10 個。' : '策略和指標的警示還不會寄，只在打開網站時檢查。');
 /** 開關下面那句話。純函式，方便測試。 */
 export function mailText(s) {
   if (!s.on) return '每個交易日晚上最多一封，列出當天符合的警示。沒有符合就不寄。';
@@ -25,6 +27,8 @@ export function mailText(s) {
 }
 /** 手上有的狀態；沒讀過就是 undefined */
 export const known = () => (cache?.uid === uid() ? cache.status : undefined);
+/** 策略和指標的警示會不會寄。站長跑過 007 那份 SQL 才會 */
+export const mailsScripts = () => Boolean(known()?.scripts);
 /** 警示已經存進帳號，寄信程式才看得到 */
 export const synced = () => userdata.syncStatus('alerts') === 'cloud';
 /** 打開或關掉每晚寄信，回傳新的狀態 */

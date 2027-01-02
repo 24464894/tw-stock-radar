@@ -134,7 +134,7 @@ class OwnDataTest(unittest.TestCase):
         out = _Base.run_js(self, NODE_STORE + r"""
         const { backtest } = await import(B + 'strategy/backtest.js'), { compile } = await import(B + 'strategy/lang.js'), { fromDailyDocs } = await import(B + 'strategy/data.js'), T = await import(B + 'usTest.js');
         const bars = []; for (let i = 0; i < 60; i++) { const c = 100 + i, d = new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10); bars.push([d, c, c + 1, c - 1, c, 5e6, i ? 1 : null]); }
-        const doc = O.testDoc({ code: 'BRK.B', bars }, ''), r = backtest(compile('買進: 收盤 > 均線(5)\n賣出: 收盤 < 均線(5)').prog, fromDailyDocs([doc]), { universe: 'single', code: doc.code, capital: 10000, slippage: 0, discount: 0 });
+        const doc = O.testDoc({ code: 'BRK.B', bars }, ''), r = backtest(compile('買進: 收盤 > 均線(5)\n賣出: 收盤 < 均線(5)').prog, fromDailyDocs([doc]), { universe: 'single', code: doc.code, capitalUs: 10000, slippage: 0, feeUs: 0 });
         out.r = [doc.code, r.open.length, r.open[0].costs, Math.round(r.stats.totalReturn), r.bench.name];
         out.no = [T.whyNot('買進: 投信 > 0\n賣出: 投信 < 0') !== '', T.whyNot('買進: 收盤 > 5\n停損: 5%'), T.strategies().some(s => !s.no)];""")
         self.assertEqual(out["r"][:3] + out["r"][4:], ["BRKB", 1, 0, "一直抱著BRK.B"])

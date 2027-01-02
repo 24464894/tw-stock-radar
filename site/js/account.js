@@ -228,5 +228,6 @@ export const admin = {
   listUsers: async () => check(await sb.rpc('admin_list_users')),
   setRole: async (target, role) => { check(await sb.rpc('admin_set_role', { target, new_role: role })); },
   setDisabled: async (target, value) => { check(await sb.rpc('admin_set_disabled', { target, value })); },
+  setHidden: async (targets, value) => check(await sb.rpc('admin_set_hidden', { targets, value })),
   deleteUser: async target => { check(await sb.rpc('admin_delete_user', { target })); },
 };

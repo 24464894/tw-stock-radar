@@ -61,6 +61,13 @@
   --flat: #5b636e;              /* 平盤 */
   --gauge-mid: #2b3037;
   --peer-dot: rgba(139, 147, 158, .35);
+  --medal-1: #f5c04a;           /* 排行榜前三名的圓圈、那一列的底色，和圓圈裡的字 */
+  --medal-2: #c3ccd6;
+  --medal-3: #d9925a;
+  --medal-1-soft: rgba(245, 192, 74, .14);
+  --medal-2-soft: rgba(195, 204, 214, .12);
+  --medal-3-soft: rgba(217, 146, 90, .12);
+  --on-medal: #1a1408;
   --demo-1: #3a141b;
   --demo-text: #ffc9d0;
 

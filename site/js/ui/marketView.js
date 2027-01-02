@@ -7,9 +7,11 @@ import { logo } from './logo.js';
 import { paint, token, rgb } from './theme.js';
 import { term } from '../i18n.js';
 import { KChart } from './kchart.js';
+import { toast } from './widgets.js';
+import * as alerts from '../alerts.js';
 
-export const SUBNAV = [['', '今日'], ['recap', '盤後重點'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆'], ['news', '公告']];
-export const subnav = on => `<nav class="subnav" aria-label="市場" data-hook="subnav">${SUBNAV.map(([k, t]) => `<a href="#/${k}" class="${k === on ? 'active' : ''}">${t}</a>`).join('')}</nav>`;
+export const SUBNAV = [['', '今日'], ['today', '我的今天'], ['recap', '盤後重點'], ['heatmap', '熱力圖'], ['breadth', '市場寬度'], ['calendar', '行事曆'], ['news', '公告']];
+export const subnav = on => `<nav class="subnav" aria-label="市場" data-hook="subnav">${SUBNAV.map(([k, t]) => `<a href="#/${k}" data-hook="tab-${k}" class="${k === on ? 'active' : ''}">${t}</a>`).join('')}</nav>`;
 
 // ---------- 熱力圖 ----------
 const heat = { size: 'mcap', color: 'chg_pct', ind: '', market: 'all' };
@@ -97,9 +99,9 @@ export const destroyBreadth = () => { breadthChart?.destroy(); breadthChart = nu
 
 // ---------- 公告 ----------
 const nf = { q: '', watch: false, n: 120 };
-export async function renderNews(root, { news, byCode, watchCodes }) {
+export async function renderNews(root, { news, byCode, watchCodes, snapshot }) {
   root.innerHTML = `<div class="wrap">${subnav('news')}<div class="page-head"><div><h2>公司公告</h2><p>上市、上櫃公司最近幾天的重大訊息標題，每個交易日晚上更新。全文請到<a href="https://mops.twse.com.tw/" target="_blank" rel="noopener">公開資訊觀測站</a>查。</p></div></div>
-    <div class="toolbar"><input id="nw-q" data-hook="news-find" type="search" placeholder="找代號、名稱或關鍵字，例如 股利" value="${esc(nf.q)}" aria-label="搜尋公告"><label class="check"><input type="checkbox" id="nw-w" data-hook="news-watch" ${nf.watch ? 'checked' : ''}> 只看自選</label><span class="spacer"></span><span class="muted" id="nw-n"></span></div><div class="card" id="nw-list"><p class="muted">讀取中…</p></div></div>`;
+    <div class="toolbar"><input id="nw-q" data-hook="news-find" type="search" placeholder="找代號、名稱或關鍵字，例如 股利" value="${esc(nf.q)}" aria-label="搜尋公告"><label class="check"><input type="checkbox" id="nw-w" data-hook="news-watch" ${nf.watch ? 'checked' : ''}> 只看自選</label><button class="btn sm" data-hook="news-alert">自選有新公告就提醒我</button><span class="spacer"></span><span class="muted" id="nw-n"></span></div><div class="card" id="nw-list"><p class="muted">讀取中…</p></div></div>`;
   const all = (await news()).filter(n => byCode.has(n.code)), box = root.querySelector('#nw-list');
   const draw = () => {
     const l = filterNews(all, nf, byCode, watchCodes());
@@ -107,6 +109,7 @@ export async function renderNews(root, { news, byCode, watchCodes }) {
     box.innerHTML = l.length ? `<ul class="news wide">${l.slice(0, nf.n).map((n, i) => `${i && l[i - 1].date === n.date ? '' : `<li class="day">${esc(n.date)}</li>`}<li data-hook="news-row" data-code="${esc(n.code)}"><time>${esc(n.time)}</time><a href="#/fund/${esc(n.code)}">${logo(n.code, byCode.get(n.code).name, 'sm')}<b>${esc(n.code)}</b> ${esc(byCode.get(n.code).name)}</a><span lang="zh-Hant">${esc(n.title)}</span></li>`).join('')}</ul>${l.length > nf.n ? '<button class="btn" id="nw-more">看更多</button>' : ''}` : `<p class="muted">${all.length ? '沒有符合的公告。' : '還沒有公告資料，等下一次每日更新後就會出現。'}</p>`;
     const m = box.querySelector('#nw-more'); if (m) m.onclick = () => { nf.n += 200; draw(); };
   };
+  root.querySelector('[data-hook="news-alert"]').onclick = () => { try { alerts.addNews('*', '', snapshot.date, { news: all, watch: watchCodes() }); toast('已加入，在「警示」頁可以關掉'); } catch (err) { toast(err.message, true); } };
   root.querySelector('#nw-q').oninput = e => { nf.q = e.target.value; nf.n = 120; draw(); };
   root.querySelector('#nw-w').onchange = e => { nf.watch = e.target.checked; nf.n = 120; draw(); };
   draw();
@@ -122,7 +125,7 @@ export async function renderCalendar(root, { snapshot, events, byCode, watchCode
     const week = d => '日 一 二 三 四 五 六'.split(' ')[new Date(`${d}T00:00:00Z`).getUTCDay()];
     root.innerHTML = `<div class="wrap">${subnav('calendar')}
       <div class="page-head"><div><h2>行事曆</h2><p>從 ${esc(today)} 起。除權息日是證交所、櫃買中心公布的預告，可能再調整。</p></div><label class="check"><input type="checkbox" id="cal-watch" data-hook="cal-watch" ${only ? 'checked' : ''}> 只看自選</label></div>
-      <div class="cal-grid"><div><div class="card"><h3>除權息預告 <small class="muted">${exdiv.n} 檔</small></h3>
+      <div class="cal-grid"><div><div class="card"><h3>除權息預告 <small class="muted">${exdiv.n} 檔</small> <a class="btn sm" href="#/dividends" data-hook="cal-divcal">我的股利月曆</a></h3>
         ${exdiv.days.map(({ date: d, list }) => `<div class="cal-day"><time>${Number(d.slice(5, 7))}/${Number(d.slice(8))}<small>週${week(d)}</small></time><ul>${list.map(e => { const c = byCode.get(e.code)?.close; return `<li data-hook="cal-exdiv" data-code="${esc(e.code)}">${link(e)}<span class="tag">除${term(e.type)}</span><span>${e.cash ? `現金 ${+e.cash.toFixed(4)} 元${c ? `<small>約 ${(e.cash / c * 100).toFixed(2)}%</small>` : ''}` : e.type === '息' ? '<small>金額未公告</small>' : ''}${e.stock ? ` 配股率 ${+e.stock.toFixed(4)}` : ''}</span></li>`; }).join('')}</ul></div>`).join('') || '<p class="muted">沒有資料。</p>'}</div>
       ${ym ? `<div class="card"><h3>${Number(ym.slice(5))} 月營收年增最多</h3><p class="muted small">今年和去年同月都有 1 億以上的公司</p><ul class="plain">${best.map(e => `<li>${link(e)}<span class="up">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div><div class="card"><h3>${Number(ym.slice(5))} 月營收年減最多</h3><ul class="plain">${worst.map(e => `<li>${link(e)}<span class="down">${pct(e.rev_yoy)}</span></li>`).join('')}</ul></div>` : ''}</div>
       <div><div class="card"><h3>財報和營收公布期限</h3><p class="muted small">公司最晚要在這天公告，通常會更早。遇到假日順延到下一個上班日，實際以公告為準。</p><ul class="plain">${deadlines(today).map(d => `<li><span class="dl"><b>${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8))}</b> ${d.what}</span><span><small>${d.who}</small>${d.left ? `${d.left} 天後` : '今天'}</span></li>`).join('')}</ul></div>

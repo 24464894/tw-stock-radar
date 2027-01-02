@@ -140,7 +140,7 @@ test('檢舉和封鎖，封鎖可以解除', async ({ page }) => {
   const his = hook(page, 'cm-post', `[data-id="${id}"]`);
   await hook(his, 'cm-report').click();
   await box(page).locator('textarea').fill('一直拉人'); await ok(page); await gone(page);
-  expect(D(page).reports).toMatchObject([{ id }]); expect(D(page).reports[0].reason).toContain('一直拉人');
+  await expect.poll(() => D(page).reports.map(r => r.id)).toEqual([id]); expect(D(page).reports[0].reason).toContain('一直拉人');
   await hook(his, 'cm-block').click(); await ok(page);
   await expect(hook(page, 'cm-post')).toHaveCount(1);
   await hook(page, 'cm-tab-mine').click();
@@ -174,6 +174,35 @@ test('站長：看檢舉、下架、恢復、禁止發言 @phone', async ({ page
   await hook(page, 'cm-tab-review').click();
   await hook(hook(page, 'cm-banned'), 'cm-unban').click();
   await expect(hook(page, 'cm-banned')).toHaveCount(0);
+});
+
+test('站長在管理後台隱藏會員：貼文和留言一起不見，取消就回來', async ({ page }) => {
+  const a = other(page), b = other(page, '阿德'), id = addPost(page.cloud, a, { p_body: '要藏的' }), keep = addPost(page.cloud, b, { p_code: '2317', p_body: '留著的' });
+  addComment(page.cloud, a, keep, '要藏的留言'); D(page).reports.push({ id, by: 'x', reason: '廣告' });
+  await signIn(page, ADMIN, { role: 'admin' });
+  await go(page, '#/admin'); await expect(hook(page, 'admin-community')).toContainText('1');
+  await hook(page, 'user-row', `[data-id="${a}"]`).locator('[data-hook="user-hide"]').click();
+  await expect(hook(page, 'user-row', `[data-id="${a}"]`)).toHaveCount(0);
+  await go(page, '#/community');
+  await expect(hook(page, 'cm-post')).toHaveCount(1); await expect(hook(page, 'cm-post')).toContainText('留著的');
+  await go(page, '#/community/review'); await expect(hook(page, 'cm-clean')).toBeVisible();
+  await go(page, `#/community/post/${id}`); await expect(hook(post(page), 'cm-gone')).toHaveAttribute('data-status', 'author');   // 站長打得開，會寫別人看不到
+  await go(page, '#/admin'); await hook(page, 'admin-show-hidden').check();
+  await hook(page, 'user-row', `[data-id="${a}"]`).locator('[data-hook="user-unhide"]').click();
+  await expect(hook(page, 'user-row', `[data-id="${a}"]`).locator('[data-hook="user-hide"]')).toBeVisible();
+  await go(page, '#/community'); await expect(hook(page, 'cm-post')).toHaveCount(2);
+});
+
+test('美股的持股和模擬交易不能曬，台股的照常', async ({ page }) => {
+  const h = holdings(), at = Date.parse('2026-12-20T18:00:00+08:00'), us = { v: 1, cash: 10000, fee: 0.25, at: Date.parse('2026-12-21T22:00:00Z'), orders: [{ id: 'u1', code: 'NVDA', side: 'buy', type: 'open', qty: 2, at: Date.parse('2026-12-21T22:00:00Z'), st: 'wait' }], divs: [] };
+  await member(page, { docs: { [HOLD]: { v: 1, discount: 60, rows: [...h.rows, [h.day[0], 'NVDA', 'b', 2, 180, 0, 0]] }, [PAPER]: { v: 1, cash: 300000, discount: 60, at, orders: [], divs: [], us } } });
+  await go(page, '#/holdings');
+  await expect(hook(page, 'hd-pos')).toHaveCount(2); await expect(hook(page, 'hd-share')).toHaveCount(1);
+  await hook(page, 'hd-share').click();
+  await expect(box(page).locator('[name=pick] option:not([value=""])')).toHaveCount(1);
+  await hook(page, 'dialog-cancel').click(); await gone(page);
+  await go(page, '#/paper/manual'); await hook(page, 'paper-market-us').click();
+  await expect(hook(page, 'paper-pos')).toHaveCount(1); await expect(hook(page, 'paper-share')).toHaveCount(0);
 });
 
 test('一般會員看不到處理檢舉；被禁止、剛註冊的不能貼，會說原因', async ({ page }) => {

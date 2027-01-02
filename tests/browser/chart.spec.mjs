@@ -1,5 +1,5 @@
 // 個股線圖：週期、指標、比較、畫線、多圖、回放、版面、匯出、完整歷史。
-import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind, clearOfText } from './helpers.mjs';
+import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind, clearOfText, candleTop, dragChart } from './helpers.mjs';
 
 const canvas = (page, n = 0) => hook(page, 'chart-canvas').nth(n);
 const has = (page, name, word) => expect(cell(page)).toHaveAttribute(`data-${name}`, new RegExp(`(^| )${word}( |$)`));
@@ -278,8 +278,9 @@ test('匯出 CSV 和 PNG', async ({ page }) => {
   expect(rows[0].split(',')).toHaveLength(12);
   const last = d.bars.at(-1);
   expect(rows[d.bars.length].split(',').slice(0, 6)).toEqual([last[0], ...last.slice(1, 6).map(String)]);
-  await hook(page, 'open-export').click();
-  const png = await downloaded(page, () => hook(page, 'export-png').click());
+  await hook(page, 'open-export').click(); await hook(page, 'export-share').click();
+  await expect(hook(page, 'share-view')).toHaveAttribute('data-state', 'ready');
+  const png = await downloaded(page, () => hook(page, 'dialog-ok').click());
   expect(png.subarray(1, 4).toString()).toBe('PNG');
 });
 
@@ -391,6 +392,103 @@ test('滑鼠滾輪縮放、拖曳、十字線', async ({ page }) => {
   const before = await shot();
   await page.mouse.wheel(0, -400);
   await expect.poll(shot).not.toBe(before);
+});
+
+const auto = (page, n = 0) => hook(cell(page, n), 'chart-auto');
+/** K 棒跟原本比，上下移了多少 px */
+const movedBy = (page, was, by, n = 0) => expect.poll(async () => Math.abs(await candleTop(canvas(page, n)) - was - by)).toBeLessThan(3);
+
+test('線圖上下也能拖：K 棒跟著滑鼠走，按「自動」回到原位', async ({ page }) => {
+  await openChart(page, '2330');
+  await painted(canvas(page), 8);
+  const was = await candleTop(canvas(page));
+  await expect(auto(page)).toBeHidden();
+  await dragChart(page, canvas(page), [0.5, 0.3], [0, 76]);          // 前 6 px 是手晃的範圍
+  await movedBy(page, was, 70);
+  await expect(auto(page)).toBeVisible();
+  await dragChart(page, canvas(page), [0.5, 0.3], [0, -56]);
+  await movedBy(page, was, 20);
+  await hook(page, 'open-studies').click(); await hook(page, 'study-rsi').click(); await page.keyboard.press('Escape');      // 開指標會重畫，位置要留著
+  await has(page, 'studies', 'rsi'); await expect(auto(page)).toBeVisible();
+  await hook(page, 'open-studies').click(); await hook(page, 'study-rsi').click(); await page.keyboard.press('Escape');
+  await hasNot(page, 'studies', 'rsi'); await movedBy(page, was, 20);
+  await auto(page).click();
+  await movedBy(page, was, 0);
+  await expect(auto(page)).toBeHidden();
+  const b = await canvas(page).boundingBox();
+  await dragChart(page, canvas(page), [0.5, 0.3], [0, 76]); await movedBy(page, was, 70);
+  await page.mouse.dblclick(b.x + b.width - 20, b.y + b.height * 0.3);              // 在價格上點兩下也會回來
+  await movedBy(page, was, 0);
+  await dragChart(page, canvas(page), [0.5, 0.3], [0, 76]); await movedBy(page, was, 70);
+  await openChartFromSearch(page, '2317');                                          // 換股票從自動開始
+  await expect(auto(page)).toBeHidden();
+});
+
+test('左右拖的時候手晃一下，K 棒不會上下跑', async ({ page }) => {
+  await openChart(page, '2330');
+  const from = await cell(page).getAttribute('data-from');
+  await dragChart(page, canvas(page), [0.8, 0.3], [-260, 18]);
+  await expect(cell(page)).not.toHaveAttribute('data-from', from);
+  await expect(auto(page)).toBeHidden();
+  const b = await canvas(page).boundingBox();                                       // 從下面的指標拖，只會左右動
+  const y = await hook(page, 'legend-kd').evaluate(e => e.offsetTop) + 30;
+  await dragChart(page, canvas(page), [0.5, y / b.height], [0, 40]);
+  await expect(auto(page)).toBeHidden();
+});
+
+test('每一種座標和線圖類型都能上下拖，換座標後還是有圖', async ({ page }) => {
+  await openChart(page, '2330');
+  for (const [type, scale] of [['candle', 'log'], ['candle', 'pct'], ['heikin', 'linear'], ['bar', 'linear'], ['renko', 'linear'], ['break', 'log']]) {
+    await hook(page, 'chart-type').selectOption(type); await hook(page, 'chart-scale').selectOption(scale);
+    await expect(cell(page)).toHaveAttribute('data-type', type); await expect(cell(page)).toHaveAttribute('data-scale', scale);
+    await expect(async () => { if (await auto(page).isVisible()) await auto(page).click({ timeout: 500 }); await expect(auto(page)).toBeHidden({ timeout: 300 }); }).toPass();
+    await painted(canvas(page));
+    const was = await candleTop(canvas(page));
+    await dragChart(page, canvas(page), [0.5, 0.3], [0, 46]);
+    await movedBy(page, was, 40);
+  }
+  for (const t of ['kagi', 'pf', 'line', 'area', 'hlc', 'baseline', 'columns']) {
+    await hook(page, 'chart-type').selectOption(t); await expect(cell(page)).toHaveAttribute('data-type', t);
+    await dragChart(page, canvas(page), [0.5, 0.3], [0, 46]); await expect(auto(page)).toBeVisible(); await painted(canvas(page));
+  }
+});
+
+test('上下拖過以後：畫的線、警示的價位跟著走，多張圖各拖各的', async ({ page }) => {
+  await openChart(page, '2330');
+  await hook(page, 'draw-magnet').click();                                          // 關掉磁鐵，線才會剛好在點的地方
+  await hook(page, 'tool-hline').click(); await tap(page, 0.4, 0.3);
+  await expect(cell(page)).toHaveAttribute('data-shapes', '1');
+  await page.keyboard.press('Escape');
+  const b = await canvas(page).boundingBox(), price = (await stored(page, DOC('2330'))).shapes[0].pts[0].p;
+  await dragChart(page, canvas(page), [0.6, 0.15], [0, 66]);                        // 抓空白的地方，不是抓線
+  await expect(auto(page)).toBeVisible();
+  await page.evaluate(() => new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); }));     // 等拖完的樣子畫好再點
+  await page.mouse.click(b.x + b.width * 0.7, b.y + b.height * 0.3 + 60);
+  await expect(hook(page, 'shape-bar')).toBeVisible();
+  expect((await stored(page, DOC('2330'))).shapes[0].pts[0].p).toBe(price);         // 拖圖不會改到線的價位
+  await page.mouse.click(b.x + b.width * 0.7, b.y + b.height * 0.3 + 60, { button: 'right' });
+  const at = Number(await hook(page, 'dialog').locator('[name=v]').inputValue());
+  expect(Math.abs(at / price - 1)).toBeLessThan(0.02);
+  await page.keyboard.press('Escape');
+  await hook(page, 'chart-grid').selectOption('2h');
+  await expect(hook(page, 'chart-cell')).toHaveCount(2);
+  await painted(canvas(page, 1));
+  await dragChart(page, canvas(page, 1), [0.5, 0.12], [0, 40]);
+  await expect(auto(page, 1)).toBeVisible(); await expect(auto(page, 0)).toBeHidden();
+});
+
+test('手機上用手指上下拖線圖，按「自動」回到原位 @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '只在手機尺寸測');
+  await openChart(page, '2330');
+  await canvas(page).scrollIntoViewIfNeeded(); await painted(canvas(page), 8);
+  const was = await candleTop(canvas(page)), b = await canvas(page).boundingBox(), cdp = await page.context().newCDPSession(page);
+  const x = b.x + b.width * 0.5, y = b.y + b.height * 0.25, touch = (type, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }] });
+  await touch('touchStart', 0); for (let i = 1; i <= 8; i++) await touch('touchMove', i * 7); await touch('touchEnd');
+  await movedBy(page, was, 50);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  await auto(page).tap();
+  await movedBy(page, was, 0);
+  await expect(auto(page)).toBeHidden();
 });
 
 test('手機上用手指畫線 @phone', async ({ page, isMobile }) => {

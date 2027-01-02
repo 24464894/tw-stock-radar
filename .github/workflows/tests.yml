@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      # 警示寄信的隔離容器：要真的開起來，確認裡面連不到網路、看不到密碼
+      - run: docker pull --quiet node:22-slim
       - run: python -m unittest discover -s tests -t . -v
   browser:
     runs-on: ubuntu-latest

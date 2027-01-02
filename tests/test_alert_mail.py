@@ -95,7 +95,7 @@ class AlertMailDbTest(unittest.TestCase):
         """alerts：{信箱: [警示]}；不給就每個人都有一個。"""
         self.seen = []
 
-        def ev(_, members):
+        def ev(_, members, _until):
             self.seen += members
             out = {}
             for m in members:
@@ -128,7 +128,7 @@ class AlertMailDbTest(unittest.TestCase):
         self.assertIn("permission denied", self.fails(self.a, f"select public.mail_due('{self.key}', '{DAY}')"))   # 會員就算拿到金鑰也不是走這裡
         self.assertIn("permission denied", self.fails(None, "select public.mail_set(true)", "anon"))
         self.assertNotIn(self.key, self.admin_sql("select * from mailer.config"))         # 只存雜湊
-        self.assertEqual(json.loads(self.ok(None, "select public.mail_status()", "anon")), {"available": True})
+        self.assertTrue(json.loads(self.ok(None, "select public.mail_status()", "anon"))["available"])
 
     def test_rerun_of_the_sql_keeps_key_and_members(self):
         self.join(self.a)
@@ -142,7 +142,7 @@ class AlertMailDbTest(unittest.TestCase):
         self.ok(self.a, """insert into public.user_docs (kind, key, data) values ('alerts', 'all', '{"items": [{"id": "k"}], "read": 1}'), ('drawings', '2330', '{"secret": 1}')""")
         self.ok(self.a, "update public.watchlists set codes = '{2330}'")
         [m] = self.rpc("mail_due", p_date=DAY)
-        self.assertEqual(sorted(m), ["codes", "email", "items", "kind", "ref", "state", "token"])
+        self.assertEqual(sorted(set(m) - {"strategies"}), ["codes", "email", "items", "kind", "ref", "state", "token"])
         self.assertEqual((m["kind"], m["items"], m["codes"], m["state"]), ("digest", [{"id": "k"}], ["2330"], {}))
         self.admin_sql(f"update public.profiles set disabled = true where id = '{self.a}'")
         self.assertEqual(self.rpc("mail_due", p_date=DAY), [])
@@ -195,7 +195,7 @@ class AlertMailDbTest(unittest.TestCase):
         self.join(self.a), self.join(self.b)
         both, sent, errs = threading.Barrier(2, timeout=30), [], []
 
-        def ev(_, members):
+        def ev(_, members, _until):
             both.wait()
             return {m["ref"]: {"ref": m["ref"], "state": {}, "alerts": [{"text": "x", "more": 0, "label": "", "rows": []}]} for m in members}
 
@@ -260,6 +260,46 @@ class AlertMailDbTest(unittest.TestCase):
         self.assertEqual(self.admin_sql("select count(*) from mailer.members"), "0")
 
 
+@unittest.skipUnless(S.PG_BIN and S.RUNAS is not None and shutil.which("psql") and shutil.which("node"), "PostgreSQL / node not available")
+class MailStrategiesDbTest(AlertMailDbTest):
+    """跑過 007 之後，上面每一項都還要一樣，再加上策略"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.sql_file(ROOT / "supabase/strategies.sql")
+        for _ in range(2):                                                                # 要能重複執行
+            cls.sql_file(ROOT / "supabase/migrations/007_mail_strategies.sql")
+
+    def setUp(self):
+        super().setUp()
+        self.sql_file(ROOT / "supabase/migrations/007_mail_strategies.sql")               # 有一項會重跑 005，那會把 007 蓋掉
+
+    def test_only_strategies_with_an_active_alert_are_read(self):
+        self.join(self.a), self.join(self.b)
+        ids = {n: self.ok(self.a, f"insert into public.strategies (name, source) values ('{n}', '買進 {n}') returning id") for n in ("甲", "乙", "丙", "丁")}
+        self.ok(self.b, "insert into public.strategies (name, source) values ('甲', '別人的')")
+        items = [{"id": "1", "kind": "strategy", "on": True, "strategy": ids["甲"], "name": "甲"}, {"id": "2", "kind": "strategy", "on": False, "strategy": ids["乙"], "name": "乙"},
+                 {"id": "3", "kind": "strategy", "on": True, "strategy": "local-1", "name": "丙"}, {"id": "4", "kind": "screen", "on": True, "name": "丁"}]
+        self.ok(self.a, f"insert into public.user_docs (kind, key, data) values ('alerts', 'all', {lit({'items': items})})")
+        due = {m["ref"]: m for m in self.rpc("mail_due", p_date=DAY)}
+        self.assertEqual(sorted(s["source"] for s in due[self.a]["strategies"]), ["買進 丙", "買進 甲"])
+        self.assertEqual(sorted(due[self.a]["strategies"][0]), ["id", "name", "settings", "source"])
+        self.assertEqual(due[self.b]["strategies"], [])
+        self.ok(self.a, "select public.mail_set(false)")                                  # 關掉寄信就看不到
+        self.assertNotIn(self.a, [m["ref"] for m in self.rpc("mail_due", p_date=DAY)])
+        for role, uid in (("anon", None), ("authenticated", self.a)):
+            self.assertIn("permission denied", self.fails(uid, f"select mailer.alert_strategies('{self.a}', '[]')", role))
+        self.assertTrue(json.loads(self.ok(None, "select public.mail_status()", "anon"))["scripts"])
+
+    def test_unconfirmed_members_strategies_stay_private(self):
+        self.join(self.a, confirm=False)
+        self.ok(self.a, "insert into public.strategies (name, source) values ('甲', '買進')")
+        self.ok(self.a, """insert into public.user_docs (kind, key, data) values ('alerts', 'all', '{"items": [{"id": "1", "kind": "strategy", "on": true, "name": "甲"}]}')""")
+        [m] = self.rpc("mail_due", p_date=DAY)
+        self.assertEqual((m["kind"], m["items"], m["strategies"]), ("confirm", None, None))
+
+
 @unittest.skipUnless(shutil.which("node"), "node not installed")
 class EvaluateTest(unittest.TestCase):
     def js(self, body):
@@ -321,6 +361,50 @@ class EvaluateTest(unittest.TestCase):
         self.assertEqual(out["run"][1], {"ref": "q", "state": {}, "alerts": []})
         self.assertEqual(out["run"][0]["state"], {"f": {"last": t, "seen": ["1", "3"]}})    # 讀不到股價的下次再看，刪掉的警示不留
         self.assertEqual([r["name"] for r in out["run"][0]["alerts"][0]["rows"]], ["股1", "股3"])
+
+    def test_news(self):
+        out = self.js(self.PRE + """
+        const N = (code, date, time, title) => ({ code, date, time, title });
+        const old = N('1', T, '09:00', '舊的'), later = N('1', T, '21:00', '新的'), other = N('9', T, '21:00', '不在自選'), way = N('2', '2026-12-20', '10:00', '很久以前');
+        const { newsId } = await import('ROOT/site/js/alerts.js');
+        const W = { id: 'w', kind: 'news', code: '*', on: true, hits: [], last: T, seen: [newsId(old)], created: T }, D = '2026-12-25';
+        out.next = E.checkOne(W, { last: T, seen: [newsId(old)] }, { ...c(D), news: [later, other, way, old] });
+        out.again = n(E.checkOne(W, out.next.state, { ...c('2026-12-26'), news: [later, other, way, old] }));
+        out.none = n(E.checkOne(W, { last: T, seen: [] }, { ...c(D), news: null }));
+        const snap = { stocks: rows.map(r => ({ ...r, name: '股' + r.code, market: 'TWSE', date: D })) };
+        out.run = await E.run({ date: D, members: [{ ref: 'r', items: [W], codes: ['1', '2'], state: { w: { last: T, seen: [newsId(old)] } } }] }, { snapshot: snap, bars: async () => [], news: [later, other, way, old] });""".replace("ROOT", ROOT.as_uri()))
+        self.assertEqual([(h["code"], h["d"], h["t"]) for h in out["next"]["hits"]], [("1", "2026-12-24", "新的")])      # 新加進自選的 2，以前的公告不算
+        self.assertEqual((out["again"][0], out["none"]), ([], [[], {"last": "2026-12-24", "seen": []}]))                  # 讀不到公告就下次再看
+        [a] = out["run"][0]["alerts"]
+        self.assertEqual((a["text"], a["rows"][0]["t"], a["label"]), ("自選清單有新的公告", "新的", ""))
+
+    def test_us(self):
+        out = self.js(self.PRE + """
+        const us = { days: ['2026-12-22', '2026-12-23'], stocks: [{ code: 'NVDA', name: 'NVIDIA', bars: [[1, 105, 95, 100, 1], [1, 112, 99, 101, 1]] }] };
+        const U = { ...P, id: 'u', code: 'NVDA' }, snap = { stocks: rows.map(r => ({ ...r, name: 'x', market: 'TWSE', date: T })) };
+        const go = (state, doc) => E.run({ date: T, members: [{ ref: 'r', items: [U, { ...U, id: 'z', code: 'ZZZ' }], codes: null, state }] }, { snapshot: snap, bars: async () => [], us: doc });
+        [out.first] = await go({}, us); [out.again] = await go(out.first.state, us); [out.none] = await go({ u: { last: Y } }, null);""")
+        [a] = out["first"]["alerts"]
+        self.assertEqual((a["text"], a["rows"], a["label"]), ("美股 NVDA NVIDIA 股價漲到 110 美元", [{"code": "NVDA", "name": "NVIDIA", "d": "2026-12-23", "v": None}], ""))   # 不寫 IEX 的價格
+        self.assertEqual(a["credit"][2], "https://www.iex.io/legal/hist-data-terms")
+        self.assertEqual((out["first"]["state"], out["again"]["alerts"]), ({"u": {"last": "2026-12-23", "fired": "2026-12-23"}}, []))
+        self.assertEqual((out["none"]["alerts"], out["none"]["state"]), ([], {"u": {"last": "2026-12-23"}}))
+        m = send.digest_mail("x@example.com", "tok", "2026-12-24", out["first"]["alerts"], ("牛牛", "r@example.com"))
+        for part in ("plain", "html"):
+            self.assertIn("https://www.iex.io/legal/hist-data-terms", m.get_body((part,)).get_content())
+
+    def test_strategies(self):
+        out = self.js(self.PRE + """
+        const G = { id: 'g', kind: 'strategy', scope: 'watchlist', strategy: 'old-id', name: '我的', on: true, hits: [], last: Y, seen: ['1'] }, H = { ...G, id: 'h', name: '指標', signal: true, scope: 'all' };
+        const snap = { stocks: rows.map(r => ({ ...r, name: '股' + r.code, market: 'TWSE', date: T })) }, seen = [];
+        const m = state => ({ ref: 'r', items: [G, H, { ...G, id: 'x', name: '刪掉了' }], codes: ['1', '3'], state, strategies: [{ id: 'new', name: '我的', source: 'S', settings: { positions: 5 } }, { id: 'n2', name: '指標', source: 'I', settings: {} }] });
+        const go = (state, answer) => E.run({ date: T, until: 5, members: [m(state)] }, { snapshot: snap, bars: async () => [], scan: async (jobs, x) => { seen.push([jobs.map(j => [j.id, j.source, j.scope, j.codes]), x.until, [...x.known.keys()]]); return jobs.map(j => answer[j.id] ?? null); } });
+        [out.one] = await go({}, { g: ['1', '3'] }); [out.two] = await go(out.one.state, { h: ['2'] }); out.seen = seen;""")
+        self.assertEqual([(a["text"], [r["code"] for r in a["rows"]]) for a in out["one"]["alerts"]], [("策略「我的」在自選清單出現新的買進訊號", ["3"])])
+        self.assertEqual(out["one"]["state"], {"g": {"last": "2026-12-24", "seen": ["1", "3"]}})                    # 沒跑完的不記進度，下次再查
+        self.assertEqual([(a["text"], len(a["rows"])) for a in out["two"]["alerts"]], [("指標「指標」在全部股票出現新的提醒訊號", 1)])
+        self.assertEqual(out["seen"][0], [[["g", "S", "watchlist", ["1", "3"]], ["h", "I", "all", ["1", "3"]]], 5, ["1", "2", "3"]])
+        self.assertEqual([j[0] for j in out["seen"][1][0]], ["h"])                                                  # 今天查過的不再跑
 
     def test_command_line_uses_real_data(self):
         day = json.loads((ROOT / "site/data/meta.json").read_text())["latest_trading_date"]
@@ -422,6 +506,7 @@ class SendTest(unittest.TestCase):
         self.assertIn("event == 'schedule'", y)
         self.assertNotIn("pull_request", y)
         self.assertNotIn("${{", y.split("run: |")[1])
+        self.assertLess(y.index("docker pull"), y.index("secrets."))                     # 下載容器時還沒有密碼
 
 
 if __name__ == "__main__":

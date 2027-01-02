@@ -14,6 +14,8 @@ export function getList(byCode) {
   const list = DEFAULT_WATCHLIST.filter(c => byCode.has(c));
   return list.length ? list : [...byCode.keys()].slice(0, 10);  // 示範資料沒有這些代號時
 }
+/** 有沒有自己的自選。沒有的話 getList 給的是預設的那幾檔 */
+export const hasOwnList = () => getWatchlist() !== null;
 /** 美股的自選 */
 export const getUsList = () => (getWatchlist() || []).filter(isUs).map(unpack);
 // 存的時候保留目前資料裡暫時沒有的代號（美股、下市或示範資料），免得被默默刪掉
@@ -27,13 +29,13 @@ export async function addTo(byCode, code) {
   // 新的台股接在台股後面、美股接在最後
   await setWatchlist(isUs(code) ? [...list, key] : [...getList(byCode), key, ...list.slice(getList(byCode).length)]);
 }
-/** 一次加好幾檔台股，已經有的跳過。回傳真的加了幾檔 */
+/** 一次加好幾檔，台股、美股都可以，已經有的跳過。回傳真的加了幾檔 */
 export async function addMany(byCode, codes) {
-  const mine = getList(byCode), more = codes.filter(c => byCode.has(c) && !mine.includes(c)), list = all(byCode);
-  if (!more.length) return 0;
-  if (list.length + more.length > MAX_WATCHLIST) throw new Error(`自選最多 ${MAX_WATCHLIST} 檔，請先移除一些`);
-  await setWatchlist([...mine, ...more, ...list.slice(mine.length)]);
-  return more.length;
+  const mine = getList(byCode), list = all(byCode), more = codes.filter(c => byCode.has(c) && !mine.includes(c)), us = codes.filter(isUs).map(pack).filter(c => !list.includes(c)), n = more.length + us.length;
+  if (!n) return 0;
+  if (list.length + n > MAX_WATCHLIST) throw new Error(`自選最多 ${MAX_WATCHLIST} 檔，請先移除一些`);
+  await setWatchlist([...mine, ...more, ...list.slice(mine.length), ...us]);
+  return n;
 }
 export const removeFrom = (byCode, code) => setWatchlist(all(byCode).filter(c => c !== pack(code)));
 /** 在自選就移除，不在就加入。回傳現在在不在 */

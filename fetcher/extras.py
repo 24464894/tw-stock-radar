@@ -10,8 +10,8 @@
   rev_log  [[第一次看到的日期, "YYYY-MM", 年增 %, 累計年增 %], ...]
   sbl      [日期, 借券賣出餘額 (張), 前一日餘額 (張)]                              (只有上櫃)
   brokers  [日期, [[券商, 買 (張), 賣 (張)], ...]]                                 (只有上櫃熱門股)
-另外寫 refs.json (除權息參考價，見 refs.py)、profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、股東會、處置)、
-news.json (最近幾天的重大訊息標題)、names_en.json (公司和 ETF 的官方英文名稱)、index.json (加權指數)。
+另外寫 refs.json (除權息參考價，見 refs.py)、profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、現金股利發放日、股東會、處置)、
+news.json (最近幾天的重大訊息標題)、fx.json (美元匯率，見 fx.py)、names_en.json (公司和 ETF 的官方英文名稱)、index.json (加權指數)。
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import english_names, refs, reports
+from . import english_names, fx, refs, reports
 from .parse import CODE_RE, clean, num, parse_date, pick, read_table
 
 _T = "https://www.twse.com.tw"
@@ -69,6 +69,7 @@ SOURCES = {
                  "url": f"{_O}/stock/margin_trading/margin_sbl/margin_sbl_result.php?l=zh-tw&o=data"},
     "index": {"name": "臺灣證券交易所｜發行量加權股價指數歷史資料", "dataset": f"{_D}/11755",
               "url": f"{_T}/indicesReport/MI_5MINS_HIST?response=open_data"},
+    **fx.SOURCES,
 }
 
 # 產業別代碼。月營收檔有中文產業名稱，優先用那個；這張表給沒有月營收的公司用。
@@ -179,6 +180,26 @@ def parse_news(text: str) -> list[dict]:
         t = clean(pick(r, "發言時間")).zfill(6)
         if CODE_RE.match(code) and day and title:
             out.append({"code": code, "name": clean(pick(r, "公司名稱")), "date": day, "time": f"{t[:2]}:{t[2:4]}", "title": title[:160]})
+    return out
+
+
+_EX_DAY = re.compile(r"除\s*權?\s*[（(]?\s*息\s*[)）]?\s*交易日期?\s*[:：]\s*(\d{2,4}/\d{1,2}/\d{1,2})")
+_PAY_DAY = re.compile(r"現金股利發放日期?\s*[:：]\s*(\d{2,4}/\d{1,2}/\d{1,2})")
+
+
+def parse_pay(text: str) -> list[dict]:
+    """同一份重大訊息的內文：公司訂除息基準日時，會照固定格式寫「除權（息）交易日」和「現金股利發放日期」。
+
+    代子公司發的公告用的是母公司的代號，但那是子公司的股利，不能算。寫「不適用」「另行公告」的就沒有日期。
+    """
+    out = []
+    for r in read_table(text, CODE):
+        code, body, title = clean(pick(r, *CODE)), pick(r, "說明") or "", clean(pick(r, "主旨"))
+        if not CODE_RE.match(code) or "子公司" in title:
+            continue
+        ex, pay = (_iso(parse_date(m[1])) if (m := rule.search(body)) else None for rule in (_EX_DAY, _PAY_DAY))
+        if ex and pay and ex < pay <= _iso(date.fromisoformat(ex) + timedelta(days=200)):      # 日期不合理就是寫錯了，不要用
+            out.append({"code": code, "date": ex, "pay": pay})
     return out
 
 
@@ -297,6 +318,8 @@ def run(store, download, today: date) -> dict:
             if r["date"] and known(r["code"]):
                 store.put_row(r["code"], "val", [r["date"], r["pe"], r["yield"], r["pb"]])
 
+    fx.save(d, fetch("fx_cbc", fx.parse_cbc), fetch("fx_taifex", fx.parse_taifex))
+
     prof, names = _read(d / "profile.json", {}), {}
     for key in ("profile_twse", "profile_tpex"):
         prof.update(fetch(key, lambda text: (names.update(english_names.parse_names(text)), parse_profile(text))[1]) or {})
@@ -360,14 +383,20 @@ def run(store, download, today: date) -> dict:
         # 官方檔案每次都是完整的一份，改期會直接改日期，所以整批換掉；沒抓到才用舊的
         agm += [{**e, "m": mk} for e in got] if got is not None else [e for e in ev.get("agm", []) if e.get("m") == mk]
     agm = [e for e in agm if e["date"] >= today.isoformat()]
+
+    # 重大訊息：標題給公告頁，內文裡的現金股利發放日給股利月曆。後面的公告蓋掉前面的（更正）
+    news = {(n["code"], n["date"], n["time"], n["title"]): n for n in _read(d / "news.json", [])}
+    pay = {(p["code"], p["date"]): p for p in ev.get("pay", []) if p["date"] >= ex_from}
+    for key in ("news_twse", "news_tpex"):
+        paid: list[dict] = []
+        news.update({(n["code"], n["date"], n["time"], n["title"]): n for n in fetch(key, lambda text: (paid.extend(parse_pay(text)), parse_news(text))[1]) or []})  # noqa: B023
+        pay.update({(p["code"], p["date"]): p for p in paid})
     _write(d / "events.json", {"exdiv": sorted(ex.values(), key=lambda e: (e["date"], e["code"])),
                                "agm": sorted(agm, key=lambda e: (e["date"], e["code"])),
-                               "disposal": sorted(pu.values(), key=lambda e: (e["to"], e["code"]), reverse=True)})
+                               "disposal": sorted(pu.values(), key=lambda e: (e["to"], e["code"]), reverse=True),
+                               "pay": sorted(pay.values(), key=lambda e: (e["date"], e["code"]))})
 
     news_from = (today - timedelta(days=KEEP_NEWS)).isoformat()
-    news = {(n["code"], n["date"], n["time"], n["title"]): n for n in _read(d / "news.json", [])}
-    for key in ("news_twse", "news_tpex"):
-        news.update({(n["code"], n["date"], n["time"], n["title"]): n for n in fetch(key, parse_news) or []})
     news = [n for n in news.values() if n["date"] >= news_from]
     if news:
         _write(d / "news.json", sorted(news, key=lambda n: (n["date"], n["time"], n["code"]), reverse=True))

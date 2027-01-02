@@ -1,5 +1,5 @@
 // 一檔股票的按鈕：去其他頁、加自選、設價位警示。要去哪些頁寫在 stockPages.js，每一頁都用這一份，才不會漏。
-import { STOCK_PAGES } from '../stockPages.js';
+import { pagesOf } from '../stockPages.js';
 import { isWatched, toggleWatch } from '../watchlist.js';
 import { onChange } from '../store.js';
 import { CREDIT, CREDIT_LINK, TERMS } from '../us.js';
@@ -7,7 +7,7 @@ import { esc } from './html.js';
 import { toast } from './widgets.js';
 
 /** on 是現在這一頁，不用再給它自己的按鈕 */
-export const stockLinks = (code, on, cls = 'btn') => STOCK_PAGES.filter(p => p.id !== on).map(p => `<a class="${cls}" href="${esc(p.href(code))}" data-hook="open-${p.id}">${p.label}</a>`).join('');
+export const stockLinks = (code, on, cls = 'btn') => pagesOf(code).filter(p => p.id !== on).map(p => `<a class="${cls}" href="${esc(p.href(code))}" data-hook="open-${p.id}">${p.label}</a>`).join('');
 const starText = on => (on ? '★ 已在自選' : '☆ 加入自選');
 export const starButton = (byCode, code) => { const on = isWatched(byCode, code); return `<button type="button" class="btn star" data-star="${esc(code)}" data-hook="stock-star" aria-pressed="${on}">${starText(on)}</button>`; };
 export const alertButton = code => `<button type="button" class="btn" data-bell="${esc(code)}" data-hook="stock-alert">＋ 警示</button>`;

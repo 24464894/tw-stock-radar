@@ -24,7 +24,6 @@
  "不偷看未來": "No looking ahead",
  "收盤後才看訊號，下一個交易日用開盤價成交。停損停利也是看收盤價、隔天開盤賣，所以實際虧損可能比設定的多。": "Signals are read after the close and filled at the next trading day's open. Stops and take-profits also use the closing price and sell at the next open, so a loss can be larger than you set.",
  "股價沒有還原": "Prices aren't adjusted",
- "除權息當天的下跌會被當成虧損，也沒有算進股利，所以報酬偏低，停損也可能被除息觸發。分割、減資時用改變前最後的收盤價結算。": "The drop on an ex-dividend or ex-rights day counts as a loss and dividends aren't added, so returns look lower and stops may be triggered by it. At a split or capital reduction, positions are settled at the last close before the change.",
  "成本": "Costs",
  "手續費 0.1425% × 折扣，每筆最低 20 元；賣出證交稅股票 0.3%、0 開頭的 ETF 等 0.1%；再加上滑價。": "Commission is 0.1425% × your discount, at least NT$20 per trade. Selling adds a transaction tax of 0.3% for stocks and 0.1% for ETFs and other codes starting with 0. Slippage is added on top.",
  "成交限制": "Fill limits",
@@ -69,5 +68,16 @@
  "{0}結束日之後的資料完全沒有用到，結束時還沒賣的用當天收盤價估。": "{0}Nothing after the end date is used, and positions still open then are valued at that day's close.",
  "同一段歷史上反覆調整參數，或只挑好看的時段，很容易只是剛好符合過去。": "Adjusting settings over and over on the same history, or picking only flattering periods, easily gives rules that just happen to fit the past.",
  "接上你的 FinMind token，就能用多年資料回測這一檔。": "Connect your FinMind token to backtest this stock over many years.",
- "回測季報條件要選單一股票，並接上你的 FinMind token。": "To backtest quarterly conditions, pick a single stock and connect your FinMind token."
+ "回測季報條件要選單一股票，並接上你的 FinMind token。": "To backtest quarterly conditions, pick a single stock and connect your FinMind token.",
+ "手續費 {0}%，每次買賣都收，沒有算最低收費；再加上滑價。沒有證交稅。賣出時美國證管會和 FINRA 收的零頭、台灣的海外所得稅都沒有算。": "Commission is {0}% on every buy and sell, with no minimum charge, plus slippage. There's no transaction tax. The few cents that the SEC and FINRA charge on sales, and Taiwan's tax on overseas income, aren't counted.",
+ "拆股已經還原，股利沒有，所以報酬會比真的低一點，除息當天的下跌也可能觸發停損。": "Prices are adjusted for splits but not dividends, so returns look a little lower than they really were, and the drop on an ex-dividend day may trigger a stop.",
+ "以 1 股為單位，一次最多買當天成交量的 10%。美股沒有漲跌停。": "Trades are in single shares, at most 10% of the day's volume at a time. US stocks have no daily price limits.",
+ "不用程式裡寫的手續費和滑價，改用上面的設定：{0}": "The commission and slippage in the code are ignored. The settings above are used instead: {0}",
+ "Pine 不管成交量，一律當作買得到、賣得掉。": "Pine ignores volume and treats every order as filled.",
+ "拆股已經還原，股利沒有，所以報酬會比真的低一點。跟 TradingView 的還原設定不同時，結果會不一樣。": "Prices are adjusted for splits but not dividends, so returns look a little lower than they really were. Results differ from TradingView if its adjustment settings differ.",
+ "還原股價要有除權息參考價才算得準，本站從 {0} 開始每天存，所以從那天之後才開始買賣。資料會一天一天變長。": "Adjusted prices need ex-dividend reference prices, which this site has saved daily since {0}, so trading starts from that day. The history grows every day.",
+ "除權息、減資以前的價格都換算成最新一天的基準，等於拿到股利就馬上再買進同一檔，沒有扣股利的稅。所以買賣價會跟當時看到的不一樣，寫死價格的條件（例如收盤 > 100）也是拿換算後的價格來比。查不到參考價的日子不算。": "Prices before each ex-dividend date or capital reduction are converted to the latest day's basis, as if dividends were reinvested in the same stock at once, before any dividend tax. Trade prices therefore differ from those seen at the time, and rules with a fixed price (such as close > 100) are compared with the converted prices. Days without a reference price are left out.",
+ "用還原股價": "Adjusted prices",
+ "除權息當天的下跌會被當成虧損，也沒有算進股利，所以報酬偏低，停損也可能被除息觸發。分割、減資時用改變前最後的收盤價結算。打開上面的「用還原股價」就會把這些算進去。": "The drop on an ex-dividend day counts as a loss and dividends are not included, so returns look low and a stop loss can be triggered by it. Splits and capital reductions settle at the last close before the change. Turn on Adjusted prices above to account for these.",
+ "這一檔的還原股價從 {0} 開始，更早的除權息本站沒有參考價。": "Adjusted prices for this stock start on {0}, as this site has no reference price for the ex-dividend dates before that."
 }

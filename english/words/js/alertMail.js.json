@@ -12,5 +12,7 @@
  "按下面的按鈕，我們就不再寄警示信給你。網站上的警示會留著。": "Press the button below and we'll stop sending you alert emails. Your alerts on the site stay.",
  "停止寄信": "Stop emails",
  "已經停止寄信。想再收的話，到「警示」頁打開就好。": "Emails are off. To get them again, turn them on from the Alerts page.",
- "找不到這個連結。請從最近一封信打開，或到「警示」頁關掉。": "That link wasn't found. Open it from your most recent email, or turn emails off on the Alerts page."
+ "找不到這個連結。請從最近一封信打開，或到「警示」頁關掉。": "That link wasn't found. Open it from your most recent email, or turn emails off on the Alerts page.",
+ "設了警示的策略和指標，寄信程式每晚會讀它的內容來檢查，一晚最多 10 個。": "For strategies and indicators with an alert, the mailer reads their code each night to check them, up to 10 a night.",
+ "策略和指標的警示還不會寄，只在打開網站時檢查。": "Strategy and indicator alerts are not emailed yet. They are only checked when you open the site."
 }

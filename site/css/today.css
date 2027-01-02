@@ -1,0 +1,30 @@
+/* 我的今天 */
+.ov-go { display: flex; flex-wrap: wrap; gap: 0 var(--gap-3); } .ov-go .btn:not(.primary) { color: var(--text); }
+.td-top { padding: var(--gap-8); margin-bottom: var(--gap-6); background: var(--surface); border-radius: var(--radius); } .td-top h1 { margin: var(--gap-1) 0 var(--gap-2); font-size: var(--fs-13); line-height: 1.25; font-weight: 800; } .td-top p { margin: 0; color: var(--text-2); font-size: var(--fs-5); }
+.td .tag { margin-left: 0; font-size: var(--fs-2); padding: 1px var(--gap-2); white-space: nowrap; } .td .tag.up { color: var(--up); } .td .tag.down { color: var(--down); } .td .tag.warn { color: var(--accent); } .td .tag.held { color: var(--accent); border-color: var(--accent-50); }
+.td .tile .up { color: var(--up); } .td .tile .down { color: var(--down); } .td-early { margin: 0 var(--gap-2) var(--gap-6); }
+.td-main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--gap-6); align-items: start; } .td-main > * { min-width: 0; }
+.td header.row { gap: var(--gap-3); } .td header.row h3 { margin: 0; } .td header.row .btn { color: var(--text-2); } .td header.row .btn:hover { color: var(--text); text-decoration: none; }
+.td-tools, .td-add { display: flex; align-items: center; gap: var(--gap-3); } .td-add input { width: 116px; }
+.td-note { margin: 0 0 var(--gap-5); line-height: 1.7; } .td .flush .td-note { margin: 0 var(--gap-8) var(--gap-5); } .td-note .btn { margin: 0 var(--gap-2); } .td-note small { display: block; color: var(--dim); }
+.td-start { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-5) var(--gap-9); flex-wrap: wrap; } .td-start > :first-child { flex: 1 1 380px; } .td-start h2 { margin: 0 0 var(--gap-1); font-size: var(--fs-9); } .td-start p { margin: 0; }
+.td-ways { display: flex; flex-wrap: wrap; gap: var(--gap-3); } .td-ways .btn { color: var(--text); padding: 7px var(--gap-6); font-size: var(--fs-4); } .td-ways .btn:hover { text-decoration: none; }
+
+.td-list { list-style: none; margin: 0; padding: 0; }
+.td-list li { display: grid; grid-template-columns: minmax(0, 1.5fr) 92px minmax(0, 1.25fr); gap: 2px var(--gap-5); align-items: center; padding: var(--gap-3) var(--gap-8); border-top: 1px solid var(--line); cursor: pointer; }
+.td-list.with-pl li { grid-template-columns: minmax(0, 1.5fr) 92px minmax(0, 1.25fr) 96px; } .td-list.us li { grid-template-columns: minmax(0, 1fr) auto; }
+.td-list li:not(.td-head):hover { background: var(--surface-3); } .td-list .td-head { cursor: default; padding-top: var(--gap-2); padding-bottom: var(--gap-2); color: var(--muted); font-size: var(--fs-3); font-weight: 600; } .td-head span:not(:first-child) { text-align: right; }
+.td-who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--gap-2); min-width: 0; } .td-who a { color: var(--text); overflow-wrap: anywhere; }
+.td-px, .td-in, .td-pl { text-align: right; line-height: 1.45; } .td-px b, .td-in b, .td-pl b { display: block; font-weight: 600; } .td-px em { font-style: normal; font-weight: 700; } .td-in small, .td-px small { color: var(--dim); font-size: var(--fs-2); } .td-list i { display: none; font-style: normal; }
+.td-lines { list-style: none; margin: var(--gap-3) 0 0; padding: 0; } .td-lines li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--gap-3); padding: var(--gap-3) 0; border-top: 1px solid var(--line); } .td-lines li:first-child { border-top: 0; }
+.td-lines a { color: var(--text); } .td-lines time { font-weight: 700; } .td-lines time small { color: var(--dim); font-weight: 400; } .td-lines p { flex-basis: 100%; margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+@media (max-width: 1000px) { .td-main { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 760px) {
+  .subnav a { padding: 7px 4px; }      /* 七個分頁排成一行 */
+  .td-top h1 { font-size: var(--fs-11); } .td-top, .td .card:not(.flush) { padding: var(--gap-5); }
+  .td-list .td-head { display: none; }
+  /* 手機上一檔兩三行：名稱和價格一行，法人和持股在下面，前面寫是什麼 */
+  .td-list li, .td-list.with-pl li { grid-template-columns: minmax(0, 1fr) auto; padding: var(--gap-4) var(--gap-5); }
+  .td-in, .td-pl { grid-column: 1 / 3; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--gap-3); text-align: left; } .td-pl:empty { display: none; } .td-list i { display: inline; color: var(--dim); font-size: var(--fs-3); } .td-in small { white-space: nowrap; }
+  .td .flush .td-note { margin: 0 var(--gap-5) var(--gap-4); } .td-add input { width: 104px; }
+}

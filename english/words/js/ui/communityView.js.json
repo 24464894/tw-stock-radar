@@ -141,5 +141,7 @@
  "目前沒有檢舉。": "No reports right now.",
  "恢復發言": "Allow posting again",
  "#{0}（{1}）{2}": "#{0} ({1}){2}",
- "禁止發言的人": "People who can't post"
+ "禁止發言的人": "People who can't post",
+ "作者被停用、隱藏或禁止發言，別人現在看不到。": "The author is disabled, hidden or stopped from posting. Others can't see this now.",
+ "作者被停用、隱藏或禁止發言，別人現在看不到": "The author is disabled, hidden or stopped from posting. Others can't see this now"
 }

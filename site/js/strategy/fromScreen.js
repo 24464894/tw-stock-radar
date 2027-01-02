@@ -1,7 +1,7 @@
 // 把選股條件換成可以回測的策略（中文寫法）。欄位的算法要跟 fetcher/ 算 snapshot.json 的一樣，tests/test_links_js.py 會比對。
 // 沒有每天歷史的欄位（市值、本益比、大戶持股…）換不了，會列出來告訴使用者。
-import { FIELD } from '../fields.js';
-import { INDUSTRY, condText } from '../screener.js';
+import { FIELD, ADJ } from '../fields.js';
+import { INDUSTRY, condText, usesAdj } from '../screener.js';
 
 const ma = n => `均線(${n})`, streak = x => `(連續(${x} > 0) - 連續(${x} < 0))`;
 /** 選股欄位 → 策略裡的寫法 */
@@ -32,6 +32,7 @@ function rule(c) {
  * 一個都換不了就丟錯。
  */
 export function fromScreen({ name, conds, market = 'all', onlyWatch = false }) {
+  const adj = usesAdj(conds); conds = conds.filter(c => c.field !== ADJ);
   const done = conds.map(c => [c, rule(c)]), used = done.filter(([, r]) => r).map(([, r]) => r), skipped = done.filter(([, r]) => !r).map(([c]) => condText(c));
   if (!conds.length) throw new Error('請先加一個條件');
   if (!used.length) throw new Error(`這些條件沒有每天的歷史，不能回測：${skipped.join('、')}`);
@@ -42,5 +43,5 @@ export function fromScreen({ name, conds, market = 'all', onlyWatch = false }) {
 停損: 8%
 最長持有: 20
 `;
-  return { name: String(name || '').trim().slice(0, 40) || '選股條件', source, settings: { universe: onlyWatch ? 'watchlist' : market }, skipped };
+  return { name: String(name || '').trim().slice(0, 40) || '選股條件', source, settings: { universe: onlyWatch ? 'watchlist' : market, ...(adj && { adj: true }) }, skipped };
 }

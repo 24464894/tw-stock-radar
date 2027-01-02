@@ -83,14 +83,14 @@ GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 2
 
 ## 會員帳號（Supabase）
 
-網站可以開會員功能：註冊 / 登入、自選清單和存好的選股條件跟著帳號走（換電腦、換手機都看得到）、管理後台（看會員列表、停用 / 啟用、設管理員、刪除帳號）。
+網站可以開會員功能：註冊 / 登入、自選清單和存好的選股條件跟著帳號走（換電腦、換手機都看得到）、管理後台（看會員列表、停用 / 啟用、隱藏、設管理員、刪除帳號）。
 
 - **沒設定時**網站照常運作，自選清單和條件存在瀏覽器（localStorage）。
 - 後端用 [Supabase](https://supabase.com) 免費方案：GitHub Pages 只能放靜態網頁，帳號和資料庫交給 Supabase。選它是因為資料庫是 PostgreSQL，「每個人只能碰自己的資料、只有管理員能管帳號」可以直接寫成資料庫權限規則（Row Level Security），網頁不需要任何秘密金鑰。
 - 權限規則在 [`supabase/schema.sql`](supabase/schema.sql)，`tests/test_supabase_schema.py` 會用本機 PostgreSQL 實際檢查（有裝 PostgreSQL 才會跑）。
 
 - 畫線、版面、警示的雲端同步放在另一份 [`supabase/migrations/002_user_docs.sql`](supabase/migrations/002_user_docs.sql)。**還沒執行也沒關係**，網站會先存在每台裝置的瀏覽器；到 SQL Editor 貼上執行、重新登入後，就會自動帶進帳號。模擬交易的同步再加跑 [`004_paper_trading.sql`](supabase/migrations/004_paper_trading.sql)；沒跑的話只有模擬交易留在瀏覽器，其他照常同步。我的持股也一樣，要加跑 [`006_holdings.sql`](supabase/migrations/006_holdings.sql)。
-- 交流區要執行 [`008_community.sql`](supabase/migrations/008_community.sql)，看到「交流區已就緒」就完成；沒執行時頁面會寫還沒開放。誰能看、能貼、能刪，每天幾則，擋哪些字，都寫在這一份，`tests/test_community_sql.py` 會用本機 PostgreSQL 檢查。檢舉在「帳號」頁的「交流區檢舉」處理。
+- 交流區要執行 [`011_community.sql`](supabase/migrations/011_community.sql)，看到「交流區已就緒」就完成；沒執行時頁面會寫還沒開放。誰能看、能貼、能刪，每天幾則，擋哪些字，都寫在這一份，`tests/test_community_sql.py` 會用本機 PostgreSQL 檢查。檢舉在「帳號」頁的「交流區檢舉」處理。
 
 ### 設定步驟
 
@@ -118,8 +118,22 @@ GitHub 的排程不保證會跑。要更可靠，讓 Supabase 每晚 22:42 和 2
 - 免費專案一段時間（目前是一週）沒有人使用會被 Supabase 暫停，暫停後網站的登入會失敗，但看盤和選股照常；到 Supabase 後台按 Restore 就會恢復。
 - 第一次登入時，這台裝置上的自選清單（帳號裡還沒存過的話）和存好的條件會自動帶進帳號。
 - 停用帳號：對方會被登出、不能再登入、也讀寫不到自己的資料。管理員看得到會員的 Email、註冊 / 登入時間和自選、條件的數量，看不到內容。
-- 管理員不能在後台停用、降級或刪除自己，避免把自己鎖在外面。
+- 隱藏帳號：跟停用一樣，再加上不列在會員列表、不算進人數。可以勾選很多個一次隱藏，也可以取消。停用或隱藏的人，公開的策略和指標別人看不到。2026-12-31 以前就開好的資料庫，要先跑 [`009_hide_members.sql`](supabase/migrations/009_hide_members.sql) 才有這個功能。
+- 管理員不能在後台停用、隱藏、降級或刪除自己，避免把自己鎖在外面。
 - `site/vendor/supabase.js` 是 [supabase-js](https://github.com/supabase/supabase-js) 2.121.0（MIT 授權），直接放在 repo 裡，不依賴 CDN。
+
+## 公開策略的排行
+
+公開策略有三種排法，公開指標只有前兩種：
+
+打開先看哪一種：策略是回測表現；指標有人用過就看最多人用，都還沒有人用就看最新。都是一列一個的排行榜，0 人、沒排名次和搜尋時不寫名次。
+
+- **最新**：照第一次公開的時間。更新內容不會跑到最前面。
+- **最多人用**：有幾個會員複製或加到 K 線圖。一人一次，作者自己不算；停用或隱藏的會員不算，所以灌人數的帳號隱藏掉，人數就扣回來。2027-01-02 以前就開好的資料庫，要先跑 [`010_shared_ranking.sql`](supabase/migrations/010_shared_ranking.sql)，還沒跑之前只是沒有這一種。誰用過什麼，會員和作者都讀不到。
+- **回測表現**：每次發佈前 `pages.yml` 的 `ranks` 工作執行 `ranker/rank.mjs`，寫出 `data/ranks.json`（不存進 git）。每個策略都用同一段時間、全部上市股票、同樣的本金和成本，每一檔分開跑再平均，規則在 `site/js/strategy/ranks.js`。
+  - 會員的程式一律在沒有網路的 Docker 容器裡跑（跟警示寄信同一個 `mailer/box.mjs`），這個工作也沒有任何密碼。容器只回傳買賣，價格會檢查，損益重新算。
+  - 偷看後面股價的不排名次：把後面的資料拿掉再跑一次，前面的買賣如果不一樣就是偷看。買賣太少、幾乎沒進場的也不排。
+  - 一個 Pine 策略大約 20 秒，全部最多跑 8 分鐘。跑不完的那次先不排，每天換順序。算不出來不會擋到發佈。
 
 ## 警示寄信
 
@@ -216,7 +230,7 @@ python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --tws
 
 ### 多年歷史（使用者接自己的 FinMind token）
 
-使用者在網站上貼一次自己的 [FinMind](https://finmind.github.io/) token，之後打開個股、財報、季節性或美股頁時，**他的瀏覽器會直接向 FinMind 查**正在看的那一檔：台股多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券；財報頁另外查季報、月營收、股利和每日本益比；線圖和季節性頁另外查除權息、減資、分割的參考價；美股頁查 `USStockPrice` 日 K（蘋果從 1980 年起）。策略和模擬交易的單一股票回測也會用到。
+使用者在網站上貼一次自己的 [FinMind](https://finmind.github.io/) token，之後打開個股、財報、季節性或美股頁時，**他的瀏覽器會直接向 FinMind 查**正在看的那一檔：台股多年日 K（最早 1992 年）、三大法人（上市 2012 年起）、融資融券；財報頁另外查季報、月營收、股利和每日本益比；線圖和季節性頁另外查除權息、減資、分割的參考價；美股頁查 `USStockPrice` 日 K（蘋果從 1980 年起），季節性、模擬交易和持股的美股也用同一份。策略和模擬交易的單一股票回測也會用到。
 
 - **教學**：資料頁第一格教從註冊 FinMind 到貼回來的六個步驟，各頁打開的視窗裡也看得到同一份（`longDialog.js` 的 `tokenGuide`）。FinMind 改版時，註冊頁、登入頁和「api token 金鑰」這幾個名稱要跟著改。貼成 API 網址會直接說明，不會送出去。
 - **沒接 token 就一次都不連 FinMind**，看到的是本站自己的資料：上市日 K 從 2026-01-26、上櫃從 2026-07-27，財報只有最新一季，季節性頁不能用，上市股票沒有三大法人，美股只有 IEX 最近的資料。以前不用 token 時留在瀏覽器裡的暫存，也會清掉。
@@ -224,8 +238,16 @@ python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --tws
 - token 的存法在 `site/js/finmindToken.js`，查詢在 `site/js/longHistory.js`，對話框在 `site/js/ui/longDialog.js`。token 只在使用者的瀏覽器（勾「記在這個瀏覽器」放 localStorage，沒勾就到關掉分頁為止），不跟帳號同步、不進匯出檔。**不要**在程式、測試或 repo 裡放任何人的真 token。
 - 瀏覽器只能用網址參數 `token=` 帶。2026-12-28 用真的瀏覽器試過：`Authorization` 標頭會被跨網域規則擋下；token 不對時 FinMind 回 400，但沒有給跨網域標頭，瀏覽器只看得到「連線失敗」，所以錯誤訊息只能把可能的原因都列出來。
 - 次數：FinMind 寫免費會員（驗證信箱後）每小時 600 次。線圖看一檔用 6 次（股價、法人、融資融券，和除權息、減資、分割的參考價），財報頁再用 4 次，美股一檔 1 次，6 小時內看過的不再查。次數用完停半小時，被拒絕停一分鐘，因為一直查會被封鎖 IP。
-- 台股同一天以本站的官方資料為準；收盤價對不起來就不接。美股另外開一個「FinMind」來源，不跟 IEX 的價格混在一起；價格已還原拆股，沒有還原股利。
+- 台股同一天以本站的官方資料為準；收盤價對不起來就不接。美股另外開一個「FinMind」來源，不跟 IEX 的價格混在一起；線圖和回測用的收盤價已還原拆股，沒有還原股利；季節性的「含股利」和持股的股利用 `Adj_Close`。
 - 網站開始收費前，要再跟 FinMind 確認這種用法。
+
+### 美股的持股、季節性、模擬交易
+
+- **股利**：FinMind 沒有美股股利表。`site/js/usDividends.js` 從 `Adj_Close ÷ Close` 在除息日的跳動反推：股利 = 前一天收盤 ×（1 − 前後比例）。2026-12 用真的資料對過可口可樂和蘋果。一次配不到股價約萬分之一的（例如輝達）看不出來；子公司分拆會看成一大筆股利。使用者可以自己改。持股先扣 30% 美國股利稅（`WITHHOLD`），ADR 和有租稅協定的情況不同。
+- **拆股**：`Close` 是還原過拆股的，所以拿使用者填的成交價除以那天的 `Close`，就知道後來拆過幾倍（`holdingsUs.js`）。沒接 token 時用本站從 SEC 公告整理的那幾天。
+- **匯率**：`fetcher/fx.py` 每晚存 `site/data/fx.json`，中央銀行 2008 年起每個營業日，期交所補最近的。網站上的損益分成股票和匯率兩部分。
+- **存檔**：美股放在持股文件的 `us` 裡，台股的 `rows` 完全沒變，資料庫不用改。
+- **模擬交易**：美股只能選單一股票。本金 `capitalUs`、手續費 `feeUs`（每次 %）跟台股分開記，沒有證交稅、漲跌停和最低手續費。用到籌碼或季報的策略不能跑美股。「自己下單」還不能買美股。
 
 ### 原始股價和還原股價
 
@@ -300,6 +322,7 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   fetch_daily.py    每日抓資料主程式
   backfill.py       用官方開放資料的每日存檔補歷史
   refs.py           除權息參考價（還原股價用）
+  fx.py             美元匯率（持股裡的美股換成台幣）
   extras.py         第二批開放資料（估值、集保、營收、除權息、處置、券商）
   recap.py          盤後重點：挑出每天不尋常的數字
   ta.py             進階指標與 K 線型態（跟 site/js/ta.js 同一套）
@@ -308,19 +331,20 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   bundle.py         把全部歷史打包成 history.json 給回測用
   english_names.py  公司和 ETF 的官方英文名稱（英文版用）
 english/            英文版：build.py（產生 site/en/）、words/（中文對英文）、files/（英文版專用的檔案）
-mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）
+mailer/             每晚的警示信：send.py（寄信）、evaluate.mjs（判斷，用網站同一份程式）、scan.mjs / box.mjs（在隔離的容器裡跑會員的程式）
+ranker/             公開策略的回測排行：rank.mjs（發佈前跑，用 mailer/ 的容器）
 site/               網站（直接發佈這個資料夾）
   index.html
   css/theme.css     全部的顏色、字級、間距、圓角；其他 css 只用變數
   js/               功能：計算、存檔、連線，不碰網頁
                     route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
                     workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
-                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、community.js（曬單的計算）、communityApi.js（交流區連線）、watchlist.js、search.js、
+                    featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、holdingsUs.js / usDividends.js / fx.js（美股的拆股、股利、匯率）、community.js（曬單的計算）、communityApi.js（交流區連線）、watchlist.js、search.js、
                     longHistory.js（多年歷史，瀏覽器用使用者的 token 直接查 FinMind）、finmindToken.js（token 放哪裡）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）
   js/strategy/      lang.js（策略語言）、engine.js（指標與訊號）、backtest.js（回測與選股）、data.js（歷史資料）、
                     worker.js / runner.js（背景執行與時間限制）、editing.js（編輯中的策略）、report.js（執行和結果整理）、
-                    alertScan.js（策略警示）、fromScreen.js（選股條件換成策略）、handoff.js（從別頁帶東西過來）、reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）
+                    alertScan.js（策略警示）、fromScreen.js（選股條件換成策略）、handoff.js（從別頁帶東西過來）、reference.js（語法速查）、store.js（存檔）、shared.js（公開策略、檢舉）、ranks.js（回測排行）
   js/indicator/     自己寫的指標：examples.js（範例）、editing.js（編輯）、live.js（在隔離區算）、clean.js（檢查結果）、build.js（換成線圖要畫的）、list.js（存好的清單）、key.js
   js/strategy/pine/ Pine Script：lint.js（檢查與錯誤說明）、sandbox.js（隔離區）、guest.js（隔離區裡執行 PineTS）、
                     market.js（台股資料）、result.js（檢查結果、算損益）、runner.js、examples.js

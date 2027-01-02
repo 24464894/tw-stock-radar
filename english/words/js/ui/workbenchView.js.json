@@ -58,7 +58,6 @@
  "版面名稱": "Layout name",
  "會記住指標與參數、線圖類型、座標、圖表數量和比較對象。{0}": "Remembers indicators and their settings, chart type, scale, number of charts and comparisons. {0}",
  "已存版面「{0}」": "Layout \"{0}\" saved",
- "存成圖片 (PNG)": "Save as image (PNG)",
  "下載資料 (CSV)": "Download data (CSV)",
  "全螢幕": "Full screen",
  "資料太少，還不能回放": "There isn't enough data to replay yet",
@@ -135,5 +134,16 @@
  "改程式": "Edit",
  "{0} {1}  {2}線{3}{4}  {5}{6}": "{0} {1}  {2}{3}{4}  {5}{6}",
  "（打開完整歷史可以看更早）": " (turn on Full history to go further back)",
- "（接上 FinMind token 可以看更早）": " (connect a FinMind token to go further back)"
+ "（接上 FinMind token 可以看更早）": " (connect a FinMind token to go further back)",
+ "把這張圖變成帶尋牛標誌的圖片，方便貼到社群": "Turn this chart into an image with the TradeNiu logo, ready to post",
+ "分享圖": "Share image",
+ "存成圖片，含 FinMind 歷史，只給自己看": "Save image with FinMind history, for your eyes only",
+ "分享圖 (PNG)": "Share image (PNG)",
+ "本站自己的資料裡沒有這段期間，不能做分享圖": "This site has no data of its own for this period, so no image was made",
+ "FinMind 的歷史只能你自己看，所以圖裡只放本站自己的資料，從 {0} 開始。": "Only you may see FinMind history, so the image uses this site's own data, starting {0}. ",
+ "三大法人也是 FinMind 的，不會放進去。": "Institutional trading also comes from FinMind and is left out. ",
+ "還原股價只到 {0}。": "Adjusted prices only go back to {0}. ",
+ "你的警示價位不會放進去。": "Your alert prices are left out.",
+ "歷史回放": "Replay",
+ "{0}{1}（{2}{3}%）": "{0}{1} ({2}{3}%)"
 }

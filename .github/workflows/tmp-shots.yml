@@ -1,0 +1,23 @@
+name: tmp-shots
+on:
+  push:
+    branches: [claude/ipo-macro-calendar-06oofs]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: cp -r site/data /tmp/real && python -m tests.browser.zz_ipo /tmp/real && python -m english.build
+      - working-directory: tests/browser
+        env: { DATA: /tmp/real }
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          npx playwright test zz-shots --retries=0

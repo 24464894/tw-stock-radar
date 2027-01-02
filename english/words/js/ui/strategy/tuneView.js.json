@@ -69,5 +69,6 @@
  "旁邊幾組在挑選段的中間值是 {0}。": "The median of its neighbors in the picking period is {0}.",
  "把這組放進策略": "Use in strategy",
  "① 挑選段": "① Picking",
- "② 驗證段": "② Check"
+ "② 驗證段": "② Check",
+ "↓ {0}　→ {1}": "↓ {0} → {1}"
 }

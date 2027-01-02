@@ -20,6 +20,22 @@
       if (!/^(#\/?)?$/.test(location.hash)) document.documentElement.className = 'deep';   // 直接打開其他頁：讀資料時不要先閃一下首頁的介紹
     })();
   </script>
+  <script>
+    // 程式有一個檔案沒下載到（或新舊版本混在一起），整個網站都不會動，看起來就是空白頁。這一段是給那時候用的：
+    // 自己重新整理一次；還是不行，就在上面說一聲。只在真的失敗時動作，而且同一個分頁連續失敗不會一直重來。
+    (function () {
+      var KEY = 'tradeniu.boot', failed = false, root = document.documentElement;
+      addEventListener('error', function (e) { var t = e.target; if (t === window ? !root.dataset.up : t && t.tagName === 'SCRIPT' && t.type === 'module') failed = true; }, true);
+      addEventListener('load', function () {
+        var again = false;
+        try { again = Boolean(sessionStorage.getItem(KEY)); if (!failed) { if (root.dataset.up) sessionStorage.removeItem(KEY); return; } sessionStorage.setItem(KEY, '1'); } catch (e) { if (!failed) return; again = true; }   // 不能記的瀏覽器：不自己重來，直接說
+        if (again || navigator.onLine === false) { document.getElementById('boot-note').hidden = false; return; }
+        // 重來之前把用到的程式都重新下載一次，不然瀏覽器會再拿同一份舊的。最多等 8 秒
+        var urls = performance.getEntriesByType('resource').map(function (r) { return r.name; }).filter(function (u) { return u.indexOf(location.origin) === 0 && /\.js$/.test(u); });
+        Promise.race([Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })), new Promise(function (ok) { setTimeout(ok, 8000); })]).then(function () { location.reload(); });
+      });
+    })();
+  </script>
   <title>尋牛 TradeNiu｜台股盤後看盤與選股</title>
   <meta name="description" content="尋牛 TradeNiu 是台股盤後看盤網站：K 線圖和技術指標、條件選股、籌碼、策略回測、每天的盤後重點。用證交所、櫃買中心的開放資料，每個交易日晚上更新。">
   <!-- 給搜尋引擎和分享預覽看的。網址要跟 sitemap.xml 一樣；英文版由 english/build.py 換成 en/。說明見 docs/改UI指南.md -->
@@ -98,6 +114,7 @@
 
     <nav id="tape" class="tape" data-hook="tape" aria-label="行情帶"></nav>
 
+    <div id="boot-note" class="demo-banner" data-hook="boot-note" role="alert" hidden>網頁沒有載入完整，請檢查網路，再重新整理一次。<button type="button" class="btn sm" data-hook="boot-again" onclick="location.reload()">重新整理</button></div>
     <div id="demo-banner" class="demo-banner" hidden>示範資料：數字是亂數產生的，不是真實行情。</div>
 
     <nav class="rail" aria-label="快速切換">

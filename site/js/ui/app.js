@@ -326,3 +326,4 @@ $('lang-link')?.addEventListener('click', e => {
 });
 
 init();
+document.documentElement.dataset.up = '1';      // 程式都跑起來了。index.html 開頭那一段看這個決定要不要重新整理

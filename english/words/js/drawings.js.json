@@ -66,7 +66,7 @@
  "差多少元、幾 %、幾根": "Difference in price, % and candles",
  "進場、停損、目標": "Entry, stop, target",
  "從那天起的平均成本": "Average cost since that day",
- "區間分價量": "Volume by price, range",
+ "區間分價量": "Range volume",
  "那段期間哪個價位成交最多": "Which price traded most in that period",
  "框出整理區間": "Box a trading range",
  "圓圈": "Ellipse",
@@ -113,5 +113,5 @@
  "A 波的終點": "End of wave A",
  "B 波的終點": "End of wave B",
  "C 波的終點": "End of wave C",
- "{0}/{1}　{2}": "{0}/{1}  {2}"
+ "{0}/{1}　{2}": "{0}/{1} · {2}"
 }

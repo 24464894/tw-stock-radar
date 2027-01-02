@@ -7,7 +7,7 @@
  "清除這檔的全部圖形": "Clear all drawings on this stock",
  "清除 {0} 的 {1} 個圖形？（鎖定的會留著，可以按復原救回來）": "Clear {1|drawing|drawings} on {0}? Locked ones stay, and Undo brings the rest back.",
  "這種線圖不看時間，用不到": "Not available: this chart type ignores time",
- "{0}　Esc 取消": "{0}  Esc to cancel",
+ "{0}　Esc 取消": "{0} · Esc to cancel",
  "顏色": "Color",
  "改文字": "Edit text",
  "加文字": "Add text",
@@ -16,5 +16,6 @@
  "解除鎖定": "Unlock",
  "鎖定": "Lock",
  "粗細 {0}": "Width {0}",
- "複製": "Duplicate"
+ "複製": "Duplicate",
+ "{0}　再按一次工具就取消": "{0} · Tap the tool again to cancel"
 }

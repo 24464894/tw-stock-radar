@@ -12,6 +12,7 @@ test('從選單拿 W 底：照提示點三下，會存起來、能復原，換�
   await hook(page, 'draw-all').click();
   const box = await hook(page, 'popover').boundingBox(), view = page.viewportSize();
   expect(box.x >= 0 && box.x + box.width <= view.width && box.y >= 0 && box.y + box.height <= view.height, '選單整個在畫面裡').toBe(true);
+  expect(await hook(page, 'draw-menu').evaluate(e => e.scrollWidth - e.clientWidth), '每一組都看得到，不會跑到右邊外面').toBeLessThanOrEqual(0);
   await hook(page, 'pick-wm').click();
   await expect(hook(page, 'popover')).toHaveCount(0);
   for (const [i, [x, y]] of [[0.3, 0.5], [0.45, 0.3], [0.6, 0.5]].entries()) { await expect(hook(page, 'draw-hint')).toContainText(`${i + 1}/3`); await tap(page, canvas(page), x, y); }

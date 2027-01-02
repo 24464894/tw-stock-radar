@@ -1,6 +1,6 @@
 // 畫線工具。圖形存的是「日期 + 價格」，所以換週期、縮放、隔天多一根 K 棒，位置都不會跑掉。
 // 這裡只管圖形的資料、滑鼠點到哪一個、復原和存檔；怎麼畫在 ui/drawingsView.js。
-// 一個圖形：{ id, t: 工具, pts: [{ d: 'YYYY-MM-DD', f: 超出最後一根幾格, p: 價格 }], c: 顏色, w: 粗細, s: 文字, lock }
+// 一個圖形：{ id, t: 工具, pts: [{ d: 'YYYY-MM-DD', f: 在最後一根之後幾格（負的是第一根之前）, p: 價格 }], c: 顏色, w: 粗細, s: 文字, lock }
 // 後來加的工具長什麼樣子在 drawGeo.js。存在哪裡在 drawingsBook.js。
 import { avwap } from './ta.js';
 import { GEO, lineY, textBox } from './drawGeo.js';
@@ -135,9 +135,11 @@ export class Drawings {
       const b = chart.bars[i], best = [b[1], b[2], b[3], b[4]].map(v => [Math.abs(chart.yOf(v) - y), v]).sort((a, c) => a[0] - c[0])[0];
       if (best[0] <= 8) p = best[1];
     }
-    const k = Math.max(0, Math.min(n - 1, i)), when = day(chart.times[k]);
-    return { ...when, p: round(p / this._k(t, when.d)), ...(i > n - 1 ? { f: i - n + 1 } : {}) };
+    const when = this._when(chart, i);
+    return { ...when, p: round(p / this._k(t, when.d)) };
   }
+  /** 第 i 根是哪一天。在最後一根之後、第一根之前的空白，記離那一根幾格 (f) */
+  _when(chart, i) { const n = chart.bars.length, k = Math.max(0, Math.min(n - 1, i)); return { ...day(chart.times[k]), ...(i === k ? {} : { f: i - k }) }; }
   _idx(chart, p) {
     let i = chart.indexOfTime(p.m && chart.times[0]?.length > 10 ? `${p.d} ${p.m}` : p.d);
     if (i === null) return chart.bars.length - 1 + (p.f || 0);
@@ -172,12 +174,10 @@ export class Drawings {
       const s = this.shapes.find(q => q.id === this.drag.shape.id); if (!s) { this.drag = null; return true; }
       if (this.drag.handle !== null) s.pts[this.drag.handle] = this._pt(chart, x, y, this.magnet, s.t);
       else {
-        const di = chart.indexAt(x) - chart.indexAt(this.drag.x), n = chart.bars.length;
-        const y0 = this.drag.y;
+        const di = chart.indexAt(x) - chart.indexAt(this.drag.x), y0 = this.drag.y;
         s.pts = this.drag.orig.map(p => {
-          const i = Math.max(0, this._idx(chart, { ...p, p: p.p * this._k(s.t, p.d) }) + di);
-          const when = day(chart.times[Math.min(i, n - 1)]), { d } = when;
-          return { ...when, p: round(chart.priceAt(chart.yOf(p.p * this._k(s.t, p.d)) + y - y0) / this._k(s.t, d)), ...(i > n - 1 ? { f: i - n + 1 } : {}) };
+          const when = this._when(chart, this._idx(chart, { ...p, p: p.p * this._k(s.t, p.d) }) + di), { d } = when;
+          return { ...when, p: round(chart.priceAt(chart.yOf(p.p * this._k(s.t, p.d)) + y - y0) / this._k(s.t, d)) };
         });
       }
       return true;
@@ -266,7 +266,7 @@ export class Drawings {
     return false;
   }
   /** 從定錨那根起算的平均成本，一根 K 棒一個值 */
-  avwap(chart, s) { const B = chart.bars; return avwap(B.map(q => q[2]), B.map(q => q[3]), B.map(q => q[4]), B.map(q => q[5]), this._idx(chart, s.pts[0])); }
+  avwap(chart, s) { const B = chart.bars; return avwap(B.map(q => q[2]), B.map(q => q[3]), B.map(q => q[4]), B.map(q => q[5]), Math.max(0, this._idx(chart, s.pts[0]))); }
   _rrW(P) { return Math.max(60, Math.abs(P[2][0] - P[0][0]), Math.abs(P[1][0] - P[0][0])); }
   _ends(t, a, b, R) {
     if (t !== 'ray' && t !== 'extend') return [a, b];

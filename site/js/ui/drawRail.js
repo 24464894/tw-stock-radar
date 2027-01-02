@@ -72,7 +72,7 @@ export class DrawRail {
   }
   menu(anchor) {
     const el = popover(anchor, x => {
-      x.innerHTML = `<div class="pop-scroll draw-menu">${GROUPS.map(([g, name]) => `<section><div class="pop-title">${name}</div>${TOOLS.filter(t => t[3] === g).map(([k, label, , , what]) => `<button type="button" data-pick="${k}" data-hook="pick-${k}" ${this.can(k) ? '' : `disabled title="${NO_DAYS}"`} class="${this.active().tool === k ? 'on' : ''}">${icon(k)}<span><b>${label}</b><small>${what}</small></span>${keyOf(k) ? `<kbd>${keyOf(k)}</kbd>` : ''}</button>`).join('')}</section>`).join('')}</div>`;
+      x.innerHTML = `<div class="pop-scroll" data-hook="draw-menu"><div class="draw-menu">${GROUPS.map(([g, name]) => `<section><div class="pop-title">${name}</div>${TOOLS.filter(t => t[3] === g).map(([k, label, , , what]) => `<button type="button" data-pick="${k}" data-hook="pick-${k}" ${this.can(k) ? '' : `disabled title="${NO_DAYS}"`} class="${this.active().tool === k ? 'on' : ''}">${icon(k)}<span><b>${label}</b><small>${what}</small></span>${keyOf(k) ? `<kbd>${keyOf(k)}</kbd>` : ''}</button>`).join('')}</section>`).join('')}</div></div>`;
     }, 'draw-pop');
     el?.addEventListener('click', e => {
       const t = e.target.closest('[data-pick]')?.dataset.pick; if (!t) return;
@@ -87,7 +87,7 @@ export function showHint(el, text) {
   let h = el.querySelector('.draw-hint');
   if (!text) { h?.remove(); return; }
   if (!h) { h = document.createElement('div'); h.className = 'draw-hint'; h.dataset.hook = 'draw-hint'; el.appendChild(h); }
-  h.textContent = `${text}　Esc 取消`;
+  h.textContent = matchMedia('(pointer: coarse)').matches ? `${text}　再按一次工具就取消` : `${text}　Esc 取消`;
 }
 
 /** 選到圖形時的小工具列。alert(價位)：有水平價位的圖形可以直接設警示 */

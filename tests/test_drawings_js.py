@@ -64,6 +64,7 @@ class DrawingsTest(unittest.TestCase):
         out.reg = h.map(p => [p[0], Math.round(chart.priceAt(p[1]) * 100) / 100]);          // 收盤每天漲 1 元，迴歸線就在收盤價上
         out.level = [(await put('hray', at([100, 130]))), (await put('wm', at([100, 90], [160, 120], [220, 95]))), (await put('trend', AT))].map(d => d.level(d.shapes[0]));
         const d = await put('trend', AT); d.since = '2026-09-15'; out.cut = [d.cutOff(d.shapes[0])]; d.since = '2026-09-01'; d.upto = '2026-09-12'; out.cut.push(d.cutOff(d.shapes[0])); d.upto = null; out.cut.push(d.cutOff(d.shapes[0]));
+        const e = await put('ellipse', [[-50, 200], [60, 100]]), box = e.shapes[0]; out.left = [box.pts[0].d, box.pts[0].f, e._idx(chart, box.pts[0])]; e.down(chart, 5, e._xy(chart, box.pts[1])[1]); e.up();     // 第一根之前的空白也能畫
         out.keys = [{ altKey: true, code: 'KeyT' }, { altKey: true, ctrlKey: true, code: 'KeyT' }, { code: 'KeyT' }].map(D.toolKey);""")
         self.assertEqual(out["w"], ["頸線 120.00", "等幅滿足 150.00（+25.0%）"])
         self.assertEqual(out["m"], ["頸線 120.00", "等幅滿足 90.00（-25.0%）"])
@@ -74,6 +75,7 @@ class DrawingsTest(unittest.TestCase):
         self.assertEqual(out["reg"], [[100, 111], [300, 131]])
         self.assertEqual(out["level"], [130, 120, None])
         self.assertEqual(out["cut"], [True, True, False])
+        self.assertEqual(out["left"], ["2026-09-01", -5, -5])
         self.assertEqual(out["keys"], ["trend", None, None])
 
     def test_half_hour_candles(self):

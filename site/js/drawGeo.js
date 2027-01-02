@@ -83,7 +83,7 @@ export const GEO = {
   /** 費氏轉折日：直線只畫著看，要選的話點起點或下面的數字，不然拖線圖時會一直拖到它 */
   fibtime(chart, s, [a], self) {
     const { top, bottom } = chart.mainPane(), i = self._idx(chart, s.pts[0]), on = FIB_DAYS.map(n => [n, chart.xOf(i + n)]).filter(([, x]) => x > -10 && x < chart.plotRight + 10);
-    return { paths: [poly([[a[0], top], [a[0], bottom]]), ...on.map(([, x]) => poly([[x, top], [x, bottom - 24]], { dash: DASH, w: 1, a: 0.7, soft: true })), ...on.map(([, x]) => poly([[x, bottom - 6], [x, bottom]], { w: 1 }))], texts: on.map(([n, x]) => ({ t: `${n}`, x, y: bottom - 15, align: 'center', own: true })) };
+    return { paths: [poly([[a[0], top], [a[0], bottom]]), ...on.map(([, x]) => poly([[x, top], [x, bottom - 24]], { dash: DASH, w: 1, a: 0.7, soft: true })), ...on.map(([, x]) => poly([[x, bottom - 6], [x, bottom]], { w: 1 }))], texts: on.map(([n, x]) => ({ t: `${n}`, x, y: bottom - 15, align: 'center', bg: true })) };
   },
 
   /** W 底、M 頭：頸線是水平的，目標從比較遠的那個底（頭）量 */

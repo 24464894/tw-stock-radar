@@ -30,11 +30,12 @@ async function registration() {
 
 /** 清掉這台裝置上這個語言存過的東西。自選、持股、token 不在這裡面，不會動到 */
 export async function remove() {
+  await ask({ ask: 'quit' });                     // 先叫它停手，不然還在下載的會又存回去
   await (await registration())?.unregister();
   for (const k of supported() ? await caches.keys() : []) if (k.startsWith(NAME)) await caches.delete(k);
 }
 export async function turnOff() { try { localStorage.setItem(OFF, 'off'); } catch { /* 存不了就只清這一次 */ } await remove(); }
-export async function turnOn() { try { localStorage.removeItem(OFF); } catch { /* 同上 */ } return start(); }
+export async function turnOn() { try { localStorage.removeItem(OFF); } catch { /* 同上 */ } await start(); await repair(); }
 
 /** 網站打開、畫好之後才叫。回傳背景程式在不在 */
 export async function start() {

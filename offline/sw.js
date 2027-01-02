@@ -17,6 +17,9 @@ const ONCE_SEEN = /^data\/(?:daily\/[0-9A-Z]{1,8}|us\/(?:daily|m30|fin\/[A-Z0-9.
 /** 這些資料檔沒有網路時可能有存著的。新的資料檔要等新的背景程式才認得，那之前照常從網路拿 */
 const DATA = new Set(BUILD.data.map(f => f[0])), isData = path => DATA.has(path) || ONCE_SEEN.test(path);
 const SMALL = new Set(BUILD.shell.map(f => f[0]).filter(p => /^img\/|webmanifest$/.test(p)));       // 圖示
+/** 打開存東西的地方。正在收掉 (quit) 的時候就不給，不然還在下載的會又存回去 */
+let stopped = false;
+const box = name => (stopped ? Promise.reject(new Error('stopped')) : caches.open(name));
 const fileKey = sha => new URL(`_files/${sha}`, HOME).href, versionKey = v => new URL(`_versions/${v}`, HOME).href, BAD = new URL('_bad', HOME).href;
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 const sha = async buf => hex(await crypto.subtle.digest('SHA-256', buf));
@@ -35,18 +38,18 @@ async function fetchFile([path, want]) {
   }
   throw new Error(`not this version: ${path}`);
 }
-const names = async () => new Set((await (await caches.open(FILES)).keys()).map(r => r.url));
+const names = async () => new Set((await (await box(FILES)).keys()).map(r => r.url));
 const whole = (x, have) => [...x.shell, ...x.data].every(f => have.has(fileKey(f[1])));
 /** 把一版的檔案全部存好。已經有的（內容一樣）不會再下載 */
 async function fill(b = BUILD) {
-  const c = await caches.open(FILES), have = await names(), todo = [...new Map([...b.shell, ...b.data].map(f => [f[1], f])).values()].filter(f => !have.has(fileKey(f[1])));
+  const c = await box(FILES), have = await names(), todo = [...new Map([...b.shell, ...b.data].map(f => [f[1], f])).values()].filter(f => !have.has(fileKey(f[1])));
   const one = async () => { for (let f; (f = todo.pop());) await c.put(fileKey(f[1]), reply(await fetchFile(f), f[0])); };
   await Promise.all(Array.from({ length: 6 }, one));
   await c.put(versionKey(b.v), reply(JSON.stringify(b), 'v.json'));      // 最後才寫，寫了才算存好
 }
 /** 存好的每一版，新的在前 */
 async function versions() {
-  const c = await caches.open(FILES), out = [];
+  const c = await box(FILES), out = [];
   for (const k of await names()) if (k.includes('/_versions/')) out.push(await (await c.match(k)).json());
   return out.sort((a, b) => b.at - a.at);
 }
@@ -63,11 +66,11 @@ async function current() {
   return now;
 }
 const ready = () => (now ? Promise.resolve(now) : current());
-/** 存和清不能同時做：清到一半別人剛存好新的一版，會把人家的刪掉。ifAvailable：有人在做就算了 */
-const alone = (job, ifAvailable = false) => (self.navigator.locks ? self.navigator.locks.request(FILES, { ifAvailable }, got => got && job()) : job());
+/** 存和清不能同時做：清到一半別人剛存好新的一版，會把人家的刪掉。所以一個一個排隊 */
+const alone = job => (self.navigator.locks ? self.navigator.locks.request(FILES, job) : job());
 /** 舊版的程式留幾版，給還開著的分頁用；舊的資料不留 */
 async function tidy() {
-  const c = await caches.open(FILES), all = (await versions()).slice(0, KEEP_VERSIONS), stay = new Set([BAD]);
+  const c = await box(FILES), all = (await versions()).slice(0, KEEP_VERSIONS), stay = new Set([BAD]);
   all.forEach((x, i) => { stay.add(versionKey(x.v)); for (const f of i ? x.shell : [...x.shell, ...x.data]) stay.add(fileKey(f[1])); });
   await Promise.all([...await names()].filter(k => !stay.has(k)).map(k => c.delete(k)));
 }
@@ -75,7 +78,7 @@ async function tidy() {
 // ---------- 打開網站 ----------
 /** 存好的首頁：把程式和樣式的網址換成帶版本的。最後加一小段：程式整個沒跑起來時 (index.html 開頭那一段會發現)，就不再用存著的這一版，改從網路拿 */
 async function keptPage({ v, html: page, shell }) {
-  const list = new Map(shell), r = await (await caches.open(FILES)).match(fileKey(list.get(page)));
+  const list = new Map(shell), r = await (await box(FILES)).match(fileKey(list.get(page)));
   const at = new URL(page, ROOT);
   const html = (await r.text()).replace(/(\s(?:href|src)=")([^"#:?]+\.(?:js|css))"/g, (all, head, url) => {
     const path = new URL(url, at).href.slice(ROOT.href.length);
@@ -95,31 +98,31 @@ async function openPage(req) {
   const mine = await current();
   if (!mine) return fromNet(req);
   if (down) return keptPage(mine);
-  const bad = await (await (await caches.open(FILES)).match(BAD))?.text();
+  const bad = await (await (await box(FILES)).match(BAD))?.text();
   return site && (site.v === mine.v || mine.at >= site.at) && bad !== mine.v ? keptPage(mine) : fromNet(req);
 }
 
 // ---------- 網頁要的檔案 ----------
 const lists = new Map();
 async function stored(v) {
-  if (!lists.has(v)) { const r = await (await caches.open(FILES)).match(versionKey(v)); if (!r) return null; lists.set(v, new Map((await r.json()).shell)); }
+  if (!lists.has(v)) { const r = await (await box(FILES)).match(versionKey(v)); if (!r) return null; lists.set(v, new Map((await r.json()).shell)); }
   return lists.get(v);
 }
 /** 帶著版本的網址：只給那一版的。存著的不見了，就從網路拿、內容一樣才給，不然寧可失敗也不混著用 */
 async function versioned(rest) {
   const cut = rest.indexOf('/'), v = rest.slice(0, cut), path = rest.slice(cut + 1), want = (await stored(v))?.get(path);
   if (!want) return new Response('', { status: 404 });
-  const r = await (await caches.open(FILES)).match(fileKey(want));
+  const r = await (await box(FILES)).match(fileKey(want));
   return r || fetchFile([path, want]).then(b => reply(b, path), () => new Response('', { status: 504 }));
 }
 async function keptData(path) {
   await ready();
-  const f = files.get(path), r = f ? await (await caches.open(FILES)).match(fileKey(f[1])) : await (await caches.open(SEEN)).match(new URL(path, ROOT).href);
+  const f = files.get(path), r = f ? await (await box(FILES)).match(fileKey(f[1])) : await caches.match(new URL(path, ROOT).href, { cacheName: SEEN });
   return r && reply(await r.arrayBuffer(), path, { 'X-Kept': '1' });
 }
-const isKept = async path => (await ready(), files.has(path)) || Boolean(await (await caches.open(SEEN)).match(new URL(path, ROOT).href));
+const isKept = async path => (await ready(), files.has(path)) || Boolean(await caches.match(new URL(path, ROOT).href, { cacheName: SEEN }));
 const remember = async (path, body) => {
-  const c = await caches.open(SEEN), url = new URL(path, ROOT).href;
+  const c = await box(SEEN), url = new URL(path, ROOT).href;
   await c.delete(url);                    // 刪掉再放，排到最後面：滿了先丟最久沒看的
   await c.put(url, reply(body, path, { 'X-Version': now?.v || BUILD.v, 'X-Size': String(body.byteLength) }));
   const keys = await c.keys();
@@ -140,7 +143,7 @@ async function dataFile(event, path, req = event.request) {
 
 self.addEventListener('fetch', event => {
   const req = event.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== HOME.origin || !url.href.startsWith(ROOT.href)) return;
+  if (stopped || req.method !== 'GET' || url.origin !== HOME.origin || !url.href.startsWith(ROOT.href)) return;
   if (req.mode === 'navigate') {
     // 這一行的 late(MOST_MS) 不要拿掉：萬一下面哪裡寫壞、一直不回答，12 秒後網站還是打得開，也才換得到修好的或關掉的那一版
     if (url.pathname === HOME.pathname || url.pathname === `${HOME.pathname}index.html`) event.respondWith(late(MOST_MS, openPage(req)).catch(() => fromNet(req)));
@@ -153,7 +156,7 @@ self.addEventListener('fetch', event => {
   else if (inHome) event.respondWith(versioned(inHome));
   else if (isData(path)) event.respondWith(dataFile(event, path));
   else if (/\.(?:js|css)$/.test(path)) event.respondWith(fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })));      // 直接從網路開的那一頁：不要用瀏覽器十分鐘內的舊檔案，才不會新舊混在一起
-  else if (SMALL.has(path)) event.respondWith(fetch(req).catch(async () => { const sha = new Map((await ready())?.shell || []).get(path); return (sha && await (await caches.open(FILES)).match(fileKey(sha))) || Response.error(); }));
+  else if (SMALL.has(path)) event.respondWith(fetch(req).catch(async () => { const sha = new Map((await ready())?.shell || []).get(path); return (sha && await (await box(FILES)).match(fileKey(sha))) || Response.error(); }));
 });
 
 // ---------- 換版本、跟網頁說話 ----------
@@ -163,13 +166,15 @@ self.addEventListener('install', event => event.waitUntil(alone(() => fill())));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 /** 全部收掉：刪掉存的東西、取消自己 */
 async function quit() {
+  stopped = true;
   await Promise.all((await caches.keys()).filter(k => k.startsWith(`${NAME}-`)).map(k => caches.delete(k)));
   await self.registration.unregister();
 }
 /** 先存好這幾檔個股（自選、持股、上次看的），這一版存過的不再下載 */
 async function keep(codes) {
-  const v = (await ready())?.v || BUILD.v, c = await caches.open(SEEN), todo = codes.map(x => `data/daily/${x}.json`).filter(p => ONCE_SEEN.test(p)).slice(0, 60);
+  const v = (await ready())?.v || BUILD.v, c = await box(SEEN), todo = codes.map(x => `data/daily/${x}.json`).filter(p => ONCE_SEEN.test(p)).slice(0, 60);
   for (const path of todo) {
+    if (stopped) return;
     const old = await c.match(new URL(path, ROOT).href);
     if (old?.headers.get('X-Version') === v) continue;
     const r = await fetch(new URL(path, ROOT), { cache: 'no-cache', credentials: 'omit' });
@@ -177,14 +182,16 @@ async function keep(codes) {
   }
 }
 async function status() {
-  const x = await current(), seen = await caches.open(SEEN), keys = await seen.keys();
+  const x = await current(), seen = await box(SEEN), keys = await seen.keys();
   let size = [...new Map([...x?.shell || [], ...x?.data || []].map(f => [f[1], f[2]])).values()].reduce((a, b) => a + b, 0), stocks = 0;
   for (const k of keys) { size += Number((await seen.match(k))?.headers.get('X-Size')) || 0; stocks += /\/daily\/[^/]+\.json$/.test(k.url); }
   return { v: x?.v, date: x?.date, size, stocks, ready: Boolean(x) };
 }
 self.addEventListener('message', event => {
   const { ask, codes } = event.data || {};
+  if (ask === 'repair') stopped = false;       // 關掉又馬上打開：瀏覽器可能還是叫同一支出來
+  if (ask === 'quit') event.waitUntil(quit().then(() => event.ports[0]?.postMessage(true)));
   if (ask === 'status') event.waitUntil(status().then(s => event.ports[0]?.postMessage(s)));
   if (ask === 'keep' && Array.isArray(codes)) event.waitUntil(keep(codes.map(String)).catch(() => {}).then(() => event.ports[0]?.postMessage(true)));
-  if (ask === 'repair') event.waitUntil(alone(async () => { if (!await current()) await fill((await versions())[0]); await tidy(); await current(); }, true).catch(() => {}).then(() => event.ports[0]?.postMessage(true)));
+  if (ask === 'repair') event.waitUntil(alone(async () => { if (!await current()) await fill((await versions())[0]); await tidy(); await current(); }).catch(() => {}).then(() => event.ports[0]?.postMessage(true)));
 });

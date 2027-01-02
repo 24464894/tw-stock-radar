@@ -176,6 +176,11 @@ test('全部關掉：下一次打開就清乾淨，網站照常；自己關掉�
   await hook(page, 'app-off').click();
   await expect(hook(page, 'app-kept')).toHaveAttribute('data-state', 'off');
   expect((await left())[1]).toBe(0);
+  await hook(page, 'app-on').click();                      // 馬上反悔也可以
+  await expect(hook(page, 'app-kept')).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
+  await hook(page, 'app-off').click();
+  await expect(hook(page, 'app-kept')).toHaveAttribute('data-state', 'off');
+  await expect.poll(async () => (await left())[1]).toBe(0);
   await visit(page); await page.waitForTimeout(800); expect(await left(), '關掉就不會自己再存').toEqual([0, 0]);
   await visit(page, '#/about/app'); await hook(page, 'app-on').click();
   await expect(hook(page, 'app-kept')).toHaveAttribute('data-state', 'ready', { timeout: 20000 });

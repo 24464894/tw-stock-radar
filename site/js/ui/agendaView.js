@@ -8,7 +8,7 @@ import { download, toast } from './widgets.js';
 
 const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const week = d => '日 一 二 三 四 五 六'.split(' ')[new Date(`${d}T00:00:00Z`).getUTCDay()];
-const ROWS = 8, state = { area: 'all', all: false, ipo: 'next' };
+const ROWS = 8, state = { area: 'all', all: false, ipo: '' };
 
 /** 「最晚 2/3」「16:00」：沒有確定日期的要看得出來 */
 export const when = r => (r.by ? '最晚這天' : r.t || '時間未定');
@@ -39,7 +39,7 @@ const NOTE = {
   listed: '最近 90 天掛牌的公司。百分比是最新收盤價比承銷價，沒有算掛牌以後的除權息。', emerging: '最近 90 天登錄興櫃的公司。很多公司會先到興櫃，再申請上市或上櫃。',
 };
 export function ipoCard(doc, day, byCode, only) {
-  const x = A.ipo(doc, day, byCode, only), tab = state.ipo, list = x[tab], some = list.slice(0, 30);
+  const x = A.ipo(doc, day, byCode, only), tab = state.ipo || (x.next.length || !x.waiting.length ? 'next' : 'waiting'), list = x[tab], some = list.slice(0, 30);
   return `<div class="card ag" data-hook="cal-ipo" data-n="${x.next.length + x.waiting.length + x.listed.length}"><h3>新股上市 (IPO)</h3>
     <div class="seg" role="group" aria-label="新股分類">${TABS.map(([k, t]) => `<button data-a="ipo" data-v="${k}" data-hook="cal-ipo-${k}" class="${k === tab ? 'active' : ''}" aria-pressed="${k === tab}">${t}<small>${x[k].length}</small></button>`).join('')}</div>
     <p class="muted small">${NOTE[tab]}</p>

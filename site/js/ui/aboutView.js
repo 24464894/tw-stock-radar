@@ -43,7 +43,7 @@ export function renderAbout(root, meta) {
           </div>
           <div class="card" data-hook="about-macro">
             <h3>總經公布日</h3>
-            <p class="muted">只有日期，放在<a href="#/calendar">行事曆</a>。台灣的來自行政院主計總處的<a href="https://www.stat.gov.tw/News_NoticeCalendar.aspx?n=3717" target="_blank" rel="noopener">預告統計資料發布時間表</a>和<a href="https://www.cbc.gov.tw/tw/cp-302-197354-6795d-1.html" target="_blank" rel="noopener">中央銀行</a>，依政府資料開放授權條款-第1版使用。美國的來自<a href="https://www.bls.gov/schedule/" target="_blank" rel="noopener">勞工統計局 (BLS)</a>、<a href="https://www.bea.gov/news/schedule" target="_blank" rel="noopener">經濟分析局 (BEA)</a> 和<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">聯準會</a>，換成台灣時間。這些機關沒有替本站背書。</p>
+            <p class="muted">只有日期，放在<a href="#/calendar">行事曆</a>。台灣的來自行政院主計總處的<a href="https://www.stat.gov.tw/News_NoticeCalendar.aspx?n=3717" target="_blank" rel="noopener">預告統計資料發布時間表</a>，還有<a href="https://www.cbc.gov.tw/tw/cp-302-197354-6795d-1.html" target="_blank" rel="noopener">中央銀行</a>，依政府資料開放授權條款-第1版使用。美國的來自<a href="https://www.bls.gov/schedule/" target="_blank" rel="noopener">勞工統計局 (BLS)</a>、<a href="https://www.bea.gov/news/schedule" target="_blank" rel="noopener">經濟分析局 (BEA)</a> 和<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">聯準會</a>，換成台灣時間。這些機關沒有替本站背書。</p>
           </div>
           ${backfill(meta)}
           <div class="card" data-hook="about-us">

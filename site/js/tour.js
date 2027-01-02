@@ -41,7 +41,7 @@ export const STEPS = [
     small: () => '過去賺錢，不代表以後也會。' },
 ];
 /** 走完之後可以去哪裡 */
-export const NEXT = [['#/today', '把常看的股票加進自選', 'tour-to-today'], ['#/strategy', '寫一套自己的規則', 'tour-to-strategy'], ['#/recap', '看今天的盤後重點', 'tour-to-recap']];
+export const NEXT = [['#/today', '把常看的股票加進自選', 'tour-to-today'], ['#/strategy', '寫一套自己的規則', 'tour-to-strategy'], ['#/recap', '看今天的盤後重點', 'tour-to-recap'], ['#/about/app', '把尋牛放到手機或電腦的桌面', 'tour-to-app']];
 
 /** 從哪一步開始：第幾段的第一步，或上次停的那一步 */
 export const firstOf = part => Math.max(0, STEPS.findIndex(s => s.part === part));

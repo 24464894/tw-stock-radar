@@ -1,0 +1,10 @@
+/* 沒有網路、有新資料時最上面那一條，和資料頁的「裝成 App」(ui/offlineView.js) */
+.net-bar { grid-area: demo; display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2) var(--gap-5); margin-top: 2px; padding: var(--gap-2) var(--gap-8); background: var(--surface-3); color: var(--text); font-size: var(--fs-4); }
+.net-bar[hidden] { display: none; }
+.net-bar b { color: var(--accent); }
+.net-bar small { color: var(--text-2); font-size: var(--fs-3); }
+.app-steps { margin: var(--gap-3) 0 0; padding-left: var(--gap-8); } .app-steps li { margin: var(--gap-2) 0; }
+.app-card details { margin-top: var(--gap-4); } .app-card summary { cursor: pointer; font-weight: 700; }
+.app-card .kept { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-3) var(--gap-5); }
+@media (display-mode: standalone) { .app-hint { display: none; } }      /* 已經裝好的人不用再說 */
+@media (max-width: 760px) { .net-bar { padding: var(--gap-2) var(--gap-5); } }

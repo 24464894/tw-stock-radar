@@ -1,0 +1,23 @@
+{
+  "id": "/tw-stock-radar/en/",
+  "name": "TradeNiu",
+  "short_name": "TradeNiu",
+  "description": "Taiwan stocks after the close: charts, screener, flows, backtests and a daily recap.",
+  "lang": "en",
+  "start_url": "./#/today",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
+  "categories": ["finance"],
+  "icons": [
+    { "src": "../img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "../img/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Charts", "url": "./#/chart" },
+    { "name": "Screener", "url": "./#/screener" },
+    { "name": "Daily recap", "url": "./#/recap" }
+  ]
+}

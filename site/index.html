@@ -27,12 +27,12 @@
       var KEY = 'tradeniu.boot', failed = false, root = document.documentElement;
       addEventListener('error', function (e) { var t = e.target; if (t === window ? !root.dataset.up : t && t.tagName === 'SCRIPT' && t.type === 'module') failed = true; }, true);
       addEventListener('load', function () {
-        var again = false;
-        try { again = Boolean(sessionStorage.getItem(KEY)); if (!failed) { if (root.dataset.up) sessionStorage.removeItem(KEY); return; } sessionStorage.setItem(KEY, '1'); } catch (e) { if (!failed) return; again = true; }   // 不能記的瀏覽器：不自己重來，直接說
-        if (again || navigator.onLine === false) { document.getElementById('boot-note').hidden = false; return; }
-        // 重來之前把用到的程式都重新下載一次，不然瀏覽器會再拿同一份舊的。最多等 8 秒
+        var n = 0, most = window.bootFailed ? 2 : 1;      // 用存著的版本打開的 (offline/sw.js)，第二次還是不行就改從網路拿，所以多一次機會
+        try { n = Number(sessionStorage.getItem(KEY)); if (!failed) { if (root.dataset.up) sessionStorage.removeItem(KEY); return; } sessionStorage.setItem(KEY, n + 1); } catch (e) { if (!failed) return; n = most; }   // 不能記的瀏覽器：不自己重來，直接說
+        if (n >= most || navigator.onLine === false) { document.getElementById('boot-note').hidden = false; return; }
+        // 重來之前把用到的程式都重新下載一次，不然瀏覽器會再拿同一份舊的。最多等 8 秒。bootFailed()：存著的這一版壞了，以後不要用
         var urls = performance.getEntriesByType('resource').map(function (r) { return r.name; }).filter(function (u) { return u.indexOf(location.origin) === 0 && /\.js$/.test(u); });
-        Promise.race([Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })), new Promise(function (ok) { setTimeout(ok, 8000); })]).then(function () { location.reload(); });
+        Promise.race([Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }).concat(n && window.bootFailed ? window.bootFailed().catch(function () {}) : [])), new Promise(function (ok) { setTimeout(ok, 8000); })]).then(function () { location.reload(); });
       });
     })();
   </script>
@@ -42,6 +42,8 @@
   <link rel="canonical" href="https://24464894.github.io/tw-stock-radar/">
   <meta name="theme-color" content="#0b0c0e">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
   <link rel="alternate" hreflang="zh-Hant" href="https://24464894.github.io/tw-stock-radar/">
   <link rel="alternate" hreflang="en" href="https://24464894.github.io/tw-stock-radar/en/">
   <link rel="alternate" hreflang="x-default" href="https://24464894.github.io/tw-stock-radar/">
@@ -66,6 +68,7 @@
   <link rel="stylesheet" href="css/today.css">
   <link rel="stylesheet" href="css/terminal.css">
   <link rel="stylesheet" href="css/tour.css">
+  <link rel="stylesheet" href="css/offline.css">
 </head>
 <body>
   <div class="app">
@@ -115,6 +118,7 @@
     <nav id="tape" class="tape" data-hook="tape" aria-label="行情帶"></nav>
 
     <div id="boot-note" class="demo-banner" data-hook="boot-note" role="alert" hidden>網頁沒有載入完整，請檢查網路，再重新整理一次。<button type="button" class="btn sm" data-hook="boot-again" onclick="location.reload()">重新整理</button></div>
+    <div id="net-bar" class="net-bar" data-hook="net-bar" role="status" hidden></div>
     <div id="demo-banner" class="demo-banner" hidden>示範資料：數字是亂數產生的，不是真實行情。</div>
 
     <nav class="rail" aria-label="快速切換">

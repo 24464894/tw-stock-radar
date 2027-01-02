@@ -7,8 +7,13 @@ import { setLogos } from './logos.js';
 export const BASE = ROOT + (new URLSearchParams(location.search).has('demo') ? 'demo-data/' : 'data/');
 const LAST = 'tw-stock-radar.last-symbol';
 
-async function getJSON(path) {
-  const res = await fetch(BASE + path, { cache: 'no-cache' });
+// 沒有網路時，背景程式 (offline/sw.js) 拿上次存的給我們，回應上會有 X-Kept
+const kept = {};
+/** 現在看的是不是上次存的資料 */
+export const isKept = () => Boolean(kept['meta.json']);
+async function getJSON(path, only = {}) {
+  const res = await fetch(BASE + path, { cache: 'no-cache', ...only });
+  kept[path] = res.headers.has('X-Kept');
   if (!res.ok) throw new Error(`${path}: ${res.status}`);
   return localize(await res.json());
 }
@@ -38,11 +43,18 @@ export const release = () => once('release.json').catch(() => null);
 /** 有盤後重點的日子，新的在前 */
 export const recapDays = () => once('recap/index.json').catch(() => []);
 export const recap = date => once(`recap/${date}.json`);
-export const stock = code => loadStock(BASE, code);
+export const stock = async code => {
+  try { return await loadStock(BASE, code); } catch (err) { throw isKept() || !navigator.onLine ? new Error('現在沒有網路，這一檔還沒有存過。有網路時打開看一次，之後沒有網路也看得到。') : err; }
+};
 
 /** 開網站一定要有的三個檔案 */
 export async function loadCore() {
-  const [meta, snapshot, stocks, logos] = await Promise.all([getJSON('meta.json'), getJSON('snapshot.json'), getJSON('stocks.json'), getJSON('logos.json').catch(() => null)]);      // 沒有 logo 也要能開
+  const all = only => Promise.all([getJSON('meta.json', only), getJSON('snapshot.json', only), getJSON('stocks.json', only), getJSON('logos.json', only).catch(() => null)]);      // 沒有 logo 也要能開
+  let got = await all();
+  // 網路時好時壞：有的是新的、有的是上次存的，日期會對不起來，就全部用上次存的
+  const from = ['meta.json', 'snapshot.json', 'stocks.json'].map(p => kept[p]);
+  if (from.includes(true) && from.includes(false)) got = await all({ cache: 'only-if-cached', mode: 'same-origin' }).catch(() => got);
+  const [meta, snapshot, stocks, logos] = got;
   setLogos(logos, stocks);
   return { meta, snapshot, stocks, byCode: new Map(snapshot.stocks.map(s => [s.code, s])) };
 }

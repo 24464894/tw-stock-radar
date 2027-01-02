@@ -136,7 +136,7 @@ export function makeLoader(base, get = u => fetch(u, { cache: 'no-cache' })) {
     if (long) return long;
     bundle ??= get(`${base}history.json`).then(async r => (r.ok ? decode(await localize(await r.json())) : null));
     let all;
-    try { all = await bundle; } catch (err) { bundle = null; throw err; }
+    try { all = await bundle; } catch (err) { bundle = null; throw globalThis.navigator?.onLine === false ? new Error('現在沒有網路。回測和策略選股要下載全部股票的歷史，有網路才能跑。') : err; }
     if (all) {
       if (!codes) return all;
       const want = new Set(codes);

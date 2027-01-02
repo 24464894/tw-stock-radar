@@ -26,6 +26,7 @@ export function renderAbout(root, meta) {
       <div class="page-head"><div><h2>資料來源與說明</h2><p>最新交易日 ${esc(meta?.latest_trading_date || '—')}，產生時間 ${esc(meta?.generated_at || '—')}</p></div><a class="btn tour-open" href="#/tour" data-hook="about-tour">新手導覽</a></div>
       <div class="about-grid">
         <div>
+          <div class="card app-card" data-hook="about-app"></div>
           <div class="card" data-hook="about-finmind">
             <h3>多年歷史（用你自己的 FinMind token）</h3>
             <p class="muted">更早的台股歷史、上市股票的三大法人、多年季報和美股多年日 K，要接上你自己的免費 <a href="https://finmind.github.io/" target="_blank" rel="noopener">FinMind</a> token。你的瀏覽器會直接向 FinMind 查，資料和 token 都不會經過或存在本站，FinMind 會看到你的 IP 和查的股票。沒接的話，網站不會連到 FinMind，看到的是本站自己的資料。</p>

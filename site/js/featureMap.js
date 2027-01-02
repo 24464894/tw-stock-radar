@@ -44,6 +44,7 @@ export const STORES = {
   'tw-stock-radar.simulate': { feature: 'paper', why: '上次選的策略和時段，每台裝置各記各的' },
   'tw-stock-radar.today-insti': { feature: 'today', why: '同意用自己的 token 查三大法人。token 只在這台裝置，所以同意也只記在這裡' },
   'tw-stock-radar.tour': { feature: 'tour', why: '新手導覽看過沒有、停在哪一步。登入的人不會再被問，不用跟著帳號走' },
+  'tw-stock-radar.offline': { feature: 'app', why: '這台裝置不要存離線資料。每台裝置各記各的' },
   'tw-stock-radar.lang': { feature: 'account', why: '這台裝置看中文還是英文' },
   'tw-stock-radar-history': { feature: 'finmind', why: '用使用者的 token 向 FinMind 查來的歷史，只是暫存在他的瀏覽器' },
   'private.finmind-token': { feature: 'finmind', why: '使用者自己的 FinMind token，只能留在他的瀏覽器' },
@@ -65,6 +66,7 @@ const OWN_DATA = '用的是本站自己的資料，不用多年歷史';
 const VIA_WATCH = '持股頁按一下就能全部加進自選，這一頁再「只看自選」';
 const HOLD = ok('有「記持股」按鈕，股票先填好', { hook: 'open-holdings', to: '#/holdings' });
 const NOT_STOCK = '這一頁不是看股票的', LOGO = 'logo.spec.mjs › 公司 logo：每一個列出股票的地方都有圓圈';
+const APP = 'offline.spec.mjs › 沒有網路：打得開，寫明是哪一天，看過的線圖和選股都在 @phone', APP_PRIVATE = 'offline.spec.mjs › 存起來的只有網站自己的檔案，登入和 token 都不在裡面';
 const US_HOLD = 'us-everywhere.spec.mjs › 美股持股：美元記帳、照當天匯率換台幣，拆股和股利都算 @phone', US_PAPER = 'us-everywhere.spec.mjs › 美股自己下單：另外一本美元的帳，隔天成交、算手續費，跟台股分開 @phone', US_FUND = 'us-everywhere.spec.mjs › 美股財報：近四季、本益比、單季和全年，沒有的會說 @phone', US_SEASON = 'us-everywhere.spec.mjs › 美股季節性：接上 token 才算，選月份、換成不含股利都可以 @phone', US_TEST = 'us-everywhere.spec.mjs › 美股模擬交易：選美股、時段、換成台幣，籌碼策略說不能跑 @phone';
 
 // 看一檔股票的頁面都用同一排按鈕 (stockPages.js)，加一個就全部有
@@ -238,6 +240,10 @@ export const FEATURES = [
       screener: ok('第二段在選股頁，教怎麼看結果。選股頁也有「教我怎麼用」', { test: 'tour.spec.mjs › 選股和模擬交易可以直接看那一段，按上一頁不會又回到導覽 @phone' }), plain: ok('第二段用「用一句話選股」的第一個範例', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), paper: ok('第三段在模擬交易跑一次回測。那一頁也有「教我怎麼用」', { test: 'tour.spec.mjs › 選股和模擬交易可以直接看那一段，按上一頁不會又回到導覽 @phone' }), strategy: ok('回測用的是策略範例，走完有連結去寫自己的規則', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }),
       watch: ok('走完有連結，去把常看的股票加進自選', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), recap: ok('走完有連結到盤後重點', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), about: ok('資料頁上面有按鈕，可以再看一次', { at: '#/about', hook: 'about-tour' }), english: ok('每一步都有英文，跟著真的頁面檢查', { hook: 'tour' }) },
     no: [['導覽只教看圖。寫指標旁邊有自己的範例和語法速查', 'indicator'], ['第一次來先看線圖，其他頁有自己的說明', 'fund season alerts holdings'], ['用台股教，美股的線圖看法一樣', 'us'], ['第一次來用本站的資料就能走完，不用先註冊', 'finmind'], ['看過沒有只記在這台裝置。登入的人不會被問', 'account'], [NO_ADMIN, 'admin']] },
+  { id: 'app', name: '裝成 App、離線也能看', open: '#/about/app', files: ['offlineView.js'],
+    links: { today: ok('從桌面打開就是「我的今天」，那一頁最下面也有連結過來', { at: '#/today', hook: 'today-app', to: '#/about/app' }), overview: ok('沒有網路時最上面寫明是哪一天的資料，其他頁也一樣', { test: APP }), chart: ok('看過的和自選的線圖會存起來，比較舊的會說存到哪一天', { test: APP }), watch: ok('自選的線圖先存好，不用一檔一檔打開', { test: APP }), screener: ok('沒有網路也能選股', { test: APP }), recap: ok('存最新的一天，看過的舊日子也在', { test: APP }), news: ok('跟著每天的資料一起存', { unit: 'test_offline.py › test_every_data_file_is_kept_or_explained' }), calendar: ok('跟著每天的資料一起存', { unit: 'test_offline.py › test_every_data_file_is_kept_or_explained' }),
+      us: ok('美股的價格跟著存，美股線圖看過才存', { unit: 'test_offline.py › test_every_data_file_is_kept_or_explained' }), strategy: ok('回測要下載全部歷史，沒有網路時會說不能跑', { test: APP }), finmind: ok('token 和查到的資料都不會存進離線的那一份', { test: APP_PRIVATE }), account: ok('登入和帳號裡的東西都不會存進去，沒有網路時會說', { test: APP_PRIVATE }), tour: ok('新手導覽走完有連結過來', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), about: ok('資料頁教怎麼裝、存了多少，也能清掉', { hook: 'about-app' }), english: ok('英文版有自己的名稱，裝起來開英文版', { hook: 'about-app' }) },
+    no: [['搜尋框照樣能用，不用另外做', 'search'], ['看過的線圖都在，財報和季節性用同一份', 'fund season'], ['算法在程式裡，價位照存著的資料檢查', 'alerts indicator'], ['自己下單用同一份存著的股價', 'paper'], ['沒登入的持股本來就在這台裝置', 'holdings'], [NO_ADMIN, 'admin']] },
 ];
 
 /** 「還原股價」那一欄：每個功能該用真正的成交價，還是還原除權息之後的價格。新功能也要在這裡回答 */
@@ -260,7 +266,7 @@ export const PRICE_BASIS = {
   indicator: ok('線圖打開「還原股價」，指標就用還原的價格算', { test: 'adjust.spec.mjs › 還原股價：自己寫的指標跟著重算' }),
   finmind: ok('接上後，除權息的參考價也一起查，可以還原到更早', { test: 'adjust.spec.mjs › 多年歷史：還原股價一起往前推，查不到除權息就說' }),
   us: why('線圖的拆股已經還原，股利沒有。要含股利的看季節性'), usOwn: why('照使用者匯入的價格畫'),
-  tour: why('用的是線圖和回測頁現在的設定，自己不算股價'),
+  tour: why('用的是線圖和回測頁現在的設定，自己不算股價'), app: why('存的是同一份資料，每一頁照自己的算'),
   account: why(NO_PRICE), admin: why(NO_PRICE), about: ok('寫了怎麼換算', { hook: 'about-adjust' }),
 };
 
@@ -274,6 +280,7 @@ export const TO_TODAY = {
   mail: why('信裡寄的是警示，打開網站再看當天的整理'), strategy: why('策略的訊號設成警示，觸發了就會列在那裡'), indicator: why('指標的訊號設成警示，觸發了就會列在那裡'), adjust: why('只看當天的漲跌，用不到還原的價格'), shared: why('先複製成自己的策略，再設警示'), ranks: why('排的是別人公開的策略，那裡只看自己的股票'), sharedInd: why('先加到自己的線圖，再設警示'),
   dca: why('算的是過去幾年，那裡只看最近一個交易日'), plain: why('選出來的先加進自選，那裡就看得到'), share: why('持股和自選只給自己看，不做成圖'), cards: why('那裡是自己的股票，只給自己看。小卡只放整個市場的'),
   divcal: ok('那裡的「接下來的日子」列出同一批除權息，有按鈕過來', { at: '#/today', hook: 'today-divcal', to: '#/dividends' }),
+  app: ok('從桌面打開的第一頁就是它，最下面有連結去安裝', { at: '#/today', hook: 'today-app', to: '#/about/app' }),
   paper: why('模擬的錢和真的買賣分開記，才不會混在一起'), tour: ok('走完有連結，去那裡加自選', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), usOwn: why('自己的資料是看多年歷史用的'), account: why(BY_TAB), admin: why('管理員看不到會員自己的東西'), about: why(BY_TAB),
 };
 
@@ -330,6 +337,7 @@ export const PLACE = {
   account: at('base', 'account', '', '登入後，自選、策略、持股換裝置也看得到'),
   finmind: at('base', 'about', '「多年歷史」', '接上自己的 FinMind token，看幾十年的資料', 'about'),
   about: at('base', 'about', '', '資料從哪裡來、怎麼算、有什麼限制'),
+  app: at('base', 'about', '最上面「裝成 App」', '放到手機或電腦的桌面，沒有網路也能看上次的資料', 'about'),
   tour: at('base', '', '左邊下面的「新手導覽」，手機在最下面那一列', '第一次來的人跟著走一遍，看懂 K 線圖、選股和回測'),
   admin: at('base', 'admin', '', '管理會員、檢舉，和這張網站地圖'),
 };

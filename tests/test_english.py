@@ -88,7 +88,7 @@ class Built(unittest.TestCase):
         self.assertEqual(names(SITE / "js/i18n.js"), names(FILES / "js/i18n.js") - {"en"})
 
     def test_every_file_is_there(self):
-        want = {p.relative_to(SITE).as_posix() for p in (SITE / "js").rglob("*.js")} | {"index.html", "en.css", "js/terms.js"}
+        want = {p.relative_to(SITE).as_posix() for p in (SITE / "js").rglob("*.js")} | {"index.html", "en.css", "js/terms.js", "manifest.webmanifest"}
         self.assertEqual({p.relative_to(self.dir / "en").as_posix() for p in (self.dir / "en").rglob("*") if p.is_file()}, want)
 
     def test_no_chinese_left(self):

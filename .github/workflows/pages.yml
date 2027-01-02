@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "english/**"]
+    paths: ["site/**", "english/**", "offline/**"]
   workflow_run:
     workflows: [daily-data, us-data]
     types: [completed]
@@ -92,6 +92,10 @@ jobs:
         env:
           SHA: ${{ needs.pick.outputs.sha }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # 裝成 App、沒有網路也能看：列出這一版的每個檔案和內容的指紋。一定要最後做，前面的檔案才都定了。
+      # 做不出來也照樣發佈：網站正常，只是這一版不能離線看
+      - run: python3 -m offline.build
+        continue-on-error: true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

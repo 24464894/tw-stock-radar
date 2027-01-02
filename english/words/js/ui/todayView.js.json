@@ -96,5 +96,7 @@
  "好，之後不會再查": "OK, it won't be looked up again",
  "只算台股，": "Taiwan stocks only, ",
  "{0}{1}　市值 {2}": "{0}{1} · value {2}",
- "股利月曆": "Dividend calendar"
+ "股利月曆": "Dividend calendar",
+ "把這一頁放到手機或電腦的桌面": "Put this page on your phone or computer",
+ "，沒有網路也能看上次的資料。": " and see the last saved data even offline."
 }

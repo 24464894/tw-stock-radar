@@ -5,9 +5,9 @@ name: tests
 on:
   pull_request:
   push:
-    # 只改 site/、english/ 的推送由 pages.yml 來跑，不用跑兩次
+    # 只改 site/、english/、offline/ 的推送由 pages.yml 來跑，不用跑兩次
     branches: [main]
-    paths-ignore: ["site/**", "english/**"]
+    paths-ignore: ["site/**", "english/**", "offline/**"]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -49,6 +49,7 @@ jobs:
           node-version: "22"
       - run: python -m tests.browser.make_data tests/browser/.data
       - run: python -m english.build
+      - run: python -m offline.build --data tests/browser/.data
       - working-directory: tests/browser
         run: |
           npm ci

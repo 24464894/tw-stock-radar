@@ -39,6 +39,7 @@ import { renderMailCard, renderMailPage } from './alertMailView.js';
 import { renderAccount, renderAdmin } from './accountView.js';
 import { renderAbout } from './aboutView.js';
 import { setupTour, startTour, drawInvite } from './tourView.js';
+import { setupOffline, drawAppCard, noteStock } from './offlineView.js';
 
 const $ = id => document.getElementById(id);
 const views = {
@@ -106,6 +107,7 @@ function drawSide(doc) {
   renderStrip($('strip'), doc, byCode.get(doc.code));
   renderDetails($('details'), doc, byCode.get(doc.code));
   sideDoc = doc;
+  noteStock(doc, snapshot.date);
   drawOrder();
 }
 // 個股頁的下單面板和下面的表，跟模擬交易頁是同一本帳
@@ -201,7 +203,7 @@ function route() {
     },
     us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours, byCode, watch: getUsList }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
-    account() { renderAccount(root); }, admin() { renderAdmin(root, { tab }); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },
+    account() { renderAccount(root); }, admin() { renderAdmin(root, { tab }); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); drawAppCard(root); },
     mail() { renderMailPage(root, location.hash); }, chips() { renderChips(root, ctx); }, news() { renderNews(root, ctx); }, recap() { renderRecap(root, { ...ctx, date, days: data.recapDays, load: data.recap, loadStock: data.stock, sources: meta?.sources }); },
     heatmap() { renderHeatmap(root, ctx); }, breadth() { renderBreadth(root, ctx); }, calendar() { renderCalendar(root, ctx); },
   })[page]();
@@ -316,6 +318,7 @@ async function init() {
   data.refs().then(r => { refs = r; if (!views.chart.hidden) wb?.refresh(); });
   route();
   checkAlerts();
+  setupOffline({ date: meta.latest_trading_date, codes: () => [current, ...watchCodes()].filter(Boolean) });
 }
 
 // 換語言：記住選擇，停在同一頁。（?. 是因為剛改版時瀏覽器可能還留著舊的 index.html）

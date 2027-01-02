@@ -1,0 +1,23 @@
+{
+  "id": "/tw-stock-radar/",
+  "name": "尋牛 TradeNiu",
+  "short_name": "尋牛",
+  "description": "台股盤後看盤：K 線圖、選股、籌碼、策略回測和每天的盤後重點。",
+  "lang": "zh-Hant",
+  "start_url": "./#/today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
+  "categories": ["finance"],
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "個股線圖", "url": "./#/chart" },
+    { "name": "選股", "url": "./#/screener" },
+    { "name": "盤後重點", "url": "./#/recap" }
+  ]
+}

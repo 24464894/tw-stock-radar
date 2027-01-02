@@ -12,6 +12,7 @@ const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 http.createServer(async (req, res) => {
   const p = path.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   const file = p.startsWith('/data/') ? path.join(DATA, p.slice(6)) : path.join(SITE, p.endsWith('/') ? `${p}index.html` : p);
+  if (p === '/version.json') { res.writeHead(404); res.end(); return; }      // 沒有這個檔案，離線的背景程式就不會啟動，其他測試才不會拿到存著的檔案。離線的測試自己開伺服器 (offline.spec.mjs)
   try {
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': TYPE[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });

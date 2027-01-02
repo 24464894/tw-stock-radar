@@ -49,6 +49,8 @@
 | 個股按鈕（線圖、財報、季節性、定期定額、回測、模擬下單、加入自選、警示） | `ui/stockNav.js`，每一頁共用 | `stockPages.js`。`us` 寫這一頁有沒有美股，美股頁的按鈕也從這裡來 |
 | 分享圖（線圖下面、回測結果右上角） | `ui/shareView.js`，線圖那一塊由 `ui/workbenchView.js` 重畫 | `share.js`（形狀、來源文字、哪些資料可以公開） |
 | 資料說明 | `ui/aboutView.js` | 無 |
+| 裝成 App、沒有網路也能看（最上面那一條提醒、資料頁的安裝說明） | `ui/offlineView.js`、`css/offline.css` | `offline.js`（跟背景程式說話）、`offline/`（背景程式），看下面那一節 |
+| ↳ 直接打開的網址 | `#/about/app` | `route.js` |
 | 程式沒下載完整時：自己重新整理一次，還是不行就在上面說 | `site/index.html` 開頭的第二段程式和 `boot-note` 那一行字 | 無。`ui/app.js` 最後一行說「跑起來了」，不要拿掉。測試在 `tests/browser/boot.spec.mjs` |
 | 新手導覽（首頁的邀請、框和說明） | `ui/tourView.js`、`css/tour.css` | `tour.js`：走哪幾步、每一步框頁面上的哪個 `data-hook`、說什麼，改字改這裡。改版時拿掉它指著的元件，`tests/browser/tour.spec.mjs` 會失敗 |
 | ↳ 直接打開的網址 | `#/tour`（從頭）、`#/tour/screener`、`#/tour/backtest` | `route.js` |
@@ -126,6 +128,29 @@ python -m fetcher.logos.make 候選資料夾
 
 在自己電腦上看英文版：先跑 `python3 -m english.build`，再打開 `http://localhost:8000/en/`。
 
+## 裝成 App，沒有網路也能看
+
+網站能放到手機和電腦的桌面，看過一次以後，沒有網路也打得開，顯示上次存的資料。做這件事的是一支背景程式 (service worker)，發佈的最後一步由 `python3 -m offline.build` 產生（`site/sw.js`、`site/en/sw.js`、`site/version.json`，都不存進 git）。
+
+| 想改什麼 | 改哪裡 |
+| --- | --- |
+| 桌面上的名稱、打開哪一頁、長按的捷徑 | `site/manifest.webmanifest`，英文版是 `english/files/manifest.webmanifest`。`id` 不要改，改了就變成另一個 App |
+| 桌面圖示 | `site/img/icon-180.png`（iPhone）、`icon-192.png`、`icon-512.png`、`icon-mask-512.png`（Android 會切成圓形，標誌要在中間六成） |
+| 存哪些資料 | 程式、樣式和 `site/data/` 最上層的檔案會自動列進去，不用加。太大或用不到的寫進 `offline/build.py` 的 `SKIP` 並寫原因。個股和美股線圖看過才存，在 `offline/sw.js` 的 `ONCE_SEEN` |
+
+**全部關掉**（出事的時候）：`offline/settings.json` 的 `true` 改成 `false`，合併到 main。發佈後，每台裝置下一次打開網站就會刪掉存的東西、取消背景程式，網站跟以前一樣從網路開。要再打開就改回 `true`。
+
+換新版怎麼不會卡在舊版、也不會新舊混在一起：
+
+1. 打開網站時先問 `version.json` 現在是哪一版。存著的比較舊就不用，直接從網路開，同時在背景存新的。
+2. 存一版要全部的檔案都下載到、內容的指紋都對，少一個就不算，繼續用網路。
+3. 用存好的版本打開時，程式的網址帶著版本 (`_v/版本/js/…`)，開著舊版的分頁拿到的還是舊版的檔案。
+4. 存好的版本萬一打不開，會自己改從網路拿（`index.html` 開頭那一段和 `boot-note`）。
+
+`offline/sw.js` 裡有兩件事不要改，改了測試會失敗：打開網站那一步的 12 秒上限（沒有的話，寫壞的版本會讓網站整個打不開，連關掉它的版本都拿不到），和「新的背景程式不要馬上接手」（接手的那一瞬間開網頁會少檔案）。
+
+登入、會員資料庫、FinMind 的 token 和查到的資料、帶 `?` 的網址，都不會存。改這裡之前先看 `tests/browser/offline.spec.mjs`。在自己電腦上試：`python3 -m english.build && python3 -m offline.build`，再打開 `http://localhost:8000`。平常改畫面不用跑，沒有 `version.json` 時這個功能自己不動；跑過的話，改完要重跑一次，或刪掉 `site/version.json`，不然會看到存著的舊版。
+
 ## 讓搜尋引擎找得到
 
 | 是什麼 | 在哪裡 |
@@ -176,6 +201,7 @@ python -m unittest tests.test_layers            # 幾秒鐘，檢查有沒有寫
 ```bash
 python -m tests.browser.make_data tests/browser/.data
 python3 -m english.build
+python3 -m offline.build --data tests/browser/.data
 cd tests/browser && npm ci && npx playwright install chromium && npx playwright test
 ```
 
@@ -184,4 +210,5 @@ cd tests/browser && npm ci && npx playwright install chromium && npx playwright 
 - 好不好看、字會不會疊在一起、顏色清不清楚：要自己看。手機只檢查「不能左右捲動」和主要操作能不能按。
 - 真的會員伺服器、真的 FinMind、真的寄信：測試用假的代替，不會碰到任何人的資料。
 - Safari 和 Firefox：測試只用 Chromium。
+- 裝到真的手機桌面、iPhone 的離線：測試只用電腦上的 Chromium 模擬斷線。
 - 線圖畫得對不對：只檢查有畫出來、資料範圍和座標，不檢查每一條線的位置。

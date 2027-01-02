@@ -177,7 +177,7 @@ export const FEATURES = [
       fund: ok('可以用季報和營收當條件', { test: 'strategy.spec.mjs › 季報條件：選股跟選股頁一樣，單一股票可以回測多年' }), us: ok('單一股票可以選美股，存好的策略也能拿去測自己匯入的美股資料', { test: US_TEST }), shared: ok('可以公開給別人看', { hook: 'st-public-tab', to: '#/strategy/public' }),
       account: ok('跟著帳號走', { store: 'tw-stock-radar.strategies' }), paper: ok('存好的策略可以帶去模擬交易選時段', { test: 'simulate.spec.mjs › 策略頁和模擬交易來回：帶同一個策略' }) },
     no: [['真的買賣和策略回測分開算。持股加進自選後，可以只跑自選', 'holdings'], ['看月份規律請到季節性頁', 'season'], [RECAP_AUTO, 'recap'], ['用的是其他頁的資料', 'about'], [PRIVATE, 'admin']] },
-  { id: 'indicator', name: '自己寫指標', open: '#/chart/2330?ind=new', files: ['indicatorView.js'],
+  { id: 'indicator', name: '自己寫指標', open: '#/chart/2330?ind=new', files: ['indicatorView.js', 'objectsView.js'],
     links: { finmind: ok('接了 token，指標就用多年歷史算；沒接就用本站的資料', { test: 'finmind.spec.mjs › 接了 token，自己寫的指標也用多年歷史算' }), chart: ok('寫好直接畫在 K 線圖上，日、週、月線、多張圖、回放、存版面都能用', { hook: 'ind-name' }), alerts: ok('寫了 alertcondition 就能設警示', { test: 'indicator.spec.mjs › 有 alertcondition 的指標：能選股、能設警示' }), strategy: ok('跟策略存在一起，可以看舊版本、拿來選股', { test: 'indicator.spec.mjs › 有 alertcondition 的指標：能選股、能設警示' }),
       sharedInd: ok('可以公開，別人按一下就加到線圖', { test: 'indicator.spec.mjs › 公開的指標：別人按一下就加到 K 線圖' }), us: ok('自己匯入的美股歷史也能畫', { test: 'indicator.spec.mjs › 美股自己的資料也能畫自己寫的指標' }), account: ok('跟著帳號走', { store: 'tw-stock-radar.strategies' }), english: ok('跟個股頁一起檢查', { hook: 'ind-save' }), about: ok('資料頁寫了 Pine 怎麼跑、有什麼不能用', { at: '#/about', hook: 'about-pine' }) },
     no: [['指標畫在線圖上，點持股就到線圖', 'holdings'], ['搜尋只找股票，自己的指標在「指標」選單裡找', 'search'], ['指標只畫在 K 線圖上，不畫在財報和月份圖', 'fund season'], ['在線圖上換股票就會跟著畫', 'watch'], ['選股在策略頁做，選股頁用固定的條件', 'screener'], ['指標沒有買賣，不能模擬', 'paper'], [RECAP_AUTO, 'recap'], [PRIVATE, 'admin']] },

@@ -1,11 +1,14 @@
 // 算好的結果 (live.js) → 線圖要畫的東西和左上角的說明。
 import { compact } from '../format.js';
+import { isObjects, moveObjects, tableHeight } from './objects.js';
 
 /** 照日期對回現在的 K 棒：結果是上一次的（多了一天、正在回放）也能先畫 */
 function realign(out, times, now) {
   const at = new Map(times.map((t, i) => [t, i])), idx = now.map(t => at.get(t)), move = v => (v ? idx.map(i => (i === undefined ? null : v[i] ?? null)) : v);
   const back = new Map(idx.map((i, k) => [i, k]));
-  const fix = s => ({ ...s, ...(s.values ? { values: move(s.values) } : {}), ...(s.a ? { a: move(s.a), b: move(s.b) } : {}), ...(s.colors ? { colors: move(s.colors) } : {}), ...(s.items ? { items: s.items.flatMap(m => (back.has(m.i) ? [{ ...m, i: back.get(m.i) }] : [])) } : {}) });
+  // 圖形物件可以畫在 K 棒外面：最後一根之後的，跟著那時候的最後一根搬
+  const end = times.length - 1, same = back.has(end), to = i => { const k = i > end ? end : Math.max(0, i), j = back.get(k); return j === undefined ? undefined : j + i - k; };
+  const fix = s => (isObjects(s) ? moveObjects(s, to, same) : { ...s, ...(s.values ? { values: move(s.values) } : {}), ...(s.a ? { a: move(s.a), b: move(s.b) } : {}), ...(s.colors ? { colors: move(s.colors) } : {}), ...(s.items ? { items: s.items.flatMap(m => (back.has(m.i) ? [{ ...m, i: back.get(m.i) }] : [])) } : {}) });
   return { ...out, over: out.over.map(fix), own: out.own.map(fix), bar: move(out.bar), items: out.items.map(fix) };
 }
 
@@ -25,5 +28,5 @@ export function buildMine(got, st, x) {
     return [...(note && over === !out.own.length ? [note] : []), ...list, ...(mine.length > SHOWN ? [{ muted: `還有 ${mine.length - SHOWN} 條` }] : [])];
   };
   const own = out.own.length ? out.own : null;
-  return { ...base, over: out.over, own, bar: out.bar, overLegend: legend(true), ownLegend: legend(false) };
+  return { ...base, over: out.over, own, need: own ? tableHeight(own) : 0, bar: out.bar, overLegend: legend(true), ownLegend: legend(false) };
 }

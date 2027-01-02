@@ -104,7 +104,7 @@ export class Live {
   /** 這個指標可以調的參數 (clean.js 的 cleanSettings) */
   fields(key) { return this.map.get(key)?.fields || []; }
   /** 給編輯器看的：現在算得怎麼樣、有幾個圖形畫不出來 */
-  state(key) { const s = this.map.get(key); return s ? { status: s.status, error: s.error || null, other: s.out?.other || 0, warnings: s.out?.warnings || [] } : null; }
+  state(key) { const s = this.map.get(key); return s ? { status: s.status, error: s.error || null, other: s.out?.other || 0, less: s.out?.less || [], warnings: s.out?.warnings || [] } : null; }
   /** 從線圖拿掉的就不用留著 */
   keep(keys) { for (const k of this.map.keys()) if (!keys.includes(k)) this.map.delete(k); }
 }

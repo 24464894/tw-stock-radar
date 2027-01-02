@@ -206,5 +206,5 @@ function paintOwn(box, x, keepView = false) {
   const row = q => i => `<div class="lg-row"><span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}</div>`, rows = overlays.filter(q => q.legend).map(row);
   const legend = i => { const b = x.bars[i], g = x.chg[i]; return b ? `<div class="lg-ohlc"><span class="date">${b[0]}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(g)}"><em>收</em>${fmt(b[4])}${g === null ? '' : ` (${pct(x.pct(i))})`}</span><span><em>量</em>${Math.round(b[5]).toLocaleString()} 股</span></div>${rows.map(r => r(i)).join('')}` : ''; };
   chart.setData(x.bars, [{ key: 'main', legend, series: [{ type: 'candle', style: 'candle', bars: null, colors: bars }, ...overlays.flatMap(q => q.series)] },
-    ...panes.map(q => ({ key: q.key, height: q.height || height, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => `<span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}` }))], { keepView });
+    ...panes.map(q => ({ key: q.key, height: q.height || Math.max(height, Math.min(q.need || 0, Math.round(box.clientHeight * 0.4))), fixed: q.fixed, levels: q.levels, series: q.series, legend: i => `<span class="lg-name">${esc(q.label)}</span>${legendHtml(q.legend(i))}` }))], { keepView });
 }

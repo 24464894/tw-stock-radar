@@ -1,16 +1,10 @@
 // 隔離區 (strategy/pine/guest.js 的 job.chart) 送回來的圖形 → 線圖 (ui/kchart.js) 看得懂的 series。
 // 送回來的東西當作不可信：數字要合理、顏色要是色碼、文字截短，放進網頁前還要 esc()。
-import { PAL, alpha } from '../colors.js';
+import { alpha } from '../colors.js';
+import { arr, text, real, clamp, tint, HEX } from './safe.js';
+import { cleanObjects } from './objects.js';
 
 const MAX_PLOTS = 24, MAX_INPUTS = 60;
-const arr = v => (Array.isArray(v) ? v : []);
-const text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n) : '');
-const real = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e15;
-const clamp = (v, a, b, def) => (real(v) ? Math.min(b, Math.max(a, v)) : def);
-const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i, RGB = /^rgba?\([\d.,%\s]{5,40}\)$/;
-/** 沒指定顏色時 Pine 一律用同一種藍（小寫），這裡照順序換成網站的線色，才分得出來 */
-const UNSET = /^#2962f{2}$/;
-const tint = (c, i) => (typeof c !== 'string' || UNSET.test(c) ? PAL[i % PAL.length] : HEX.test(c) || RGB.test(c) ? c : PAL[i % PAL.length]);
 
 /** 面積圖下面的淡色 */
 const faint = c => (c.startsWith('var(') ? alpha(c, .22) : HEX.test(c) ? `${c.slice(0, 7)}38` : c);
@@ -33,15 +27,17 @@ function shift(values, off) {
 
 const GLYPH = { shape_triangle_up: '▲', shape_triangle_down: '▼', shape_arrow_up: '↑', shape_arrow_down: '↓', shape_circle: '●', shape_square: '■', shape_diamond: '◆', shape_cross: '＋', shape_xcross: '✕', shape_flag: '⚑', shape_label_up: '▲', shape_label_down: '▼' };
 const PLACE = { AboveBar: 'above', BelowBar: 'below', Top: 'top', Bottom: 'bottom', Absolute: 'at' };
+/** 知道名字、但這裡還不會畫的 */
+const LESS = ['plotcandle', 'plotbar'];
 const LINES = { line: ['line', true], linebr: ['line', false], stepline: ['step', true], steplinebr: ['step', false], stepline_diamond: ['step', true], area: ['area', true], areabr: ['area', false],
   histogram: ['thin', false], columns: ['hist', false], circles: ['dots', false], cross: ['dots', false], hline: ['hline', false] };
 
 /**
  * row：隔離區送回來的一筆；n：線圖有幾根；factor：每一根的還原倍數，畫在股價上的線要除回去，才會對到沒還原的 K 線。
- * 回傳 { title, over 疊在股價上的 series, own 自己分窗的 series, bar 每根 K 棒的顏色, items 說明列要列的線, other 畫不出來的有幾個 }
+ * 回傳 { title, over 疊在股價上的 series, own 自己分窗的 series, bar 每根 K 棒的顏色, items 說明列要列的線, other 畫不出來的有幾個, less 有哪些是名字知道的 }
  */
 export function cleanChart(row, n, factor) {
-  const out = { title: text(row?.title, 40), over: [], own: [], bar: null, items: [], other: clamp(row?.other, 0, 999, 0), warnings: arr(row?.w).slice(0, 5).map(w => text(w, 200)) };
+  const out = { title: text(row?.title, 40), over: [], own: [], bar: null, items: [], other: clamp(row?.other, 0, 999, 0), less: arr(row?.less).filter(k => LESS.includes(k)), warnings: arr(row?.w).slice(0, 5).map(w => text(w, 200)) };
   const toPrice = values => (factor ? values.map((v, i) => (v === null || factor[i] === 1 ? v : v / factor[i])) : values);
   const plots = arr(row?.plots).slice(0, 40).map((p, i) => {
     const v = arr(p?.v), values = new Array(n).fill(null);
@@ -78,6 +74,7 @@ export function cleanChart(row, n, factor) {
     });
     if (items.length) put(m.over === true, { type: 'marks', items });
   });
+  const { over, own } = cleanObjects(row?.draw, n, factor); out.over.push(...over); out.own.push(...own);
   if (row?.bar) { const { color, colors } = paintOf(row.bar, n, 0); if (color) out.bar = colors || new Array(n).fill(color); }
   return out;
 }

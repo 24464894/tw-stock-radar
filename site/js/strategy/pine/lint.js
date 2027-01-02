@@ -84,6 +84,8 @@ function statements(src, toks) {
   return out;
 }
 
+/** 標籤、線、框這些圖形物件的函式，名稱打錯也先找出來 */
+const OBJECTS = ['label', 'line', 'linefill', 'box', 'table', 'polyline'];
 const NO_DATA = { 'request.financial': '財報', 'request.earnings': '每股盈餘', 'request.dividends': '股利', 'request.splits': '分割', 'request.economic': '總體經濟', 'request.quandl': 'Quandl', 'request.seed': '外部', 'request.footprint': '逐筆成交', 'request.currency_rate': '匯率' };
 
 /** 回傳跟 lang.js 的 compile 一樣的形狀：{ ok, errors: [{message, line, pos, len}], warnings, prog, pine }。chart：要畫在 K 線圖上的，只收 indicator() */
@@ -123,10 +125,10 @@ export function lintPine(source, { chart = false } = {}) {
   const has = name => code.some((t, i) => `${t.v}${code[i + 1]?.v === '.' ? `.${code[i + 2]?.v}` : ''}` === name && code[i - 1]?.v !== '.');
 
   // ---- 函式名稱（留給隔離區核對有沒有）和不支援的功能
-  const names = new Set();
+  const names = new Set(), own = name => code.some((t, i) => t.v === name && code[i - 1]?.v !== '.' && ['=', ',', 'in'].includes(code[i + 1]?.v));      // 有人把自己的變數也叫 line、box
   code.forEach((t, i) => {
     if (t.t !== 'id' || code[i - 1]?.v === '.') return;
-    if (['ta', 'math', 'str', 'strategy', 'request', 'color', 'input'].includes(t.v) && code[i + 1]?.v === '.' && code[i + 2]?.t === 'id') {
+    if ((['ta', 'math', 'str', 'strategy', 'request', 'color', 'input'].includes(t.v) || (OBJECTS.includes(t.v) && !own(t.v))) && code[i + 1]?.v === '.' && code[i + 2]?.t === 'id') {
       let name = `${t.v}.${code[i + 2].v}`;
       names.add(name);
       if (NO_DATA[name]) warnings.push(`${name}：網站沒有${NO_DATA[name]}資料，這裡一律會拿到空值 (na)。`);

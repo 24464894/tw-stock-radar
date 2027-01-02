@@ -142,7 +142,7 @@ export function buildStudies(x, studies, comparing, type = 'candle', live = null
       const m = buildMine(st.off ? { status: 'off', name: st.name } : live.get(st, x), st, x), tag = { key: st.key, label: m.label, mine: m.status, off: st.off, height: st.h, hasParams: m.hasParams };
       if (comparing && m.over.length) folded++;
       else if (m.over.length || !m.own) overlays.push({ ...tag, series: m.over, legend: m.overLegend, tools: !m.own });
-      if (m.own) panes.push({ ...tag, series: m.own, legend: m.ownLegend, tools: true });
+      if (m.own) panes.push({ ...tag, need: m.need, series: m.own, legend: m.ownLegend, tools: true });
       if (!comparing) paint = m.bar || paint;
       continue;
     }

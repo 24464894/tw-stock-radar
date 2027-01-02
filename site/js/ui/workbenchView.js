@@ -600,7 +600,7 @@ class Cell {
     // 分享圖上沒辦法移過去看說明：不放問號，也不寫「共幾次」
     if (this.share) for (const q of overlays) if (q.key === 'events') { q.legend = null; q.series = q.series.map(l => ({ ...l, items: l.items.filter(m => !m.unsure) })); }
     for (const q of overlays) { main.push(...q.series); if (q.legend) rows.push(i => `<div class="lg-row" data-hook="legend-${q.key}">${text(q, i)}</div>`); }
-    const panes = subs.map(q => ({ key: q.key, height: (!this.share && q.height) || auto, fixed: q.fixed, levels: q.levels, series: q.series, legend: i => text(q, i) }));
+    const panes = subs.map(q => ({ key: q.key, height: (!this.share && q.height) || Math.max(auto, Math.min(q.need || 0, Math.round(area * 0.4))), fixed: q.fixed, levels: q.levels, series: q.series, legend: i => text(q, i) }));
     // 副圖太多時，主圖至少留 45%
     const sum = panes.reduce((t, p) => t + p.height, 0), room = (area - 24) * 0.55;
     if (sum > room) panes.forEach(p => { p.height = Math.max(48, p.height * room / sum); });

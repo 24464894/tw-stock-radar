@@ -161,10 +161,10 @@
   }
   /** 程式畫的東西，換成單純的數字和文字 */
   function drawn(ctx, n) {
-    const over = Boolean((ctx.strategy?.config ?? ctx.indicator)?.overlay), row = { over, plots: [], marks: [], fills: [], bgs: [], bar: null, other: 0 }, ids = new Map();
+    const over = Boolean((ctx.strategy?.config ?? ctx.indicator)?.overlay), row = { over, plots: [], marks: [], fills: [], bgs: [], bar: null, other: 0, less: [] }, ids = new Map();
     for (const [key, p] of Object.entries(ctx.plots || {})) {
       const data = list(p?.data), o = p?.options || {}, style = String(o.style || 'line').replace(/^style_/, ''), title = short(p?.title || '', 40), on = over || Boolean(o.force_overlay);
-      if (key.startsWith('__')) { if (data.some(d => (Array.isArray(d?.value) ? d.value.length : d?.value))) row.other++; continue; }
+      if (key.startsWith('__')) { if (!OBJECTS.test(key) && data.some(d => (Array.isArray(d?.value) ? d.value.length : d?.value))) row.other++; continue; }      // 標籤、線、框、表格在 objectsOf
       if (unseen(o) && !(LINE_STYLES.includes(style) || style === 'steplinebr')) continue;      // 設成不顯示；線還要留著給 fill() 用
       const values = f => { const out = new Array(n).fill(null); for (let i = 0; i < Math.min(n, data.length); i++) out[i] = f(data[i]); return out; };
       const from = o.show_last > 0 ? n - o.show_last : 0;
@@ -188,10 +188,56 @@
         for (let i = 0; i < from; i++) v[i] = null;
         ids.set(p._plotKey ?? key, row.plots.length);
         row.plots.push({ title, style, over: on, w: num(o.linewidth) ?? 1, base: num(o.histbase) ?? 0, off: num(o.offset) ?? 0, dash: short(o.linestyle, 20), hide: unseen(o), v, ...colorsOf(data, n, d => d?.options?.color) });
-      } else if (data.length) row.other++;
+      } else if (data.length) { row.other++; if (style === 'candle' || style === 'bar') row.less.push(`plot${style}`); }
     }
     row.fills = row.fills.map(f => ({ ...f, a: ids.get(f.a) ?? -1, b: ids.get(f.b) ?? -1 })).filter(f => f.a >= 0 && f.b >= 0).slice(0, 12);
     return row;
+  }
+
+  // 標籤、線、兩線塗色、框、折線、表格 (label、line、linefill、box、polyline、table)：PineTS 全部算完才放在 __labels__ 這些名字下面。
+  // 上限跟 TradingView 一樣，外面 (indicator/objects.js) 會再檢查一次
+  const OBJECTS = /^__(labels|lines|linefills|boxes|polylines|tables)(_overlay)?__$/;
+  const WORDS = 600, CELLS = 600, POINTS = 4000;
+  const one = v => (v && typeof v === 'object' && Array.isArray(v.data) && typeof v.get === 'function' ? v.get(0) : v);
+  const val = v => num(one(v)), hue = v => { const c = one(v); return typeof c === 'string' ? c.slice(0, 40) : null; }, word = (v, n = 24) => { const t = one(v); return t === null || t === undefined || Number.isNaN(t) ? '' : short(t, n); };
+  const size = v => { const t = one(v); return typeof t === 'number' ? num(t) : word(t); };
+  /** 時間 (xloc.bar_time) → 第幾根 K 棒。還沒到的日子：日線算平日，週線、月線算隔幾週、幾個月 */
+  function barsAt(bars, tf) {
+    const t = bars.map(b => b.openTime), n = t.length, last = t[n - 1], day = 864e5, apart = n > 1 ? (last - t[0]) / (n - 1) : day;
+    return v => {
+      if (v === null) return null;
+      if (v < t[0]) return -Math.ceil((t[0] - v) / apart);
+      if (v >= last) {
+        if (tf === 'W') return n - 1 + Math.floor((v - last) / day / 7);
+        const a = new Date(last), z = new Date(Math.min(v, last + 3000 * day));
+        if (tf === 'M') return n - 1 + (z.getUTCFullYear() - a.getUTCFullYear()) * 12 + z.getUTCMonth() - a.getUTCMonth();
+        let k = n - 1; for (let q = last + day; q <= z.getTime(); q += day) if (new Date(q).getUTCDay() % 6) k++;
+        return k;
+      }
+      let a = 0, z = n - 1; while (z - a > 1) { const m = (a + z) >> 1; if (t[m] <= v) a = m; else z = m; }
+      return a;
+    };
+  }
+  function objectsOf(ctx, bars, tf) {
+    const over = Boolean(ctx.indicator?.overlay), when = barsAt(bars, tf), get = (k, most) => [`__${k}__`, `__${k}_overlay__`].flatMap(key => list(list(ctx.plots?.[key]?.data)[0]?.value)).slice(-most);
+    const on = o => over || one(o.force_overlay) === true, x = (o, v) => (word(o.xloc) === 'bt' ? when(val(v)) : val(v));
+    const ends = o => ({ x1: x(o, o.x1), y1: val(o.y1), x2: x(o, o.x2), y2: val(o.y2), ext: word(o.extend) });
+    const face = (o, q) => ({ text: word(o[q.text || 'text'], WORDS), size: size(o[q.size]), fmt: word(o.text_formatting), mono: word(o.text_font_family) === 'monospace' });
+    let points = POINTS, cells = CELLS;
+    return {
+      labels: get('labels', 500).map(o => ({ over: on(o), x: x(o, o.x), y: val(o.y), yloc: word(o.yloc), style: word(o.style, 40), color: hue(o.color), tc: hue(o.textcolor), h: word(o.textalign), tip: word(o.tooltip, 300), ...face(o, { size: 'size' }) })),
+      lines: get('lines', 500).map(o => ({ over: on(o), ...ends(o), color: hue(o.color), style: word(o.style, 40), w: val(o.width) })),
+      fills: get('linefills', 500).filter(o => o.line1 && o.line2).map(o => ({ over: on(o), a: ends(o.line1), b: ends(o.line2), color: hue(o.color) })),
+      boxes: get('boxes', 500).map(o => ({ over: on(o), l: x(o, o.left), r: x(o, o.right), top: val(o.top), bot: val(o.bottom), ext: word(o.extend), bc: hue(o.border_color), bw: val(o.border_width), style: word(o.border_style, 40), bg: hue(o.bgcolor),
+        color: hue(o.text_color), h: word(o.text_halign), v: word(o.text_valign), wrap: word(o.text_wrap) === 'auto', ...face(o, { size: 'text_size' }) })),
+      polys: get('polylines', 100).reverse().map(o => {
+        const pts = list(o.points).slice(0, points).map(p => [word(o.xloc) === 'bt' ? when(val(p.time)) : val(p.index), val(p.price)]); points -= pts.length;
+        return { over: on(o), pts, curved: one(o.curved) === true, closed: one(o.closed) === true, color: hue(o.line_color), fill: hue(o.fill_color), style: word(o.line_style, 40), w: val(o.line_width) };
+      }).reverse(),
+      tables: get('tables', 9).map(t => ({ over: on(t), pos: word(t.position), cols: val(t.columns), rows: val(t.rows), bg: hue(t.bgcolor), fc: hue(t.frame_color), fw: val(t.frame_width), bc: hue(t.border_color), bw: val(t.border_width),
+        merges: list(t.merges).slice(0, 100).map(m => [m.startCol, m.startRow, m.endCol, m.endRow]),
+        cells: list(t.cells).flatMap((row, r) => list(row).flatMap((q, c) => (!q || q._merged || cells-- <= 0 ? [] : [{ c, r, color: hue(q.text_color), bg: hue(q.bgcolor), h: word(q.text_halign), v: word(q.text_valign), w: val(q.width), tall: val(q.height), tip: word(q.tooltip, 300), ...face(q, { size: 'text_size' }) }]))) })),
+    };
   }
   const META = ['id', 'name', 'type', 'defval', 'varId', 'title', 'tooltip', 'group', 'options', 'minval', 'maxval', 'step'];
   const plain = v => (Array.isArray(v) ? v.slice(0, 60).map(plain) : ['number', 'boolean'].includes(typeof v) ? v : v === undefined || v === null ? null : short(v, 300));
@@ -200,7 +246,7 @@
     const p = chartProvider(s), pt = new Lib.PineTS(p.source, p.id, s.tf);
     pt.setMaxLoops(LOOPS);
     const ctx = await pt.run(ind), info = ctx.indicator || {};
-    return { c: s.code, n: p.bars.length, title: short(info.shorttitle || info.title, 40), ...drawn(ctx, p.bars.length), w: [...new Set(list(ctx.warnings).map(w => short(w?.message, 200)))].slice(0, 5) };
+    return { c: s.code, n: p.bars.length, title: short(info.shorttitle || info.title, 40), ...drawn(ctx, p.bars.length), draw: objectsOf(ctx, p.bars, s.tf), w: [...new Set(list(ctx.warnings).map(w => short(w?.message, 200)))].slice(0, 5) };
   }
 
   const describe = e => ({ message: short(e?.message ?? e, 500), name: short(e?.name, 40), method: short(e?.method, 60) });

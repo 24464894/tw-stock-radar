@@ -15,9 +15,11 @@
 //   profile 右側分價量：calc(from, to) => { lo, step, up, down, total, poc }
 //   compare 比較用的另一檔：values (收盤價)。主圖會強制用百分比座標
 //   hline   水平線：value, color, label, dash；fit 代表座標要包含它
+//   shapes / paths / tags / tables  Pine 指標畫的框、線、標籤、表格 (indicator/objects.js)，畫法在 objectsView.js
 //   gap     本站缺資料的日子，在兩根 K 棒中間畫虛線：items: [{ i 缺口後面那一根, text }]
 // 主圖座標 scaleMode：'linear' | 'log' | 'pct'。overlay 是畫線工具 (drawings.js)。
 import { paint, token } from './theme.js';
+import { LAYER, drawObjects, drawTables, objectSpan, tagRoom } from './objectsView.js';
 import { grab, shift, stretch, keepIn, axis, upDown } from '../priceRange.js';
 
 // 顏色和字型都在 css/theme.css
@@ -59,6 +61,7 @@ export class KChart {
     this.yZoom = 1;          // 拖曳價格軸：>1 壓扁、<1 拉高
     this.free = free;        // 主圖能不能上下拖
     this.range = null;       // 上下拖過以後固定看的價格範圍，null 是自動
+    this.tips = [];          // 滑鼠移上去要出現說明的地方：[x, y, 寬, 高, 文字]
     this.overlay = null;     // 畫線工具：接手滑鼠和觸控 (drawings.js)
     this.drawOverlay = null; // 把畫線工具的圖形畫出來 (drawingsView.js)
     this.syncTime = null;    // 其他圖的十字線停在哪一天
@@ -189,6 +192,7 @@ export class KChart {
     ctx.fillStyle = THEME.bg; ctx.fillRect(0, 0, this.w, this.h);
     ctx.font = FONT; ctx.textBaseline = 'middle';
     const [from, to] = this.visibleRange();
+    this.tips = [];
 
     for (const p of this.panes) this._drawPane(p, from, to);
     if (this.autoBtn) this.autoBtn.hidden = !this.range && this.yZoom === 1;
@@ -230,6 +234,8 @@ export class KChart {
         }
         if (s.type === 'hist' && lo !== Infinity) { const b = s.base || 0; lo = Math.min(lo, b); hi = Math.max(hi, b); }
       }
+      const far = (hi - lo) * 0.35, [a, z] = p.key === 'main' ? objectSpan(p.series, from, to, lo - far, hi + far) : objectSpan(p.series, from, to);
+      if (a <= z) { lo = Math.min(lo, a); hi = Math.max(hi, z); }
       if (lo === Infinity) { lo = 0; hi = 1; }
       if (lo === hi) { const d = Math.abs(lo) * 0.02 || 1; lo -= d; hi += d; }
       const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
@@ -241,7 +247,7 @@ export class KChart {
     let bot = bottom - volBand;
     if (p.key === 'main' && this.range && this.range.log !== (this.scaleMode === 'log')) this.range = null;      // 普通和對數座標的範圍不能互換
     if (p.key === 'main' && this.range) return this._fixed(p, from, to, { head: top, foot: bot, bottom, volBand });
-    if (p.key === 'main') [top, bot] = this._markRoom(p, from, to, lo, hi, top, bot);
+    if (p.key === 'main' || p.series.some(s => s.type === 'tags')) [top, bot] = this._markRoom(p, from, to, lo, hi, top, bot);
     if (p.key === 'main' && this.scaleMode === 'log') {
       const a = Math.log(lo), z = Math.log(hi);
       return { lo, hi, top, bot: bottom, priceBot: bot, volBand,
@@ -267,21 +273,24 @@ export class KChart {
   /** 現在看到的價格範圍，用來接著拖 */
   _grab() { const p = this.mainPane(), { sc } = p; return sc.range || grab(sc.inv, p.top, sc.bot, this.scaleMode === 'log'); }
 
-  /** K 棒上下的標記也要留位置：上面的不碰到說明文字，下面的不碰到成交量。各最多讓四分之一 */
+  /** K 棒上下的標記和標籤也要留位置：上面的不碰到說明文字，下面的不碰到成交量。各最多讓四分之一 */
   _markRoom(p, from, to, lo, hi, top0, bot0) {
     const log = this.scaleMode === 'log', f = v => (log ? Math.log(Math.max(v, 1e-6)) : v), a = f(lo), z = f(hi), most = (bot0 - top0) / 4, need = new Map();
     for (const s of p.series) {
+      if (s.type === 'tags') for (const [k, m] of s.items.entries()) {
+        const r = m.i >= from && m.i <= to + 30 && tagRoom(this, m); if (r) { need.set(`t${k}h`, [r[0], r[1], true]); need.set(`t${k}l`, [r[0], r[2], false]); }
+      }
       if (s.type !== 'marks') continue;
       for (const m of s.items) {
         if (m.i < from || m.i > to || m.at && m.at !== 'above' && m.at !== 'below') continue;
-        const key = `${m.i} ${m.below ? 'l' : 'h'}`; need.set(key, (need.get(key) || 6) + (m.label ? 24 : 12));
+        const key = `${m.i} ${m.below ? 'l' : 'h'}`; need.set(key, [this.bars[m.i][m.below ? 3 : 2], (need.get(key)?.[1] || 6) + (m.label ? 24 : 12), !m.below]);
       }
     }
     let top = top0, bot = bot0;
-    for (let n = 0; need.size && n < 3; n++) for (const [key, px] of need) {
-      const [i, side] = key.split(' '), b = this.bars[i], r = (f(b[side === 'l' ? 3 : 2]) - a) / (z - a);
+    for (let n = 0; need.size && n < 3; n++) for (const [v, px, up] of need.values()) {
+      const r = (f(v) - a) / (z - a);
       if (!(r > 0 && r < 1)) continue;             // 上下縮放到畫面外的不管
-      if (side === 'h') top = Math.min(top0 + most, Math.max(top, (top0 + px - bot * (1 - r)) / r));
+      if (up) top = Math.min(top0 + most, Math.max(top, (top0 + px - bot * (1 - r)) / r));
       else bot = Math.max(bot0 - most, Math.min(bot, (bot0 - px - top * r) / (1 - r)));
     }
     return [top, bot];
@@ -331,7 +340,7 @@ export class KChart {
     ctx.save();
     ctx.beginPath(); ctx.rect(0, p.top + 1, R, p.bottom - p.top - 1); ctx.clip();
     const bw = Math.max(1, Math.min(this.spacing * 0.7, this.spacing - 1.5));
-    const under = { bg: 0, profile: 1, band: 1, vol: 1 }, order = [...p.series].sort((a, b) => (under[a.type] ?? 2) - (under[b.type] ?? 2));
+    const under = { bg: 0, profile: 1, band: 1, vol: 1, ...LAYER }, order = [...p.series].sort((a, b) => (under[a.type] ?? 2) - (under[b.type] ?? 2));
     for (const s of order) {
       if (this._drawExtra(s, sc, from, to, bw)) continue;
       if (s.type === 'vol') {
@@ -414,6 +423,7 @@ export class KChart {
         if (pts.length === 1) { ctx.fillStyle = paint(s.color); ctx.beginPath(); ctx.arc(this.xOf(pts[0]), sc.y(s.values[pts[0]]), 2.5, 0, Math.PI * 2); ctx.fill(); }
       }
     }
+    drawTables(this, p);
     ctx.restore();
 
     // 最新價標籤
@@ -548,6 +558,7 @@ export class KChart {
   // 後來加的幾種 series。畫了就回 true。
   _drawExtra(s, sc, from, to, bw) {
     const { ctx } = this;
+    if (drawObjects(this, s, sc)) return true;
     if (s.type === 'gap') {
       ctx.strokeStyle = THEME.axisText; ctx.fillStyle = THEME.axisText; ctx.lineWidth = 1; ctx.textAlign = 'center';
       for (const { i, text } of s.items) {
@@ -679,6 +690,8 @@ export class KChart {
         }
       }
     }
+    const tip = this.hover ? this.tips.findLast(([x, y, w, h]) => this.hover.x >= x && this.hover.x <= x + w && this.hover.y >= y && this.hover.y <= y + h)?.[4] || '' : '';
+    if (this.canvas.title !== tip) this.canvas.title = tip;       // 標籤和表格自己的說明 (tooltip)，只當文字
     if (!this.hover || !this.bars.length) return;
     const { x, y } = this.hover;
     if (x > this.plotRight || y > this.h - TIME_H) return;

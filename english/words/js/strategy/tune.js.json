@@ -1,0 +1,13 @@
+{
+ "「{0}」的從、到、每次加多少都要填數字": "Fill in From, To and Step for “{0}” with numbers",
+ "「{0}」的「到」要比「從」大": "For “{0}”, To must be larger than From",
+ "「{0}」每次加多少要大於 0": "For “{0}”, Step must be more than 0",
+ "「{0}」只能用整數": "“{0}” must be a whole number",
+ "「{0}」最小是 {1}": "“{0}” can’t go below {1}",
+ "「{0}」最大是 {1}": "“{0}” can’t go above {1}",
+ "「{0}」要在 {1} 到 {2} 之間": "“{0}” must be between {1} and {2}",
+ "「{0}」有 {1} 個數字，一次最多 {2} 個。請縮小範圍，或每次加多一點": "“{0}” has {1} values and the limit is {2}. Narrow the range or use a larger step",
+ "至少要有 2 組數字才能比較": "You need at least 2 combinations to compare",
+ "這樣有 {0} 組，一次最多 {1} 組。請縮小範圍，或每次加多一點": "That makes {0} combinations and the limit is {1}. Narrow the range or use a larger step",
+ "{0} 不能用：{1}": "{0} doesn’t work: {1}"
+}

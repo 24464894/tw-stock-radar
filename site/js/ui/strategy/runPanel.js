@@ -16,6 +16,8 @@ import { rates } from '../../fx.js';
 import { testCard, testKeys } from '../../share.js';
 import { compileAny } from '../../strategy/compileAny.js';
 import { shareDialog, testPicture } from '../shareView.js';
+import { tune } from '../../strategy/tuner.js';
+import { tuneForm, drawTune } from './tuneView.js';
 
 const COLOR = { mine: 'var(--bt-mine)', bench: 'var(--bt-bench)', dd: 'var(--bt-dd)' };
 const LINES = 12, plotColor = i => `var(--plot-${i % LINES + 1})`;   // 程式畫的線，照順序用
@@ -24,8 +26,9 @@ const colored = lines => lines.map((l, i) => ({ ...l, color: plotColor(i) }));
 /**
  * controls 放設定和按鈕，out 放結果。
  * getSource() 回傳要跑的策略文字，null 代表現在不能跑。getName() 是分享圖上的策略名稱。canScreen：要不要有「選出今天符合的股票」。
+ * onUse(source, 換成什麼)：使用者在「試不同數字」選了一組，要放進策略。
  */
-export function createRunPanel(controls, out, { getEnv, getSource, getName = () => '', onSettings = () => {}, canScreen = true }) {
+export function createRunPanel(controls, out, { getEnv, getSource, getName = () => '', onSettings = () => {}, onUse = () => {}, canScreen = true }) {
   let settings = { ...DEFAULTS }, us = new Map(), trades = [], running = null, pine = false, range = {}, asked = null, asking = 0;
   controls.innerHTML = `
         <div class="st-set">
@@ -48,9 +51,11 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
         <div class="toolbar">
           <button class="btn primary" id="st-run" data-hook="run-backtest">開始回測</button>
           <button class="btn" id="st-screen" data-hook="run-screen" ${canScreen ? '' : 'hidden'}>選出今天符合的股票</button>
+          <button class="btn" id="st-tune" data-hook="open-tune" aria-controls="st-tune-box" aria-expanded="false">試不同數字</button>
           <button class="btn" id="st-stop" data-hook="run-stop" hidden>停止</button>
           <span id="st-busy" data-hook="run-busy" class="muted" role="status"></span>
-        </div>`;
+        </div>
+        <div id="st-tune-box"></div>`;
   const $ = s => controls.querySelector(s) || out.querySelector(s);
 
   /** 這檔的名稱。美股的名單第一次用到才下載 */
@@ -151,6 +156,30 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
     const card = testCard(r, { name: r.shown.name, stock: one?.name, universe: UNIVERSES[r.settings.universe] }), keys = testKeys({ uses: c.prog?.uses || [], market: one?.market, adj: Boolean(r.adj) });
     await shareDialog({ file: card.file, picture: size => testPicture(size, { card, keys, sources: env.sources }) });
   }
+  const tuner = tuneForm($('#st-tune-box'), $('#st-tune'), { getSource, start: tryMany });
+  /** 試不同數字：一組一組跑，看得到進度，隨時可以停 */
+  async function tryMany(job) {
+    const mine = Symbol(), ran = settings; let began = 0; running = mine;
+    $('#st-stop').hidden = false; $('#st-busy').textContent = '準備股價中…';
+    try {
+      const r = await tune({ ...job, settings, base: getEnv().base, onProgress: (n, all) => {
+        if (running !== mine) return;
+        began ||= performance.now();
+        const left = n > 2 ? Math.ceil((performance.now() - began) / (n - 1) * (all - n) / 1000) : 0;
+        $('#st-busy').textContent = `試到第 ${n} 組，共 ${all} 組${left > 1 ? `，大約還要 ${left} 秒` : ''}`;
+      } });
+      if (running !== mine) return;
+      const one = ran.universe === 'single';
+      drawTune(out, job, r, { title: one ? `${esc(ran.code)} ${esc(nameOf(ran.code) || '')}` : `${esc(UNIVERSES[ran.universe])}，${r.stocks.toLocaleString()} 檔`, use: onUse, credit: credit(r) });
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('#st-busy').textContent = '';
+    } catch (err) {
+      if (running !== mine) return;
+      $('#st-busy').textContent = err.message;
+    }
+    $('#st-stop').hidden = true;
+  }
+  $('#st-tune').onclick = tuner.toggle;
   $('#st-run').onclick = () => run('backtest');
   $('#st-screen').onclick = () => run('screen');
   $('#st-stop').onclick = cancelRun;
@@ -230,6 +259,8 @@ export function createRunPanel(controls, out, { getEnv, getSource, getName = () 
     /** 重新打開這一頁：可以選的時段可能變了（例如剛接上 FinMind token） */
     recheck() { asked = null; draw(); },
     setKind(v) { pine = v; draw(); },
+    /** 策略的內容改過了（語法沒有錯時才叫） */
+    changed(source) { tuner.sync(source); },
     clear() { running = null; cancelRun(); out.innerHTML = ''; $('#st-busy').textContent = ''; $('#st-stop').hidden = true; },
   };
 }

@@ -1,0 +1,6 @@
+{
+ "這段時間扣掉算指標要用的，只剩 {0} 個交易日，切成兩段太短了（一段最少 {1} 天）。請選長一點的時段，或把天數改短": "After the days needed for the indicators, only {0} trading days are left, too few to split in two (each part needs at least {1}). Choose a longer period or use shorter day counts",
+ "每一組都跑不起來": "None of the combinations could be run",
+ "Pine 是一檔一檔跑，這麼多檔一次試很多組會太久。請選「單一股票」，或股票少一點的自選清單": "Pine runs one stock at a time, so trying many combinations on this many stocks would take too long. Choose a single stock, or a watchlist with fewer stocks",
+ "Pine 是一檔一檔跑，{0} 檔一次最多試 {1} 組，現在有 {2} 組。請縮小範圍，或改選「單一股票」": "Pine runs one stock at a time. With {0|stock|stocks} you can try up to {1} combinations at once, and you have {2}. Narrow the range or choose a single stock"
+}

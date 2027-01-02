@@ -40,6 +40,7 @@
 | ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |
 | 模擬交易：自己下單 | `ui/paperView.js`（兩個分頁的外框是 `ui/paperPage.js`） | `paperBook.js`、`paper.js`。美股另外一本美元的帳，規則在 `paperUs.js`。兩本帳存在同一份文件裡（帳號裡模擬交易只能存一份），改存法時兩本都要顧到 |
 | 策略 | `ui/strategy/` | `strategy/` |
+| ↳ 試不同數字（策略頁和模擬交易共用） | `ui/strategy/tuneView.js`，樣子在 `css/strategy.css` 的「試不同數字」，格子的顏色是 `theme.css` 的 `--heat-up`、`--heat-down` 和 `--accent-tag` | `strategy/tune.js`（找出可以換的數字、預設試哪一段、上限幾組）、`strategy/tuneRun.js`（怎麼切成兩段）、`strategy/tuneResult.js`（名次、四種提醒的門檻和「先看這裡」的句子）、`strategy/tuner.js`（一組一組跑）。會員寫的 Pine 一樣只在隔離區跑。結果故意沒有分享圖：挑過的數字做成圖，容易被當成推薦 |
 | ↳ 公開策略和指標的排行 | `ui/strategy/sharedView.js`（排法的按鈕、每一種排法列哪幾欄在 `COLS`、一列長什麼樣子在 `line()`、說明文字），樣子在 `css/strategy.css` 的「排行榜」，前三名的顏色是 `theme.css` 的 `--medal-1`～`3` | `strategy/shared.js`（讀清單、記人數）、`strategy/ranks.js`（回測排行的規則和門檻，改數字改這裡）。數字在發佈前由 `ranker/rank.mjs` 算好，放在 `data/ranks.json`；會員寫的程式只在隔離的容器裡跑，不要搬到外面 |
 | ↳ 直接打開的網址 | `#/strategy/public?sort=test`（回測表現）、`?sort=used`（最多人用）、`?sort=new`（最新）、`#/indicators?sort=used`。沒寫的話，策略先看回測表現；指標有人用過就先看最多人用，都沒人用就先看最新 | `route.js` |
 | 美股 | `ui/usView.js`、`ui/usOwnView.js` | `us.js`、`usOwn.js`、`usTest.js` |

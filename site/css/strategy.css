@@ -179,3 +179,30 @@ ul.sh-desc { white-space: normal; padding-left: var(--gap-8); }
   .sim-pick { flex-wrap: wrap; } .sim-pick label { flex: 1 0 100%; }
 }
 #sim-panel { display: flex; flex-direction: column; } #sim-panel .st-when { order: -1; }      /* 這一頁先選策略和時段，再選股票和本金 */
+
+/* 試不同數字：設定 */
+.tn { margin-top: var(--gap-5); padding: var(--gap-6); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-lg); } .tn[hidden] { display: none; }
+.tn p { margin: 0 0 var(--gap-5); } .tn .toolbar { margin: 0; }
+.tn-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--gap-4) var(--gap-6); margin-bottom: var(--gap-5); }
+.tn-row label { display: flex; flex-direction: column; gap: var(--gap-1); color: var(--muted); font-size: var(--fs-3); min-width: 0; } .tn-row input:not([type=checkbox]), .tn-row select { background: var(--surface); }
+.tn-what { flex: 0 1 260px; } .tn-what select { width: 100%; }
+.tn-range { display: flex; gap: var(--gap-4); } .tn-range input { width: 84px; }
+.tn-row .check { flex-direction: row; align-items: center; padding-bottom: var(--gap-3); color: var(--text-2); } .tn-row .check[hidden] { display: none; }
+/* 結果：兩張格子圖並排 */
+.tn-parts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-4); } .tn-parts .stat { background: var(--bg-2); } .tn-parts small { display: block; color: var(--muted); font-size: var(--fs-2); }
+.tn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap-4); margin-bottom: var(--gap-5); } .tn-bar label { color: var(--muted); font-size: var(--fs-3); display: flex; align-items: center; gap: var(--gap-3); }
+.tn-show { display: flex; flex-wrap: wrap; gap: var(--gap-3); } .tn-show .chip-btn.active { color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.tn-maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-8); } .tn-maps.one { grid-template-columns: minmax(0, 1fr); }
+.tn-scroll { overflow-x: auto; } .tn-map table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+.tn-map th { color: var(--muted); font-size: var(--fs-2); font-weight: 600; text-align: center; white-space: nowrap; padding: 2px 0; } .tn-map tr > th:first-child { width: 76px; text-align: right; padding-right: var(--gap-2); overflow: hidden; text-overflow: ellipsis; } .tn-map .tn-corner { font-weight: 400; line-height: 1.4; }
+.tn-map td { padding: 0; min-width: 30px; } .tn-map td.off { background: var(--heat-none); opacity: .35; border-radius: var(--r-sm); }
+.tn-map button { position: relative; display: block; width: 100%; height: 32px; padding: 0; border: 0; border-radius: var(--r-sm); color: var(--heat-text); font-size: var(--fs-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.tn-map button.now { outline: 2px dashed var(--text); outline-offset: -2px; } .tn-map button.on, .tn-map button:hover, .tn-map button:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); } .tn-map button.top::before { content: "★"; font-size: var(--fs-1); }
+.tn-pick { margin-top: var(--gap-5); padding: var(--gap-6); background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-lg); } .tn-pick > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-3); font-size: var(--fs-6); }
+.tn-pick table { margin: var(--gap-4) 0; border-collapse: collapse; } .tn-pick th, .tn-pick td { padding: var(--gap-2) var(--gap-8) var(--gap-2) 0; text-align: right; font-variant-numeric: tabular-nums; } .tn-pick th { color: var(--muted); font-size: var(--fs-3); font-weight: 600; } .tn-pick tbody th { text-align: left; } .tn-pick p { margin: 0 0 var(--gap-4); }
+.tn-flag { color: var(--text); background: var(--accent-soft); }
+.tn-list td:last-child { text-align: left; color: var(--text-2); } .tn-list th:last-child { text-align: left; }
+@media (max-width: 760px) {
+  .tn-maps { grid-template-columns: minmax(0, 1fr); } .tn-what { flex-basis: 100%; } .tn-range { width: 100%; } .tn-range label { flex: 1; } .tn-range input { width: 100%; }
+  .tn-map tr > th:first-child { width: 58px; } .tn-row select { width: 100%; }
+}

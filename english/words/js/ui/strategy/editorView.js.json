@@ -51,5 +51,6 @@
  "到模擬交易頁，用這個策略選股票和時段": "Go to Paper trading and run this strategy on any stock and period",
  "把這個指標加到個股的 K 線圖": "Add this indicator to a stock's chart",
  "加到 K 線圖": "Add to chart",
- "指標 ·": "Indicator ·"
+ "指標 ·": "Indicator ·",
+ "已經把策略改成 {0}，還沒儲存。過去成績好不代表以後也會，先換幾段時間、幾檔股票再回測看看。": "The strategy now uses {0} and isn’t saved yet. Good past results don’t mean good future ones, so backtest it on other periods and other stocks first."
 }

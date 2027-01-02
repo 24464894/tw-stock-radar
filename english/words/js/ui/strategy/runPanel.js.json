@@ -135,5 +135,10 @@
  "用還原股價": "Adjusted prices",
  "用還原股價，其中 {0} 檔還不夠 {1} 天，算不出來。": " Using adjusted prices, {0} of them do not have {1} days yet and cannot be worked out.",
  "用還原股價。": " Using adjusted prices.",
- "檢查了 {0} 檔當天有成交的股票{1}。{2}這是條件篩選結果，不是買進建議。{3}": "Checked {0} stocks that traded that day{1}.{2} This is a filter result, not advice to buy. {3}"
+ "檢查了 {0} 檔當天有成交的股票{1}。{2}這是條件篩選結果，不是買進建議。{3}": "Checked {0} stocks that traded that day{1}.{2} This is a filter result, not advice to buy. {3}",
+ "試不同數字": "Try other numbers",
+ "準備股價中…": "Getting prices ready…",
+ "，大約還要 {0} 秒": ", about {0} seconds left",
+ "試到第 {0} 組，共 {1} 組{2}": "Trying {0} of {1}{2}",
+ "{0}，{1} 檔": "{0}, {1|stock|stocks}"
 }

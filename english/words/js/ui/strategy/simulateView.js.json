@@ -13,5 +13,6 @@
  "{0} 這是語法範例，不是推薦。{1}": "{0} This is a syntax example, not a recommendation. {1}",
  "修改": "Edit",
  "選一個策略和一段時間，看當時照著做會賺還是賠，每一筆買賣都列出來。台股、美股都可以。": "Pick a strategy and a period to see what following it would have made or lost, trade by trade. Taiwan and US stocks both work.",
- "教我怎麼用": "Show me how"
+ "教我怎麼用": "Show me how",
+ "已經把「{0}」改成 {1}，還沒儲存。過去成績好不代表以後也會，先換幾段時間、幾檔股票再回測看看。": "“{0}” now uses {1} and isn’t saved yet. Good past results don’t mean good future ones, so backtest it on other periods and other stocks first."
 }

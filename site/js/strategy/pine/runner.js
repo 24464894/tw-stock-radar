@@ -7,7 +7,8 @@ import { costJob } from './market.js';
 let box = null, turn = 0;
 export function cancel() { turn++; box?.stop(); box = null; }
 
-function fail(err, source) {
+/** 隔離區的錯誤 → 中文說明。試不同數字 (tuner.js) 也用 */
+export function fail(err, source) {
   if (!err.pine) return err;
   const { missing, error } = err.pine;
   const names = Array.isArray(missing) ? missing.filter(n => typeof n === 'string').map(n => n.slice(0, 60)) : [];

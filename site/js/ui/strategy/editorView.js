@@ -88,6 +88,11 @@ function build(root, env) {
       return null;
     },
     onSettings: s => { ed.edit({ settings: s }); drawTitle(); },
+    onUse: (source, what) => {
+      ed.edit({ source }); editor.set(source); check(); drawTitle();
+      message(`已經把策略改成 ${what}，還沒儲存。過去成績好不代表以後也會，先換幾段時間、幾檔股票再回測看看。`, 'info');
+      $('#st-msg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
   });
 
   const share = sharePanel($('#st-share'), $('#st-sharebox'), {
@@ -117,6 +122,7 @@ function build(root, env) {
     clearTimeout(deep);
     if (ed.pine && ed.checked.ok) deep = setTimeout(async () => { if (await ed.checkDeep()) showCheck(); }, 600);
     showCheck();
+    if (ed.checked.ok) panel.changed(ed.source);
     return ed.checked.ok;
   }
   function showCheck() {
@@ -269,6 +275,8 @@ function build(root, env) {
   /** 從公開策略複製過來：放進編輯器，按儲存才會存 */
   self.openCopy = (item, note = '已複製到編輯器，可以自由修改。按「儲存」就會變成你自己的策略，不會影響原作者。') => {
     if (!okToLeave()) return false;
+    const row = item.id && store.getState().list.find(s => s.id === item.id);      // 從模擬交易帶回來的：還是同一個策略，只是內容改了
+    if (row) { open(row, { row }); ed.edit({ source: item.source }); editor.set(item.source); check(); drawTitle(); message(note, 'info'); return true; }
     open({ ...item, settings: { ...ed.settings, ...item.settings } });
     message(note, 'info');
     return true;

@@ -4,6 +4,7 @@ import { esc } from '../html.js';
 import { highlight } from './editor.js';
 import { createRunPanel } from './runPanel.js';
 import { US_CODE } from '../../stockPages.js';
+import { send } from '../../strategy/handoff.js';
 
 const GROUPS = [['mine', '我的策略'], ['zh', '範例（中文寫法）'], ['pine', '範例（Pine Script）']];
 let ui = null;
@@ -32,6 +33,11 @@ function build(root, env, code) {
     getEnv: () => self.env, getName: () => chosen().name, canScreen: false,
     getSource: () => { const s = chosen(); want = key; return s.error ? null : s.source; },
     onSettings: s => { settings = s; remember(want, settings); },
+    onUse: (source, what) => {
+      const s = chosen();
+      send({ ...(s.kind === 'mine' && { id: s.key.slice(5) }), name: s.name, source, settings }, `已經把「${s.name}」改成 ${what}，還沒儲存。過去成績好不代表以後也會，先換幾段時間、幾檔股票再回測看看。`);
+      location.hash = '#/strategy';
+    },
   });
 
   function draw() {
@@ -50,6 +56,7 @@ function build(root, env, code) {
     note.classList.toggle('warn-text', Boolean(s.error));
     $('#sim-edit').hidden = s.kind !== 'mine'; $('#sim-edit').href = `#/strategy?edit=${encodeURIComponent(s.key.slice(5))}`;
     panel.setKind(s.pine);
+    if (!s.error) panel.changed(s.source);
   }
   $('#sim-s').onchange = e => { want = key = e.target.value; panel.clear(); drawChosen(); remember(want, settings); };
 

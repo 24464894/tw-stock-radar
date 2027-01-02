@@ -5,6 +5,7 @@ import { num } from '../format.js';
 import * as runner from './runner.js';
 import { isPine } from './compileAny.js';
 import * as pineRunner from './pine/runner.js';
+import { cancelTune } from './tuner.js';
 
 /** 改一個設定。k 是設定名稱，v 是輸入框裡的文字 */
 export const changeSetting = (settings, k, v) => cleanSettings({ ...settings, [k]: k === 'code' ? v.trim().toUpperCase() : v });
@@ -12,6 +13,7 @@ export const changeSetting = (settings, k, v) => cleanSettings({ ...settings, [k
 /** type: 'backtest' 回測、'screen' 選股。onProgress(第幾檔, 共幾檔) 只有 Pine 會叫 */
 // siteOnly：接了 FinMind token 也只用本站的資料，做分享圖用
 export async function runStrategy(type, { source, settings, base, siteOnly = false, onProgress }) {
+  cancelTune();
   const codes = settings.universe === 'watchlist' ? getWatchlist() ?? DEFAULT_WATCHLIST : undefined, job = { source, settings: { ...settings, codes }, base, siteOnly };
   try { return isPine(source) ? await pineRunner.run(type, { ...job, onProgress }) : await runner.run(type, job); } catch (err) {
     throw /Failed to fetch|NetworkError|Load failed/i.test(err.message) ? new Error('歷史資料下載失敗，請檢查網路再試一次') : err;
@@ -25,7 +27,7 @@ export function inTwd(r, fx) {
   const from = fx?.at(r.dates[0]), to = fx?.at(r.dates.at(-1));
   return isUsRun(r.settings) && from && to ? { ret: ((1 + r.stats.totalReturn / 100) * to / from - 1) * 100, from, to } : null;
 }
-export const cancelRun = () => { pineRunner.cancel(); runner.cancel(); };
+export const cancelRun = () => { cancelTune(); pineRunner.cancel(); runner.cancel(); };
 
 export const why = t => (Object.hasOwn(REASON, t.reason) ? REASON[t.reason] : t.reason);   // Pine 的原因是程式裡寫的文字，放進網頁要 esc()
 /** 全部交易（含還沒賣的），新的在前 */

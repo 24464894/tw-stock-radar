@@ -15,8 +15,8 @@ function stop(message) {
 
 export function cancel() { if (pending) stop('已停止'); }
 
-/** type = 'backtest' 或 'screen'。同時間只跑一個，新的會取代舊的。 */
-export function run(type, job) {
+/** type = 'backtest'、'screen'，或試不同數字的 'tune'。同時間只跑一個，新的會取代舊的。onProgress(第幾組, 共幾組) 只有 tune 會叫，每跑完一組就重新計時 */
+export function run(type, job, onProgress = () => {}) {
   cancel();
   if (!worker) {
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
@@ -27,6 +27,7 @@ export function run(type, job) {
       clearTimeout(pending.timer);
       if (m.phase === 'running') {
         pending.timer = setTimeout(() => stop('算太久了，已經停下來。請減少計算步驟或縮小股票範圍'), RUN_LIMIT);
+        if (m.at) pending.onProgress(m.at, m.of);
         return;
       }
       const p = pending; pending = null;
@@ -35,7 +36,7 @@ export function run(type, job) {
   }
   return new Promise((resolve, reject) => {
     const id = ++seq;
-    pending = { id, resolve, reject, timer: setTimeout(() => stop('歷史資料下載太久，請檢查網路再試一次'), LOAD_LIMIT) };
+    pending = { id, resolve, reject, onProgress, timer: setTimeout(() => stop('歷史資料下載太久，請檢查網路再試一次'), LOAD_LIMIT) };
     worker.postMessage({ ...job, id, type, token: getToken() });      // 背景執行緒讀不到 localStorage
   });
 }

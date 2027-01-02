@@ -1,11 +1,12 @@
 /* ETF 專區 (js/ui/etfView.js) 和財報頁上 ETF 的卡片 */
 .etf-groups .chip-btn.active { color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 700; } .etf-groups .chip-btn.active small { color: inherit; }
 .etf-groups .chip-btn:disabled { opacity: .4; cursor: not-allowed; } .etf-groups + p { margin: var(--gap-3) 0 var(--gap-5); line-height: 1.7; }
-.etf-list th:first-child, .etf-list td:first-child { width: 34px; padding-right: 0; } .etf-list input { width: 17px; height: 17px; margin: 0; vertical-align: middle; cursor: pointer; }
+.etf-list th:first-child, .etf-list td:first-child { width: 34px; padding-right: 0; } .table-wrap .etf-list.grid th:first-child { min-width: 0; } .etf-list input { width: 17px; height: 17px; margin: 0; vertical-align: middle; cursor: pointer; }
 .etf-name { display: flex; align-items: center; gap: var(--gap-3); } .etf-name span { color: var(--text-2); }
 .etf-more { text-align: center; margin: var(--gap-5) 0; }
+.etf-wait { margin-bottom: var(--gap-5); }
 .etf-cmp { margin-bottom: var(--gap-6); } .etf-cmp table.grid th, .etf-cmp table.grid td { cursor: default; white-space: normal; min-width: 128px; text-align: left; vertical-align: top; }
-.etf-cmp table.grid thead th { color: var(--text); } .etf-cmp thead a { font-weight: 700; margin-left: var(--gap-2); } .etf-cmp thead span { font-weight: 400; color: var(--text-2); } .etf-cmp thead button { margin-left: var(--gap-3); }
+.etf-cmp table.grid thead th { color: var(--text); } .etf-cmp thead a { font-weight: 700; } .etf-cmp thead span { font-weight: 400; color: var(--text-2); } .etf-cmp thead button { margin-left: var(--gap-3); }
 .etf-cmp table.grid th:first-child { position: sticky; left: 0; z-index: 2; min-width: 96px; background: var(--surface); } .etf-cmp table.grid tbody tr:hover { cursor: default; background: none; }
 .etf-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--gap-7); margin: 0; } .etf-facts div { display: flex; justify-content: space-between; gap: var(--gap-4); padding: 5px 0; border-bottom: 1px solid var(--line); } .etf-facts dt { color: var(--muted); flex: none; } .etf-facts dd { margin: 0; text-align: right; font-weight: 600; }
 .etf-how ul { margin: 0; padding-left: 1.2em; line-height: 1.8; }
@@ -13,5 +14,6 @@
   .etf-groups { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--gap-2); } .etf-groups .chip-btn { flex: none; }
   .etf-list th:nth-child(2), .etf-list td:nth-child(2) { position: sticky; left: 0; z-index: 1; background: var(--surface); } .etf-list thead th:nth-child(2) { z-index: 3; }
   .etf-list .ico { display: none; } .etf-name div { max-width: 96px; white-space: normal; line-height: 1.35; } .etf-name span { display: block; font-size: var(--fs-3); }
+  .etf-cmp table.grid th, .etf-cmp table.grid td { min-width: 118px; padding-left: var(--gap-3); padding-right: var(--gap-3); } .etf-cmp table.grid th:first-child { min-width: 84px; }
   .etf-list th, .etf-list td { padding-left: var(--gap-3); padding-right: var(--gap-3); } .etf-facts { grid-template-columns: 1fr; }
 }

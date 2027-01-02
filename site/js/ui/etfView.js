@@ -36,7 +36,7 @@ const kindName = r => `${r.kind ? KIND[r.kind] : '還沒有官方分類'}${r.act
 /** 一檔 ETF 的全部資料：[標題, 內容]。並排比較和財報頁的卡片共用 */
 const FACTS = [
   ['分類', r => esc(kindName(r))], ['追蹤的指數', r => (r.index ? zh(r.index) : r.active ? '沒有，由經理人挑' : no)],
-  ['收盤', r => `${COL.close[1](r)} ${sign(r.chg_pct)}`], ['5 日・20 日・60 日', r => `${sign(r.chg5, 1)}・${sign(r.chg20, 1)}・${sign(r.chg60, 1)}`],
+  ['收盤', r => `${COL.close[1](r)} ${sign(r.chg_pct)}`], ['5 日・20 日・60 日', r => [r.chg5, r.chg20, r.chg60].map(v => sign(v, 1)).join('・<wbr>')],
   ['淨值', COL.nav[1]], ['折溢價', prem], ['規模', r => `${yi(r.size)}${r.size_date ? ` <small class="muted">${md(r.size_date)}</small>` : ''}`],
   ['一年費用', r => num(r.fee, 2, '%')], ['一個月全部費用', r => (has(r.fee_all) ? `${fmt(r.fee_all, 3)}% <small class="muted">${esc(ym(r.fee_month))}</small>` : no)],
   ['配息規定', COL.often[1]], ['最近一次配息', r => (has(r.paid) ? `${fmt(r.paid, 3)} <small class="muted">${md(r.paid_date)} 除息</small>` : no)], ['下次除息', COL.next_date[1]],
@@ -70,7 +70,7 @@ export async function renderEtf(root, { ask, snapshot, loadEtf, events, watchCod
   st.codes = [...new Set(ask.codes)].filter(c => known.has(c)).slice(0, MAX);
   const fresh = s ? `淨值到 ${md(s.nav) || '—'}${s.older ? `（有 ${s.older} 檔比較早）` : ''}${s.size ? `，規模是 ${md(s.size)} 的` : ''}${s.fee ? `，費用是 ${ym(s.fee)}的` : ''}。` : '';
   root.innerHTML = `<div class="wrap"><div class="page-head"><div><h2>ETF 專區</h2><p>${esc(snapshot.date)} 盤後，${rows.length} 檔台灣掛牌的 ETF。${fresh}</p></div></div>
-    ${doc ? '' : '<div class="note" data-hook="etf-waiting">官方分類、淨值、規模和費用還沒抓到，下一次每晚更新後就會有。現在先照代號分。</div>'}
+    ${doc ? '' : '<div class="note etf-wait" data-hook="etf-waiting">官方分類、淨值、規模和費用還沒抓到，下一次每晚更新後就會有。現在先照代號分。</div>'}
     <div class="chips etf-groups" role="group" aria-label="分類">${GROUPS.map(g => `<button type="button" class="chip-btn" data-hook="etf-group-${g.id}" data-group="${g.id}" data-n="${n[g.id]}" ${n[g.id] ? '' : 'disabled'}>${g.name}<small>${n[g.id]}</small></button>`).join('')}</div>
     <p class="muted small" data-hook="etf-note" hidden></p>
     <div data-box="cmp"></div>

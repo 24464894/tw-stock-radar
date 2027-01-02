@@ -10,6 +10,8 @@ import { isPriceType, buildPrice, cleanPriceOpts } from './priceCharts.js';
 import { adjust, events, ownSource, finSource } from './adjust.js';
 import { isMine, cleanInputs, NEW, MAX_MINE } from './indicator/key.js';
 import { buildMine } from './indicator/build.js';
+import { NEEDS_DAYS } from './drawings.js';
+import * as book from './drawingsBook.js';
 
 const STORE = 'tw-stock-radar.workbench';
 export const TF = [['D', '日'], ['W', '週'], ['M', '月']];
@@ -125,7 +127,7 @@ const PRICE_GROUPS = ['趨勢', '動能', '波動'];
 /** 這種線圖能不能用這個指標 */
 export const canStudy = (type, key) => !isPriceType(type) || (!isMine(key) && ['renko', 'break'].includes(type) && PRICE_GROUPS.includes(STUDY[key].group));
 /** 這種線圖能不能用這個畫線工具、能不能比較 */
-export const canDraw = (type, tool) => !(isPriceType(type) && tool === 'avwap');
+export const canDraw = (type, tool) => !(isPriceType(type) && NEEDS_DAYS.includes(tool));
 export const canCompare = type => !isPriceType(type);
 
 /**
@@ -318,6 +320,6 @@ export class Desk {
   }
 
   // ---------- 畫線 ----------
-  shapes(code) { return userdata.get('drawings', code)?.shapes; }
-  saveShapes(code, shapes) { userdata.set('drawings', code, shapes.length ? { v: 1, shapes } : null); }
+  shapes(code) { return book.read(code); }
+  saveShapes(code, shapes) { book.write(code, shapes); }
 }

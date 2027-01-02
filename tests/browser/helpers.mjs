@@ -103,3 +103,10 @@ export async function dragChart(page, canvas, [x, y], [dx, dy]) {
   for (let i = 1; i <= 8; i++) await page.mouse.move(px + dx * i / 8, py + dy * i / 8);
   await page.mouse.up();
 }
+/** 拿起一個畫線工具：在工具列上就直接按，不在就從「全部畫線工具」選。at 是工具列在哪裡（美股頁另外有一排） */
+export async function pickTool(page, tool, at = page) {
+  const b = hook(at, `tool-${tool}`);
+  if (await b.count()) { await b.click(); return; }
+  await hook(at, 'draw-all').click();
+  await hook(page, `pick-${tool}`).click();
+}

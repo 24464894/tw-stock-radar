@@ -6,7 +6,7 @@
 
 第一版 (v1)：只用政府資料開放平臺上的**免費盤後資料**，做出
 
-- **線圖工作台**：日 / 週 / 月線、17 種線圖類型（含磚形圖、新價線、卡吉圖、圈叉圖）、30 種指標（多數可調參數）、14 種會自動存檔的畫線工具、跟其他股票或大盤比較、對數 / 百分比座標、1 到 4 張圖、歷史回放、版面存檔、匯出 PNG / CSV
+- **線圖工作台**：日 / 週 / 月線、17 種線圖類型（含磚形圖、新價線、卡吉圖、圈叉圖）、30 種指標（多數可調參數）、30 種會自動存檔的畫線工具（美股線圖也能畫）、跟其他股票或大盤比較、對數 / 百分比座標、1 到 4 張圖、歷史回放、版面存檔、匯出 PNG / CSV
 - **自己寫指標**：用 Pine Script 寫或貼上，直接畫在個股 K 線圖上，參數可調、存進帳號、可以公開
 - **籌碼雷達**：集保大戶持股（上市、上櫃）、價資四象限、券資比、借券賣出、上櫃法人、產業資金移動、上櫃熱門股券商進出、個股籌碼健檢
 - **盤後重點**：每個交易日自動產生一頁，大盤一段話、三件跟平常最不一樣的事、不尋常的股票、籌碼異常、資金往哪些產業移動、接下來一週的日期，和一段可以直接複製的短影片文字；可以往回看每一天
@@ -337,7 +337,7 @@ site/               網站（直接發佈這個資料夾）
   css/theme.css     全部的顏色、字級、間距、圓角；其他 css 只用變數
   js/               功能：計算、存檔、連線，不碰網頁
                     route.js（網址）、data.js（讀資料）、overview.js、recap.js、market.js、chips.js、fundamentals.js、screener.js、fields.js、
-                    workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、indicators.js、ta.js、chart.js（個股資料）、
+                    workbench.js（線圖工作台的狀態）、studies.js（指標清單）、drawings.js（畫線）、drawGeo.js（後來加的工具長什麼樣子）、drawingsBook.js（畫線存檔）、indicators.js、ta.js、chart.js（個股資料）、
                     featureMap.js（功能連動表）、stockPages.js（看一檔股票的頁面）、alerts.js、alertMail.js、paper.js（撮合）、paperBook.js（帳本）、holdings.js（我的持股的計算）、holdingsBook.js（持股的存檔和查歷史）、holdingsUs.js / usDividends.js / fx.js（美股的拆股、股利、匯率）、watchlist.js、search.js、
                     longHistory.js（多年歷史，瀏覽器用使用者的 token 直接查 FinMind）、finmindToken.js（token 放哪裡）、userdata.js（畫線 / 版面 / 警示存檔）、store.js（自選與條件）、
                     config.js（Supabase 設定）、account.js（登入）、admin.js（會員管理）、colors.js（顏色名稱）、format.js（數字格式、CSV）

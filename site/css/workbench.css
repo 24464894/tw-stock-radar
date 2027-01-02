@@ -19,6 +19,18 @@
 .draw-rail button:hover { color: var(--text); background: var(--surface-2); }
 .draw-rail button.on { color: var(--accent); background: var(--accent-soft); }
 .draw-rail hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: var(--gap-1) 0; flex: none; }
+/* 美股的線圖：工具列橫著放在圖上面 */
+.draw-rail.flat { width: auto; flex-direction: row; flex-wrap: wrap; overflow: visible; border: 1px solid var(--line); border-radius: var(--r-md); padding: 2px var(--gap-1); margin-top: var(--gap-5); }
+.draw-rail.flat button { width: 32px; } .draw-rail.flat hr { width: 1px; height: 20px; border: 0; background: var(--line-2); margin: auto var(--gap-1); }
+.draw-rail.flat + .us-canvas { margin-top: var(--gap-2); }
+/* 全部畫線工具 */
+.pop.draw-pop { width: 660px; } .draw-menu { columns: 3; column-gap: var(--gap-4); max-height: min(78vh, 640px); margin: 0; } .draw-menu section { break-inside: avoid; }
+.draw-menu button { width: 100%; display: flex; align-items: center; gap: var(--gap-3); text-align: left; border: 0; background: none; color: var(--text); border-radius: var(--r-md); padding: 5px var(--gap-2); }
+.draw-menu button:hover { background: var(--surface-3); } .draw-menu button:disabled { opacity: .4; cursor: not-allowed; }
+.draw-menu button.on b, .draw-menu button.on svg { color: var(--accent); } .draw-menu svg { flex: none; color: var(--muted); }
+.draw-menu span { flex: 1; min-width: 0; } .draw-menu b { display: block; font-weight: 600; } .draw-menu small { display: block; color: var(--dim); line-height: 1.3; }
+.draw-menu kbd { font: 600 var(--fs-1) var(--font-code-sm); color: var(--dim); white-space: nowrap; }
+@media (max-width: 760px) { .draw-menu { columns: 2; } .draw-menu button { padding: 8px var(--gap-1); } .draw-menu small, .draw-menu kbd { display: none; } }
 
 /* 線圖下方：看多久、歷史從哪裡來 */
 .chart-foot { display: flex; align-items: center; gap: var(--gap-2) var(--gap-5); padding: var(--gap-1) var(--gap-4); border-top: 1px solid var(--line); background: var(--bg-2); }
@@ -69,7 +81,7 @@
 .shape-bar button:hover { background: var(--surface-3); }
 .shape-bar .sw { width: 18px; height: 18px; padding: 0; margin: 0 2px; flex: none; border-radius: 50%; background: var(--c); border: 2px solid transparent; background-clip: padding-box; }
 .shape-bar .sw.on { border-color: var(--text); }
-.shape-bar .up { color: var(--up); }
+.shape-bar .up { color: var(--up); } .shape-bar b { padding: 0 var(--gap-3) 0 var(--gap-2); white-space: nowrap; font-size: var(--fs-3); color: var(--muted); }
 .replay-bar { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: var(--gap-2); background: var(--float-2); border: 1px solid var(--accent-40); border-radius: var(--radius); padding: var(--gap-2) var(--gap-5); max-width: calc(100% - 16px); }
 .replay-bar b { color: var(--accent); }
 .replay-bar button { border: 1px solid var(--line-2); background: var(--bg-2); border-radius: var(--r-btn-sm); min-width: 30px; padding: 3px var(--gap-3); }

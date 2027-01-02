@@ -5,8 +5,13 @@ import { term } from '../i18n.js';
 import { esc, cls, legendHtml } from './html.js';
 import { logo } from './logo.js';
 import { KChart } from './kchart.js';
+import { Drawings } from '../drawings.js';
+import * as book from '../drawingsBook.js';
+import { renderDrawings } from './drawingsView.js';
+import { DrawRail, shapeBar, showHint } from './drawRail.js';
 import { onChange as onStore } from '../store.js';
-import { popover } from './widgets.js';
+import { onChange as onDocs } from '../userdata.js';
+import { popover, askText, toast } from './widgets.js';
 import { starButton, alertButton, stockLinks } from './stockNav.js';
 import { renderOwn } from './usOwnView.js';
 import { ownData, finmindOwn, toDoc, PROVIDERS } from '../usOwn.js';
@@ -22,7 +27,13 @@ let chart = null, live = null, repaint = null, list = null, mine = () => [], red
 onStore(() => { if (st.watch) redraw?.(); });      // 加入或移除自選時，「只看自選」的清單馬上跟著變
 const dropChart = () => { chart?.destroy(); chart = null; live?.close(); live = null; repaint = null; };
 onMine(() => repaint?.());         // 帳號裡的指標讀進來了
-export const destroyUs = () => { dropChart(); redraw = null; };
+let lines = null;                  // 這一檔的畫線：{ draw, rail, el }。換來源、換週期時線圖會重做，畫線留著
+onDocs(kind => { if (kind === 'drawings' && lines && !lines.saving) { lines.draw.load(book.read(lines.code)); lines.show(); } });
+document.addEventListener('keydown', e => {
+  if (!lines?.el.offsetParent || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+  if (lines.rail.key(e)) e.preventDefault();
+});
+export const destroyUs = () => { dropChart(); redraw = null; lines = null; };
 
 // 30 分 K 的時間軸：每天標一次日期，其他標時間
 class UsChart extends KChart {
@@ -55,7 +66,7 @@ class UsChart extends KChart {
 const money = v => (v >= 1e8 ? `${(v / 1e8).toFixed(1)} 億` : `${Math.round(v / 1e4).toLocaleString()} 萬`);
 
 /** watch()：自選裡的美股 */
-export async function renderUs(root, { code, daily, m30, byCode, watch }) {
+export async function renderUs(root, { code, daily, m30, byCode, watch, onAlert }) {
   destroyUs(); mine = watch;
   const tk = root.token = {}, alive = () => root.token === tk;
   document.title = '美股（試用）· 尋牛 TradeNiu';
@@ -85,6 +96,7 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
         <header class="row"><div class="with-logo">${logo(now.code, now.name, 'lg')}<div><h3>${esc(now.code)} <small class="muted">${esc(now.name)}</small></h3>
           <div class="q-price ${cls(now.diff)}" data-hook="us-price" data-code="${esc(now.code)}">${fmt(now.close)}<small>${has(now.diff) ? `${now.diff > 0 ? '+' : ''}${fmt(now.diff)}　${pct(now.chg)}` : ''}</small></div></div></div>
           <div class="us-tools">${starButton(byCode, now.code)}${alertButton(now.code)}${stockLinks(now.code, 'us')}<div class="seg" data-hook="us-src"></div><div class="seg" data-hook="us-tfs"></div><button type="button" class="tb" data-a="studies" data-hook="us-studies" hidden><b>＋</b> 指標</button></div></header>
+        <div class="draw-rail flat" data-hook="us-rail" role="toolbar" aria-label="畫線工具"></div>
         <div class="us-canvas" data-hook="us-canvas"></div>
         <div class="us-spans seg" data-hook="us-spans" hidden>${SPANS.map(([k, t, n]) => `<button type="button" data-span="${n}" data-hook="us-span-${k}">${t}</button>`).join('')}</div>
         <p class="muted small" data-hook="us-tip"></p>
@@ -95,6 +107,7 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
     </div>
     <div data-hook="us-own-box"></div>
     <p class="muted small" data-hook="us-credit">${CREDIT}<a href="${TERMS}" target="_blank" rel="noopener">${CREDIT_LINK}</a>.</p></div>`;
+  lines = drawLines(root, now.code, onAlert);
   drawList(root, now.code); redraw = () => drawList(root, now.code);
   const form = root.querySelector('form');
   form.onsubmit = e => e.preventDefault();
@@ -131,6 +144,25 @@ export async function renderUs(root, { code, daily, m30, byCode, watch }) {
   };
   root.onkeydown = e => { if (e.key === 'Enter' && e.target.dataset?.us) location.hash = `#/us/${encodeURIComponent(e.target.dataset.us)}`; };
   await load();
+}
+
+/** 畫線：跟台股線圖同一套工具，存在同一個地方 */
+function drawLines(root, code, onAlert) {
+  const el = root.querySelector('[data-hook="us-canvas"]'), me = { code, el, saving: false, show() { el.dataset.shapes = me.draw.shapes.length; chart?.draw(); } };
+  me.draw = new Drawings({
+    onChange: shapes => { try { me.saving = true; book.write(code, shapes); } catch (err) { toast(err.message, true); } finally { me.saving = false; } me.show(); },
+    onSelect: s => shapeBar(el, me.draw, s, { redraw: me.show, alert: price => onAlert(code, Math.round(price * 100) / 100) }), askText,
+    onStep: () => me.rail.sync(), onDone: msg => { if (msg) toast(msg, true); me.rail.sync(); me.show(); },
+  });
+  me.rail = new DrawRail(root.querySelector('[data-hook="us-rail"]'), { draws: () => [me.draw], active: () => me.draw, name: () => code, hint: text => showHint(el, text), redraw: me.show });
+  me.draw.load(book.read(code)); me.rail.sync(); me.show();
+  return me;
+}
+/** 線圖重做以後，把畫線接上去。since 是這張圖從哪天開始 */
+function attachLines(since) {
+  const { draw } = lines; draw.since = since.slice(0, 10); draw.draft = null;
+  chart.overlay = draw; chart.drawOverlay = c => renderDrawings(draw, c);
+  draw.select(null); lines.rail.sync();
 }
 
 function drawList(root, code) {
@@ -181,6 +213,7 @@ async function drawChart(root, at) {
   dropChart();
   box.dataset.tf = used; box.dataset.n = bars.length; box.dataset.src = 'iex'; box.dataset.marks = marks.length;
   chart = new UsChart(box, { free: true });
+  attachLines(bars[0]?.[0] || '');
   chart.marks = new Map(marks.map(m => [bars.findIndex(b => b[0].startsWith(m.day)), m]));
   const up = paint('var(--up)/.5'), down = paint('var(--down)/.5');
   const legend = i => { const b = bars[i]; return b ? `<div class="lg-ohlc"><span class="date">${esc(b[0])}</span><span><em>開</em>${fmt(b[1])}</span><span><em>高</em>${fmt(b[2])}</span><span><em>低</em>${fmt(b[3])}</span><span class="${cls(b[4] - b[1])}"><em>收</em>${fmt(b[4])}</span><span><em>IEX 量</em>${b[5].toLocaleString()} 股</span></div>` : ''; };
@@ -194,7 +227,7 @@ function drawOwn(box, own, name) {
   const x = makeContext(toDoc(own, name), st.ownTf);
   dropChart();
   box.dataset.tf = st.ownTf; box.dataset.n = x.bars.length; box.dataset.src = own.kind; box.dataset.marks = 0;
-  chart = new UsChart(box, { free: true }); chart.own = true;
+  chart = new UsChart(box, { free: true }); chart.own = true; attachLines(x.day[0]?.[0] || '');
   live = new Live(() => repaint?.()); repaint = () => { if (live) paintOwn(box, x, true); };
   paintOwn(box, x);
   chart.showLast(spanBars(x.times, 12));

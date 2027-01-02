@@ -5,7 +5,7 @@ import { STUDIES, STUDY, cleanParams } from '../studies.js';
 import { isMine, NEW } from '../indicator/key.js';
 import { mine, saved, onMine, onDraft, drafting } from '../indicator/list.js';
 import { Live } from '../indicator/live.js';
-import { Drawings, TOOLS, HINT, COLORS } from '../drawings.js';
+import { Drawings } from '../drawings.js';
 import * as userdata from '../userdata.js';
 import * as longHistory from '../longHistory.js';
 import { PAL, UP, DOWN, TEXT, ALERT } from '../colors.js';
@@ -13,19 +13,12 @@ import { fmt } from '../format.js';
 import { esc, cls, legendHtml } from './html.js';
 import { KChart } from './kchart.js';
 import { renderDrawings } from './drawingsView.js';
+import { DrawRail, shapeBar, showHint } from './drawRail.js';
 import { popover, closePopover, dialog, askText, toast, download, downloadCSV } from './widgets.js';
 import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
 import { mineMenu, inputsDialog, IndicatorDock } from './indicatorView.js';
 import { chartKeys, chartFile, sameView } from '../share.js';
 import { shareDialog, chartPicture } from './shareView.js';
-
-const ICON = {
-  cursor: 'M4 2l10 8-5 .6L12 16l-2 1-3-5.4L4 15z', trend: 'M3 15L15 3M3 15h.01M15 3h.01', ray: 'M3 15L16 4M3 15h.01M9 10h.01', extend: 'M1 17L17 1M6 12h.01M12 6h.01', arrow: 'M3 15L15 3M8 3h7v7',
-  hline: 'M1 9h16M9 9h.01', vline: 'M9 1v16M9 9h.01', channel: 'M2 12L13 2M5 16L16 6', fib: 'M2 3h14M2 7h14M2 11h14M2 15h14M4 15L14 3', rect: 'M3 4h12v10H3z',
-  range: 'M9 2v14M5 6l4-4 4 4M5 12l4 4 4-4', rr: 'M3 3h12v6H3zM3 9h12v6H3zM6 6h4', avwap: 'M3 5v8M2 13c4 0 5-5 14-6M3 5h.01', brush: 'M2 14c3-1 2-6 5-6s1 5 4 4 2-7 5-8', text: 'M4 4h10M9 4v11',
-  magnet: 'M4 3v6a5 5 0 0010 0V3M4 3h3v6a2 2 0 004 0V3h3M4 6h3M11 6h3', eye: 'M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM9 7a2 2 0 100 4 2 2 0 000-4z', undo: 'M6 4L2 8l4 4M2 8h9a4 4 0 010 8H8', redo: 'M12 4l4 4-4 4M16 8H7a4 4 0 000 8h3', trash: 'M3 5h12M7 5V3h4v2M5 5l1 11h6l1-11',
-};
-const icon = k => `<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="${ICON[k]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 export class Workbench {
   /**
@@ -40,8 +33,7 @@ export class Workbench {
     this.toolbar.addEventListener('change', e => this.onToolbar(e));
     document.addEventListener('keydown', e => {
       if (!this.area.offsetParent || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
-      const d = this.cells[this.active]?.draw;
-      if (d?.key(e)) { e.preventDefault(); this.syncRail(); this.cells[this.active].chart.draw(); }
+      if (this.cell() && this.tools.key(e)) e.preventDefault();
     });
     this.writer = new IndicatorDock(this.dock, {
       added: (key, name) => { const msg = this.desk.addMine(key, name); this.refresh(); return msg; },
@@ -74,8 +66,9 @@ export class Workbench {
     if (i === this.active) return;
     const tool = this.cell()?.draw.tool;
     this.cell()?.draw.setTool('cursor');
-    this.desk.active = i; this.markActive(); this.syncToolbar(); this.syncRail(); this.syncFoot();
+    this.desk.active = i; this.markActive();
     if (tool && tool !== 'cursor') this.cell().draw.setTool(tool);
+    this.syncToolbar(); this.syncRail(); this.syncFoot();
     const c = this.cell();
     if (notify && c.doc) this.ctx.onActive(c.code, c.doc);
   }
@@ -429,34 +422,12 @@ export class Workbench {
     if (redraw) this.render(); else this.syncToolbar();
   }
 
-  // ---------- 左側畫線工具 ----------
+  // ---------- 左側畫線工具 (drawRail.js) ----------
   buildRail() {
-    const btn = (attr, k, t) => `<button ${attr} title="${t}" aria-label="${t}">${icon(k)}</button>`;
-    this.rail.innerHTML = `${TOOLS.map(([k, t]) => btn(`data-hook="tool-${k}" data-tool="${k}"`, k, t)).join('')}<hr>
-      ${btn('data-hook="draw-magnet" data-d="magnet"', 'magnet', '磁鐵：自動靠近開高低收')}${btn('data-hook="draw-hide" data-d="hide"', 'eye', '隱藏 / 顯示全部圖形')}${btn('data-hook="draw-undo" data-d="undo"', 'undo', '復原 (Ctrl+Z)')}${btn('data-hook="draw-redo" data-d="redo"', 'redo', '重做 (Ctrl+Y)')}${btn('data-hook="draw-clear" data-d="clear"', 'trash', '清除這檔的全部圖形')}`;
-    this.rail.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      const d = this.cell().draw;
-      if (b.dataset.tool) {
-        const t = d.tool === b.dataset.tool ? 'cursor' : b.dataset.tool;
-        if (t !== 'cursor') this.cells.forEach(c => { c.draw.hidden = false; });
-        d.setTool(t);
-      }
-      if (b.dataset.d === 'magnet') { const m = !d.magnet; this.cells.forEach(c => { c.draw.magnet = m; }); }
-      if (b.dataset.d === 'hide') { const h = !d.hidden; this.cells.forEach(c => { c.draw.hidden = h; }); }
-      if (b.dataset.d === 'undo') d.undo();
-      if (b.dataset.d === 'redo') d.redo();
-      if (b.dataset.d === 'clear' && d.shapes.length && confirm(`清除 ${this.cell().code} 的 ${d.shapes.length} 個圖形？（鎖定的會留著，可以按復原救回來）`)) d.clear();
-      this.syncRail(); this.cells.forEach(c => c.chart?.draw());
-    });
+    this.tools = new DrawRail(this.rail, { draws: () => this.cells.map(c => c.draw), active: () => this.cell()?.draw, can: t => canDraw(this.s.type, t), name: () => this.cell().code,
+      hint: text => this.cells.forEach(c => showHint(c.el, c === this.cell() ? text : '')), redraw: () => this.cells.forEach(c => c.chart?.draw()) });
   }
-  syncRail() {
-    const c = this.cell(); if (!c) return;
-    this.rail.querySelectorAll('[data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === c.draw.tool); b.disabled = !canDraw(this.s.type, b.dataset.tool); });
-    this.rail.querySelector('[data-d=magnet]').classList.toggle('on', c.draw.magnet);
-    this.rail.querySelector('[data-d=hide]').classList.toggle('on', c.draw.hidden);
-    c.showHint(HINT[c.draw.tool]);
-  }
+  syncRail() { if (this.cell()) this.tools.sync(); }
   hover(from, time) { for (const c of this.cells) if (c !== from && c.chart) { c.chart.syncTime = time; c.chart.draw(); } }
 }
 
@@ -478,7 +449,8 @@ class Cell {
     this.chart = new KChart(this.box, { ratio, free: !share, onHover: (_, t) => wb.hover(this, t), onView: from => { this.el.dataset.from = this.x?.times[from] ?? ''; }, onPaneResize: (key, h) => wb.desk.setStudyHeight(key, h) });
     this.draw = new Drawings({
       onChange: shapes => { try { this.saving = true; wb.desk.saveShapes(this.code, shapes); } catch (err) { toast(err.message, true); } finally { this.saving = false; } this.mark(); },
-      onSelect: s => this.shapeBar(s), askText,
+      onSelect: s => shapeBar(this.el, this.draw, s, { redraw: () => this.chart.draw(), alert: price => wb.ctx.onAlert(this.code, toTick(price)) }), askText,
+      onStep: () => wb.syncRail(),
       onDone: msg => { if (msg) toast(msg, true); wb.syncRail(); this.chart.draw(); },
     });
     this.chart.overlay = this.draw; this.chart.drawOverlay = chart => renderDrawings(this.draw, chart);
@@ -571,18 +543,13 @@ class Cell {
     this.el.querySelector('.chart-note')?.remove();
     if (html) { const d = document.createElement('div'); d.className = 'chart-note'; d.innerHTML = html; this.el.appendChild(d); }
   }
-  showHint(text) {
-    let h = this.el.querySelector('.draw-hint');
-    if (!text) { h?.remove(); return; }
-    if (!h) { h = document.createElement('div'); h.className = 'draw-hint'; this.el.appendChild(h); }
-    h.textContent = `${text}　Esc 取消`;
-  }
 
   render({ keepView = false } = {}) {
     if (!this.doc) return;
     const { wb } = this, { s, replay, upto } = wb.desk, from = { on: s.adj, fin: this.fin, refs: wb.ctx.refs() }, { doc, adj, marks } = prices(this.doc, { ...from, upto }), multi = wb.cells.length > 1;
     this.shown = doc; this.adj = adj; this.draw.basis = adj && { factorAt: adj.factorAt, from: adj.stop ? adj.start : '' };
     const raw = this.raw = makeContext(doc, this.tf, upto, marks), m = raw.bars.length;
+    this.draw.since = raw.day[0]?.[0] ?? null; this.draw.upto = upto;
     if (!m) { this.x = raw; this.chart.setData([], []); this.note('<b>這段期間沒有資料</b>'); return; }
     const type = TYPES.find(t => t[0] === s.type), x = this.x = chartContext(raw, s.type, s.price, upto ? makeContext(prices(this.doc, from).doc, this.tf).bars : raw.bars);
     const n = x.bars.length;
@@ -648,21 +615,5 @@ const note = `${priceNote(s.type, s.price[s.type], x.box)}，只看收盤價${ov
     const s = this.wb.s;
     Object.assign(this.el.dataset, { code: this.code || '', tf: this.tf, bars: this.x?.bars.length ?? 0, last: this.raw?.times.at(-1) ?? '', gaps: this.gapDays || '', type: s.type, scale: this.chart.scaleMode, adj: this.adj ? this.adj.start : '', events: this.raw?.events.filter(e => e.ref !== null).length ?? 0,
       studies: s.studies.map(q => q.key).join(' '), compare: s.compare.join(' '), mine: this.wb.studies.filter(q => isMine(q.key)).map(q => (q.off ? 'off' : this.live.state(q.key)?.status ?? 'none')).join(' '), shapes: this.draw.shapes.length });
-  }
-
-  // 選到圖形時的小工具列
-  shapeBar(s) {
-    this.el.querySelector('.shape-bar')?.remove();
-    if (!s) return;
-    const bar = document.createElement('div'); bar.className = 'shape-bar'; bar.dataset.hook = 'shape-bar';
-    bar.innerHTML = `${COLORS.map(c => `<button class="sw ${c === s.c ? 'on' : ''}" data-c="${c}" style="--c:${c}" aria-label="顏色"></button>`).join('')}
-      <button data-w>粗細 ${s.w}</button>${s.t === 'text' ? '<button data-a="text">改文字</button>' : ''}<button data-a="dup" data-hook="shape-dup">複製</button><button data-a="lock" data-hook="shape-lock">${s.lock ? '解除鎖定' : '鎖定'}</button>${s.lock ? '' : '<button data-hook="shape-delete" data-a="del" class="up">刪除</button>'}`;
-    bar.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      const d = this.draw;
-      if (b.dataset.c) { d.color = b.dataset.c; d.update(s.id, { c: b.dataset.c }); } else if ('w' in b.dataset) { d.width = s.w % 3 + 1; d.update(s.id, { w: d.width }); } else if (b.dataset.a === 'dup') d.duplicate(); else if (b.dataset.a === 'lock') d.update(s.id, { lock: !s.lock }); else if (b.dataset.a === 'text') d.editText(); else d.remove(s.id);
-      this.chart.draw();
-    });
-    this.el.appendChild(bar);
   }
 }

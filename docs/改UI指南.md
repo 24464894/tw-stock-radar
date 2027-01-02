@@ -20,7 +20,8 @@
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
 | ↳ 影片小卡 | `ui/cardsView.js`（怎麼畫）、`css/recap.css` | `cards.js`（做哪幾張、放什麼、用到哪些資料、留多少空位給 Shorts 的按鈕）、`zip.js`（一次存好幾張） |
-| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`priceRange.js`（上下拖過以後的價格範圍）、`adjust.js`（還原股價） |
+| 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js` | `workbench.js`、`studies.js`（指標）、`priceCharts.js`（磚形圖、圈叉圖等）、`priceRange.js`（上下拖過以後的價格範圍）、`adjust.js`（還原股價） |
+| ↳ 畫線工具（台股線圖左邊、美股線圖上面，共用） | `ui/drawRail.js`（工具列、圖示、全部工具的選單、選起來的小工具列；一直放在工具列上的是 `QUICK`）、`ui/drawingsView.js`（怎麼畫） | `drawings.js`（有哪些工具、分組、說明、快速鍵、操作）、`drawGeo.js`（後來加的工具長什麼樣子）、`drawingsBook.js`（存檔） |
 | 自己寫的指標（線圖旁的編輯器、指標選單的「自己寫的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）、`objects.js`（標籤、線、框、表格，畫法在 `ui/objectsView.js`）。存在策略清單裡，內容是 `indicator()` |
 | ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
 | 個股頁的下單面板和線圖下面的表（跟「自己下單」同一本帳） | `ui/tradeView.js` | `paperBook.js` |
@@ -147,7 +148,7 @@ python -m fetcher.logos.make 候選資料夾
 4. **`esc()`**：別人寫的文字（策略名稱、指標算出來的標記和線的名稱、會員名稱、公告標題）放進網頁前一定要包 `esc()`，不然別人可以在你的網站上執行程式。
 5. **`Data provided by FinMind`**（`finmindCredit()`）：FinMind 規定的來源文字，用到它的資料的每一頁都要有，字不能改。也不要加「下載 FinMind 資料」的按鈕。
 6. **分享圖和影片小卡下面的來源文字**（`share.js` 的 `credit()`）：政府資料開放授權條款規定的，沒寫等於沒有授權。這些圖也不能放 FinMind、美股的資料和公司 logo。
-7. **`site/js/drawings.js` 的 `COLORS`**：這是使用者畫線時選的顏色，已經存在他們的帳號裡，不要改掉。
+7. **`site/js/drawings.js` 的 `COLORS` 和工具代號**：這是使用者畫線時選的，已經存在他們的帳號裡，不要改掉。加新工具：在 `drawings.js` 的 `TOOLS` 加一列、`drawGeo.js` 加怎麼畫、`drawRail.js` 加圖示。`drawingsBook.js` 的 `FIRST` 不要加，不然還開著舊網頁的人會把新的線弄丟。
 8. **`theme.css` 的 `--c1`～`--c7`**：線圖上一次會出現好幾條線，這組顏色驗過色盲分得出來。要換就整組換。
 
 ## 不要放進 `ui/` 的

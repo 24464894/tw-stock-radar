@@ -5,6 +5,7 @@ import { getWatchlist, getScreens } from '../store.js';
 import { getAll as getAlerts } from '../alerts.js';
 import { release } from '../data.js';
 import * as userdata from '../userdata.js';
+import * as drawn from '../drawingsBook.js';
 import { SYNCED } from '../featureMap.js';
 import { renderMap } from './featureMapView.js';
 import { renderSiteMap } from './siteMapView.js';
@@ -113,7 +114,7 @@ function profilePage(st) {
       <dl class="kv">
         <dt>Email</dt><dd data-hook="account-email">${esc(st.user.email)}</dd>
         <dt>註冊時間</dt><dd>${fmtTime(p.created_at)}</dd>
-        <dt>雲端資料</dt><dd>自選 ${wl ? wl.length : 0} 檔 · 選股條件 ${getScreens().length} 組 · 警示 ${getAlerts().length} 個 · 有畫線的股票 ${userdata.keys('drawings').length} 檔</dd>
+        <dt>雲端資料</dt><dd>自選 ${wl ? wl.length : 0} 檔 · 選股條件 ${getScreens().length} 組 · 警示 ${getAlerts().length} 個 · 有畫線的股票 ${drawn.count()} 檔</dd>
       </dl>
       <form id="f-name" data-hook="form-name" class="form inline">
         <label>顯示名稱<input name="name" maxlength="40" value="${esc(p.display_name || '')}"></label>

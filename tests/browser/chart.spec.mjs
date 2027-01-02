@@ -1,5 +1,6 @@
 // 個股線圖：週期、指標、比較、畫線、多圖、回放、版面、匯出、完整歷史。
-import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind, clearOfText, candleTop, dragChart } from './helpers.mjs';
+import { test, expect, open, go, openChart, hook, cell, painted, stored, stock, daily, downloaded, csvRows, finmind, clearOfText, candleTop, dragChart, pickTool } from './helpers.mjs';
+import { TOOLS } from '../../site/js/drawings.js';
 
 const canvas = (page, n = 0) => hook(page, 'chart-canvas').nth(n);
 const has = (page, name, word) => expect(cell(page)).toHaveAttribute(`data-${name}`, new RegExp(`(^| )${word}( |$)`));
@@ -82,7 +83,7 @@ test('不看時間的線圖：用不到的功能會收起來，換回 K 線就�
   await hook(page, 'open-compare').click(); await hook(page, 'compare-@EW').click();
   await expect(cell(page)).toHaveAttribute('data-scale', 'pct');
   await page.keyboard.press('Escape');
-  await hook(page, 'tool-avwap').click();
+  await pickTool(page, 'avwap');
   await hook(page, 'chart-type').selectOption('renko');
   await expect(hook(page, 'open-compare')).toBeDisabled();
   await expect(hook(page, 'tool-avwap')).toBeDisabled();
@@ -192,11 +193,12 @@ test('畫線：存得住，選得到，能刪除和復原', async ({ page }) => 
 
 test('每一種畫線工具都畫得上去，每檔股票分開存', async ({ page }) => {
   await openChart(page, '2330');
-  const clicks = { trend: 2, ray: 2, extend: 2, arrow: 2, hline: 1, vline: 1, channel: 3, fib: 2, rect: 2, range: 2, rr: 3, avwap: 1 }, at = [[0.3, 0.42], [0.5, 0.24], [0.42, 0.34]];
+  test.setTimeout(60000);
+  const clicks = TOOLS.filter(t => t[2] > 0 && t[0] !== 'text').map(t => [t[0], t[2]]), at = [[0.3, 0.42], [0.5, 0.24], [0.42, 0.34], [0.56, 0.3], [0.6, 0.38], [0.64, 0.26]];
   let n = 0;
-  for (const [tool, k] of Object.entries(clicks)) {
-    await hook(page, `tool-${tool}`).click();
-    for (let i = 0; i < k; i++) await tap(page, at[i][0] + n * 0.012, at[i][1]);
+  for (const [tool, k] of clicks) {
+    await pickTool(page, tool);
+    for (let i = 0; i < k; i++) await tap(page, at[i][0] + n * 0.007, at[i][1]);
     await expect(cell(page), tool).toHaveAttribute('data-shapes', String(++n));
   }
   await hook(page, 'tool-text').click();
@@ -204,12 +206,15 @@ test('每一種畫線工具都畫得上去，每檔股票分開存', async ({ pa
   await hook(page, 'dialog').locator('input').fill('支撐');
   await hook(page, 'dialog-ok').click();
   await expect(cell(page)).toHaveAttribute('data-shapes', String(++n));
-  await hook(page, 'tool-brush').click();
   const b = await canvas(page).boundingBox();
-  await page.mouse.move(b.x + b.width * 0.15, b.y + b.height * 0.3); await page.mouse.down();
-  for (let i = 1; i < 6; i++) await page.mouse.move(b.x + b.width * (0.15 + i * 0.02), b.y + b.height * (0.3 + (i % 2) * 0.03));
-  await page.mouse.up();
-  await expect(cell(page)).toHaveAttribute('data-shapes', String(++n));
+  for (const free of ['brush', 'marker']) {
+    await pickTool(page, free);
+    await page.mouse.move(b.x + b.width * 0.15, b.y + b.height * 0.3); await page.mouse.down();
+    for (let i = 1; i < 6; i++) await page.mouse.move(b.x + b.width * (0.15 + i * 0.02), b.y + b.height * (0.3 + (i % 2) * 0.03));
+    await page.mouse.up();
+    await expect(cell(page), free).toHaveAttribute('data-shapes', String(++n));
+  }
+  expect(n, '三十種都畫過一次').toBe(TOOLS.length - 1);
   await openChartFromSearch(page, '2317');
   await expect(cell(page)).toHaveAttribute('data-shapes', '0');
   await openChartFromSearch(page, '2330');

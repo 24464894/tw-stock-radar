@@ -24,7 +24,7 @@
 .draw-rail.flat button { width: 32px; } .draw-rail.flat hr { width: 1px; height: 20px; border: 0; background: var(--line-2); margin: auto var(--gap-1); }
 .draw-rail.flat + .us-canvas { margin-top: var(--gap-2); }
 /* 全部畫線工具 */
-.pop.draw-pop { width: 660px; } .draw-menu { columns: 3; column-gap: var(--gap-4); } .draw-pop .pop-scroll { max-height: min(78vh, 680px); margin: 0; } .draw-menu section { break-inside: avoid; }
+.pop.draw-pop { width: 660px; } .draw-menu { columns: 3; column-gap: var(--gap-4); } .draw-pop .pop-scroll { max-height: min(86vh, 720px); margin: 0; } .draw-menu section { break-inside: avoid; }
 .draw-menu button { width: 100%; display: flex; align-items: center; gap: var(--gap-3); text-align: left; border: 0; background: none; color: var(--text); border-radius: var(--r-md); padding: 5px var(--gap-2); }
 .draw-menu button:hover { background: var(--surface-3); } .draw-menu button:disabled { opacity: .4; cursor: not-allowed; }
 .draw-menu button.on b, .draw-menu button.on svg { color: var(--accent); } .draw-menu svg { flex: none; color: var(--muted); }

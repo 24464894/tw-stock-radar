@@ -53,11 +53,7 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps --only-shell chromium
-          npx playwright test zz-shots draw.spec chart.spec us.spec --retries=0 || echo "FAILED HERE"
-          pip install -q pillow
-          python3 -c "import glob,io,base64;from PIL import Image
-          for f in sorted(glob.glob('shots/*.png')):
-            i=Image.open(f).convert('RGB'); i.thumbnail((1500,1500)); b=io.BytesIO(); i.save(b,'WEBP',quality=80); d=base64.b64encode(b.getvalue()).decode(); [print('IMG',f[6:-4].replace(' ','_'),d[k:k+3000]) for k in range(0,len(d),3000)]"
+          npx playwright test
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

@@ -423,7 +423,6 @@ export class KChart {
         if (pts.length === 1) { ctx.fillStyle = paint(s.color); ctx.beginPath(); ctx.arc(this.xOf(pts[0]), sc.y(s.values[pts[0]]), 2.5, 0, Math.PI * 2); ctx.fill(); }
       }
     }
-    drawTables(this, p);
     ctx.restore();
 
     // 最新價標籤
@@ -437,6 +436,9 @@ export class KChart {
         this._tag(R + 1, yy, sc.base ? pctText(value, sc.base) : p.fmt ? p.fmt(value) : String(value), paint(color), token('--chart-tag-strong'));
       }
     }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, p.top + 1, R, p.bottom - p.top - 1); ctx.clip();
+    drawTables(this, p);
+    ctx.restore();
   }
 
   // 一段一段換顏色的線、階梯線。每一段用它右邊那一根的顏色

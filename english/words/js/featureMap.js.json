@@ -235,7 +235,6 @@
  "indicator.spec.mjs › 有 alertcondition 的指標：能選股、能設警示": null,
  "指標跟策略存在一起，可以加到 K 線圖，也有按鈕去寫": "Indicators are saved with strategies, can be added to the chart, and a link opens the editor",
  "自己寫指標": "Write an indicator",
- "寫好直接畫在 K 線圖上，日、週、月線、多張圖、回放、存版面都能用": "Drawn right on the chart; works with daily, weekly and monthly bars, several charts, replay and saved layouts",
  "寫了 alertcondition 就能設警示": "With alertcondition you can set an alert",
  "跟策略存在一起，可以看舊版本、拿來選股": "Saved with strategies, with older versions and stock screening",
  "可以公開，別人按一下就加到線圖": "Can be shared; others add it to their chart with one click",
@@ -415,7 +414,6 @@
  "線圖下面有「分享圖」，畫的是你正在看的那一段，畫線和指標都在": "Share image is below the chart. It draws the range you are viewing, with your drawings and indicators",
  "回測結果右上角有「分享圖」": "Share image is at the top right of the backtest result",
  "選策略回測的結果有同一個按鈕": "Results of a strategy backtest have the same button",
- "自己寫的指標也會畫進圖裡": "Your own indicators are drawn too",
  "FinMind 的資料只能自己看：線圖換回本站的資料，回測先問再重跑": "FinMind data is for your eyes only: charts switch back to this site's data, and backtests ask before running again",
  "資料頁寫了哪些資料會放進去": "The data page says which data goes in",
  "英文版做出來的圖是英文": "Images made in the English version are in English",
@@ -614,5 +612,8 @@
  "回測表現用真正的成交價，股利沒有算。很多檔一起還原只能從 2026-11-16 算起，時間太短": "Backtest results use real traded prices without dividends. Adjusted prices for many stocks only start from 2026-11-16, which is too short",
  "排的是別人公開的策略，那裡只看自己的股票": "It ranks other people's strategies, and that page only shows your own stocks",
  "清單上面的「最新、最多人用、回測表現」": "\"Newest\", \"Most used\" and \"Backtest results\" above the list",
- "用同一把尺比較別人公開的策略": "Compare other people's shared strategies on equal terms"
+ "用同一把尺比較別人公開的策略": "Compare other people's shared strategies on equal terms",
+ "indicator.spec.mjs › 標籤、線、框、表格：畫得出來，標籤跟著 K 棒走，表格留在角落 @phone": null,
+ "自己寫的指標，連標籤、線、框、表格，都會畫進圖裡": "Your own indicators are drawn too, with their labels, lines, boxes and tables",
+ "寫好直接畫在 K 線圖上，標籤、線、框、表格也會畫；日、週、月線、多張圖、回放、存版面都能用": "Drawn straight on the chart, labels, lines, boxes and tables included; works with daily, weekly and monthly charts, several charts, replay and saved layouts"
 }

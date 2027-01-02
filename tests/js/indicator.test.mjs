@@ -202,7 +202,7 @@ test('線圖上：上一次的結果照日期對回去，磚形圖和比較時�
 
 test('alertcondition：選股挑出最後一天成立的，沒寫的說明怎麼加', async () => {
   const up = wave(40).map((b, i) => [b[0], 100 + i, 102 + i, 99 + i, 101 + i, 1000]), data = fromDailyDocs([{ ...docOf(up), insti: [], margin: [] }, { ...docOf(up.map(b => [b[0], 100, 101, 99, 100, 1000])), code: '1102', insti: [], margin: [] }]);
-  const src = `${head()}alertcondition(close > close[1], "漲")\nplot(close)\n`, set = { universe: 'all' };
+  const src = `${head()}alertcondition(close > close[1], "漲")\nplot(close)\nlabel.new(bar_index, high, "有標籤的指標一樣能提醒")\nif barstate.islast\n    table.cell(table.new(position.top_right, 1, 1), 0, 0, "表")\n`, set = { universe: 'all' };
   assert.equal(lintPine(src).pine.signal, true); assert.equal(lintPine(`${head()}plot(close)\n`).pine.signal, false);
   const { days, stocks } = prepare(data, set, 'screen'), { rows } = await guest.run({ source: src, days, stocks, signal: true });
   const r = summarize(data, set, rows, 'screen');

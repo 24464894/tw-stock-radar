@@ -614,5 +614,20 @@
  "回測表現用真正的成交價，股利沒有算。很多檔一起還原只能從 2026-11-16 算起，時間太短": "Backtest results use real traded prices without dividends. Adjusted prices for many stocks only start from 2026-11-16, which is too short",
  "排的是別人公開的策略，那裡只看自己的股票": "It ranks other people's strategies, and that page only shows your own stocks",
  "清單上面的「最新、最多人用、回測表現」": "\"Newest\", \"Most used\" and \"Backtest results\" above the list",
- "用同一把尺比較別人公開的策略": "Compare other people's shared strategies on equal terms"
+ "用同一把尺比較別人公開的策略": "Compare other people's shared strategies on equal terms",
+ "上面的分頁「持股分析」": "The Analysis tab at the top",
+ "持股分析": "Holdings analysis",
+ "用持股頁同一份紀錄和市值，上面的分頁互相過去": "Uses the same records and market value as the holdings page; tabs at the top switch between them",
+ "risk.spec.mjs › 持股分析：佔比、產業、跟 0050 比的數字都對，點股票到線圖 @phone": null,
+ "risk.spec.mjs › 持股分析：美股沒接 token 會說，接上就算進去 @phone": null,
+ "美股照匯率換成台幣，算進佔比。波動要接 FinMind token 才有夠長的股價": "US stocks are converted to NT$ and counted in the weights. Swings need a FinMind token for a long enough price history",
+ "在持股頁接上後，美股和資料比較短的股票也能算波動": "Once connected on the holdings page, US stocks and stocks with a short history are included in the swings",
+ "資料頁寫了怎麼算、缺哪些資料": "The data page explains the math and which data is missing",
+ "在「庫存和損益」分頁按一下就能全部加進自選": "One press on the Positions tab adds them all to the watchlist",
+ "多集中才算太多要自己決定，網站不替你訂標準來提醒": "How concentrated is too much is your call; the site doesn't set a limit to alert on",
+ "算的是手上的股票，不是買賣規則": "It looks at stocks you own, not trading rules",
+ "佔比用現在的股價；每天的漲跌都把股利加回來，除權息那天跟參考價比": "Weights use the current price. Daily moves include dividends: ex-dividend days are compared with the reference price",
+ "那裡看最近一個交易日，這裡看整體的比例和這段時間的波動": "That page covers the latest trading day; this one covers overall weights and swings over time",
+ "分頁「持股分析」": "Analysis tab",
+ "錢集中在哪幾檔、哪些產業，跟 0050 比晃得多大": "Which stocks and industries your money is in, and how much it swings compared with 0050"
 }

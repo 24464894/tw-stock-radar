@@ -22,6 +22,8 @@ export const events = () => once('events.json').catch(() => ({ exdiv: [], dispos
 export const refs = () => once('refs.json').catch(() => null);
 /** 用還原股價算的選股欄位 (fetcher/adjusted.py)。還沒產生時是 null */
 export const adj = () => once('adj.json').catch(() => null);
+/** 每一檔每天的漲跌 (fetcher/moves.py)，持股分析用。還沒產生時是 null */
+export const moves = () => once('moves.json').catch(() => null);
 export const news = () => once('news.json').catch(() => []);
 export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
 export const us = () => once('us/daily.json');        // 美股（試用）

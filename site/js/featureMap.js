@@ -201,9 +201,13 @@ export const FEATURES = [
 
   { id: 'holdings', name: '我的持股', page: 'holdings', open: '#/holdings', files: ['holdingsView.js'],
     links: { chart: ok('點持股打開線圖', { test: 'holdings.spec.mjs › 跟其他頁連動：全部加進自選、設警示、點股票看線圖 @phone' }), watch: ok('可以全部加進自選，選股、籌碼、行事曆、公告和回測就能只看持股', { test: 'holdings.spec.mjs › 跟其他頁連動：全部加進自選、設警示、點股票看線圖 @phone' }), alerts: ok('每一檔都有「警示」按鈕', { test: 'holdings.spec.mjs › 跟其他頁連動：全部加進自選、設警示、點股票看線圖 @phone' }),
+      risk: ok('上面的分頁「持股分析」', { hook: 'tab-risk', to: '#/holdings/analysis' }),
       divcal: ok('接下來除權息旁邊有按鈕到股利月曆', { test: 'divcal.spec.mjs › 股利排進每個月：已除息、已公告分開，數字跟持股頁一樣 @phone' }), calendar: ok('接下來除權息旁邊有按鈕到行事曆', { test: 'holdings.spec.mjs › 跟其他頁連動：全部加進自選、設警示、點股票看線圖 @phone' }), finmind: ok('接上自己的 token 才查以前的股利、分割和 0050，美股也是', { test: 'holdings.spec.mjs › 沒接 token 不連出去；接上後算進股利、分割，跟 0050 比；可以反悔 @phone' }), account: ok('跟著帳號走', { store: 'tw-stock-radar.doc.holdings' }), about: ok('資料頁寫了持股存在哪裡、誰看得到', { at: '#/about', hook: 'about-holdings', to: '#/holdings' }),
       us: ok('可以記美股。用美元算，再照每天的匯率換成台幣，跟台股加在一起', { test: US_HOLD }) },
     no: [[IN_STOCK, 'fund season'], ['先全部加進自選，選股和回測就能只看自選', 'screener strategy'], ['指標畫在線圖上，點持股就到線圖', 'indicator'], ['模擬的錢和真的買賣分開記，才不會混在一起', 'paper'], ['全市場共用的一頁，不放個人的持股', 'recap'], ['管理員看不到會員的持股', 'admin']] },
+  { id: 'risk', name: '持股分析', page: 'risk', open: '#/holdings/analysis', files: ['holdingsRiskView.js'],
+    links: { holdings: ok('用持股頁同一份紀錄和市值，上面的分頁互相過去', { hook: 'tab-holdings', to: '#/holdings' }), chart: ok('點股票打開線圖', { test: 'risk.spec.mjs › 持股分析：佔比、產業、跟 0050 比的數字都對，點股票到線圖 @phone' }), logo: ok('每一檔都有', { test: 'risk.spec.mjs › 持股分析：佔比、產業、跟 0050 比的數字都對，點股票到線圖 @phone' }), us: ok('美股照匯率換成台幣，算進佔比。波動要接 FinMind token 才有夠長的股價', { test: 'risk.spec.mjs › 持股分析：美股沒接 token 會說，接上就算進去 @phone' }), finmind: ok('在持股頁接上後，美股和資料比較短的股票也能算波動', { test: 'risk.spec.mjs › 持股分析：美股沒接 token 會說，接上就算進去 @phone' }), account: ok('用的是持股，本來就跟著帳號走', { store: 'tw-stock-radar.doc.holdings' }), about: ok('資料頁寫了怎麼算、缺哪些資料', { at: '#/about', hook: 'about-risk', to: '#/holdings/analysis' }) },
+    no: [[IN_STOCK, 'fund season'], ['在「庫存和損益」分頁按一下就能全部加進自選', 'watch'], ['多集中才算太多要自己決定，網站不替你訂標準來提醒', 'alerts'], ['看的是自己的股票，不是從全市場找', 'screener'], ['算的是手上的股票，不是買賣規則', 'strategy indicator'], ['模擬的錢和真的買賣分開記，才不會混在一起', 'paper'], ['全市場共用的一頁，不放個人的持股', 'recap'], ['管理員看不到會員的持股', 'admin']] },
   { id: 'divcal', name: '股利月曆', page: 'dividends', open: '#/dividends', files: ['divCalView.js'],
     links: { holdings: ok('照持股的股數算，金額跟持股頁一樣，有按鈕互相過去', { hook: 'dv-holdings', to: '#/holdings' }), calendar: ok('用同一份除權息預告，有按鈕到行事曆', { hook: 'dv-calendar', to: '#/calendar' }), chart: ok('點股票打開線圖', { test: 'divcal.spec.mjs › 股利排進每個月：已除息、已公告分開，數字跟持股頁一樣 @phone' }), alerts: ok('公告了的可以按「除息前 7 天提醒我」', { test: 'divcal.spec.mjs › 除息前提醒：按一下就在警示頁，不會重複設' }),
       finmind: ok('接上後，有更多發放日和以前的股利，也能照前一年推估', { test: 'divcal.spec.mjs › 接上 token：有發放日和前一年推估，推估的不混進已公告 @phone' }), us: ok('美股已經除息的也會列，換成台幣、扣掉美國的稅；還沒除息的查不到，會說明', { test: 'divcal.spec.mjs › 持股有美股：說明只有已經除息的' }), logo: ok('每一檔都有', { test: 'divcal.spec.mjs › 股利排進每個月：已除息、已公告分開，數字跟持股頁一樣 @phone' }), account: ok('用的是持股，本來就跟著帳號走', { store: 'tw-stock-radar.doc.holdings' }), about: ok('資料頁寫了除息日和發放日從哪裡來', { at: '#/about', hook: 'about-divcal', to: '#/dividends' }) },
@@ -245,6 +249,7 @@ const DAY_ONLY = '只看當天的漲跌，官方算漲跌時已經扣掉除權�
 const why = how => ({ state: 'no', how });
 export const PRICE_BASIS = {
   holdings: why(`損益${REAL}，股利、配股和分割另外算進去，美股也一樣`),
+  risk: ok('佔比用現在的股價；每天的漲跌都把股利加回來，除權息那天跟參考價比', { unit: 'test_moves.py › test_dividend_day_uses_the_reference_price' }),
   divcal: why('算的是每股配多少，沒有用到股價'),
   today: why(DAY_ONLY), overview: why(DAY_ONLY), recap: why(DAY_ONLY), heatmap: why(DAY_ONLY), breadth: why('漲跌用官方的漲跌幅平均，已經扣掉除權息'),
   calendar: why('預告的是還沒除權息的日子，過了以後線圖會做記號'), news: why(NO_PRICE), watch: why(DAY_ONLY), search: why(NO_PRICE), chips: why(NO_PRICE),
@@ -273,6 +278,7 @@ export const TO_TODAY = {
   chart: why('先加進自選，那裡就看得到'), search: why('找到股票先到個股頁，那裡可以加自選'), fund: why('有「加入自選」，加了那裡就看得到'), season: why('有「加入自選」，加了那裡就看得到'), screener: why('選出來的先加進自選，那裡就看得到'), chips: why('上櫃的三大法人那裡也有，看的是同一份資料'),
   mail: why('信裡寄的是警示，打開網站再看當天的整理'), strategy: why('策略的訊號設成警示，觸發了就會列在那裡'), indicator: why('指標的訊號設成警示，觸發了就會列在那裡'), adjust: why('只看當天的漲跌，用不到還原的價格'), shared: why('先複製成自己的策略，再設警示'), ranks: why('排的是別人公開的策略，那裡只看自己的股票'), sharedInd: why('先加到自己的線圖，再設警示'),
   dca: why('算的是過去幾年，那裡只看最近一個交易日'), plain: why('選出來的先加進自選，那裡就看得到'), share: why('持股和自選只給自己看，不做成圖'), cards: why('那裡是自己的股票，只給自己看。小卡只放整個市場的'),
+  risk: why('那裡看最近一個交易日，這裡看整體的比例和這段時間的波動'),
   divcal: ok('那裡的「接下來的日子」列出同一批除權息，有按鈕過來', { at: '#/today', hook: 'today-divcal', to: '#/dividends' }),
   paper: why('模擬的錢和真的買賣分開記，才不會混在一起'), tour: ok('走完有連結，去那裡加自選', { test: 'tour.spec.mjs › 從首頁走完九步：每一步都框得到真的東西 @phone' }), usOwn: why('自己的資料是看多年歷史用的'), account: why(BY_TAB), admin: why('管理員看不到會員自己的東西'), about: why(BY_TAB),
 };
@@ -324,6 +330,7 @@ export const PLACE = {
   alerts: at('track', 'alerts', '', '股價、條件、選股、策略、指標有動靜就提醒'),
   mail: at('track', 'alerts', '右下角', '每晚把符合的警示寄到信箱', 'alerts'),
   holdings: at('track', 'holdings', '', '記台股和美股的買賣，算成本、股利和報酬率'),
+  risk: at('track', 'holdings', '分頁「持股分析」', '錢集中在哪幾檔、哪些產業，跟 0050 比晃得多大', 'holdings'),
   divcal: at('track', 'dividends', '', '持股的股利排進每個月，看哪個月會領多少'),
   us: at('us', 'us', '', '大型美股每天的價格和線圖'),
   usOwn: at('us', 'us', '線圖下面', '匯入自己的股價檔，或接自己的來源', 'us'),

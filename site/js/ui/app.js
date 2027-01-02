@@ -28,6 +28,7 @@ import { renderSeason } from './seasonView.js';
 import { renderDca } from './dcaView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
 import { renderHoldings, destroyHoldings } from './holdingsView.js';
+import { renderRisk } from './holdingsRiskView.js';
 import { renderDivCal } from './divCalView.js';
 import { paperFrame } from './paperPage.js';
 import { renderUs, destroyUs } from './usView.js';
@@ -44,13 +45,13 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), today: $('view-today'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
-  news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), dca: $('view-dca'), holdings: $('view-holdings'), dividends: $('view-dividends'), paper: $('view-paper'), us: $('view-us'),
+  news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), dca: $('view-dca'), holdings: $('view-holdings'), risk: $('view-risk'), dividends: $('view-dividends'), paper: $('view-paper'), us: $('view-us'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
 let meta = null, snapshot = null, stocks = [], byCode = new Map();
 let current = null, screener = null, overviewReady = false, wb = null;
-const NAV_OF = { today: 'overview', mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', recap: 'overview', fund: 'chart', season: 'chart', dca: 'chart' };   // 這幾頁算在「總覽」或「個股」底下
+const NAV_OF = { today: 'overview', mail: 'alerts', heatmap: 'overview', breadth: 'overview', calendar: 'overview', news: 'overview', recap: 'overview', fund: 'chart', season: 'chart', dca: 'chart', risk: 'holdings' };   // 這幾頁算在「總覽」或「個股」底下
 
 let refs = null;
 const watchCodes = () => getList(byCode);
@@ -169,7 +170,7 @@ function route() {
       if (intro) root.querySelector('.ov').append(intro);
       drawInvite(root);
     },
-    today() { drawToday(); }, dividends() { drawDivCal(); },
+    today() { drawToday(); }, dividends() { drawDivCal(); }, risk() { drawRisk(); },
     screener() {
       screener ||= renderScreener(root, snapshot, meta, { watchCodes, loadAdj: data.adj });
       if (say) { history.replaceState(null, '', '#/screener'); screener.say(say); }       // 句子只用一次，重新整理時不會蓋掉改過的條件
@@ -244,6 +245,11 @@ function drawDivCal() {
     .catch(err => { views.dividends.innerHTML = `<div class="wrap"><div class="card"><h3>股利月曆讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
 userdata.onChange(kind => { if ((kind === 'holdings' || kind === 'status') && snapshot && !views.dividends.hidden) drawDivCal(); });
+function drawRisk() {
+  renderRisk(views.risk, { snapshot, byCode, day: snapshot.date, events: data.events, usQuotes: data.usQuotes, fx: data.fx, moves: data.moves })
+    .catch(err => { views.risk.innerHTML = `<div class="wrap"><div class="card"><h3>持股分析讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
+}
+userdata.onChange(kind => { if ((kind === 'holdings' || kind === 'status') && snapshot && !views.risk.hidden) drawRisk(); });
 // 自選、持股、警示在別的地方改過，或登入後才讀到，這一頁跟著換
 const todayChanged = () => { if (snapshot && !views.today.hidden) drawToday(); };
 onStoreChange(todayChanged); alerts.onChange(todayChanged); userdata.onChange(kind => { if (kind === 'holdings' || kind === 'status') todayChanged(); });

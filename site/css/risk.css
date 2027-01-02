@@ -1,0 +1,17 @@
+/* 持股分析（我的持股的第二個分頁） */
+.rk-tabs { margin-bottom: var(--gap-6); } .rk-tabs a { text-decoration: none; white-space: nowrap; } .rk-tabs a:not(.active):hover { color: var(--text); border-color: var(--dim); }
+.rk h4 { margin: 0 0 var(--gap-4); font-size: var(--fs-4); color: var(--text-2); } .rk h4.rk-low { margin-top: var(--gap-6); }
+.rk-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-7) var(--gap-9); } .rk-two > * { min-width: 0; } .rk-two > :only-child { grid-column: 1 / 3; }
+.rk-bars { list-style: none; margin: 0; padding: 0; }
+.rk-bars li { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr 4em; align-items: center; gap: 0 var(--gap-4); padding: var(--gap-2) 0; }
+.rk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rk-name a { color: var(--text); } .rk-name em { font-style: normal; color: var(--dim); font-size: var(--fs-3); }
+.rk-bars i { position: relative; display: block; height: 10px; border-radius: var(--r-sm); background: var(--bg-2); overflow: hidden; } .rk-bars u { display: block; height: 100%; border-radius: var(--r-sm); background: var(--c1); } .rk-bars s { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
+.rk-bars b { text-align: right; font-variant-numeric: tabular-nums; } .rk-bars small { grid-column: 2 / 4; color: var(--dim); font-size: var(--fs-2); }
+.rk-col span { display: block; } .rk-line { margin: 0 0 var(--gap-5); }
+.rk table.rk-part th { cursor: default; } .rk table.rk-part th:nth-child(2), .rk table.rk-part td:nth-child(2) { text-align: right; } .rk table.rk-part tbody tr { cursor: default; } .rk-part td:first-child { overflow: hidden; text-overflow: ellipsis; } .rk-part a { color: var(--text); }
+.rk-days li { align-items: baseline; } .rk-days small { display: block; margin: 0; } .rk .plain li > b { font-weight: 600; }
+@media (max-width: 760px) {
+  .rk-two { grid-template-columns: 1fr; } .rk-two > :only-child { grid-column: auto; }
+  .rk table.rk-part { table-layout: fixed; } .rk table.rk-part th, .rk table.rk-part td { padding: var(--gap-3) var(--gap-2); } .rk table.rk-part th { white-space: normal; vertical-align: bottom; } .rk table.rk-part th:first-child { width: 34%; }
+  .rk table.rk-part th:first-child, .rk table.rk-part td:first-child { padding-left: var(--gap-5); } .rk table.rk-part th:last-child, .rk table.rk-part td:last-child { padding-right: var(--gap-5); }
+}

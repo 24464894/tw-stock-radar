@@ -3,7 +3,7 @@
 回測和「用策略選股」需要一次讀全部股票，分成兩千多個檔案會太慢。
 這個檔可以隨時重新產生，所以不存進 git：GitHub Pages 發佈前由 pages.yml 產生。
 
-    python -m fetcher.bundle            # 讀 site/data，寫 site/data/history.json，和還原股價版的選股欄位 adj.json (adjusted.py)
+    python -m fetcher.bundle            # 讀 site/data，寫 site/data/history.json、還原股價版的選股欄位 adj.json (adjusted.py)、每天的漲跌 moves.json (moves.py)
 
 為了縮小檔案，數字存成「跟前一筆的差」，網頁端由 site/js/strategy/data.js 還原：
   dates        所有出現過的交易日
@@ -22,7 +22,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import adjusted, reports
+from . import adjusted, moves, reports
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -106,8 +106,9 @@ def main(argv: list[str] | None = None) -> None:
     doc = build(args.data, docs)
     out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     refs = args.data / "refs.json"
-    adj = adjusted.build(docs, json.loads(refs.read_text(encoding="utf-8")) if refs.exists() else {})
-    (args.data / "adj.json").write_text(json.dumps(adj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    known = json.loads(refs.read_text(encoding="utf-8")) if refs.exists() else {}
+    for name, more in (("adj.json", adjusted.build(docs, known)), ("moves.json", moves.build(docs, known))):
+        (args.data / name).write_text(json.dumps(more, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{out}: {len(doc['stocks'])} 檔、{len(doc['dates'])} 個交易日、{out.stat().st_size / 1e6:.1f} MB")
 
 

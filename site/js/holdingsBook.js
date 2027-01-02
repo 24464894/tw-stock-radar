@@ -53,12 +53,12 @@ export async function loadLong(rows, onStep = () => {}) {
   // 往前多抓幾天，買進那天沒開盤也有前一天的收盤價可以用
   const list = [...first], long = new Map(), bad = []; let why = null, n = 0;
   const back = d => new Date(Date.parse(d) - 14 * 864e5).toISOString().slice(0, 10);
-  // 台股至少查到一年多以前：剛買的股票，股利月曆也要看得到它去年配了多少
+  // 至少查到一年多以前：剛買的股票，股利月曆要看得到它去年配了多少，持股分析要看它這一年的漲跌
   const year = back(new Date(Date.parse(today()) - YEAR_BACK * 864e5).toISOString().slice(0, 10)), since = d => (back(d) < year ? back(d) : year);
   const work = async () => {
     for (let x = list.shift(); x; x = list.shift()) {
       if (why) { bad.push(x[0]); continue; }
-      try { long.set(x[0], isUs(x[0]) ? { us: await usBars(x[0], back(x[1])) } : await longHistory.getHold(x[0], since(x[1]))); } catch (err) { bad.push(x[0]); if (err instanceof longHistory.LimitError || longHistory.needsToken(err)) why ??= err; }
+      try { long.set(x[0], isUs(x[0]) ? { us: await usBars(x[0], since(x[1])) } : await longHistory.getHold(x[0], since(x[1]))); } catch (err) { bad.push(x[0]); if (err instanceof longHistory.LimitError || longHistory.needsToken(err)) why ??= err; }
       onStep(++n, first.size);
     }
   };

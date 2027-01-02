@@ -15,6 +15,7 @@ import { addMany } from '../watchlist.js';
 import { isUs, stockHref } from '../stockPages.js';
 import { iexCredit } from './stockNav.js';
 import { rates } from '../fx.js';
+import { holdTabs } from './holdingsRiskView.js';
 
 const n0 = v => (has(v) ? (Math.round(v) || 0).toLocaleString() : '—'), sg = v => `${Math.round(v) > 0 ? '+' : ''}${n0(v)}`;
 const pc = v => (has(v) && Number.isFinite(v) ? `${v >= 0.005 ? '+' : ''}${(Math.round(v * 100) / 100 || 0).toFixed(2)}%` : '—');
@@ -61,7 +62,7 @@ async function fetchLong(root, x, force = false) {
   if (!root.hidden) draw(root, x);
 }
 
-const empty = () => `<div class="wrap" data-hook="holdings" data-n="0"><div class="page-head"><div><h2>我的持股</h2><p>記下自己的買賣，就會算出成本、損益、股利，還有贏大盤多少。台股、美股都可以記。</p></div></div>
+const empty = () => `<div class="wrap" data-hook="holdings" data-n="0">${holdTabs('holdings')}<div class="page-head"><div><h2>我的持股</h2><p>記下自己的買賣，就會算出成本、損益、股利，還有贏大盤多少。台股、美股都可以記。</p></div></div>
   <div class="card center"><h3>先記第一筆</h3><p class="muted">不記得以前每一筆也沒關係，選「已經持有」，填現在的股數和平均成本就好。</p>
     <div class="hd-start"><button class="btn primary" data-a="add" data-hook="holdings-add">記一筆買賣</button><button class="btn" data-a="import" data-hook="holdings-import">從檔案匯入</button></div>
     <ul class="muted rules"><li>${saved()}</li><li>這裡只是記帳，不會連到你的券商，也不會幫你下單。</li></ul></div></div>`;
@@ -93,7 +94,7 @@ function draw(root, x) {
   const td = (l, v, c = '') => `<td data-l="${l}" class="${c}">${v}</td>`;
   const list = all ? log : log.slice(0, FIRST);
   const gaps = sum.gaps.filter(g => !['long', 'usLong'].includes(g.k) || !busy), early = new Set(gaps.find(g => g.k === 'long')?.codes);
-  root.innerHTML = `<div class="wrap holdings" data-hook="holdings" data-n="${state.rows.length}"><div class="page-head"><div><h2>我的持股</h2><p>算到 ${esc(day)} 收盤。${saved()}</p></div>
+  root.innerHTML = `<div class="wrap holdings" data-hook="holdings" data-n="${state.rows.length}">${holdTabs('holdings')}<div class="page-head"><div><h2>我的持股</h2><p>算到 ${esc(day)} 收盤。${saved()}</p></div>
       <div class="head-act"><a class="btn" href="#/today" data-hook="holdings-today">我的今天</a><button class="btn primary" data-a="add" data-hook="holdings-add">記一筆</button><button class="btn" data-a="import" data-hook="holdings-import">匯入</button><button class="btn" data-a="csv" data-hook="holdings-csv">匯出</button></div></div>
     <section class="tiles">${tile('hd-mv', '市值', `${n0(sum.mv)}<small> 元</small>`, has(sum.today) ? `${mixed ? '台股 ' : ''}${md(day)} 當天 ${money(sum.today)}（${pc(sum.todayPct)}）` : mixed && rate ? `1 美元算 ${rate[1]} 元` : '沒有當天的漲跌資料', '', Math.round(sum.mv))}
       ${tile('hd-float', '未實現損益', sg(sum.float), `${pc(sum.floatPct)}　成本 ${n0(sum.cost)}`, cls(sum.float), Math.round(sum.float))}

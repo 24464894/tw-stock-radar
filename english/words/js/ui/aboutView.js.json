@@ -77,5 +77,10 @@
  "：登入的會員把別人公開的策略或指標複製、加到 K 線圖時，本站記一筆，只用來算人數。作者和別的會員看不到是誰，刪掉帳號就一起刪掉。": ": when a signed-in member copies someone's shared strategy or indicator, or adds it to a chart, we record it once, only to count people. Authors and other members can't see who it was, and the record is deleted along with the account.",
  "回測表現": "Backtest results",
  "：每個策略都用近半年、全部上市股票和 ETF、同樣的本金和成本去跑，每一檔分開算再平均，每天更新資料後重算。會員寫的程式在沒有網路的隔離區裡跑。這是過去的成績，不保證未來，也不是推薦。": ": every strategy runs over the last six months on all TWSE-listed stocks and ETFs, with the same capital and costs. Each stock is calculated separately and the results are averaged, again after every daily data update. Members' code runs in an isolated area with no network. These are past results. They don't guarantee the future and aren't recommendations.",
- "看回測表現排行": "See the backtest ranking"
+ "看回測表現排行": "See the backtest ranking",
+ "持股分析怎麼算": "How the holdings analysis works",
+ "佔比是市值除以全部庫存的市值。波動是假設這段時間每天都照": "A weight is a position's market value divided by the value of everything you hold. Swings assume you held",
+ "你現在的比例": "today's weights",
+ "持有，拿每天的漲跌往回算，再跟 0050 比。漲跌把股利加回來算，最多看 250 個交易日，一檔至少要有 60 天才算。": "every day in the period; daily moves are applied back in time and compared with 0050. Moves include dividends. It covers up to 250 trading days, and a stock needs at least 60 to count.",
+ "沒有的資料：ETF 裡面裝了哪些股票、美股的產業、上櫃股票 2026 年 7 月 27 日以前的股價，還有 2026 年 11 月以前上櫃的除息日。美股免費的股價只有最近幾天，要接自己的 FinMind token 才能算波動。": "Data the site doesn't have: what each ETF holds, industries of US stocks, TPEx prices before July 27, 2026, and TPEx ex-dividend days before November 2026. Free US prices cover only the last few days, so swings for US stocks need your own FinMind token."
 }

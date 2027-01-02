@@ -12,7 +12,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from fetcher import adjusted, bundle, recap
+from fetcher import adjusted, bundle, moves, recap
 from fetcher.demo import trading_days
 from fetcher.fetch_daily import write_outputs
 from fetcher.iex.build import index
@@ -110,6 +110,7 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write("names_en.json", {c: f"TEST {c}" for c, _, _ in codes()})        # 英文版的公司名稱
     write("history.json", bundle.build(data_dir))
     write("adj.json", adjusted.build(bundle.load(data_dir), json.loads((data_dir / "refs.json").read_text(encoding="utf-8"))))
+    write("moves.json", moves.build(bundle.load(data_dir), {"since": {"TWSE": days[0], "TPEx": days[0]}}))
     write("logos.json", {"own": ["2330", "2317", "NVDA"], "same": {"TSM": "2330"}, "etf": {"測試": "2330"}, "before": ["主動"]})        # 圖在 site/img/logos/
     us(data_dir / "us", rng)
     day0 = date(2008, 1, 2)         # 匯率：每天都有，慢慢往上加一點波動

@@ -5,6 +5,7 @@ site/demo-data/
 .DS_Store
 site/data/history.json
 site/data/adj.json
+site/data/moves.json
 node_modules/
 tests/browser/.data/
 tests/browser/test-results/

@@ -35,6 +35,7 @@
 | ↳ 美股的財報 | `ui/fundUsView.js` | `fundUs.js`，數字來自美國 SEC（`fetcher/iex/fin.py` 每週更新） |
 | 季節性 | `ui/seasonView.js` | `seasonality.js`、`longHistory.js`。美股也走這一頁，月份報酬在 `monthlyUs` |
 | 我的持股 | `ui/holdingsView.js` | `holdings.js`（計算）、`holdingsBook.js`（存檔）。美股另外用 `holdingsUs.js`（拆股、一檔的算法）、`usDividends.js`（從還原股價反推股利）、`fx.js`（美元匯率） |
+| ↳ 持股分析（分頁，`#/holdings/analysis`） | `ui/holdingsRiskView.js`、`css/risk.css` | `holdingsRisk.js`（佔比、波動、跟 0050 比；至少幾天、最多幾天在最上面）。每天的漲跌由 `fetcher/moves.py` 在發佈前算好，放在 `data/moves.json`，不存進 git |
 | 定期定額試算 | `ui/dcaView.js` | `dca.js`、`longHistory.js`。美股也走這一頁，照每天的匯率換成台幣 |
 | 模擬交易：選策略回測 | `ui/strategy/simulateView.js`、`ui/strategy/runPanel.js` | `strategy/simulate.js`、`strategy/range.js`（可以選哪一段）、`strategy/period.js`（時段怎麼算）、`strategy/adjusted.js`（用還原股價） |
 | ↳ 帶著股票或策略過來的網址 | `#/paper/test?code=2330&s=mine:編號`（回測）、`#/paper?code=2330`（下單） | `route.js` |

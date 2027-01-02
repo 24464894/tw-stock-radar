@@ -30,6 +30,7 @@ export function parseRoute(hash) {
   if (page === 'screener') return { page, say: new URLSearchParams(h.split('?')[1] || '').get('say')?.slice(0, 200) || null };
   if (page) return { page };
   if (isMailPage(h)) return { page: 'mail' };
+  if (starts('holdings/analysis')) return { page: 'risk' };        // 持股分析
   if (starts('holdings')) return { page: 'holdings', code: new URLSearchParams(h.split('?')[1] || '').get('code') };
   return { page: LATER.find(starts) || 'overview' };
 }

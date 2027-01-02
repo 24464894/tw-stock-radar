@@ -123,5 +123,5 @@ test('下載 CSV', async ({ page }) => {
   await open(page, '#/screener');
   await clear(page); await hook(page, 'screen-run').click();
   const rows = csvRows(await downloaded(page, () => hook(page, 'screen-csv').click()));
-  expect(rows.filter(r => /^\d{4},/.test(r))).toHaveLength(snapshot.stocks.length);
+  expect(rows.filter(r => /^\d{4}\w*,/.test(r))).toHaveLength(snapshot.stocks.length);
 });

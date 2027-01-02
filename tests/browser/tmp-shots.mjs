@@ -5,7 +5,7 @@ const b = await chromium.launch(), U = 'http://127.0.0.1:4190/', h = (p, n, m = 
 const sizes = { 電腦: { viewport: { width: 1440, height: 900 } }, 手機: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } };
 for (const [lang, base] of [['中文', U], ['英文', `${U}en/`]]) for (const [size, opt] of Object.entries(sizes)) {
   const c = await b.newContext({ ...opt, reducedMotion: 'reduce', locale: 'zh-TW', timezoneId: 'Asia/Taipei' }), p = await c.newPage(), tag = `${lang}-${size}`;
-  p.on('pageerror', e => console.log(tag, 'ERR', e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load/.test(m.text())) console.log(tag, m.text()); });
+  p.on('dialog', d => d.accept()); p.on('pageerror', e => console.log(tag, 'ERR', e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load/.test(m.text())) console.log(tag, m.text()); });
   try {
     await p.goto(`${base}#/strategy`); await h(p, 'st-zh').locator('summary').click();
     await h(p, 'st-example').first().click();
@@ -27,4 +27,4 @@ for (const [lang, base] of [['中文', U], ['英文', `${U}en/`]]) for (const [s
   } catch (e) { console.log(tag, 'FAIL', e.message.slice(0, 600)); await p.screenshot({ path: `shots/${tag}-fail.png` }); }
   await c.close();
 }
-await b.close(); process.exit(0);
+await b.close(); const { readdirSync, readFileSync } = await import('node:fs'); for (const f of readdirSync('shots')) { const d = readFileSync(`shots/${f}`).toString('base64'); for (let i = 0; i < d.length; i += 8000) console.log(`IMG ${encodeURIComponent(f)} ${d.slice(i, i + 8000)}`); } process.exitCode = 0;

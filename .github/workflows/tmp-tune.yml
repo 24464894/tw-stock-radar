@@ -21,9 +21,6 @@ jobs:
           npm ci
           npx playwright install --with-deps --only-shell chromium
           sudo apt-get install -y fonts-noto-cjk >/dev/null
-          (npx playwright test tune.spec.mjs simulate.spec.mjs strategy.spec.mjs 2>&1 | tail -80) || true
+          (npx playwright test tune.spec.mjs  2>&1 | tail -80) || true
           DATA=../../site/data PORT=4190 node server.mjs & sleep 2
-          node tmp-shots.mjs
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: shots, path: "tests/browser/shots\ntests/browser/test-results", retention-days: 1 }
+          node tmp-shots.mjs; kill %1

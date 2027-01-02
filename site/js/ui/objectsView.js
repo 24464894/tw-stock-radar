@@ -19,7 +19,7 @@ const contrast = (a, b) => { const x = light(a), y = light(b); return (Math.max(
 function ink(color, ...fills) {
   const under = fills.filter(Boolean).reduce((q, c) => over(paint(c), q), rgb(token('--surface')));
   if (color && alphaOf(color) < 0.1) return null;
-  if (color && contrast(over(color, under), under) >= 1.7) return color;
+  if (color && contrast(over(color, under), under) >= 2.5) return color;
   return light(under) > 0.3 ? token('--surface') : token('--text');
 }
 
@@ -176,8 +176,8 @@ function drawTable(chart, p, t, slots) {
   let g; for (const k of [1, 0.9, 0.8, 0.7]) { g = grid(ctx, t, k * small, W, H); if (g.w <= W && g.h <= H) break; }
   while (g.w > W + 0.5) { const most = Math.max(...g.cols), next = Math.max(0, ...g.cols.filter(c => c < most - 0.5)), n = g.cols.filter(c => c >= most - 0.5).length, cut = Math.max(next, most - (g.w - W) / n, 16); if (most - cut < 0.01) break; g.cols = g.cols.map(c => (c >= most - 0.5 ? cut : c)); g.w = g.cols.reduce((a, b) => a + b, 0); }
   const right = h === 'left' ? 6 : h === 'center' ? (chart.plotRight - g.w) / 2 : chart.plotRight - g.w - 6, x0 = Math.max(4, right);
-  // 左上角的說明文字：會碰到就往下讓
-  const head = v === 'top' && x0 < legendRight(p) + 10 ? (p.legendEl?.offsetHeight || 0) + 10 : 6, used = slots[t.pos] || 0;
+  const head = Math.max(6, v === 'top' ? legendFoot(p, x0) + 6 : 0),      // 會碰到說明文字就往下讓
+    used = slots[t.pos] || 0;
   let rows = t.rows, tall = g.h; const most = full - head - 6 - (v === 'top' ? used : 0);
   while (rows > 1 && tall + (rows < t.rows ? 16 : 0) > most) { rows--; tall -= g.rows[rows]; }
   const hidden = g.rows.slice(rows).filter(Boolean).length, height = tall + (hidden ? 16 : 0);
@@ -201,12 +201,15 @@ function drawTable(chart, p, t, slots) {
   if (hidden) { ctx.font = font({}, 10); ctx.fillStyle = token('--muted'); ctx.textAlign = 'center'; ctx.fillText(`還有 ${hidden} 列，把圖拉高就看得到`, x0 + g.w / 2, y0 + tall + 8); }
   if (t.frame) { ctx.strokeStyle = t.frame.color; ctx.lineWidth = t.frame.w; ctx.strokeRect(x0, y0, g.w, height); }
 }
-/** 說明文字到哪裡。十字線移動時數字會變長變短，只記最寬的，表格才不會跳來跳去 */
-function legendRight(p) {
+/** 左上角的說明文字，會碰到 x0 右邊的那幾行到多低。十字線移動時數字會變長變短，只記每一行最寬的，表格才不會跳來跳去 */
+function legendFoot(p, x0) {
   if (!p.legendEl) return 0;
-  const left = p.legendEl.parentElement.getBoundingClientRect().left;
-  for (const row of p.legendEl.children) for (const q of row.children.length ? row.children : [row]) p.legendR = Math.max(p.legendR || 0, q.getBoundingClientRect().right - left);
-  return p.legendR || 0;
+  const box = p.legendEl.getBoundingClientRect(), left = p.legendEl.parentElement.getBoundingClientRect().left, wide = p.legendWide ||= []; let foot = 0;
+  [...p.legendEl.children].forEach((row, k) => {
+    for (const q of row.children.length ? row.children : [row]) wide[k] = Math.max(wide[k] || 0, Math.min(box.right, q.getBoundingClientRect().right) - left);
+    if (wide[k] + 10 > x0) foot = row.getBoundingClientRect().bottom - box.top + p.legendEl.offsetTop - p.top;
+  });
+  return foot;
 }
 
 // ---------- 給 kchart.js 用的 ----------
@@ -219,6 +222,7 @@ export function drawObjects(chart, s, sc) {
 }
 /** 一個分窗的表格，畫在最上面 */
 export function drawTables(chart, p) {
+  if (p.legend && !p._lastLegend && p.series.some(s => s.type === 'tables')) chart._updateLegends();      // 剛換資料時說明還沒寫上去，表格不知道要讓多少
   const slots = {}; for (const s of p.series) if (s.type === 'tables' && s.items.length) { chart.ctx.save(); chart.ctx.textBaseline = 'middle'; for (const t of s.items) drawTable(chart, p, t, slots); chart.ctx.restore(); }
 }
 /** 畫面上這些東西的最低和最高。超出 [lo, hi] 的不算：很遠的目標價不能把 K 棒壓扁 */

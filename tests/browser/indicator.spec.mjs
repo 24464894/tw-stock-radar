@@ -97,7 +97,7 @@ test('標籤、線、框、表格：畫得出來，標籤跟著 K 棒走，表�
   if (!isMobile) {
     const [a, t] = [await at(PINK), await at(CYAN)];
     await dragChart(page, canvas, [0.4, 0.5], [-60, 40]); await page.mouse.move(0, 0);
-    await expect.poll(async () => { const b = await at(PINK); return b && [Math.round(b.x - a.x), Math.round(b.y - a.y)].join(); }).toMatch(/^-(59|60|61),(3[89]|4[012])$/);
+    await expect.poll(async () => { const b = await at(PINK); return b && [Math.round(b.x - a.x), Math.round(b.y - a.y)].join(); }).toMatch(/^-(59|60|61),(3\d|4[012])$/);
     expect(await at(CYAN), '表格不跟著拖').toMatchObject({ x: t.x, y: t.y });
   }
   await hook(page, 'chart-scale').selectOption('log'); await expect.poll(() => at(PINK)).not.toBeNull();

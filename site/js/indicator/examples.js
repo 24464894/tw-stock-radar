@@ -209,12 +209,13 @@ var t = table.new(top ? position.top_right : position.bottom_right, 2, 4, bgcolo
 row(i, name, value, c) =>
     table.cell(t, 0, i, name, text_color=color.silver, text_halign=text.align_left, text_size=size.small)
     table.cell(t, 1, i, value, text_color=c, text_halign=text.align_right, text_size=size.small)
+pct(x) => na(x) ? "—" : str.tostring(x, "#.#") + "%"
 paintOf(x) => x > 0 ? color.red : x < 0 ? color.green : color.white
 
 if barstate.islast
-    row(0, "近 5 根", str.tostring(up5, "#.#") + "%", paintOf(up5))
-    row(1, "近 20 根", str.tostring(up20, "#.#") + "%", paintOf(up20))
-    row(2, "離 60 根高點", str.tostring(below, "#.#") + "%", paintOf(below))
+    row(0, "近 5 根", pct(up5), paintOf(up5))
+    row(1, "近 20 根", pct(up20), paintOf(up20))
+    row(2, "離 60 根高點", pct(below), paintOf(below))
     row(3, "量是平常的", str.tostring(volume5, "#.#") + " 倍", color.white)
 `,
   },

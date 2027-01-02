@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 mkdirSync('shots', { recursive: true });
 const ST = 'tw-stock-radar.strategies', WB = 'tw-stock-radar.workbench';
 const row = (id, name, source) => ({ id, name, source, settings: {}, version: 1, updated_at: '2026-12-20T00:00:00Z', history: [] });
-const store = (l, more = {}) => ({ store: { [ST]: l, [WB]: { studies: [{ key: 'vol' }, { key: 'ma', p: {} }, ...l.map(r => ({ key: `my:${r.id}`, name: r.name, p: {} }))], ...more } } });
+const store = (l, more = {}) => ({ store: { [ST]: l, [WB]: { studies: [{ key: 'vol' }, { key: 'ma', p: {} }, ...l.map(r => ({ key: `my:${r.id}`, name: r.name, p: /缺口|gaps/.test(r.name) ? { least: 0.1 } : {} }))], ...more } } });
 const H = (t, m = ', overlay=true') => `//@version=6\nindicator("${t}"${m})\n`;
 const LOOKS = H('樣子') + `
 looks = array.from(label.style_label_down, label.style_label_up, label.style_label_left, label.style_label_right, label.style_label_lower_left, label.style_label_upper_right, label.style_label_center, label.style_circle, label.style_square, label.style_diamond, label.style_flag, label.style_arrowup, label.style_arrowdown, label.style_cross, label.style_xcross, label.style_triangleup, label.style_triangledown, label.style_none, label.style_text_outline)

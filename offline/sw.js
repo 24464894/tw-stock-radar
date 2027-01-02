@@ -189,7 +189,7 @@ async function status() {
 }
 self.addEventListener('message', event => {
   const { ask, codes } = event.data || {};
-  if (ask === 'repair') stopped = false;       // 關掉又馬上打開：瀏覽器可能還是叫同一支出來
+  if (ask === 'go') stopped = false;           // 關掉又馬上打開：瀏覽器可能還是叫同一支出來。只有使用者按「打開」才會說
   if (ask === 'quit') event.waitUntil(quit().then(() => event.ports[0]?.postMessage(true)));
   if (ask === 'status') event.waitUntil(status().then(s => event.ports[0]?.postMessage(s)));
   if (ask === 'keep' && Array.isArray(codes)) event.waitUntil(keep(codes.map(String)).catch(() => {}).then(() => event.ports[0]?.postMessage(true)));

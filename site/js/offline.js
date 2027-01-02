@@ -33,7 +33,7 @@ export async function remove() {
   for (const k of supported() ? await caches.keys() : []) if (k.startsWith(NAME)) await caches.delete(k);
 }
 export async function turnOff() { try { localStorage.setItem(OFF, 'off'); } catch { /* 存不了就只清這一次 */ } await remove(); }
-export async function turnOn() { try { localStorage.removeItem(OFF); } catch { /* 同上 */ } await start(); await repair(); }
+export async function turnOn() { try { localStorage.removeItem(OFF); } catch { /* 同上 */ } await start(); await ask({ ask: 'go' }, 300); await repair(); }
 
 /** 網站打開、畫好之後才叫。回傳背景程式在不在 */
 export async function start() {
@@ -80,9 +80,9 @@ async function ask(what, ms = 5000) {
 /** 存了什麼：{ date 哪一天盤後, size 位元組, stocks 幾檔個股, ready 是不是都存好了 }；還沒存是 null */
 export const status = () => ask({ ask: 'status' });
 /** 先把這幾檔的線圖存起來 */
-export const keep = codes => ask({ ask: 'keep', codes: [...new Set(codes)] }, 60000);
+export const keep = async codes => (isOff() ? null : ask({ ask: 'keep', codes: [...new Set(codes)] }, 60000));
 /** 收拾：舊版的刪掉，被瀏覽器清掉一部分時補回來 */
-export const repair = () => ask({ ask: 'repair' }, 60000);
+export const repair = async () => (isOff() ? null : ask({ ask: 'repair' }, 60000));
 
 /** 這是哪一種裝置，決定安裝說明先寫哪一段 */
 export function device(ua = navigator.userAgent, touch = navigator.maxTouchPoints || 0) {

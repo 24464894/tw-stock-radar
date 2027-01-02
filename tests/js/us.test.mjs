@@ -157,6 +157,6 @@ test('沒接 token 時，模擬交易讀本站 IEX 的檔案', async () => {
 
 test('個股按鈕：台股、美股各有自己的頁', () => {
   assert.deepEqual(pagesOf('NVDA').map(p => p.id), ['us', 'fund', 'season', 'dca', 'simulate', 'holdings', 'paper']);
-  assert.deepEqual(pagesOf('2330').map(p => p.id), ['chart', 'fund', 'season', 'dca', 'simulate', 'holdings', 'paper']);
+  assert.deepEqual(pagesOf('2330').map(p => p.id), ['chart', 'fund', 'season', 'dca', 'simulate', 'holdings', 'paper', 'community']);
   assert.ok(US_CODE.test('BRK.B') && !US_CODE.test('2330') && !US_CODE.test('A<B'));
 });

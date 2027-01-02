@@ -14,12 +14,10 @@ export const isOff = () => { try { return localStorage.getItem(OFF) === 'off'; }
 export const supported = () => Boolean(sw() && typeof caches !== 'undefined');
 
 /** 現在網站上是哪一版：{ v, on }。沒有網路是 null，這個網站沒有做離線版是 { on: false, v: null } */
-async function latest() {
+function latest() {
   asked = Date.now();
-  try {
-    const r = await fetch(`${ROOT}version.json`, { cache: 'no-cache' });
-    return (last = r.ok ? await r.json() : r.status === 404 ? { on: false, v: null } : null);
-  } catch { return null; }
+  last = fetch(`${ROOT}version.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : r.status === 404 ? { on: false, v: null } : null)).catch(() => null);
+  return last;
 }
 const home = () => new URL('./', location.href.split(/[?#]/)[0]).href;
 /** 這個語言自己的那一支。英文版在中文版的資料夾底下，還沒有自己的時，瀏覽器會給中文版的，那個不算 */
@@ -63,7 +61,7 @@ function working(r) {
 /** 裝成 App 的常常好幾天不會真的關掉，所以每次切回來都看一下有沒有新版。有的話回傳 true */
 export async function newer() {
   if (!mine) return false;
-  const now = Date.now() - asked < AGAIN ? last : await latest();
+  const now = await (Date.now() - asked < AGAIN ? last : latest());      // 剛問過的不用再問，還在問的就等它
   if (!now?.v || !now.on || now.v === mine) return false;
   registration().then(r => r?.update()).catch(() => {});
   return true;

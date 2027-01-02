@@ -131,10 +131,10 @@ export function drawTune(out, job, r, { title, use, credit }) {
   }
   function maps() {
     const heads = vs => vs.map(v => `<th scope="col">${v}</th>`).join(''), box = [0, 1].map(cellOf);
-    const table = (cap, corner, head, rows) => `<div class="tn-map"><div class="label">${cap}</div><div class="tn-scroll"><table><thead><tr><th class="tn-corner">${corner}</th>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    const table = (cap, axes, head, rows) => `<div class="tn-map"><div class="label">${cap}<small>${axes}</small></div><div class="tn-scroll"><table><thead><tr><td></td>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
     $('.tn-maps').innerHTML = two
-      ? [0, 1].map(i => table(`${i ? '②' : '①'} ${unit(i)}的${SHOW[show]}`, `${esc(ks[0].title)} ↓<br>${esc(ks[1].title)} →`, heads(values[1]), values[0].map((v, a) => `<tr><th scope="row">${v}</th>${values[1].map((_, b) => box[i]([a, b])).join('')}</tr>`).join(''))).join('')
-      : table(SHOW[show], esc(ks[0].title), heads(values[0]), [0, 1].map(i => `<tr><th scope="row">${i ? '②' : '①'} ${unit(i)}</th>${values[0].map((_, a) => box[i]([a])).join('')}</tr>`).join(''));
+      ? [0, 1].map(i => table(`${i ? '②' : '①'} ${unit(i)}的${SHOW[show]}`, `↓ ${esc(ks[0].title)}　→ ${esc(ks[1].title)}`, heads(values[1]), values[0].map((v, a) => `<tr><th scope="row">${v}</th>${values[1].map((_, b) => box[i]([a, b])).join('')}</tr>`).join(''))).join('')
+      : table(SHOW[show], `→ ${esc(ks[0].title)}`, heads(values[0]), [0, 1].map(i => `<tr><th scope="row">${i ? '②' : '①'} ${unit(i)}</th>${values[0].map((_, a) => box[i]([a])).join('')}</tr>`).join(''));
     $('[data-hook=tune-legend]').textContent = `${show === 'ret' ? '格子裡是報酬 %，紅的賺、綠的賠。兩段長短不同，顏色深淺各看各的。' : show === 'dd' ? '格子裡是從最高點跌下來最多幾 %，越藍跌越深。' : '格子裡是買了幾次，越藍越多次。'}★ 是挑選段第 1 名，虛線框是策略現在的數字。點一格看細節。`;
     out.querySelectorAll('[data-show]').forEach(b => { const on = b.dataset.show === show; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
   }

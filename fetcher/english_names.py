@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from html import unescape             # 官方檔案把 S&P 寫成 S&amp;P
 from pathlib import Path
 
 from .parse import CODE_RE, clean, pick, read_table
@@ -24,7 +25,7 @@ def parse_names(text: str) -> dict[str, str]:
     out = {}
     for r in read_table(text, CODE):
         code = clean(pick(r, *CODE))
-        name = re.sub(r"\s+", " ", (pick(r, *NAME) or "").translate(WIDE)).strip(" \"'")
+        name = re.sub(r"\s+", " ", unescape((pick(r, *NAME) or "").translate(WIDE))).strip(" \"'")
         if CODE_RE.match(code) and re.search("[A-Za-z]", name) and not re.search("[\u3400-\u9fff<>]", name):
             out[code] = name[:120]
     return out

@@ -68,5 +68,6 @@
  "官方開放資料只提供最新一季。更早的歷史，要接上你自己的 FinMind token，由你的瀏覽器直接查。": "Official open data only has the latest quarter. Older history needs your own FinMind token, and your browser fetches it directly.",
  "換一個 token": "Use another token",
  "再試一次": "Try again",
- "{0}。原始來源是公開資訊觀測站和證交所、櫃買中心，由你的瀏覽器用你的 token 直接查，只給你自己看。單季數字，金額單位是億元。": "{0}. The original sources are MOPS, TWSE and TPEx. Your browser fetches it directly with your token, for you only. Single-quarter figures, in NT$100 million."
+ "{0}。原始來源是公開資訊觀測站和證交所、櫃買中心，由你的瀏覽器用你的 token 直接查，只給你自己看。單季數字，金額單位是億元。": "{0}. The original sources are MOPS, TWSE and TPEx. Your browser fetches it directly with your token, for you only. Single-quarter figures, in NT$100 million.",
+ "這檔 ETF": "This ETF"
 }

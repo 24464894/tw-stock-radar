@@ -30,6 +30,8 @@
 | ↳ 用一句話選股 | `ui/plainView.js` | `plain/`：`say.js`（範例、說明和建議的寫法，改字改這裡）、`words.js`（認得哪些說法，中英文都在這裡）、`read.js`（怎麼組成條件） |
 | ↳ 直接用一句話打開的網址 | `#/screener?say=本益比低於 15` | `route.js` |
 | 籌碼 | `ui/chipsView.js` | `chips.js` |
+| ETF 專區、財報頁上 ETF 的卡片 | `ui/etfView.js`、`css/etf.css` | `etf.js`（怎麼分類、「大盤型」的指數名單、表格有哪些欄）、`fetcher/etf.py`（官方檔案怎麼讀，寫成 `data/etf.json`） |
+| ↳ 直接打開的網址 | `#/etf?g=bond&v=cost&c=0050,0056`：哪一類、看什麼、並排比哪幾檔 | `route.js` |
 | 警示、寄信 | `ui/alertsView.js`、`ui/alertMailView.js` | `alerts.js`、`alertMail.js`。每晚真的寄信的是 `mailer/`；會員寫的策略和指標只在隔離的容器裡跑（`mailer/box.mjs`），不要搬到外面 |
 | 財報 | `ui/fundView.js`、`ui/miniChart.js` | `fundamentals.js`、`longHistory.js` |
 | ↳ 美股的財報 | `ui/fundUsView.js` | `fundUs.js`，數字來自美國 SEC（`fetcher/iex/fin.py` 每週更新） |

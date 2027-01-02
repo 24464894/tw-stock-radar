@@ -26,6 +26,7 @@ import { renderFund, destroyRiver } from './fundView.js';
 import { renderFundUs } from './fundUsView.js';
 import { renderSeason } from './seasonView.js';
 import { renderDca } from './dcaView.js';
+import { renderEtf } from './etfView.js';
 import { renderPaper, destroyPaper } from './paperView.js';
 import { renderHoldings, destroyHoldings } from './holdingsView.js';
 import { renderDivCal } from './divCalView.js';
@@ -44,7 +45,7 @@ const $ = id => document.getElementById(id);
 const views = {
   overview: $('view-overview'), today: $('view-today'), chart: $('view-chart'), screener: $('view-screener'), about: $('view-about'),
   chips: $('view-chips'), alerts: $('view-alerts'), mail: $('view-mail'), heatmap: $('view-heatmap'), breadth: $('view-breadth'), calendar: $('view-calendar'),
-  news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), dca: $('view-dca'), holdings: $('view-holdings'), dividends: $('view-dividends'), paper: $('view-paper'), us: $('view-us'),
+  news: $('view-news'), recap: $('view-recap'), fund: $('view-fund'), season: $('view-season'), dca: $('view-dca'), etf: $('view-etf'), holdings: $('view-holdings'), dividends: $('view-dividends'), paper: $('view-paper'), us: $('view-us'),
   account: $('view-account'), admin: $('view-admin'), strategy: $('view-strategy'),
 };
 
@@ -182,7 +183,7 @@ function route() {
         data.usQuotes().then(q => { if (location.hash === hash) renderFundUs(root, { code: c, name: q.by.get(c)?.name || c, quote: { close: q.by.get(c)?.close, date: q.date }, byCode, fin: data.usFin, others: bothLists() }); });
         return;
       }
-      renderFund(root, { code: c, byCode, snapshot, loadStock: data.stock, news: data.news, others: watchCodes() });
+      renderFund(root, { code: c, byCode, snapshot, loadStock: data.stock, news: data.news, others: watchCodes(), loadEtf: data.etf, events: data.events });
     },
     season() {
       let c = code || current || defaultCode();
@@ -199,6 +200,7 @@ function route() {
       if (byCode.has(c)) { draw(byCode.get(c).name); data.usQuotes().then(q => { us = q.list; }); }
       else data.usQuotes().then(q => { us = q.list; if (location.hash === hash) draw(q.by.get(c)?.name || c); });
     },
+    etf() { renderEtf(root, { ask: parseRoute(hash), snapshot, loadEtf: data.etf, events: data.events, watchCodes }); },
     us() { renderUs(root, { code, daily: data.us, m30: data.usHalfHours, byCode, watch: getUsList }); },
     alerts() { delete root.dataset.read; drawAlerts(); alerts.markRead(); },
     account() { renderAccount(root); }, admin() { renderAdmin(root, { tab }); }, strategy() { openStrategy(); }, about() { renderAbout(root, meta); },

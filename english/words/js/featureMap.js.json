@@ -614,5 +614,21 @@
  "回測表現用真正的成交價，股利沒有算。很多檔一起還原只能從 2026-11-16 算起，時間太短": "Backtest results use real traded prices without dividends. Adjusted prices for many stocks only start from 2026-11-16, which is too short",
  "排的是別人公開的策略，那裡只看自己的股票": "It ranks other people's strategies, and that page only shows your own stocks",
  "清單上面的「最新、最多人用、回測表現」": "\"Newest\", \"Most used\" and \"Backtest results\" above the list",
- "用同一把尺比較別人公開的策略": "Compare other people's shared strategies on equal terms"
+ "用同一把尺比較別人公開的策略": "Compare other people's shared strategies on equal terms",
+ "ETF 專區": "ETFs",
+ "搜尋框打「ETF」，最下面有「看全部 ETF」": "Type “ETF” in the search box for a “See all ETFs” link at the bottom",
+ "高股息 ETF": "high dividend ETF",
+ "點一列打開線圖，那裡有警示、模擬下單和記持股": "Click a row for its chart, which has alerts, paper trading and holdings",
+ "ETF 的「財報與估值」換成淨值、折溢價和費用的卡片，也能按回來比": "For an ETF, Financials shows a card with NAV, premium and fees, and a button back here to compare",
+ "官方公布的 ETF 配息發放日，也放進股利月曆": "Official ETF payment dates also go into the dividend calendar",
+ "「下次除息」跟行事曆是同一份預告": "“Next ex-date” uses the same notices as the calendar",
+ "etf.spec.mjs › ETF 專區：分類、排序、並排比較，數字跟資料一樣 @phone": null,
+ "每一檔都有，用發行公司的": "Every ETF has one, from its issuer",
+ "資料頁寫了怎麼分類、怎麼算、哪些沒有": "The Data page explains the groups, the math and what is missing",
+ "選股的條件多半是公司才有的財報和市值，ETF 在這一頁自己排序": "Screener filters are mostly company financials and market cap; ETFs are sorted on this page",
+ "盤後重點的排行只算普通股": "The daily recap ranks common stocks only",
+ "免費的美股資料沒有 ETF 的分類和淨值": "The free US data has no ETF groups or NAV",
+ "選了哪幾檔寫在網址裡，可以存成書籤，不用存進帳號": "Your picks are in the address, so you can bookmark them without an account",
+ "漲跌用真正的股價，折溢價要跟同一天的淨值比。含息的報酬看線圖的「還原股價」": "Changes use real prices, and the premium compares with the NAV of the same day. For returns with dividends, use “Adjusted” on the chart",
+ "台灣掛牌的 ETF 分類、排序、並排比較：淨值、折溢價、費用、配息": "Group, sort and compare Taiwan-listed ETFs: NAV, premium, fees and distributions"
 }

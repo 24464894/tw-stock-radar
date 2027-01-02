@@ -3,7 +3,7 @@ import { isMailPage } from './alertMail.js';
 
 const upper = s => decodeURIComponent(s).toUpperCase();
 // 照順序比對開頭
-const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'dca', 'paper', 'news', 'chips', 'us'], LATER = ['dividends', 'today', 'alerts', 'heatmap', 'breadth', 'calendar'];
+const PAGES = ['recap', 'screener', 'strategy', 'about', 'fund', 'season', 'dca', 'paper', 'news', 'chips', 'etf', 'us'], LATER = ['dividends', 'today', 'alerts', 'heatmap', 'breadth', 'calendar'];
 
 /** 回傳 { page, code, date, tab }。say 只有選股會有。code 只有個股、財報、季節性、定期定額、我的持股、模擬交易、美股會有，tab 和 strategy 只有模擬交易會有，date 只有盤後重點會有 */
 export function parseRoute(hash) {
@@ -19,6 +19,8 @@ export function parseRoute(hash) {
   if (starts('indicators')) return { page: 'strategy' };        // 公開指標跟公開策略是同一頁的不同分頁
   const page = PAGES.find(starts);
   if (page === 'fund' || page === 'season' || page === 'dca') { const f = h.match(/^#\/(?:fund|season|dca)\/([^/?]+)/); return { page, code: f ? upper(f[1]) : null }; }
+  // #/etf?g=bond&v=cost&c=0050,0056 哪一類、看什麼、並排比哪幾檔
+  if (page === 'etf') { const q = new URLSearchParams(h.split('?')[1] || ''); return { page, group: q.get('g'), view: q.get('v'), codes: (q.get('c') || '').toUpperCase().split(',').filter(Boolean).slice(0, 20) }; }
   if (page === 'us') { const u = h.match(/^#\/us\/([^/?]+)/); return { page, code: u ? upper(u[1]) : null }; }
   // #/paper 選策略回測，#/paper/test?code=2330&s=mine:編號 先選好股票或策略；#/paper/manual 自己下單，以前的 #/paper?code=2330（從個股頁帶代號來下單）也是
   if (page === 'paper') {

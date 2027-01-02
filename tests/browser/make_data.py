@@ -51,6 +51,33 @@ def us(out: Path, rng: random.Random) -> None:
     (out / "fin/NVDA.json").write_text(json.dumps({"code": "NVDA", "cik": 1045810, "date": "2026-12-20", "q": q, "y": y}), encoding="utf-8")
 
 
+# ETF 專區：官方資料 (etf.json) 的類型、指數、配息規定，跟一天大約漲跌多少
+ETFS = {"0050": ("測試五十", "TWSE", "AH11", "臺灣50指數", "半年配", 0), "0056": ("測試高股息", "TWSE", "AH11", "測試高股息指數", "季配", 0.004),
+        "00631L": ("測試五十正2", "TWSE", "AH13", "臺灣50指數", "不配息", 0.02), "00679B": ("測試美債20年", "TPEx", "AH22", None, "季配", 0.003), "00980A": ("主動測試優選", "TWSE", "AL11", None, None, 0.01)}
+
+
+def etfs(data_dir: Path, store: Store, days: list[str]) -> None:
+    """亂數另外開一組，其他股票的假資料才不會跟著變。00980A 還沒有官方資料。"""
+    rng, rows = random.Random(5), {}
+    for k, (code, (name, market, kind, index_name, pay, move)) in enumerate(ETFS.items()):
+        doc = store.load(code)
+        if move:
+            doc.update(name=name, market=market, bars=[], insti=[], margin=[], holders=[["2026-12-11", 40.0, 30.0, 12.0, 9000 * k], ["2026-12-18", 41.0, 31.0, 11.5, 9100 * k]])
+            price, prev = 20.0 + 9 * k, None
+            for day in days:
+                o, price = round(price, 2), price * (1 + rng.gauss(0, move))
+                c = round(price, 2)
+                doc["bars"].append([day, o, round(max(o, c) * 1.002, 2), round(min(o, c) * 0.998, 2), c, 30000 - 5000 * k, 0.0 if prev is None else round(c - prev, 2)])
+                prev = c
+        if code == "00980A":
+            continue
+        day, close = days[-2], doc["bars"][-2][4]
+        nav = round(close / (1 + 0.002 * (k - 1)), 2)
+        rows[code] = {"id": str(10000000 + k), "type": kind, "full": f"{name}證券投資信託基金", "co": "測試投信", "index": index_name, "cur": None, "nav": [day, nav, round((close / nav - 1) * 100, 2)], "size": ["2026-11-30", 5000 - 1200 * k],
+                      "fee": ["2026-11", round(0.32 + 0.2 * k, 2), round(0.04 + 0.02 * k, 3)], "pay": pay, "start": "2010-06-30", "div": [] if pay == "不配息" else [["2026-10-20", "2026-11-13", round(0.5 + 0.1 * k, 2)]]}
+    (data_dir / "etf.json").write_text(json.dumps({"updated": "2026-12-23", "rows": rows}, ensure_ascii=False), encoding="utf-8")
+
+
 def codes() -> list[tuple[str, str, str]]:
     out = [(c, n, m) for c, (n, m) in NAMED.items()]
     # 市場寬度要 100 檔以上才會算，所以做 120 檔
@@ -105,9 +132,10 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
     write("news.json", [{"code": "2330", "name": "測試積電", "date": "2026-12-23", "time": "18:05", "title": "公告本公司董事會決議股利"}, {"code": "1101", "name": "測試股001", "date": "2026-12-23", "time": "17:30", "title": "公告本公司取得設備"},
                         {"code": "2317", "name": "測試海", "date": "2026-12-22", "time": "16:00", "title": "公告本公司法說會"}])
     write("brokers.json", [{"code": "6488", "date": days[-1], "rows": [["甲券商", 900, 100], ["乙券商", 300, 800], ["丙券商", 120, 80]]}])
+    etfs(data_dir, store, days)
     store.save_all()
     write_outputs(data_dir, {"twse_quotes": {"ok": True, "rows": 80, "date": days[-1]}, "holders": {"ok": True, "rows": 124, "date": "2026-12-18"}})
-    write("names_en.json", {c: f"TEST {c}" for c, _, _ in codes()})        # 英文版的公司名稱
+    write("names_en.json", {c: f"TEST {c}" for c in [*(c for c, _, _ in codes()), *ETFS]})        # 英文版的公司名稱
     write("history.json", bundle.build(data_dir))
     write("adj.json", adjusted.build(bundle.load(data_dir), json.loads((data_dir / "refs.json").read_text(encoding="utf-8"))))
     write("logos.json", {"own": ["2330", "2317", "NVDA"], "same": {"TSM": "2330"}, "etf": {"測試": "2330"}, "before": ["主動"]})        # 圖在 site/img/logos/

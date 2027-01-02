@@ -13,13 +13,14 @@ COMPANY = '''出表日期,公司代號,公司名稱,公司簡稱,產業別,英�
 '''
 ETF = '''出表日期,基金代號,基金簡稱,基金英文名稱
 "1151224","0050","元大台灣50","Yuanta/P-shares Taiwan Top 50 ETF"
+"1151224","00646","元大S&P500","Yuanta S&amp;P 500 ETF"
 '''
 
 
 class EnglishNames(unittest.TestCase):
     def test_parse(self):
         self.assertEqual(english_names.parse_names(COMPANY), {"2330": "TSMC", "2317": "Hon Hai"})
-        self.assertEqual(english_names.parse_names(ETF), {"0050": "Yuanta/P-shares Taiwan Top 50 ETF"})
+        self.assertEqual(english_names.parse_names(ETF), {"0050": "Yuanta/P-shares Taiwan Top 50 ETF", "00646": "Yuanta S&P 500 ETF"})
 
     def test_keeps_old_names_when_a_source_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

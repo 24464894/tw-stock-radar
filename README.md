@@ -296,6 +296,11 @@ python -m fetcher.backfill --archive /tmp/a --raw /tmp/b --twse-raw /tmp/c --tws
 | 上櫃熱門股券商進出（前 30 檔） | [11628](https://data.gov.tw/dataset/11628) | 每日 |
 | 上櫃借券賣出餘額 | [11632](https://data.gov.tw/dataset/11632) | 每日 |
 | 加權指數 | [11755](https://data.gov.tw/dataset/11755) | 每日，官方只給當月 |
+| ETF 淨值（期貨 ETF 大約慢兩個星期） | [11109](https://data.gov.tw/dataset/11109)、[11652](https://data.gov.tw/dataset/11652) | 每日 |
+| ETF 類型、規模、配息規定、成立日 | [43476](https://data.gov.tw/dataset/43476) | 每月 |
+| ETF 經理費、保管費、一個月全部費用 | [46443](https://data.gov.tw/dataset/46443) | 每月 |
+| ETF 配息和發放日（一次只給一個月） | [160547](https://data.gov.tw/dataset/160547) | 每月 |
+| 上市 ETF 追蹤的指數 | [157399](https://data.gov.tw/dataset/157399) | 每日 |
 
 財報和營收的公布期限是依法規日期算的，不是各公司預告的日期。近四季 EPS、ROE 用官方本益比、淨值比反推。
 
@@ -322,6 +327,7 @@ fetcher/            Python：下載、解析、累積資料、計算指標
   refs.py           除權息參考價（還原股價用）
   fx.py             美元匯率（持股裡的美股換成台幣）
   extras.py         第二批開放資料（估值、集保、營收、除權息、處置、券商）
+  etf.py            ETF 的淨值、規模、費用、配息（ETF 專區）
   recap.py          盤後重點：挑出每天不尋常的數字
   ta.py             進階指標與 K 線型態（跟 site/js/ta.js 同一套）
   enrich.py         快照的進階欄位、market.json（市場寬度、產業）

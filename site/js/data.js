@@ -24,6 +24,8 @@ export const refs = () => once('refs.json').catch(() => null);
 export const adj = () => once('adj.json').catch(() => null);
 export const news = () => once('news.json').catch(() => []);
 export const brokers = async byCode => (await once('brokers.json')).map(s => ({ ...s, name: byCode.get(s.code)?.name || '' }));
+/** ETF 的官方分類、淨值、規模、費用、配息 (fetcher/etf.py)。還沒產生時是 null */
+export const etf = () => once('etf.json').catch(() => null);
 export const us = () => once('us/daily.json');        // 美股（試用）
 export const usHalfHours = () => once('us/m30.json');
 /** 一檔美股的財報 (fetcher/iex/fin.py)。沒有這家的（ETF、外國公司）是 null */

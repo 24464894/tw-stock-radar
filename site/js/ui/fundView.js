@@ -12,6 +12,8 @@ import { KChart } from './kchart.js';
 import { miniChart } from './miniChart.js';
 import { askLong, aboutLong, openLabel, finmindCredit } from './longDialog.js';
 import { stockLinks, starButton, alertButton } from './stockNav.js';
+import { etfCard } from './etfView.js';
+import { isEtf } from '../etf.js';
 
 const BAND = [1, 2, 3, 4, 5].map(i => `var(--band-${i})`);   // 便宜 → 貴，中間是灰色
 const st = { q: 12, years: 5, val: 'pe' };
@@ -38,7 +40,7 @@ function latest(doc, s) {
     <p class="muted small">近四季 EPS 用官方本益比反推，虧損的公司沒有。</p>`;
 }
 
-export async function renderFund(root, { code, byCode, snapshot, loadStock, news, others }) {
+export async function renderFund(root, { code, byCode, snapshot, loadStock, news, others, loadEtf, events }) {
   destroyRiver();
   const s = byCode.get(code), token = root.token = {};
   document.title = `${s.name} ${code} 財報 · 尋牛 TradeNiu`;
@@ -47,9 +49,10 @@ export async function renderFund(root, { code, byCode, snapshot, loadStock, news
     <div class="page-head"><div class="with-logo">${logo(code, s.name, 'lg')}<div><h2>${esc(s.name)} <small class="muted">${esc(code)}</small></h2><p>${s.industry ? `${esc(term(s.industry))}　` : ''}收盤 <b>${s.close}</b> <span class="${cls(s.chg_pct)}">${has(s.chg_pct) ? `${s.chg_pct > 0 ? '+' : ''}${fmt(s.chg_pct)}%` : ''}</span>　${has(s.mcap) ? `市值 ${Math.round(s.mcap).toLocaleString()} 億` : ''}</p></div></div>
       <div class="head-act">${starButton(byCode, code)}${alertButton(code)}${stockLinks(code, 'fund')}</div></div>
     <div class="chips" data-hook="fund-others">${others.filter(c => c !== code).slice(0, 10).map(c => `<a class="chip-btn" href="#/fund/${esc(c)}">${esc(byCode.get(c)?.name || c)}</a>`).join('')}</div>
-    <div class="fund-top"><div class="card"><h3>跟${common(s) && s.industry ? `${esc(term(s.industry))}其他公司` : '同產業'}比</h3>${common(s) ? peers(s, rows) : '<p class="muted">ETF 沒有同產業比較。</p>'}</div>
+    <div class="fund-top"><div class="card">${isEtf(code) ? '<h3>這檔 ETF</h3><div id="fd-etf" data-hook="fund-etf"><p class="muted">讀取中…</p></div>' : `<h3>跟${common(s) && s.industry ? `${esc(term(s.industry))}其他公司` : '同產業'}比</h3>${common(s) ? peers(s, rows) : '<p class="muted">ETF 沒有同產業比較。</p>'}`}</div>
       <div><div class="card"><h3>最新季報</h3><div id="fd-latest" data-hook="fund-latest"><p class="muted">讀取中…</p></div></div><div class="card"><h3>最近的公司公告</h3><div id="fd-news" data-hook="fund-news"><p class="muted">讀取中…</p></div></div></div></div>
     <div id="fd-long"></div></div>`;
+  if (isEtf(code)) etfCard(root.querySelector('#fd-etf'), { code, snapshot, loadEtf, events });
   loadStock(code).then(doc => {
     if (root.token !== token) return;
     root.querySelector('#fd-latest').innerHTML = latest(doc, s);

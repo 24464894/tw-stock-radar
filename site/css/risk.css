@@ -13,5 +13,5 @@
 @media (max-width: 760px) {
   .rk-bars li { grid-template-columns: minmax(0, 9.5em) 1fr 4em; } .rk-two { grid-template-columns: 1fr; } .rk-two > :only-child { grid-column: auto; }
   .rk table.rk-part { table-layout: fixed; } .rk table.rk-part th, .rk table.rk-part td { padding: var(--gap-3) var(--gap-2); } .rk table.rk-part th { white-space: normal; vertical-align: bottom; } .rk table.rk-part th:first-child { width: 31%; } .rk table.rk-part th:last-child { width: 21%; }
-  .rk table.rk-part th:first-child, .rk table.rk-part td:first-child { padding-left: var(--gap-5); } .rk table.rk-part th:last-child, .rk table.rk-part td:last-child { padding-right: var(--gap-5); }
+  .rk table.rk-part td:first-child { white-space: normal; }   .rk table.rk-part th:first-child, .rk table.rk-part td:first-child { padding-left: var(--gap-5); } .rk table.rk-part th:last-child, .rk table.rk-part td:last-child { padding-right: var(--gap-5); }
 }

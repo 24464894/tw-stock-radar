@@ -160,6 +160,7 @@ function drawLines(root, code, onAlert) {
 }
 /** 線圖重做以後，把畫線接上去。since 是這張圖從哪天開始 */
 function attachLines(since) {
+  if (!lines) return;                // 資料慢慢讀進來時，使用者已經到別頁了
   const { draw } = lines; draw.since = since.slice(0, 10); draw.draft = null;
   chart.overlay = draw; chart.drawOverlay = c => renderDrawings(draw, c);
   draw.select(null); lines.rail.sync();

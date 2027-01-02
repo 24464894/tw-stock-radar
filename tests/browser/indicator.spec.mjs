@@ -1,5 +1,5 @@
 // 自己寫指標：寫、邊寫邊畫、存、隱藏、移除、調參數、錯誤說明，算不完的不會卡住線圖；還有美股、警示、公開、登入這些連動。
-import { test, expect, open, openChart, go, hook, cell, painted, clearOfText, stored, signIn, isEnglish, USER, ADMIN } from './helpers.mjs';
+import { test, expect, open, openChart, go, hook, cell, painted, clearOfText, dragChart, stored, signIn, isEnglish, USER, ADMIN } from './helpers.mjs';
 
 const ST = 'tw-stock-radar.strategies', WB = 'tw-stock-radar.workbench', AL = 'tw-stock-radar.doc.alerts/all';
 const ind = (body, more = ', overlay=true') => `//@version=6\nindicator("t"${more})\n${body}\n`;
@@ -79,6 +79,30 @@ test('K 棒上的標記不會蓋到左上角的說明 @phone', async ({ page }) 
   await painted(canvas); await clearOfText(canvas, '看圖');
   await hook(page, 'open-studies').click(); await hook(page, 'mine-edit').click(); await state(page, 'ok');
   await clearOfText(canvas, '寫指標');
+});
+
+/** 某個顏色畫在哪裡：{ x, y 最左上, n 幾點 }，單位是 px。顏色在測試裡故意用圖上沒有的 */
+const spot = (canvas, [r, g, b]) => canvas.evaluate((c, [r, g, b]) => {
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, k = c.width / c.getBoundingClientRect().width; let x = Infinity, y = Infinity, n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] === r && d[i + 1] === g && d[i + 2] === b) { const p = i / 4; x = Math.min(x, p % c.width); y = Math.min(y, Math.floor(p / c.width)); n++; }
+  return n ? { x: x / k, y: y / k, n } : null;
+}, [r, g, b]);
+const PINK = [255, 0, 255], CYAN = [0, 255, 255], LIME = [0, 255, 1];
+
+test('標籤、線、框、表格：畫得出來，標籤跟著 K 棒走，表格留在角落 @phone', async ({ page, isMobile }) => {
+  const DRAW = ind('if barstate.islast\n    label.new(bar_index - 5, low[5], "Low", color=#FF00FF, textcolor=color.white, style=label.style_label_up)\n    line.new(bar_index - 20, close[20], bar_index, close, color=#00FF01, width=2, extend=extend.right)\n    box.new(bar_index - 15, high[15], bar_index - 8, low[15], text="Box")\n    t = table.new(position.top_right, 2, 2, bgcolor=#00FFFF)\n    table.cell(t, 0, 0, "A")\n    table.cell(t, 1, 1, "B")');
+  const canvas = cell(page).locator('canvas').first(), at = c => spot(canvas, c);
+  await openChart(page, '2330', ready([row('local-o', '圖形', DRAW)])); await drawn(page);
+  await expect.poll(() => at(PINK)).not.toBeNull(); expect(await at(LIME)).not.toBeNull(); expect(await at(CYAN)).not.toBeNull();
+  await clearOfText(canvas, '看圖');
+  if (!isMobile) {
+    const [a, t] = [await at(PINK), await at(CYAN)];
+    await dragChart(page, canvas, [0.4, 0.5], [-60, 40]); await page.mouse.move(0, 0);
+    await expect.poll(async () => { const b = await at(PINK); return b && [Math.round(b.x - a.x), Math.round(b.y - a.y)].join(); }).toMatch(/^-(59|60|61),(3[89]|4[012])$/);
+    expect(await at(CYAN), '表格不跟著拖').toMatchObject({ x: t.x, y: t.y });
+  }
+  await hook(page, 'chart-scale').selectOption('log'); await expect.poll(() => at(PINK)).not.toBeNull();
+  for (const tf of ['W', 'M']) { await hook(page, `tf-${tf}`).click(); await expect(cell(page)).toHaveAttribute('data-tf', tf); await drawn(page); await expect.poll(() => at(CYAN)).not.toBeNull(); }
 });
 
 test('算不完的指標：線圖照常能用，會停下來說明', async ({ page }) => {
@@ -216,7 +240,7 @@ test('別人的程式關在隔離區：碰不到網頁、網路和存檔', async
   await openChart(page, '2330');
   await hook(page, 'write-indicator').click(); await state(page, 'ok');
   const evil = '"</script><img src=x onerror=window.__hit=1>"';
-  await type(page, `//@version=6\nindicator(${evil}, overlay=true)\nplot(close, ${evil})\nplotshape(bar_index % 9 == 0, ${evil}, text=${evil})\n`);
+  await type(page, `//@version=6\nindicator(${evil}, overlay=true)\nplot(close, ${evil})\nplotshape(bar_index % 9 == 0, ${evil}, text=${evil})\nif barstate.islast\n    label.new(bar_index, high, ${evil}, tooltip=${evil})\n    table.cell(table.new(position.top_right, 1, 1), 0, 0, ${evil})\n`);
   await hook(page, 'ind-name').fill('<img src=x onerror=window.__hit=1>'); await hook(page, 'ind-save').click(); await drawn(page);
   await hook(page, 'ind-close').click(); await hook(page, 'open-studies').click();
   expect(await page.evaluate(() => [window.__hit, document.querySelectorAll('.chart-view img[src=x], .pop img').length])).toEqual([undefined, 0]);

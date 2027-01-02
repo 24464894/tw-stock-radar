@@ -141,6 +141,83 @@ plot(gap, "離均線 %", color=c, style=plot.style_histogram, linewidth=3)
 hline(0, "均線", color=color.gray)
 `,
   },
+  {
+    name: '轉折價位', note: '自動找出高點和低點，用標籤寫上價格，再往右拉一條線。',
+    source: `//@version=6
+indicator("轉折價位", overlay=true)
+
+n    = input.int(5, "左右各看幾根", minval=2)
+keep = input.int(4, "留幾條線", minval=1, maxval=20)
+
+// 左右 n 根都沒有它高（低），才算轉折，所以會晚 n 根才出現
+top    = ta.pivothigh(high, n, n)
+bottom = ta.pivotlow(low, n, n)
+var line[] levels = array.new_line()
+
+mark(price, c, look) =>
+    label.new(bar_index - n, price, str.tostring(price, "#.##"), color=c, textcolor=color.white, style=look, size=size.small)
+    levels.push(line.new(bar_index - n, price, bar_index, price, extend=extend.right, color=c, style=line.style_dashed))
+    if levels.size() > keep
+        line.delete(levels.shift())
+
+if not na(top)
+    mark(top, color.new(color.red, 20), label.style_label_down)
+if not na(bottom)
+    mark(bottom, color.new(color.green, 20), label.style_label_up)
+`,
+  },
+  {
+    name: '跳空缺口', note: '用方框標出跳空的地方，補滿了就不再往右畫。除權息那天也會算跳空，打開「還原股價」就不會。',
+    source: `//@version=6
+indicator("跳空缺口", overlay=true, max_boxes_count=100)
+
+least = input.float(1, "至少跳空幾 %", minval=0, step=0.5)
+
+var box[] ups   = array.new_box()
+var box[] downs = array.new_box()
+if low > high[1] * (1 + least / 100)
+    ups.push(box.new(bar_index - 1, low, bar_index, high[1], border_color=color.new(color.red, 40), bgcolor=color.new(color.red, 80)))
+if high < low[1] * (1 - least / 100)
+    downs.push(box.new(bar_index - 1, low[1], bar_index, high, border_color=color.new(color.green, 40), bgcolor=color.new(color.green, 80)))
+
+// 每天往右畫長一格，股價走回來補滿了就停
+follow(list, isUp) =>
+    if list.size() > 0
+        for i = list.size() - 1 to 0
+            b = list.get(i)
+            box.set_right(b, bar_index)
+            if isUp ? low <= box.get_bottom(b) : high >= box.get_top(b)
+                list.remove(i)
+follow(ups, true)
+follow(downs, false)
+`,
+  },
+  {
+    name: '重點數字', note: '在圖的角落放一張小表格：近期漲跌、離高點多遠、成交量放大幾倍。',
+    source: `//@version=6
+indicator("重點數字", overlay=true)
+
+top = input.bool(true, "放在上面")
+
+up5    = (close / close[5] - 1) * 100
+up20   = (close / close[20] - 1) * 100
+peak   = ta.highest(high, 60)
+below  = (close / peak - 1) * 100
+volume5 = volume / ta.sma(volume, 5)[1]
+
+var t = table.new(top ? position.top_right : position.bottom_right, 2, 4, bgcolor=color.new(color.black, 20), border_width=1, border_color=color.new(color.gray, 60))
+row(i, name, value, c) =>
+    table.cell(t, 0, i, name, text_color=color.silver, text_halign=text.align_left, text_size=size.small)
+    table.cell(t, 1, i, value, text_color=c, text_halign=text.align_right, text_size=size.small)
+paintOf(x) => x > 0 ? color.red : x < 0 ? color.green : color.white
+
+if barstate.islast
+    row(0, "近 5 根", str.tostring(up5, "#.#") + "%", paintOf(up5))
+    row(1, "近 20 根", str.tostring(up20, "#.#") + "%", paintOf(up20))
+    row(2, "離 60 根高點", str.tostring(below, "#.#") + "%", paintOf(below))
+    row(3, "量是平常的", str.tostring(volume5, "#.#") + " 倍", color.white)
+`,
+  },
 ];
 
 export const INDICATOR_BLANK = `//@version=6
@@ -162,6 +239,13 @@ export const INDICATOR_REF = [
     ['barcolor(close > open ? color.yellow : na)', 'barcolor', '換 K 棒的顏色'],
     ['p1 = plot(high)\np2 = plot(low)\nfill(p1, p2, color=color.new(color.blue, 85))', 'fill', '兩條線中間塗色'],
     ['alertcondition(close > open, "名稱")', 'alertcondition', '成立時可以在「警示」頁提醒'],
+  ]],
+  ['標籤、線、框和表格', [
+    ['if barstate.islast\n    label.new(bar_index, high, "文字", color=color.blue, textcolor=color.white)', 'label.new', '在某一根 K 棒寫字，barstate.islast 是最後一根'],
+    ['if barstate.islast\n    line.new(bar_index - 20, low[20], bar_index, low, extend=extend.right, color=color.orange)', 'line.new', '兩點連成直線，extend 可以往左右延伸'],
+    ['if barstate.islast\n    box.new(bar_index - 20, ta.highest(20), bar_index, ta.lowest(20), bgcolor=color.new(color.blue, 85))', 'box.new', '方框：左、上、右、下'],
+    ['if barstate.islast\n    t = table.new(position.top_right, 2, 1)\n    table.cell(t, 0, 0, "收盤")\n    table.cell(t, 1, 0, str.tostring(close))', 'table.new', '角落的小表格：位置、幾欄、幾列'],
+    ['var line one = na\nline.delete(one)\none := line.new(bar_index - 5, low[5], bar_index, low)', 'line.delete', '先刪掉舊的再畫新的，圖上就只有一條。標籤、框也一樣'],
   ]],
   ['可以調的設定', [
     ['n = input.int(20, "天數", minval=1)', 'input.int', '整數'], ['x = input.float(2.0, "倍數", step=0.1)', 'input.float', '小數'],

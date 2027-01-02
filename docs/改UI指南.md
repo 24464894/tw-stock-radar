@@ -21,7 +21,7 @@
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
 | ↳ 影片小卡 | `ui/cardsView.js`（怎麼畫）、`css/recap.css` | `cards.js`（做哪幾張、放什麼、用到哪些資料、留多少空位給 Shorts 的按鈕）、`zip.js`（一次存好幾張） |
 | 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`priceRange.js`（上下拖過以後的價格範圍）、`adjust.js`（還原股價） |
-| 自己寫的指標（線圖旁的編輯器、指標選單的「自己寫的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）。存在策略清單裡，內容是 `indicator()` |
+| 自己寫的指標（線圖旁的編輯器、指標選單的「自己寫的指標」） | `ui/indicatorView.js` | `indicator/`：`examples.js`（範例和語法速查）、`editing.js`（編輯和草稿）、`live.js`（在隔離區算）、`clean.js`（檢查算回來的東西）、`objects.js`（標籤、線、框、表格，畫法在 `ui/objectsView.js`）。存在策略清單裡，內容是 `indicator()` |
 | ↳ 直接打開的網址 | `#/chart/2330?ind=new`（寫新的）、`#/chart/2330?ind=編號`（加到線圖） | `route.js` |
 | 個股頁的下單面板和線圖下面的表（跟「自己下單」同一本帳） | `ui/tradeView.js` | `paperBook.js` |
 | 個股報價列和右側資訊、左邊清單、搜尋 | `ui/detailsView.js`、`ui/watchlistView.js`、`ui/searchView.js` | `chart.js`、`watchlist.js`、`search.js` |

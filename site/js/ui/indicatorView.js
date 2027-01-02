@@ -75,7 +75,7 @@ export class IndicatorDock {
       <div class="dock-state" data-hook="ind-state" role="status"></div>
       <div class="dock-body"><div class="dock-ed"></div>
         <aside class="dock-ref" hidden><input type="search" placeholder="找語法，例如 均線、標記" aria-label="找語法"><div data-hook="ind-ref-list"></div>
-          <p class="muted small">可以整份貼上 TradingView 的 Pine v5、v6 指標。會畫：線、柱、標記、底色、塗色、水平線、K 棒顏色。還畫不出來：文字標籤 (label)、直線和方框 (line、box)、表格 (table)。只能用這一檔的日、週、月線，沒有分鐘線、其他股票、財報。</p>
+          <p class="muted small">可以整份貼上 TradingView 的 Pine v5、v6 指標。會畫：線、柱、標記、底色、塗色、水平線、K 棒顏色，還有標籤 (label)、直線和折線 (line、polyline)、框 (box)、表格 (table)。還畫不出來：自己算的 K 棒 (plotcandle、plotbar)。看不清楚的字會自動換成看得到的顏色。只能用這一檔的日、週、月線，沒有分鐘線、其他股票、財報。</p>
           <p class="muted small">用開源的 <a href="https://github.com/LuxAlgo/PineTS" target="_blank" rel="noopener">PineTS</a> 執行。Pine Script 和 TradingView 是 TradingView, Inc. 的商標，本站與 TradingView 沒有關係。</p></aside></div>`;
     this.$ = s => this.el.querySelector(s);
     this.editor = createEditor(this.$('.dock-ed'), { maxLength: MAX_SOURCE, label: '指標程式', onRun: () => this.check(), onSave: () => this.save(),
@@ -128,7 +128,7 @@ export class IndicatorDock {
     else if (!c.ok) { kind = 'error'; bad = c.errors; html = c.errors.slice(0, 3).map(err).join(''); }
     else if (st?.status === 'error') { kind = 'error'; html = err(st.error); if (st.error.line) bad = [st.error]; }
     else if (!st || st.status === 'loading') { kind = 'loading'; html = '<span class="muted">計算中…</span>'; }
-    else html = `<span class="st-ok">✓ 已經畫在線圖上</span>${st.other ? `<span class="muted">有 ${st.other} 種圖形這裡還畫不出來（文字標籤、直線、方框、表格）</span>` : ''}${c.warnings.map(w => `<span class="muted">${esc(w)}</span>`).join('')}`;
+    else html = `<span class="st-ok">✓ 已經畫在線圖上</span>${st.other ? `<span class="muted">有 ${st.other} 種圖形這裡還畫不出來${st.less.length ? `：${st.less.join('、')}` : ''}</span>` : ''}${c.warnings.map(w => `<span class="muted">${esc(w)}</span>`).join('')}`;
     box.dataset.state = kind; if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
     if (!typing) this.editor.setErrors(bad);
     const b = this.$('[data-d=save]'); b.textContent = !ed.row ? '儲存' : ed.dirty ? '儲存修改' : '已儲存'; b.disabled = Boolean(ed.row) && !ed.dirty;

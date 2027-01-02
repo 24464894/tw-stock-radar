@@ -18,7 +18,7 @@
  "關閉編輯器": "Close the editor",
  "找語法，例如 均線、標記": "Find syntax, e.g. average, marks",
  "找語法": "Find syntax",
- "可以整份貼上 TradingView 的 Pine v5、v6 指標。會畫：線、柱、標記、底色、塗色、水平線、K 棒顏色。還畫不出來：文字標籤 (label)、直線和方框 (line、box)、表格 (table)。只能用這一檔的日、週、月線，沒有分鐘線、其他股票、財報。": "You can paste a whole Pine v5 or v6 indicator from TradingView. Drawn here: lines, bars, markers, backgrounds, fills, horizontal lines and candle colors. Not drawn yet: labels, lines and boxes (label, line, box) and tables. Only this stock's daily, weekly and monthly bars are available, with no intraday bars, other stocks or financials.",
+ "可以整份貼上 TradingView 的 Pine v5、v6 指標。會畫：線、柱、標記、底色、塗色、水平線、K 棒顏色，還有標籤 (label)、直線和折線 (line、polyline)、框 (box)、表格 (table)。還畫不出來：自己算的 K 棒 (plotcandle、plotbar)。看不清楚的字會自動換成看得到的顏色。只能用這一檔的日、週、月線，沒有分鐘線、其他股票、財報。": "You can paste a whole Pine v5 or v6 indicator from TradingView. Drawn here: lines, bars, markers, backgrounds, fills, horizontal lines, candle colors, labels (label), straight lines and polylines (line, polyline), boxes (box) and tables (table). Not drawn yet: candles calculated by the script (plotcandle, plotbar). Text that would be too hard to read gets a readable color. Only this stock's daily, weekly and monthly bars are available, with no intraday bars, other stocks or financials.",
  "用開源的": "Runs on the open-source",
  "執行。Pine Script 和 TradingView 是 TradingView, Inc. 的商標，本站與 TradingView 沒有關係。": ". Pine Script and TradingView are trademarks of TradingView, Inc. This site is not affiliated with TradingView.",
  "指標程式": "Indicator code",
@@ -28,7 +28,6 @@
  "第 {0} 行": "Line {0}",
  "輸入中…": "Typing…",
  "計算中…": "Calculating…",
- "有 {0} 種圖形這裡還畫不出來（文字標籤、直線、方框、表格）": "{0|kind|kinds} of drawing can't be shown here yet (labels, lines, boxes, tables)",
  "✓ 已經畫在線圖上": "✓ Drawn on the chart",
  "儲存修改": "Save changes",
  "已儲存": "Saved",
@@ -43,5 +42,7 @@
  "刪除這個指標": "Delete this indicator",
  "刪除「{0}」和它的所有舊版本？無法復原。": "Delete “{0}” and all its older versions? This can't be undone.",
  "已刪除「{0}」": "Deleted “{0}”",
- "自己寫的指標": "My indicators"
+ "自己寫的指標": "My indicators",
+ "：{0}": ": {0}",
+ "有 {0} 種圖形這裡還畫不出來{1}": "{0|kind|kinds} of drawing can't be shown here yet{1}"
 }

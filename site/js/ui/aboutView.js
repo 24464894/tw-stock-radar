@@ -73,7 +73,7 @@ export function renderAbout(root, meta) {
           </div>
           <div class="card" data-hook="about-pine">
             <h3>自己寫的指標和策略</h3>
-            <p class="muted">用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的 <a href="https://github.com/LuxAlgo/PineTS" target="_blank" rel="noopener">PineTS</a> 在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。</p>
+            <p class="muted">用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的 <a href="https://github.com/LuxAlgo/PineTS" target="_blank" rel="noopener">PineTS</a> 在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。標籤、線、框和表格都會畫，自己算的 K 棒 (plotcandle) 還不會。</p>
             <p class="muted">遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。</p>
             <p><a href="#/chart?ind=new">開始寫指標</a></p>
           </div>

@@ -7,6 +7,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 const root = new URL('../../site/js/', import.meta.url), load = f => import(new URL(f, root));
 const { chartJob } = await load('indicator/live.js');
 const { cleanChart, cleanSettings, changedInputs } = await load('indicator/clean.js');
+const { moveObjects, tableHeight, MAX } = await load('indicator/objects.js');
 const { cleanMine, cleanInputs, isMine } = await load('indicator/key.js');
 const { buildMine } = await load('indicator/build.js');
 const { INDICATOR_EXAMPLES, INDICATOR_BLANK, INDICATOR_REF } = await load('indicator/examples.js');
@@ -30,14 +31,14 @@ const sma = (v, n) => v.map((_, i) => (i < n - 1 ? null : v.slice(i - n + 1, i +
 const near = (a, b, say) => a.forEach((v, i) => (b[i] === null ? assert.equal(v, null, `${say} ${i}`) : assert.ok(Math.abs(v - b[i]) < 1e-6, `${say} ${i}：${v} 應該是 ${b[i]}`)));
 
 test('範例、空白和語法速查全部跑得動', async () => {
-  const doc = docOf(wave(120).map((b, i) => (i === 100 ? [...b.slice(0, 5), 9000] : b)));     // 有一天爆量
+  const doc = docOf(wave(120).map((b, i) => (i === 100 ? [...b.slice(0, 5), 9000] : i < 60 ? b : [b[0], ...b.slice(1, 5).map(v => v + 15), b[5]])));     // 有一天爆量、有一天跳空
   for (const e of [...INDICATOR_EXAMPLES, { name: '空白', source: INDICATOR_BLANK }]) {
     assert.ok(lintPine(e.source, { chart: true }).ok, e.name);
     for (const tf of ['D', 'W']) { const { row, out } = await draw(doc, e.source, { tf }); assert.equal(row.e, undefined, `${e.name} ${tf}：${row.e?.message}`); assert.equal(out.other, 0, e.name); }
     const { out } = await draw(doc, e.source); assert.ok(out.over.length + out.own.length > 0 || out.bar?.some(Boolean), `${e.name} 沒有畫東西`);
   }
   for (const [use] of INDICATOR_REF.flatMap(([, rows]) => rows)) {
-    const src = `${head()}a = close\nb = open\n${/^(plot|hline|bgcolor|barcolor|alertcondition|\[|\w+ = )/.test(use) ? use : `zz = ${use}`}\nplot(close)\n`;
+    const src = `${head()}a = close\nb = open\n${/^(plot|hline|bgcolor|barcolor|alertcondition|if |var |\[|\w+ = )/.test(use) ? use : `zz = ${use}`}\nplot(close)\n`;
     const { r, row } = await draw(doc, src); assert.equal(r.fail, undefined, use); assert.equal(row.e, undefined, `${use}：${row.e?.message}`);
   }
 });
@@ -79,7 +80,7 @@ test('參數：列得出來，改了有用，超出範圍改回來', async () =>
 });
 
 test('圖形種類：標記、底色、塗色、K 棒顏色、位移', async () => {
-  const doc = docOf(wave(60)), src = `${head(', overlay=true')}p1 = plot(high, "高", color=color.red, offset=3)\np2 = plot(low, "低", style=plot.style_stepline)\nfill(p1, p2, color=close > open ? color.new(color.red, 90) : na)\nbgcolor(bar_index % 2 == 0 ? color.new(color.blue, 90) : na)\nbarcolor(bar_index == 5 ? color.yellow : na)\nplotshape(bar_index == 7, "買", shape.triangleup, location.belowbar, color.red, text="買")\nplotchar(bar_index == 8, "字", "★", location.top)\nhline(100, "百")\nplot(volume, "藏", display=display.none)\nif barstate.islast\n    label.new(bar_index, high, "x")\n`;
+  const doc = docOf(wave(60)), src = `${head(', overlay=true')}p1 = plot(high, "高", color=color.red, offset=3)\np2 = plot(low, "低", style=plot.style_stepline)\nfill(p1, p2, color=close > open ? color.new(color.red, 90) : na)\nbgcolor(bar_index % 2 == 0 ? color.new(color.blue, 90) : na)\nbarcolor(bar_index == 5 ? color.yellow : na)\nplotshape(bar_index == 7, "買", shape.triangleup, location.belowbar, color.red, text="買")\nplotchar(bar_index == 8, "字", "★", location.top)\nhline(100, "百")\nplot(volume, "藏", display=display.none)\nplotcandle(open, high, low, close)\n`;
   const { x, out } = await draw(doc, src), kind = t => out.over.filter(s => s.type === t);
   assert.equal(out.items.length, 2); assert.equal(out.items[0].values.length, 63); assert.equal(out.items[0].values[3], x.h[0]);
   assert.equal(kind('line').find(s => s.step).values[4], x.l[4]);
@@ -87,9 +88,78 @@ test('圖形種類：標記、底色、塗色、K 棒顏色、位移', async () 
   assert.equal(out.bar[5], '#FDD835'); assert.equal(out.bar[4], null);
   const marks = kind('marks').flatMap(s => s.items);
   assert.deepEqual(marks.map(m => [m.i, m.text, m.label, m.at]), [[7, '▲', '買', 'below'], [8, '★', '', 'top']]);
-  assert.equal(kind('hline')[0].value, 100); assert.equal(out.other, 1, '文字標籤還畫不出來，要說');
+  assert.equal(kind('hline')[0].value, 100); assert.equal(out.other, 1, '還畫不出來的要說'); assert.deepEqual(out.less, ['plotcandle']);
   const own = await draw(doc, `${head()}plotshape(bar_index == 7, "買", location=location.belowbar)\n`);
   assert.equal(own.out.own[0].items[0].at, 'bottom', '自己分窗沒有 K 棒，標在底部');
+});
+
+const of = (out, type, side = 'over') => out[side].find(s => s.type === type)?.items ?? [];
+test('標籤、線、框、表格：位置、改過和刪掉的、合併的格子', async () => {
+  const doc = docOf(wave(60)), { x, r, row, out } = await draw(doc, `${head(', overlay=true')}var l = label.new(0, 1, "舊")
+l.set_xy(bar_index, high)
+label.set_text(l, "第一行\\n第二行")
+var line gone = line.new(0, 1, 2, 3)
+if barstate.islast
+    line.delete(gone)
+    line.new(bar_index - 5, low[5], bar_index + 3, close, extend=extend.right, style=line.style_arrow_right, color=color.red, width=3)
+    line.new(time[10], 90, time, 95, xloc=xloc.bar_time, color=na)
+    a = line.new(time[10], 90, time + 7 * 86400000, 95, xloc=xloc.bar_time)
+    b = line.new(bar_index - 10, 80, bar_index + 5, 85)
+    linefill.new(a, b, color.new(color.blue, 80))
+    box.new(bar_index - 8, 105, bar_index, 95, bgcolor=color.new(color.green, 70), border_color=na, text="框", text_halign=text.align_left)
+    label.new(bar_index, na, "K 棒上面", yloc=yloc.abovebar, color=na, tooltip="說明", size=size.small)
+    pts = array.from(chart.point.from_index(1, 90), chart.point.from_index(5, 95), chart.point.from_index(9, 92))
+    polyline.new(pts, closed=true, fill_color=color.red)
+    t = table.new(position.bottom_left, 2, 2, border_width=1, border_color=color.gray)
+    table.cell(t, 0, 0, "標題", text_size=size.large)
+    table.merge_cells(t, 0, 0, 1, 0)
+    table.cell(t, 0, 1, "收")
+    table.cell(t, 1, 1, str.tostring(close), bgcolor=color.red, text_color=color.white)
+`);
+  assert.equal(r.fail, undefined); assert.equal(row.e, undefined, row.e?.message); assert.equal(out.other, 0);
+  const n = x.bars.length, [one, above] = of(out, 'tags'), lines = of(out, 'paths'), shapes = of(out, 'shapes'), [t] = of(out, 'tables');
+  assert.deepEqual([one.i, one.y, one.text], [n - 1, x.h.at(-1), ['第一行', '第二行']]); assert.match(one.fill, /^var/, '沒指定顏色用網站的線色');
+  assert.deepEqual([above.at, above.fill, above.tip, above.size], ['above', null, '說明', 10]);
+  assert.equal(lines.length, 3, '刪掉的和顏色是 na 的不畫');
+  const arrow = lines.find(l => l.ext); assert.deepEqual([arrow.pts, arrow.ext, arrow.tips, arrow.w], [[[n - 6, x.l[n - 6]], [n + 2, x.c[n - 1]]], 'r', [false, true], 3]);
+  assert.deepEqual(lines.find(l => l.pts[1][1] === 95).pts, [[n - 11, 90], [n + 4, 95]], '時間換成第幾根：下星期同一天是 5 個平日以後');
+  assert.deepEqual(shapes.find(q => q.flat).top, [[n - 9, 105], [n - 1, 105]]); assert.deepEqual([shapes.find(q => q.flat).line, shapes.find(q => q.flat).h], [null, 'left']);
+  assert.ok(shapes.some(q => q.closed && q.pts.length === 3)); assert.ok(shapes.some(q => q.ext2 !== undefined && q.fill === '#2962FF33'));
+  assert.deepEqual([t.pos, t.cells.map(c => [c.c, c.r, c.cs, c.text[0]])], ['bottom_left', [[0, 0, 2, '標題'], [0, 1, 1, '收'], [1, 1, 1, String(x.c.at(-1))]]]);
+  const own = (await draw(doc, `${head()}plot(close)\nlabel.new(bar_index, close, "x")\nif barstate.islast\n    label.new(bar_index, high, "主圖", force_overlay=true)\n    t = table.new(position.top_right, 1, 6)\n    for i = 0 to 5\n        table.cell(t, 0, i, "列")\n`)).out;
+  assert.equal(of(own, 'tags', 'own').length, 49, '預設最多 50 個，先刪最早的'); assert.equal(of(own, 'tags').length, 1); assert.ok(tableHeight(own.own) > 100);
+});
+
+test('圖形物件：週線月線的時間、分割那天折一下、函式名稱打錯', async () => {
+  const src = `${head(', overlay=true')}if barstate.islast\n    line.new(time[3], 90, time, 95, xloc=xloc.bar_time)\n`;
+  for (const tf of ['W', 'M']) { const { x, out } = await draw(docOf(wave(200)), src, { tf }), n = x.bars.length; assert.deepEqual(of(out, 'paths')[0].pts, [[n - 4, 90], [n - 1, 95]], tf); }
+  const flat = wave(60).map((b, i) => (i < 30 ? [b[0], 100, 101, 99, 100, 1000] : [b[0], 25, 25.25, 24.75, 25, 4000, i === 30 ? 0 : undefined]));
+  const { out } = await draw(docOf(flat), `${head(', overlay=true')}if barstate.islast\n    line.new(20, 25, 40, 25)\n    box.new(20, 26, 40, 24)\nif bar_index == 10\n    label.new(bar_index, high, "前")\n`);
+  assert.deepEqual(of(out, 'paths')[0].pts, [[20, 100], [29, 100], [30, 25], [40, 25]], '分割前畫在當時的價格');
+  assert.deepEqual(of(out, 'shapes')[0].top, [[20, 104], [29, 104], [30, 26], [40, 26]]); assert.equal(of(out, 'tags')[0].y, 101);
+  const bad = await draw(docOf(wave(30)), `${head()}if barstate.islast\n    label.nope(1, 2)\n`); assert.deepEqual(bad.r.fail?.missing, ['label.nope']);
+  const own = `${head()}line = close\ntype P\n    float v\nbox = P.new(line)\nplot(box.v)\n`; assert.deepEqual(lintPine(own, { chart: true }).pine.names, [], '自己的變數也叫 line、box 不算打錯');
+});
+
+test('圖形物件不可信：數量、字數、座標、顏色都有上限', () => {
+  const evil = '<img src=x onerror=alert(1)>', draw = {
+    labels: [...Array.from({ length: 900 }, (_, i) => ({ over: true, x: i % 5, y: 1, text: 'a', color: 'url(x)', tc: 'red;', style: evil, size: 1e9 })), { over: true, x: 1, y: 2, text: `\u202e${evil.repeat(99)}${'\n'.repeat(99)}`, tip: evil.repeat(99) }, { x: 1e12, y: 1 }, { x: 'x', y: 1 }, { x: 1, y: NaN }, { x: 1, y: 1e300 }, null, 'x'],
+    lines: [{ x1: 0, y1: 1, x2: Infinity, y2: 1 }, { x1: 0, y1: 1, x2: 1, y2: 2, color: '#fff', w: 1e9, ext: evil, style: {} }], fills: [{ a: null, b: {} }, { a: { x1: 1 }, b: { x1: 1 }, color: '#ff0000' }], boxes: [{ l: 0, r: 2, top: 1, bot: 'x' }, { l: '__proto__', r: 1, top: 1, bot: 2 }],
+    polys: [{ pts: Array.from({ length: 9000 }, (_, i) => [i % 5, 1]), color: '#ff0000' }, { pts: 'x' }, { pts: [[1]] }],
+    tables: [{ pos: evil, cols: 1e9, rows: 1e9, merges: [[0, 0, 1e9, 1e9], 'x', [0, 0]], cells: [...Array.from({ length: 2000 }, (_, i) => ({ c: 0, r: i, text: 'x' })), { c: -1, r: 0 }, { c: 0.5, r: 0 }, null] }, { cols: 1, rows: 1, cells: 'x' }, 5] };
+  const out = cleanChart({ draw }, 5, null), all = [...out.over, ...out.own], text = JSON.stringify(all);
+  const tags = of(out, 'tags'); assert.ok(tags.length <= MAX.labels); assert.ok(tags.every(t => t.size <= 40 && t.look === 'label_down' && /^(var\(|#)/.test(t.fill || '#')));
+  const long = tags.find(t => t.text.length > 1 || t.text[0]?.length > 5); assert.ok(long.text.join('').length <= 600 && long.text.length <= 40 && long.tip.length <= 300); assert.ok(!text.includes('\u202e') && !text.includes('url(') && !text.includes('red;'));
+  const paths = [...of(out, 'paths'), ...of(out, 'paths', 'own')]; assert.ok(paths.every(q => q.w <= 10 && q.pts.length <= MAX.points && q.pts.flat().every(Number.isFinite)));
+  const [t] = of(out, 'tables', 'own'); assert.ok(t.cells.length <= 200 && t.cols <= 100 && t.pos === 'top_right'); assert.equal(of(out, 'shapes', 'own').length, 0);
+  for (const junk of [null, 5, 'x', [], { labels: {}, tables: 'x' }]) assert.equal(cleanChart({ draw: junk }, 3, null).over.length, 0);
+});
+
+test('圖形物件：上一次的結果搬到現在的 K 棒，回放時看不到後來的東西', () => {
+  const tag = (i, more) => ({ type: 'tags', items: [{ i, y: 1, ...more }] }), to = i => (i <= 3 ? i + 10 : undefined);
+  assert.deepEqual(moveObjects(tag(2), to, false).items.map(t => t.i), [12]); assert.deepEqual(moveObjects(tag(4), to, false).items, []);
+  assert.deepEqual(moveObjects({ type: 'paths', items: [{ pts: [[1, 1], [9, 2]] }, { pts: [[1, 1], [2, 2]] }] }, to, false).items.map(o => o.pts), [[[11, 1], [12, 2]]]);
+  assert.equal(moveObjects({ type: 'tables', items: [1] }, to, false).items.length, 0); assert.equal(moveObjects({ type: 'tables', items: [1] }, to, true).items.length, 1);
 });
 
 test('送回來的東西不可信：怪數字、怪顏色、太長的字、超出範圍都不收', () => {

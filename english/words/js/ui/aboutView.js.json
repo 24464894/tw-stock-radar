@@ -42,7 +42,6 @@
  "接上 FinMind token": "Connect a FinMind token",
  "自己寫的指標和策略": "Your own indicators and strategies",
  "用 Pine Script 寫的指標可以直接畫在個股的 K 線圖上，由開源的": "Indicators written in Pine Script can be drawn right on a stock's chart. The open-source",
- "在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。": "engine calculates them in your browser, in an isolated area that can't read your account. Numbers may differ slightly from TradingView. Only the same stock's daily, weekly and monthly bars are available.",
  "遇到分割、減資，先把之前的股價換成現在的基準再算，畫在股價上的線會換回當時的價格。這跟內建指標「從那一天重新算」不一樣。": "After a split or capital reduction, earlier prices are first converted to today's basis, and lines drawn on the price are converted back. This differs from the built-in indicators, which restart from that day.",
  "開始寫指標": "Start writing an indicator",
  "參考價是交易所公布的。多年的要接上 FinMind token，由你的瀏覽器去查，大約從 2003 年開始有；本站自己從 2026-11-16 起每天存，上市股票的是用交易所預告的股利照公式算。查不到參考價的地方，還原股價就停在那一天，不用猜的補。": "Reference prices are published by the exchanges. The multi-year ones, from about 2003, need a FinMind token, and your browser looks them up. This site has saved its own daily since 2026-11-16, and for TWSE stocks works them out with the official formula from the announced dividend. Where no reference price can be found, adjusted prices stop at that day instead of guessing.",
@@ -77,5 +76,6 @@
  "：登入的會員把別人公開的策略或指標複製、加到 K 線圖時，本站記一筆，只用來算人數。作者和別的會員看不到是誰，刪掉帳號就一起刪掉。": ": when a signed-in member copies someone's shared strategy or indicator, or adds it to a chart, we record it once, only to count people. Authors and other members can't see who it was, and the record is deleted along with the account.",
  "回測表現": "Backtest results",
  "：每個策略都用近半年、全部上市股票和 ETF、同樣的本金和成本去跑，每一檔分開算再平均，每天更新資料後重算。會員寫的程式在沒有網路的隔離區裡跑。這是過去的成績，不保證未來，也不是推薦。": ": every strategy runs over the last six months on all TWSE-listed stocks and ETFs, with the same capital and costs. Each stock is calculated separately and the results are averaged, again after every daily data update. Members' code runs in an isolated area with no network. These are past results. They don't guarantee the future and aren't recommendations.",
- "看回測表現排行": "See the backtest ranking"
+ "看回測表現排行": "See the backtest ranking",
+ "在你的瀏覽器裡計算，程式跑在隔離區，讀不到你的帳號。數字可能跟 TradingView 有一點差別。只能用同一檔的日、週、月線。標籤、線、框和表格都會畫，自己算的 K 棒 (plotcandle) 還不會。": "engine calculates them in your browser, in an isolated area that can't read your account. Numbers may differ slightly from TradingView. Only the same stock's daily, weekly and monthly bars are available. Labels, lines, boxes and tables are drawn; candles calculated by the script (plotcandle) are not yet."
 }

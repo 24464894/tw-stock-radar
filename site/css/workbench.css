@@ -206,4 +206,4 @@
 .ag-who { color: var(--text); } .td-sub { margin: var(--gap-5) 0 0; font-size: var(--fs-4); }
 .ag .plain li > span:last-child { flex-shrink: 4; }
 /* 窄螢幕只有一欄：新股和總經排最前面，不要埋在很長的除權息下面 */
-@media (max-width: 1000px) { .cal-grid { grid-template-columns: minmax(0, 1fr); } .cal-grid > div { display: contents; } .cal-grid .card { margin: 0; } .cal-grid .ag { order: -1; } .ag .seg { flex-wrap: wrap; } }
+@media (max-width: 1000px) { .cal-grid { grid-template-columns: minmax(0, 1fr); } .cal-grid > div { display: contents; } .cal-grid .card { margin: 0; } .cal-grid .ag { order: -1; } .ag .seg { flex-wrap: wrap; } .ag .seg button { padding: 3px var(--gap-3); } }

@@ -18,6 +18,7 @@
 | 總覽 | `ui/overviewView.js` | `overview.js` |
 | 我的今天 | `ui/todayView.js`、`css/today.css` | `today.js`（整理），資料來自自選、持股、警示、公告、行事曆 |
 | 熱力圖、市場寬度、行事曆、公告 | `ui/marketView.js` | `market.js` |
+| ↳ 行事曆的新股上市、總經公布日 | `ui/agendaView.js`，樣子在 `css/workbench.css` 的 `.ag` | `agenda.js`（每一項叫什麼、哪些算重要、行事曆檔）。資料是 `fetcher/ipo.py`（每晚抓）和 `fetcher/macro.py`（一年抄一次） |
 | 盤後重點 | `ui/recapView.js`、`css/recap.css` | `recap.js`（句子怎麼寫）、`fetcher/recap.py`（數字怎麼挑） |
 | ↳ 影片小卡 | `ui/cardsView.js`（怎麼畫）、`css/recap.css` | `cards.js`（做哪幾張、放什麼、用到哪些資料、留多少空位給 Shorts 的按鈕）、`zip.js`（一次存好幾張） |
 | 個股線圖 | `ui/workbenchView.js`、`ui/kchart.js`、`ui/drawingsView.js` | `workbench.js`、`studies.js`（指標）、`drawings.js`（畫線）、`priceCharts.js`（磚形圖、圈叉圖等）、`priceRange.js`（上下拖過以後的價格範圍）、`adjust.js`（還原股價） |
@@ -101,6 +102,17 @@ python -m fetcher.logos.make 候選資料夾
 ```
 
 做完一定要自己看過一遍：架站公司的預設圖示、選單按鈕，程式不一定認得出來。
+
+## 總經公布日
+
+台灣和美國的官方在前一年底就排好整年的日期，所以寫在 `fetcher/macro.py` 的 `TAIWAN` 和 `US`，不是每晚抓。每年 12 月要做一次：
+
+1. 打開檔案開頭寫的那幾個官方網頁，把新的一年接在原來的後面，改 `CHECKED`。1 月公布的是去年 12 月的資料。
+2. 美國的日期寫美東時間，程式會換成台灣時間。聯準會寫兩天會議的第二天。
+3. 寫「某日以前」的，那一項最後一格放 `True`，網頁會寫「最晚這天」。
+4. 跑 `python -m unittest tests.test_ipo_macro`：落在週末、次數不對都會失敗。
+
+剩不到 60 天時行事曆會自己寫「目前只排到哪一天」。中間官方改期：美國 GDP、PCE 每晚自動對一次，其他的要手動改。
 
 ## 英文版
 

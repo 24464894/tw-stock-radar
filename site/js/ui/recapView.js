@@ -12,20 +12,20 @@ const stockLink = r => `<a href="#/chart/${esc(r.code)}">${logo(r.code, r.name, 
 const change = r => `<span class="rc-pct ${cls(r.pct)}">${pct(r.pct)}</span>`;
 const card = (title, sub, body, hook = '') => (body ? `<section class="card"${hook ? ` data-hook="${hook}"` : ''}><h3>${title}</h3>${sub ? `<p class="muted small">${sub}</p>` : ''}${body}</section>` : '');
 
-export async function renderRecap(root, { snapshot, days, load, date, loadStock, sources }) {
+export async function renderRecap(root, { snapshot, days, load, date, loadStock, sources, macro }) {
   const token = root.token = {}, alive = () => root.token === token;
   root.innerHTML = `<div class="wrap">${subnav('recap')}<p class="muted">讀取中…</p></div>`;
   const all = await days(), at = recap.pickDay(all, date);
   if (!alive()) return;
   if (!at) { root.innerHTML = `<div class="wrap">${subnav('recap')}<div class="card"><h3>還沒有盤後重點</h3><p class="muted">下一次每日更新後就會出現。</p></div></div>`; return; }
-  let p;
-  try { p = await load(at.date); } catch (err) {
+  let p, mac;
+  try { [p, mac] = await Promise.all([load(at.date), macro()]); } catch (err) {
     if (alive()) root.innerHTML = `<div class="wrap">${subnav('recap')}<div class="card" data-hook="recap-error"><h3>${esc(recap.md(at.date))} 的重點沒有載入</h3><p class="muted">請重新整理再試一次。${esc(err.message)}</p></div></div>`;
     return;
   }
   if (!alive()) return;
   document.title = `${recap.md(p.date)} 盤後重點 · 尋牛 TradeNiu`;
-  const late = !date && snapshot.date > p.date, text = recap.copyText(p);
+  const late = !date && snapshot.date > p.date, text = recap.copyText(p, mac);
   root.innerHTML = `<div class="wrap rc" data-hook="recap" data-date="${esc(p.date)}">${subnav('recap')}
     <div class="rc-nav">
       <a class="btn ${at.prev ? '' : 'off'}" ${at.prev ? `href="#/recap/${esc(at.prev)}"` : 'aria-disabled="true"'} data-hook="recap-prev" aria-label="前一個交易日">‹</a>
@@ -47,7 +47,7 @@ export async function renderRecap(root, { snapshot, days, load, date, loadStock,
         ${sectors(p)}
         ${holders(p)}
         ${revenue(p)}
-        ${ahead(p)}
+        ${ahead(p, mac)}
       </div>
     </div>
     <div class="note rc-note"><p>每一項都是跟它自己最近 ${p.market.n} 個交易日比，只算普通股，不含 ETF。大盤成交值含 ETF，用收盤價乘成交量估算，會跟官方數字有一點差。上市股票的三大法人沒有免費開放資料，所以只有上櫃。</p>
@@ -106,11 +106,11 @@ function revenue(p) {
   const list = (t, rows) => (rows.length ? `<div><h4>${t}</h4><ul class="plain">${rows.map(x => `<li>${stockLink(x)}<span class="${cls(x.yoy)}">${pct(x.yoy, 1)}</span></li>`).join('')}</ul></div>` : '');
   return card(`新公布的 ${Number(r.ym.slice(5))} 月營收`, `${r.n} 家新公布。只列今年和去年同月都有 1 億以上的，跟去年同月比。`, `<div class="rc-two">${list('年增最多', r.best)}${list('年減最多', r.worst)}</div>`, 'recap-rev');
 }
-function ahead(p) {
-  const a = recap.ahead(p);
+function ahead(p, mac) {
+  const a = recap.ahead(p, mac);
   if (!a) return '';
   const names = l => l.map(e => `<a href="#/chart/${esc(e.code)}">${esc(e.name)}</a>`).join('、');
   const more = [a.moreEx > 0 ? `除權息還有 ${a.moreEx} 檔` : '', a.moreAgm > 0 ? `股東會還有 ${a.moreAgm} 場` : ''].filter(Boolean).join('，');
-  return card('接下來一週要注意的日期', '日期是公司和交易所公布的預告，可能再調整。', `<ul class="rc-dates">${a.list.map(e => `<li data-hook="recap-ahead"><time>${recap.md(e.date)}<small>週${recap.weekday(e.date)}</small></time><span class="tag">${e.kind}</span><span>${e.code ? `<a href="#/chart/${esc(e.code)}"><b>${esc(e.name)}</b></a> ` : ''}${esc(e.text)}</span></li>`).join('') || '<li class="muted">沒有已公布的日期。</li>'}</ul>
+  return card('接下來一週要注意的日期', '日期是公司、交易所和各國官方公布的預告，可能再調整。', `<ul class="rc-dates">${a.list.map(e => `<li data-hook="recap-ahead"><time>${recap.md(e.date)}<small>週${recap.weekday(e.date)}</small></time><span class="tag">${e.kind}</span><span>${e.code ? `<a href="#/chart/${esc(e.code)}"><b>${esc(e.name)}</b></a> ` : ''}${esc(e.text)}</span></li>`).join('') || '<li class="muted">沒有已公布的日期。</li>'}</ul>
     ${a.disposalNew.length ? `<p class="small">新的處置股：${names(a.disposalNew)}</p>` : ''}${a.disposalEnd.length ? `<p class="small">這週處置到期：${names(a.disposalEnd)}</p>` : ''}<p class="muted small">${more ? `${more}，` : ''}全部在<a href="#/calendar">行事曆</a>。</p>`, 'recap-dates');
 }

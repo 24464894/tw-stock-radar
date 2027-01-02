@@ -11,7 +11,8 @@
   sbl      [日期, 借券賣出餘額 (張), 前一日餘額 (張)]                              (只有上櫃)
   brokers  [日期, [[券商, 買 (張), 賣 (張)], ...]]                                 (只有上櫃熱門股)
 另外寫 refs.json (除權息參考價，見 refs.py)、profile.json (產業、股數)、brokers.json (當天的熱門股券商)、events.json (除權息、現金股利發放日、股東會、處置)、
-news.json (最近幾天的重大訊息標題)、fx.json (美元匯率，見 fx.py)、names_en.json (公司和 ETF 的官方英文名稱)、index.json (加權指數)。
+news.json (最近幾天的重大訊息標題)、fx.json (美元匯率，見 fx.py)、names_en.json (公司和 ETF 的官方英文名稱)、index.json (加權指數)、
+ipo.json (新股上市，見 ipo.py)、macro.json (總經公布日，見 macro.py)。
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import english_names, fx, refs, reports
+from . import english_names, fx, ipo, macro, refs, reports
 from .parse import CODE_RE, clean, num, parse_date, pick, read_table
 
 _T = "https://www.twse.com.tw"
@@ -70,6 +71,7 @@ SOURCES = {
     "index": {"name": "臺灣證券交易所｜發行量加權股價指數歷史資料", "dataset": f"{_D}/11755",
               "url": f"{_T}/indicesReport/MI_5MINS_HIST?response=open_data"},
     **fx.SOURCES,
+    **ipo.SOURCES,
 }
 
 # 產業別代碼。月營收檔有中文產業名稱，優先用那個；這張表給沒有月營收的公司用。
@@ -302,7 +304,7 @@ def run(store, download, today: date) -> dict:
 
     def fetch(key, parser):
         try:
-            rows = parser(download(SOURCES[key]["url"]))
+            rows = parser(download((SOURCES | macro.SOURCES)[key]["url"]))
             n = len(rows[1]) if isinstance(rows, tuple) else len(rows)
             status[key] = {"ok": True, "rows": n}
             return rows
@@ -400,6 +402,12 @@ def run(store, download, today: date) -> dict:
     news = [n for n in news.values() if n["date"] >= news_from]
     if news:
         _write(d / "news.json", sorted(news, key=lambda n: (n["date"], n["time"], n["code"]), reverse=True))
+
+    for name, job in (("ipo", lambda: ipo.update(d, fetch, INDUSTRY, today)), ("macro", lambda: macro.update(d, fetch, today))):
+        try:
+            job()
+        except Exception as err:  # noqa: BLE001 行事曆的資料，不要擋住股價
+            print(f"[warn] {name}: {err}", file=sys.stderr)
 
     idx = {r[0]: r for r in _read(d / "index.json", [])}
     idx.update({r[0]: r for r in fetch("index", parse_index) or []})

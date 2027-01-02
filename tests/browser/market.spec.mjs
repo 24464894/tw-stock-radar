@@ -1,5 +1,5 @@
 // 熱力圖、市場寬度、行事曆、公告、籌碼、財報。
-import { test, expect, open, go, hook, snapshot, stock, painted, finmind } from './helpers.mjs';
+import { test, expect, open, go, hook, snapshot, stock, painted, finmind, downloaded } from './helpers.mjs';
 
 test('熱力圖：畫得出來、能換顏色和產業、點了打開線圖', async ({ page }) => {
   await open(page, '#/heatmap');
@@ -31,6 +31,34 @@ test('行事曆：除權息、股東會、處置，只看自選', async ({ page 
   await hook(page, 'cal-watch').check();
   await expect(hook(page, 'cal-exdiv')).toHaveCount(1);
   await expect(hook(page, 'cal-exdiv')).toHaveAttribute('data-code', '2330');
+});
+
+test('行事曆：新股上市分四堆、總經公布日可以存成行事曆檔 @phone', async ({ page }) => {
+  await open(page, '#/calendar');
+  const row = hook(page, 'cal-ipo-row'), codes = () => row.evaluateAll(l => l.map(e => e.dataset.code));
+  expect(await codes(), '照掛牌日排').toEqual(['6488', '7901']);
+  await hook(page, 'cal-ipo-waiting').click(); expect(await codes(), '走得遠的在前面').toEqual(['7902', '7903']);
+  await hook(page, 'cal-ipo-emerging').click(); expect(await codes()).toEqual(['7905']);
+  await hook(page, 'cal-ipo-listed').click(); expect(await codes()).toEqual(['1106']);
+  const gain = (stock('1106').close / 50 - 1) * 100;
+  await expect(row).toContainText(`${Math.abs(gain).toFixed(2)}%`);
+  // 總經：先列 8 個，換地區、全部展開、存檔
+  const num = hook(page, 'cal-macro-row'), all = Number(await hook(page, 'cal-macro').getAttribute('data-n'));
+  await expect(num).toHaveCount(8);
+  await expect(num.first()).toHaveAttribute('data-id', 'us_pce');
+  await hook(page, 'cal-area-us').click();
+  for (const id of await num.evaluateAll(l => l.map(e => e.dataset.id))) expect(id).toMatch(/^us_/);
+  await hook(page, 'cal-area-all').click(); await hook(page, 'cal-macro-all').click();
+  await expect(num).toHaveCount(all);
+  const ics = (await downloaded(page, () => hook(page, 'cal-ics').click())).toString('utf8');
+  expect(ics.match(/BEGIN:VEVENT/g).length).toBe(all);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), '整頁不能左右捲動').toBeLessThanOrEqual(0);
+  // 只看自選：自選裡的上櫃公司要轉上市
+  await hook(page, 'cal-ipo-next').click(); await hook(page, 'cal-watch').check();
+  for (const c of await codes()) expect(c).toBe('6488');
+  await hook(page, 'cal-watch').uncheck(); await hook(page, 'cal-ipo-listed').click();
+  await hook(page, 'ipo-chart').click();
+  await expect(hook(page, 'chart-cell')).toHaveAttribute('data-code', '1106');
 });
 
 test('公告：搜尋、只看自選', async ({ page }) => {

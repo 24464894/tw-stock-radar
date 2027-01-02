@@ -41,6 +41,10 @@ export function renderAbout(root, meta) {
             <div class="note">${esc(term(meta?.coverage?.note || ''))}</div>
             <p class="muted" data-hook="about-share">線圖和回測的「分享圖」，還有盤後重點的「影片小卡」，要給大家看，所以只放這些開放資料，圖下面會寫資料來源。你用 FinMind token 查到的歷史和美股，不會放進去；公司 logo 是各公司的商標，也不放。</p>
           </div>
+          <div class="card" data-hook="about-macro">
+            <h3>總經公布日</h3>
+            <p class="muted">只有日期，放在<a href="#/calendar">行事曆</a>。台灣的來自行政院主計總處的<a href="https://www.stat.gov.tw/News_NoticeCalendar.aspx?n=3717" target="_blank" rel="noopener">預告統計資料發布時間表</a>和<a href="https://www.cbc.gov.tw/tw/cp-302-197354-6795d-1.html" target="_blank" rel="noopener">中央銀行</a>，依政府資料開放授權條款-第1版使用。美國的來自<a href="https://www.bls.gov/schedule/" target="_blank" rel="noopener">勞工統計局 (BLS)</a>、<a href="https://www.bea.gov/news/schedule" target="_blank" rel="noopener">經濟分析局 (BEA)</a> 和<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">聯準會</a>，換成台灣時間。這些機關沒有替本站背書。</p>
+          </div>
           ${backfill(meta)}
           <div class="card" data-hook="about-us">
             <h3>美股（試用）</h3>

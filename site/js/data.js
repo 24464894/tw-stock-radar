@@ -18,6 +18,9 @@ const lazy = {};
 const once = path => (lazy[path] ||= getJSON(path).catch(err => { delete lazy[path]; throw err; }));
 export const market = () => once('market.json');
 export const events = () => once('events.json').catch(() => ({ exdiv: [], disposal: [], agm: [] }));
+/** 新股上市、總經公布日 (fetcher/ipo.py、macro.py)。還沒產生時是 null，計算在 agenda.js */
+export const ipo = () => once('ipo.json').catch(() => null);
+export const macro = () => once('macro.json').catch(() => null);
 /** 每次除權息的參考價 (fetcher/refs.py) */
 export const refs = () => once('refs.json').catch(() => null);
 /** 用還原股價算的選股欄位 (fetcher/adjusted.py)。還沒產生時是 null */

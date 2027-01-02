@@ -12,7 +12,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from fetcher import adjusted, bundle, recap
+from fetcher import adjusted, bundle, macro, recap
 from fetcher.demo import trading_days
 from fetcher.fetch_daily import write_outputs
 from fetcher.iex.build import index
@@ -101,6 +101,11 @@ def generate(data_dir: Path, n_days: int = 130, seed: int = 11) -> None:
         "pay": [{"code": "2330", "date": "2026-12-28", "pay": "2027-01-20"}],
         "disposal": [{"code": "1105", "name": "測試股005", "from": "2026-12-20", "to": "2027-01-05", "reason": "連續三次"}],
         "agm": [{"code": "2317", "name": "測試海", "date": "2027-01-20", "type": "臨時會", "elect": True}]})
+    macro_rows = macro.build()["rows"]          # 總經公布日用真的時間表；新股是照官方格式編的
+    write("macro.json", {"until": "2027-12-31", "checked": "2027-01-02", "rows": [{"d": "2026-12-24", "t": "21:30", "id": "us_pce", "p": "2026-11"}, {"d": "2026-12-28", "t": "16:00", "id": "tw_light", "p": "2026-11"}, *macro_rows]})
+    firm = lambda code, name, step, listed=None, price=None, **kw: {"code": code, "name": name, "m": "TWSE", "board": "", "move": 0, "step": step, "apply": "2026-08-03", "review": "2026-09-10" if step > 1 else None, "pass": "2026-10-20" if step > 2 else None, "contract": "2026-11-02" if step > 3 else None, "list": listed, "price": price, "uw": "元大", **kw}  # noqa: E731
+    write("ipo.json", {"date": "2026-12-23", "list": [firm("1106", "測試股006", 4, "2026-12-15", 50.0), firm("7901", "測試新", 4, "2027-01-12", 136.0), firm("6488", "測試晶", 4, "2027-01-08", None, move=1), firm("7902", "測試創", 3, board="innov"), firm("7903", "測試櫃", 1, m="TPEx")],
+                       "emerging": [{"code": "7905", "name": "測試興", "ind": "半導體業", "date": "2026-12-08"}]})
     write("refs.json", {"since": {"TWSE": days[0], "TPEx": days[0]}, "rows": {}})
     write("news.json", [{"code": "2330", "name": "測試積電", "date": "2026-12-23", "time": "18:05", "title": "公告本公司董事會決議股利"}, {"code": "1101", "name": "測試股001", "date": "2026-12-23", "time": "17:30", "title": "公告本公司取得設備"},
                         {"code": "2317", "name": "測試海", "date": "2026-12-22", "time": "16:00", "title": "公告本公司法說會"}])

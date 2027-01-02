@@ -2,6 +2,7 @@
 // 規則：只說資料裡有的數字，不說漲跌的原因，不給買賣建議。要改說法改這裡就好，以前的每一天都會一起換。
 import { has, lots } from './format.js';
 import { deadlines } from './market.js';
+import { soon, period } from './agenda.js';
 import { term } from './i18n.js';
 
 export const DAY = /^\d{4}-\d\d-\d\d$/;
@@ -109,14 +110,15 @@ export function headline(p) {
 }
 
 // ---------- 接下來 ----------
-/** 之後七天的事，照日期排。每項 { date, text, code?, name?, kind } */
-export function ahead(p) {
+/** 之後七天的事，照日期排。每項 { date, text, code?, name?, kind }。macro 是總經公布日，只放重要的 */
+export function ahead(p, macro = null) {
   const a = p.ahead;
   if (!a) return null;
   const ex = a.exdiv.map(e => ({ date: e.date, kind: `除${term(e.type)}`, code: e.code, name: e.name, text: e.cash ? `現金 ${abs(e.cash, 4)} 元${e.close ? `，約 ${abs(e.cash / e.close * 100)}%` : ''}` : '' }));
   const agm = a.agm.map(e => ({ date: e.date, kind: e.type === '臨時會' ? '股東臨時會' : '股東會', code: e.code, name: e.name, text: e.elect ? '改選董監' : '' }));
   const due = deadlines(p.date, 7).filter(d => d.date > p.date).map(d => ({ date: d.date, kind: '公布期限', text: `${d.what}（${d.who}）` }));
-  const list = [...due, ...ex, ...agm].map((e, i) => [e, i]).sort((x, y) => (x[0].date < y[0].date ? -1 : x[0].date > y[0].date ? 1 : x[1] - y[1])).map(x => x[0]);
+  const data = soon(macro, p.date).filter(r => r.d > p.date).map(r => ({ date: r.d, kind: '總經數據', text: `${r.name}${r.p ? ` ${period(r.p)}` : ''}${r.by ? '，最晚這天' : r.t ? `，台灣時間 ${r.t}` : ''}` }));
+  const list = [...data, ...due, ...ex, ...agm].map((e, i) => [e, i]).sort((x, y) => (x[0].date < y[0].date ? -1 : x[0].date > y[0].date ? 1 : x[1] - y[1])).map(x => x[0]);
   return { list, until: a.until, moreEx: a.exdiv_n - ex.length, moreAgm: a.agm_n - agm.length, disposalNew: a.disposal_new, disposalEnd: a.disposal_end };
 }
 
@@ -128,15 +130,16 @@ export const missing = p => p.missing.filter(k => MISSING[k]).map(k => MISSING[k
 
 // ---------- 短影片重點 ----------
 /** 可以直接複製的純文字。日期、來源、估算和免責都在裡面 */
-export function copyText(p) {
+export function copyText(p, macro = null) {
   const out = [`${md(p.date)} 台股盤後重點`, '', `開場：${lead(p).join('')}`];
   picks(p).forEach((x, i) => out.push(`${i + 1}. ${x.title}。${x.text}`));
-  const a = ahead(p);
+  const a = ahead(p, macro), data = a ? a.list.filter(e => e.kind === '總經數據').slice(0, 2) : [];
   if (a) {
+    if (data.length) out.push(`接下來要公布的數據：${data.map(e => `${md(e.date)} ${e.text}`).join('；')}。`);
     const say = [...a.list.filter(e => e.kind === '公布期限').slice(0, 1), ...a.list.filter(e => e.kind.startsWith('除') && e.text).slice(0, 2)];
     if (say.length) out.push(`接下來：${say.map(e => `${md(e.date)} ${e.name ? `${e.name}${e.kind}，${e.text}` : `是${e.text}的公布期限`}`).join('；')}。`);
   }
   const est = p.market.index && has(p.market.index.tsmc) ? '成交值和台積電點數是估算' : '成交值是估算';
-  out.push('', `資料：證交所、櫃買中心 ${p.date} 盤後公開資料，尋牛 TradeNiu 整理。${est}。只整理數字，不構成投資建議。`);
+  out.push('', `資料：證交所、櫃買中心 ${p.date} 盤後公開資料，尋牛 TradeNiu 整理。${est}。${data.length ? '總經公布日：主計總處、中央銀行和美國官方的時間表。' : ''}只整理數字，不構成投資建議。`);
   return out.join('\n');
 }

@@ -60,7 +60,6 @@
  "除權息還有 {0} 檔": "{0} more going ex-dividend or ex-rights",
  "股東會還有 {0} 場": "{0} more shareholders' meetings",
  "接下來一週要注意的日期": "Dates to watch in the next week",
- "日期是公司和交易所公布的預告，可能再調整。": "These are advance notices from companies and the exchanges and may still change.",
  "週{0}": "{0}",
  "沒有已公布的日期。": "No dates have been announced.",
  "新的處置股：{0}": "New disposition stocks: {0}",
@@ -69,5 +68,6 @@
  "{0}全部在": "{0}See them all in the ",
  "行事曆": "calendar",
  "。 @@ rc-dates": ".",
- "影片小卡": "Video cards"
+ "影片小卡": "Video cards",
+ "日期是公司、交易所和各國官方公布的預告，可能再調整。": "Dates are announced in advance by companies, the exchanges and government agencies, and may change."
 }

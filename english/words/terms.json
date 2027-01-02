@@ -243,5 +243,20 @@
  "中央銀行｜銀行間市場新臺幣對美元收盤匯率": "Central Bank | NT$/US$ interbank closing rate",
  "臺灣期貨交易所｜每日外幣參考匯率": "TAIFEX | Daily foreign exchange reference rates",
  "管理員不能隱藏，請先取消管理員": "Admins can't be hidden. Remove their admin role first.",
- "請先執行 supabase/schema.sql 和 supabase/strategies.sql，再執行這一份": "Run supabase/schema.sql and supabase/strategies.sql first, then this one"
+ "請先執行 supabase/schema.sql 和 supabase/strategies.sql，再執行這一份": "Run supabase/schema.sql and supabase/strategies.sql first, then this one",
+ "臺灣證券交易所｜申請上市之本國公司": "Taiwan Stock Exchange | Taiwan companies applying to list",
+ "臺灣證券交易所｜外國公司向證交所申請第一上市之公司": "Taiwan Stock Exchange | foreign companies applying for a primary listing",
+ "證券櫃檯買賣中心｜申請上櫃公司": "Taipei Exchange | companies applying to list on TPEx",
+ "金管會證期局｜興櫃公司基本資料": "Securities and Futures Bureau | Emerging Stock Board company profiles",
+ "台中銀": "Taichung Bank Securities",
+ "福邦": "Grand Fortune",
+ "宏遠": "Horizon",
+ "玉山": "E.Sun",
+ "國泰": "Cathay",
+ "群益金鼎": "Capital",
+ "中國信託": "CTBC",
+ "元富": "MasterLink",
+ "康和": "Concord",
+ "德信": "Reliance",
+ "日盛": "JihSun"
 }

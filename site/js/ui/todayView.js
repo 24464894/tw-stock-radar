@@ -11,6 +11,7 @@ import { has, pct, signed } from '../format.js';
 import { esc, cls } from './html.js';
 import { logo } from './logo.js';
 import { subnav } from './marketView.js';
+import { macroLine } from './agendaView.js';
 import { iexCredit } from './stockNav.js';
 import { dialog, toast } from './widgets.js';
 import { askLong, finmindCredit } from './longDialog.js';
@@ -29,10 +30,10 @@ const SEES = 'FinMind 會看到這些股票代號、你的 token 和 IP，看不
 export async function renderToday(root, ctx) {
   const my = ++drawn;
   if (!root.querySelector('[data-hook="today"]')) root.innerHTML = '<div class="wrap"><p class="muted">載入中…</p></div>';
-  const [ev, news, us, fxDoc, , mayAsk, mayLook] = await Promise.all([ctx.events(), ctx.news(), ctx.usQuotes(), B.load().rows.some(r => isUs(r.code)) ? ctx.fx() : null, B.refresh(), T.mayAsk(), B.mayLook()]);
+  const [ev, ipo, macro, news, us, fxDoc, , mayAsk, mayLook] = await Promise.all([ctx.events(), ctx.ipo(), ctx.macro(), ctx.news(), ctx.usQuotes(), B.load().rows.some(r => isUs(r.code)) ? ctx.fx() : null, B.refresh(), T.mayAsk(), B.mayLook()]);
   if (my !== drawn || root.hidden) return;
   if (!mayLook) long = { key: null, long: new Map() };
-  const x = { ...ctx, ev, news, us, fx: rates(fxDoc), mayAsk, again: () => { if (!root.hidden) renderToday(root, ctx); } };
+  const x = { ...ctx, ev, ipo, macro, news, us, fx: rates(fxDoc), mayAsk, again: () => { if (!root.hidden) renderToday(root, ctx); } };
   draw(root, x);
   // 在持股頁同意過查歷史的，股數要跟持股頁一樣（以前的配股、分割）。查過的不會再查
   const rows = B.load().rows, key = JSON.stringify(rows.map(r => [r.code, r.d]));
@@ -45,9 +46,9 @@ export async function renderToday(root, ctx) {
 }
 
 const model = x => {
-  const { snapshot, byCode, ev, news, us, fx } = x, state = B.load(), rows = state.rows, own = hasOwnList(), sample = !own && !rows.length;
+  const { snapshot, byCode, ev, ipo, macro, news, us, fx } = x, state = B.load(), rows = state.rows, own = hasOwnList(), sample = !own && !rows.length;
   const sum = rows.length ? B.summary(state, { byCode, day: snapshot.date, exdiv: ev.exdiv, long: long.long, us, fx }) : null;
-  return { ...T.build({ snapshot, byCode, sum, ev, news, us, watch: own || sample ? getList(byCode) : [], usWatch: getUsList(), insti: x.mayAsk ? insti.by : new Map(), hits: alerts.hitLog(alerts.getAll()) }), sample, any: rows.length > 0 };
+  return { ...T.build({ snapshot, byCode, sum, ev, ipo, macro, news, us, watch: own || sample ? getList(byCode) : [], usWatch: getUsList(), insti: x.mayAsk ? insti.by : new Map(), hits: alerts.hitLog(alerts.getAll()) }), sample, any: rows.length > 0 };
 };
 
 /** 上市股票的法人：同意過才查 */
@@ -127,8 +128,8 @@ function usCard(us) {
 const hitCard = (m, byCode) => (m.hits.length ? `<div class="card" data-hook="today-hits" data-n="${m.hits.length}"><header class="row"><h3>觸發的警示 <small class="muted">${m.hits.length} 個</small></h3><a class="btn sm" href="#/alerts" data-hook="today-alerts">看警示</a></header><ul class="td-lines">${m.hits.slice(0, 5).map(h => `<li><a href="${esc(stockHref(h.code))}">${who(h.code, byCode.get(h.code)?.name || '')}</a><p>${esc(alerts.describe(h.a, byCode))}</p></li>`).join('')}</ul></div>` : '');
 
 function dateCard(m, name) {
-  const say = e => (e.kind === 'agm' ? '' : [e.per ? `每股 ${+e.per.toFixed(4)} 元` : '', e.cash ? `約 ${e.cash.toLocaleString()} 元` : '', e.rate ? `配股率 ${+e.rate.toFixed(4)}` : '', e.shares ? `約 ${e.shares.toLocaleString()} 股` : ''].filter(Boolean).join('，') || '金額還沒公布');
-  return `<div class="card" data-hook="today-dates" data-n="${m.dates.length}"><header class="row"><h3>接下來的日子</h3><div class="td-tools"><a class="btn sm" href="#/dividends" data-hook="today-divcal">股利月曆</a><a class="btn sm" href="#/calendar" data-hook="today-calendar">行事曆</a></div></header>${m.dates.length ? `<ul class="td-lines">${m.dates.slice(0, DATES).map(e => `<li data-hook="today-date" data-code="${esc(e.code)}" data-cash="${e.cash ?? ''}"><time>${md(e.d)}<small> 週${week(e.d)}</small></time><a href="${esc(stockHref(e.code))}">${who(e.code, name(e.code))}</a><span class="tag">${e.kind === 'div' ? `除${term(e.type)}` : term(e.type)}</span>${say(e) ? `<p>${say(e)}</p>` : ''}</li>`).join('')}</ul>${m.dates.length > DATES ? `<p class="muted small">還有 ${m.dates.length - DATES} 個，到行事曆看。</p>` : ''}` : '<p class="muted">這些股票目前沒有已公布的除權息或股東會。</p>'}</div>`;
+  const say = e => (e.kind === 'agm' ? '' : e.kind === 'move' ? '從上櫃改到上市買賣，代號不變' : [e.per ? `每股 ${+e.per.toFixed(4)} 元` : '', e.cash ? `約 ${e.cash.toLocaleString()} 元` : '', e.rate ? `配股率 ${+e.rate.toFixed(4)}` : '', e.shares ? `約 ${e.shares.toLocaleString()} 股` : ''].filter(Boolean).join('，') || '金額還沒公布');
+  return `<div class="card" data-hook="today-dates" data-n="${m.dates.length}"><header class="row"><h3>接下來的日子</h3><div class="td-tools"><a class="btn sm" href="#/dividends" data-hook="today-divcal">股利月曆</a><a class="btn sm" href="#/calendar" data-hook="today-calendar">行事曆</a></div></header>${m.dates.length ? `<ul class="td-lines">${m.dates.slice(0, DATES).map(e => `<li data-hook="today-date" data-code="${esc(e.code)}" data-cash="${e.cash ?? ''}"><time>${md(e.d)}<small> 週${week(e.d)}</small></time><a href="${esc(stockHref(e.code))}">${who(e.code, name(e.code))}</a><span class="tag">${e.kind === 'div' ? `除${term(e.type)}` : e.kind === 'move' ? '轉上市' : term(e.type)}</span>${say(e) ? `<p>${say(e)}</p>` : ''}</li>`).join('')}</ul>${m.dates.length > DATES ? `<p class="muted small">還有 ${m.dates.length - DATES} 個，到行事曆看。</p>` : ''}` : '<p class="muted">這些股票目前沒有已公布的除權息或股東會。</p>'}${m.soon.length ? `<h4 class="td-sub">大盤這週要看的數據</h4><ul class="td-lines" data-hook="today-macro" data-n="${m.soon.length}">${m.soon.map(macroLine).join('')}</ul>` : ''}</div>`;
 }
 function newsCard(m, name) {
   const all = [...m.news.today, ...m.news.before], some = all.slice(0, NEWS);

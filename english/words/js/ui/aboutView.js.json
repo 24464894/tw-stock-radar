@@ -77,5 +77,17 @@
  "：登入的會員把別人公開的策略或指標複製、加到 K 線圖時，本站記一筆，只用來算人數。作者和別的會員看不到是誰，刪掉帳號就一起刪掉。": ": when a signed-in member copies someone's shared strategy or indicator, or adds it to a chart, we record it once, only to count people. Authors and other members can't see who it was, and the record is deleted along with the account.",
  "回測表現": "Backtest results",
  "：每個策略都用近半年、全部上市股票和 ETF、同樣的本金和成本去跑，每一檔分開算再平均，每天更新資料後重算。會員寫的程式在沒有網路的隔離區裡跑。這是過去的成績，不保證未來，也不是推薦。": ": every strategy runs over the last six months on all TWSE-listed stocks and ETFs, with the same capital and costs. Each stock is calculated separately and the results are averaged, again after every daily data update. Members' code runs in an isolated area with no network. These are past results. They don't guarantee the future and aren't recommendations.",
- "看回測表現排行": "See the backtest ranking"
+ "看回測表現排行": "See the backtest ranking",
+ "總經公布日": "Economic release dates",
+ "只有日期，放在": "Dates only, shown on the ",
+ "行事曆": "calendar",
+ "。台灣的來自行政院主計總處的": ". The Taiwan dates come from the ",
+ "預告統計資料發布時間表": "advance release calendar",
+ "和": " of the Directorate-General of Budget, Accounting and Statistics (DGBAS) and from the ",
+ "中央銀行": "Central Bank of the Republic of China (Taiwan)",
+ "，依政府資料開放授權條款-第1版使用。美國的來自": ", used under the Open Government Data License, version 1.0. The US dates come from the ",
+ "勞工統計局 (BLS)": "Bureau of Labor Statistics (BLS)",
+ "經濟分析局 (BEA)": "Bureau of Economic Analysis (BEA)",
+ "聯準會": "Federal Reserve",
+ "，換成台灣時間。這些機關沒有替本站背書。": ", converted to Taiwan time. None of these agencies endorse this site."
 }

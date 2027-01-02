@@ -199,3 +199,8 @@
 .share-stage .kchart-legend { font-size: var(--fs-2); left: 16px; right: 72px; } .share-stage .kchart-legend.main > * { white-space: normal; }
 .chart-foot .share { flex: none; font-size: var(--fs-3); padding: 2px var(--gap-3); border: 1px solid var(--line-2); }
 .share-btn { float: right; margin-bottom: var(--gap-3); } .share-btn ~ .note { clear: both; }
+/* 行事曆的總經公布日和新股上市 */
+.ag .seg { display: inline-flex; max-width: 100%; overflow-x: auto; margin: var(--gap-2) 0 var(--gap-3); } .ag .seg button { white-space: nowrap; } .ag .seg small { margin-left: var(--gap-1); color: var(--dim); }
+.ag .cal-day li { align-items: flex-start; } .ag .cal-day li > div { min-width: 0; } .ag .cal-day li > div small { display: block; margin: 0; white-space: normal; } .ag .cal-day li > span:last-child { flex: none; font-variant-numeric: tabular-nums; } .ag .cal-day li > span > a { display: block; color: var(--accent); font-size: var(--fs-2); white-space: nowrap; }
+.ag .plain li > span.ag-who, .ag .plain li > span.tag { margin-left: 0; text-align: left; } .ag .plain li > span.tag { margin-left: var(--gap-1); } .ag .plain li > span:last-child { font-variant-numeric: tabular-nums; } .ag .plain li > span:last-child small { display: block; margin: 0; } .ag .plain em { font-style: normal; font-weight: 700; }
+.ag-who { color: var(--text); } .td-sub { margin: var(--gap-5) 0 0; font-size: var(--fs-4); }

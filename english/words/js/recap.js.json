@@ -120,6 +120,11 @@
  "接下來：{0}。": "Coming up: {0}.",
  "成交值和台積電點數是估算": "Turnover and TSMC's index points are estimates",
  "成交值是估算": "Turnover is an estimate",
- "資料：證交所、櫃買中心 {0} 盤後公開資料，尋牛 TradeNiu 整理。{1}。只整理數字，不構成投資建議。": "Data: TWSE and TPEx end-of-day open data for {0}, compiled by TradeNiu. {1}. Figures only, not investment advice.",
- "， @@ t.join('，')": ". "
+ "， @@ t.join('，')": ". ",
+ "總經數據": "Economic data",
+ "，最晚這天": ", by this day at the latest",
+ "，台灣時間 {0}": ", {0} Taiwan time",
+ "接下來要公布的數據：{0}。": "Economic data coming up: {0}.",
+ "總經公布日：主計總處、中央銀行和美國官方的時間表。": "Economic release dates: schedules of DGBAS, Taiwan’s central bank and US agencies. ",
+ "資料：證交所、櫃買中心 {0} 盤後公開資料，尋牛 TradeNiu 整理。{1}。{2}只整理數字，不構成投資建議。": "Data: TWSE and TPEx end-of-day open data for {0}, compiled by TradeNiu. {1}. {2}Figures only, not investment advice."
 }

@@ -160,7 +160,7 @@ function route() {
   if (page === 'chart') { openChart(code || defaultCode(), ind); return; }
   if (page === 'paper') { show('paper'); if (tab === 'manual') drawPaper(code); else openSimulate({ code, strategy }); return; }
   show(page, page === 'strategy' ? strategyNav(parseStrategyRoute(location.hash)) : undefined);
-  const root = views[page], ctx = { snapshot, market: data.market, events: data.events, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
+  const root = views[page], ctx = { snapshot, market: data.market, events: data.events, ipo: data.ipo, macro: data.macro, news: data.news, brokers: () => data.brokers(byCode), byCode, watchCodes, holdersDate: meta?.last_run?.holders?.date };
   ({
     overview() {
       if (overviewReady) { drawInvite(root); return; }
@@ -236,7 +236,7 @@ function drawHoldings(code = null) {
     .catch(err => { views.holdings.innerHTML = `<div class="wrap"><div class="card"><h3>我的持股讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
 function drawToday() {
-  renderToday(views.today, { snapshot, byCode, find: q => findStocks(stocks, q), events: data.events, news: data.news, usQuotes: data.usQuotes, fx: data.fx })
+  renderToday(views.today, { snapshot, byCode, find: q => findStocks(stocks, q), events: data.events, ipo: data.ipo, macro: data.macro, news: data.news, usQuotes: data.usQuotes, fx: data.fx })
     .catch(err => { views.today.innerHTML = `<div class="wrap"><div class="card"><h3>我的今天讀取失敗</h3><p class="muted">${esc(err.message)}</p></div></div>`; });
 }
 function drawDivCal() {

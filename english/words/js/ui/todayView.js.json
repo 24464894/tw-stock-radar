@@ -96,5 +96,8 @@
  "好，之後不會再查": "OK, it won't be looked up again",
  "只算台股，": "Taiwan stocks only, ",
  "{0}{1}　市值 {2}": "{0}{1} · value {2}",
- "股利月曆": "Dividend calendar"
+ "股利月曆": "Dividend calendar",
+ "從上櫃改到上市買賣，代號不變": "Moves from TPEx to TWSE trading, same code",
+ "轉上市": "Moving to TWSE",
+ "大盤這週要看的數據": "Economic data to watch this week"
 }

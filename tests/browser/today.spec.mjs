@@ -49,8 +49,10 @@ test('有自選和持股：漲跌、賺賠、法人、公告、除權息都跟�
   await expect(hook(page, 'today-insti')).toHaveAttribute('data-left', String(codes.filter(c => stock(c).market === 'TWSE').length));
   await expect(hook(page, 'today-news')).toHaveCount(3);
   await expect(hook(page, 'today-news-n')).toHaveAttribute('data-n', '2');
-  // 12/28 台積電除息 6 元，有 2000 股；1/6 除權息、1/20 股東會
-  await expect(hook(page, 'today-date')).toHaveCount(3);
+  // 12/28 台積電除息 6 元，有 2000 股；1/6 除權息、1/8 測試晶轉上市、1/20 股東會
+  await expect(hook(page, 'today-date')).toHaveCount(4);
+  await expect(hook(page, 'today-date', '[data-code="6488"]').locator('.tag')).toContainText(isEnglish() ? 'TWSE' : '轉上市');
+  await expect(hook(page, 'macro-soon')).toHaveCount(2);                  // 一週內：12/24 美國 PCE、12/28 景氣燈號
   await expect(hook(page, 'today-date', '[data-code="2330"]')).toHaveAttribute('data-cash', '12000');
   await hook(page, 'today-sort').selectOption('up');
   const chg = await hook(page, 'today-row').evaluateAll(l => l.map(e => Number(e.dataset.chg)));

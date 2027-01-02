@@ -91,6 +91,8 @@ test('沒有網路：打得開，寫明是哪一天，看過的線圖和選股�
   await expect(hook(page, 'chart-cell')).toContainText(isEnglish() ? 'no connection' : '沒有網路');
   await go(page, '#/recap'); await expect(hook(page, 'recap-unusual').first()).toBeVisible();
   await go(page, '#/today'); await expect(hook(page, 'today-row').first()).toBeVisible();
+  await go(page, '#/paper'); await hook(page, 'page-paper').locator('[data-hook="run-backtest"]').click();       // 回測要下載全部歷史：說清楚，不要一直轉
+  await expect(hook(page, 'page-paper')).toContainText(isEnglish() ? 'Check your connection' : '請檢查網路');
 
   site.down = false;
   await page.evaluate(() => dispatchEvent(new Event('online')));

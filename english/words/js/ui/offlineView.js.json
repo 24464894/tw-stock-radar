@@ -33,7 +33,7 @@
  "這個瀏覽器不能存離線資料，可能是無痕模式。": "This browser can't save offline data. It may be in private mode.",
  "這台裝置沒有存離線資料。": "Nothing is saved for offline use on this device.",
  "打開": "Turn on",
- "存好了：": "Saved: the",
+ "存好了：": "Saved: the ",
  "的盤後資料、{0} 檔個股，大約 {1} MB。": "close and {0|stock|stocks}, about {1} MB.",
  "清掉，不要再存": "Clear it and stop saving",
  "還沒有存離線資料。": "Nothing is saved for offline use yet.",
